@@ -31,16 +31,16 @@ const TRACKS = [
 const THEMES = {
   farm: { ground: "#557f35", gShades: ["#4b7530","#5f8c3b","#46692b","#6c9845","#53783a","#7a9a4a"], patch: "rgba(120,100,60,.10)",
     dirt: "#8d6038", dShades: ["#7f5531","#9a6b41","#71492a","#a57a4d","#866039","#5d3c22"], berm: "#77502e", bShades: ["#694526","#8a5e37","#5a3a1f","#9a6d44"], bermFleck: "rgba(80,120,50,.35)",
-    sky: ["#3d7cc9","#78ade3","#c9dff0","#dfe9ef","#b9c7a6"], fog: 0xc9dff0, fogFar: 560, hemi: [0xcfe6ff, 0x6b5233, 1.15], sun: [0xffe8c4, 3.4], sunDir: [-0.55, 0.75, 0.38], exposure: 1.05, hills: 0x5f7f4a, clouds: 14 },
+    sky: ["#3d7cc9","#78ade3","#c9dff0","#dfe9ef","#b9c7a6"], fog: 0xc9dff0, fogFar: 560, hemi: [0xcfe6ff, 0x6b5233, 1.15], sun: [0xffe8c4, 3.4], sunDir: [-0.55, 0.75, 0.38], exposure: 1.05, hills: 0x5f7f4a, clouds: 14, mu: 1.0 },
   desert: { ground: "#d3ab72", gShades: ["#c9a066","#dcb985","#bf955c","#e2c294","#b88d55","#d6ae78"], patch: "rgba(150,95,55,.10)",
     dirt: "#b0623a", dShades: ["#a25934","#bd6f45","#96512e","#c67a4e","#a8603a","#7e4425"], berm: "#9a5533", bShades: ["#8a4a2c","#a8603a","#7a4126","#b46b42"], bermFleck: "rgba(220,190,140,.35)",
-    sky: ["#2f78cc","#86bde9","#e9d6b0","#f1dfbd","#cfa874"], fog: 0xeed7b0, fogFar: 650, hemi: [0xfff0d8, 0x9a6a3a, 1.2], sun: [0xfff0d0, 3.7], sunDir: [-0.5, 0.8, 0.3], exposure: 1.0, hills: 0xa95d38, clouds: 5 },
+    sky: ["#2f78cc","#86bde9","#e9d6b0","#f1dfbd","#cfa874"], fog: 0xeed7b0, fogFar: 650, hemi: [0xfff0d8, 0x9a6a3a, 1.2], sun: [0xfff0d0, 3.7], sunDir: [-0.5, 0.8, 0.3], exposure: 1.0, hills: 0xa95d38, clouds: 5, mu: 0.9 },
   snow: { ground: "#e8eef3", gShades: ["#dfe7ee","#f4f7fa","#d6e0e8","#ffffff","#e4ebf1","#cfdae3"], patch: "rgba(140,160,185,.12)",
     dirt: "#6e4b2f", dShades: ["#634329","#7a5536","#573a23","#85603f","#6b482d","#4a3020"], berm: "#d6dfe7", bShades: ["#c9d4de","#e6edf3","#bfcbd6","#f2f6f9"], bermFleck: "rgba(110,75,47,.45)",
-    sky: ["#6f8db0","#a9bfd4","#dfe7ee","#e9eef3","#dfe6ec"], fog: 0xdfe7ee, fogFar: 420, hemi: [0xe3ecf7, 0x8a8f96, 1.35], sun: [0xf0f4ff, 2.3], sunDir: [-0.4, 0.6, 0.5], exposure: 0.95, hills: 0xe6edf2, clouds: 0, snowfall: true },
+    sky: ["#6f8db0","#a9bfd4","#dfe7ee","#e9eef3","#dfe6ec"], fog: 0xdfe7ee, fogFar: 420, hemi: [0xe3ecf7, 0x8a8f96, 1.35], sun: [0xf0f4ff, 2.3], sunDir: [-0.4, 0.6, 0.5], exposure: 0.95, hills: 0xe6edf2, clouds: 0, snowfall: true, mu: 0.75 },
   stadium: { ground: "#6a4c31", gShades: ["#5e432b","#755538","#523a25","#7d5c3d","#664830","#4a3421"], patch: "rgba(40,25,12,.14)",
     dirt: "#a77a4b", dShades: ["#9a6f43","#b48756","#8c643c","#bd9261","#a07446","#7a5533"], berm: "#5e4128", bShades: ["#523822","#6b4a2e","#47301c","#76543a"], bermFleck: "rgba(30,20,10,.3)",
-    sky: ["#28306f","#7a4f8f","#f08a4b","#ffb36b","#6b4a3a"], fog: 0xd8916b, fogFar: 700, hemi: [0xffc9a3, 0x4a3426, 1.0], sun: [0xffad6a, 3.3], sunDir: [-0.85, 0.3, 0.3], exposure: 1.1, hills: 0x4c3a4a, clouds: 6, stands: true },
+    sky: ["#28306f","#7a4f8f","#f08a4b","#ffb36b","#6b4a3a"], fog: 0xd8916b, fogFar: 700, hemi: [0xffc9a3, 0x4a3426, 1.0], sun: [0xffad6a, 3.3], sunDir: [-0.85, 0.3, 0.3], exposure: 1.1, hills: 0x4c3a4a, clouds: 6, stands: true, mu: 1.12 },
 };
 
 // live track state (rebuilt when the track changes)
@@ -232,7 +232,8 @@ function buildWorld(def) {
     for (let i = 0; i < 9000; i++) { g.fillStyle = th.bShades[i%4]; g.fillRect(rand()*w, rand()*h, 2, 2); }
     for (let i = 0; i < 40; i++) { g.fillStyle = th.bermFleck; g.fillRect(rand()*w, rand()*h, 2, 6); }
   }, true);
-  const dirtMat = new THREE.MeshLambertMaterial({ map: dirtTex, side: THREE.DoubleSide });
+  const dirtMat = LOW ? new THREE.MeshLambertMaterial({ map: dirtTex, bumpMap: dirtTex, bumpScale: 1.2, side: THREE.DoubleSide })
+                      : new THREE.MeshStandardMaterial({ map: dirtTex, bumpMap: dirtTex, bumpScale: 1.6, roughness: 0.93, metalness: 0, side: THREE.DoubleSide });
   ribbon(t => edge(t, TW/2, 0.06 + t.h), t => edge(t, -TW/2, 0.06 + t.h), dirtMat, 300, true);
   const bermMat = new THREE.MeshLambertMaterial({ map: bermTex, side: THREE.DoubleSide });
   for (const s of [1, -1]) {
@@ -240,7 +241,7 @@ function buildWorld(def) {
     ribbon(t => edge(t, s*(TW/2 + 3 + t.h*2.2), 0.04), t => edge(t, s*(TW/2 + 20 + t.h*2.2), 1.2), bermMat, 120, true);
     ribbon(t => edge(t, s*(TW/2 + 20 + t.h*2.2), 1.2), t => edge(t, s*(TW/2 + 40 + t.h*2.2), 0.02), bermMat, 120, true);
   }
-  buildGate(); buildSigns(); buildTrackside(th);
+  buildGate(); buildSigns(); buildTrackside(th); buildPipes(); buildDriverStand();
   if (def.theme === "farm") buildFarm();
   if (def.theme === "desert") buildDesert();
   if (def.theme === "snow") buildSnow();
@@ -286,6 +287,42 @@ function buildGate() {
   banner.position.y = 8.2; banner.castShadow = true; gate.add(banner);
   gate.position.set(s0.x*S, 0, s0.y*S); gate.rotation.y = -s0.a; world.add(gate);
   if (document.fonts) document.fonts.ready.then(() => { if (ban.image) { paintBanner(ban.image.getContext("2d")); ban.needsUpdate = true; } });
+}
+// white PVC pipe lining both edges of the racing surface, like a real RC club track
+function buildPipes() {
+  const mat = new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.45, metalness: 0 });
+  const stakeM = new THREE.MeshLambertMaterial({ color: 0x3a3a3a });
+  for (const sd of [1, -1]) {
+    const pts = [];
+    for (let i = 0; i < TS.length; i += 6) { const t = TS[i], p = edge(t, sd*(TW/2 + 1.5), t.h + 0.32); pts.push(new THREE.Vector3(p[0]*S, p[1], p[2]*S)); }
+    const curve = new THREE.CatmullRomCurve3(pts, true);
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.min(1400, pts.length*3), 0.3, LOW ? 6 : 8, true), mat);
+    tube.castShadow = !LOW; tube.receiveShadow = true; world.add(tube);
+    // stakes holding the pipe down
+    const cnt = Math.floor(pts.length/3), st = inst(new THREE.CylinderGeometry(0.06, 0.06, 0.9, 4), stakeM, cnt, false);
+    for (let k = 0; k < cnt; k++) { const q = pts[k*3]; setInst(st, k, q.x, q.y - 0.2, q.z, 0, 1); }
+  }
+}
+// raised driver stand where the racers stand with their radios
+function buildDriverStand() {
+  const sp = standPos(), g = new THREE.Group();
+  const wood = new THREE.MeshLambertMaterial({ color: 0x8a6a45 }), steel = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.5, metalness: 0.6 });
+  const roofM = new THREE.MeshLambertMaterial({ color: 0x2f5d8a });
+  const W = 34, D = 7, H = sp.y - 1.7;
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(W, 0.5, D), wood); deck.position.y = H; g.add(deck);
+  for (const x of [-W/2 + 0.5, -W/4, 0, W/4, W/2 - 0.5]) for (const z of [-D/2 + 0.4, D/2 - 0.4]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.4, H, 0.4), steel); leg.position.set(x, H/2, z); g.add(leg);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.25, 7, 0.25), steel); post.position.set(x, H + 3.5, z); g.add(post);
+  }
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(W, 0.15, 0.15), steel); rail.position.set(0, H + 1.1, D/2 - 0.3); g.add(rail);
+  const banner = canvasTex(512, 64, (c) => { c.fillStyle = "#ff6a1f"; c.fillRect(0, 0, 512, 64); c.fillStyle = "#fff"; c.font = "bold 40px 'Russo One', Impact, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("DRIVER STAND", 256, 34); });
+  const front = new THREE.Mesh(new THREE.PlaneGeometry(W, 1.1), new THREE.MeshLambertMaterial({ map: banner, side: THREE.DoubleSide })); front.position.set(0, H + 0.55, D/2 - 0.25); g.add(front);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(W + 2, 0.3, D + 2), roofM); roof.position.y = H + 7; g.add(roof);
+  for (let s = 0; s < 10; s++) { const step = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.25, 1.2), wood); step.position.set(W/2 + 1.4, H - s*H/10, -D/2 + 1 + s*0.9*0); step.position.x = W/2 + 1.4 + s*1.1; g.add(step); }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  g.position.set(sp.x, 0, sp.z);
+  const t = T[(N - 30) % N]; g.lookAt(t.x*S, 0, t.y*S);
+  world.add(g);
 }
 function buildSigns() {
   const signTex = (txt) => canvasTex(256, 128, (g) => { g.fillStyle = "#ffcc00"; g.fillRect(0, 0, 256, 128); g.strokeStyle = "#111"; g.lineWidth = 10; g.strokeRect(5, 5, 246, 118); g.fillStyle = "#111"; g.font = "bold 62px 'Russo One', Impact, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, 128, 68); });
@@ -494,7 +531,8 @@ const winGeo = new THREE.ExtrudeGeometry(winShape, { depth: 1.84, bevelEnabled: 
 
 function makeCar(color, label) {
   const g = new THREE.Group(); g.rotation.order = "YZX";
-  const paint = new THREE.MeshStandardMaterial({ color: new THREE.Color(color), roughness: 0.32, metalness: 0.15 });
+  const paint = LOW ? new THREE.MeshStandardMaterial({ color: new THREE.Color(color), roughness: 0.25, metalness: 0.1 })
+                    : new THREE.MeshPhysicalMaterial({ color: new THREE.Color(color), roughness: 0.3, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.08 });
   const blob = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 3.4), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false }));
   blob.rotation.x = -Math.PI/2; scene.add(blob);
   const body = new THREE.Group(); g.add(body);
@@ -552,9 +590,11 @@ function poseCar(m, x, y, z, a, pitch, steer, speed, air, gh, dt, tumble) {
   m.susV += (-(m.sus - susRest)*170 - m.susV*11)*dt; m.sus += m.susV*dt;
   m.sus = Math.max(-0.38, Math.min(0.3, m.sus));
   const acc = dt > 0 ? (speed - m.lastSpeed)/dt : 0; m.lastSpeed = speed;
-  m.pitchA += (Math.max(-0.07, Math.min(0.07, acc*0.00013)) - m.pitchA)*Math.min(1, dt*6);   // weight transfer
+  const accL = m.accLong != null ? m.accLong : acc;
+  m.pitchA += (Math.max(-0.09, Math.min(0.09, accL*0.00009)) - m.pitchA)*Math.min(1, dt*8);   // squat on gas, dive on brakes
   const sp = Math.min(1, Math.abs(speed)/400);
-  m.roll += ((air ? 0 : -steer*sp*0.09) - m.roll)*Math.min(1, dt*7);
+  const rollWant = air ? 0 : (m.accLat != null ? Math.max(-0.14, Math.min(0.14, -m.accLat*0.00011)) : -steer*sp*0.09);
+  m.roll += (rollWant - m.roll)*Math.min(1, dt*8);                                     // body roll in corners
   const tb = tumble || 0;
   m.g.position.set(x*S, z + Math.abs(Math.sin(tb))*1.1, y*S);
   m.g.rotation.set(tb, -a, pitch + Math.sin(tb*0.5)*0.3);
@@ -701,12 +741,14 @@ function gridSpot(slot) {
 }
 function placeCar(slot) {
   const g = gridSpot(slot);
-  Object.assign(me, { x:g.x, y:g.y, z:0, vz:0, a:g.a, vx:0, vy:0, steer:0, idx:g.i, nextCp:1, laps:0, finished:false, time:0, air:false, airT:0, gh:0, lastGh:0, pitch:0, pitchV:0, crash:0, tumble:0 });
+  Object.assign(me, { x:g.x, y:g.y, z:0, vz:0, a:g.a, vx:0, vy:0, steer:0, idx:g.i, nextCp:1, laps:0, finished:false, time:0, air:false, airT:0, gh:0, lastGh:0, pitch:0, pitchV:0, crash:0, tumble:0, yr:0, thr:0, ax:0 });
   ghostRec = []; ghostRecT = 0;
 }
 
 // loose dirt: grip shifts with weight transfer, real-scale gravity, mid-air pitch control, landings that matter
-const PH = { accel:720, brake:1150, rev:320, maxF:680, maxR:200, grassMax:230, turn:3.1, grip:6.0, driftGrip:1.7 };
+const PH = { maxF: 700 };
+// 1/10 scale 4WD short-course truck. Units: world px (≈1 cm), seconds.
+const TIRE = { a: 16, b: 14, h: 7, I: 210, g: 1500, mu: 1.0, muOff: 0.72, B: 7.5, C: 1.45, maxDelta: 0.5, drive: 1450, brake: 1900, vMax: 760, vRev: 220 };
 const AIR_PITCH = { throttle: 2.0, brake: -3.6, maxRate: 4.0 };   // rad/s² from spinning the wheels in the air
 let shake = 0;
 function physics(c, inp, dt, locked) {
@@ -716,32 +758,60 @@ function physics(c, inp, dt, locked) {
     if (c.crash <= 0) { c.tumble = 0; resetToTrack(c); }
     return;
   }
+  // ---- sim-style 4WD tire model (bicycle model, slip angles, weight transfer, friction circle) ----
   let fx = Math.cos(c.a), fy = Math.sin(c.a);
   let fwd = c.vx*fx + c.vy*fy, lat = -c.vx*fy + c.vy*fx;
   const n = nearest(c.x, c.y, c.idx); c.idx = n.i;
   c.off = n.d > TW/2 - 6;
   const air = c.air;
   const gas = !locked && inp.up, brk = !locked && inp.down;
-  if (!air) {
-    if (gas) fwd += PH.accel*(1 - Math.max(0, fwd)/(PH.maxF*1.2))*dt*1.2;      // torque fades near top speed
-    if (brk) fwd -= (fwd > 15 ? PH.brake : PH.rev)*dt;
-    if (!gas && !brk) fwd *= Math.exp(-1.0*dt);
-  } else fwd *= Math.exp(-0.04*dt);
-  const max = c.off ? PH.grassMax : PH.maxF;
-  if (!air && fwd > max) fwd += (max - fwd)*Math.min(1, dt*(c.off ? 3.5 : 2));
-  if (fwd < -PH.maxR && !air) fwd = -PH.maxR;
-  const drifting = inp.drift && !locked && !air && Math.abs(fwd) > 120;
-  // weight transfer: braking loads the front (turns in, rear steps out); hard throttle at low speed lets the rear slide
-  let grip = drifting ? PH.driftGrip : (c.off ? 4.5 : PH.grip), turnMul = 1;
-  if (brk && fwd > 60) { turnMul = 1.2; grip *= 0.85; }
-  else if (gas && fwd < 320 && Math.abs(c.steer) > 0.3) { grip *= 0.78; turnMul = 1.08; }
-  else if (gas && fwd > 400) turnMul = 0.92;
-  if (!air) lat *= Math.exp(-grip*dt);
+  // trigger and servo are not instant, like a real radio
+  const thrWant = locked ? 0 : (gas ? 1 : 0) - (brk ? 1 : 0);
+  c.thr = (c.thr || 0) + Math.max(-dt*9, Math.min(dt*9, thrWant - (c.thr || 0)));
   const s = locked ? 0 : (inp.left ? -1 : 0) + (inp.right ? 1 : 0);
-  const maxSteer = 1 - Math.min(0.35, Math.abs(fwd)/PH.maxF*0.35);                // less lock at speed
-  c.steer += (s*maxSteer - c.steer)*Math.min(1, dt*10);
-  const sp = Math.min(1, Math.abs(fwd)/220);
-  c.a += c.steer*PH.turn*turnMul*(drifting ? 1.4 : 1)*sp*dt*Math.sign(fwd || 1)*(air ? 0.2 : 1);
+  const v = Math.abs(fwd);
+  const maxSteer = 1 - Math.min(0.6, v/TIRE.vMax*0.7);                       // steering dual-rate at speed
+  c.steer += Math.max(-dt*7, Math.min(dt*7, s*maxSteer - c.steer));          // servo speed
+  c.yr = c.yr || 0;
+  const mu = (c.off ? TIRE.muOff : TIRE.mu) * (THEMES[TRACK.theme].mu || 1);
+  let ax = 0;
+  if (!air) {
+    // motor: torque falls off toward top speed; brake; reverse after stopping
+    let Fx = 0;
+    if (c.thr > 0) Fx = c.thr*TIRE.drive*Math.max(0, 1 - Math.max(0, fwd)/(c.off ? TIRE.vMax*0.55 : TIRE.vMax));
+    else if (c.thr < 0) Fx = fwd > 20 ? c.thr*TIRE.brake : (fwd > -TIRE.vRev ? c.thr*TIRE.drive*0.5 : 0);
+    Fx -= fwd*(c.off ? 1.6 : 0.35) + Math.sign(fwd)*Math.min(Math.abs(fwd)*4, c.off ? 90 : 30);   // rolling + drag
+    // weight transfer from the last step's acceleration
+    const L = TIRE.a + TIRE.b, tr = (c.ax || 0)*TIRE.h/L;
+    const Wf = Math.max(0.15, TIRE.b/L - tr/TIRE.g), Wr = Math.max(0.15, TIRE.a/L + tr/TIRE.g);
+    const Df = mu*TIRE.g*Wf, Dr = mu*TIRE.g*Wr*(inp.drift && !locked ? 0.45 : 1);
+    const vs = Math.max(v, 110), delta = c.steer*TIRE.maxDelta;
+    const af = Math.atan2(lat + TIRE.a*c.yr, vs) - delta*Math.sign(fwd || 1);
+    const ar = Math.atan2(lat - TIRE.b*c.yr, vs);
+    const pacF = (al) => 0.88*Math.sin(1.45*Math.atan(7*al)), pacR = (al) => Math.sin(1.25*Math.atan(10*al));
+    let Ff = -Df*pacF(af), Fr = -Dr*pacR(ar);
+    // friction circle: drive/brake force eats into side grip (power oversteer, brake-turn)
+    const Fxr = Fx*0.55, Fxf = Fx*0.45;
+    const lim = (Fl, Fl2, D) => { const cap = D, tot = Math.hypot(Fl, Fl2); return tot > cap ? cap/tot : 1; };
+    const kr = lim(Fr, Fxr, Dr), kf = lim(Ff, Fxf, Df);
+    Fr *= kr; Ff *= kf;
+    const FxEff = Fxr*kr + Fxf*kf;
+    const cd = Math.cos(delta);
+    ax = FxEff - Ff*Math.sin(delta) + lat*c.yr;
+    const ay = Ff*cd + Fr - fwd*c.yr;
+    const yAcc = (TIRE.a*Ff*cd - TIRE.b*Fr)/TIRE.I;
+    fwd += ax*dt; lat += ay*dt; c.yr += yAcc*dt;
+    if (v < 25 && !gas && !brk) { fwd *= Math.exp(-6*dt); }
+    c.yr *= Math.exp(-0.8*dt);
+    c.slipR = ar; c.slipF = af; c.ay = ay;
+  } else {
+    fwd *= Math.exp(-0.04*dt); c.yr *= Math.exp(-1.5*dt);
+    c.yr += c.steer*0.4*dt;                                                      // a little gyro yaw from steering in the air
+  }
+  c.ax = c.ax == null ? ax : c.ax + (ax - c.ax)*Math.min(1, dt*12);
+  if (fwd < -TIRE.vRev) fwd = -TIRE.vRev;
+  const drifting = !air && Math.abs(c.slipR || 0) > 0.16 && v > 120;
+  c.a += c.yr*dt;
   fx = Math.cos(c.a); fy = Math.sin(c.a);
   c.vx = fwd*fx - lat*fy; c.vy = fwd*fy + lat*fx;
   c.x += c.vx*dt; c.y += c.vy*dt;
@@ -786,7 +856,7 @@ function landed(c, impact, angErr) {
 }
 function resetToTrack(c) {
   const n = nearest(c.x, c.y, -1), i = (n.i - 3 + N) % N, t = T[i];
-  Object.assign(c, { x: t.x, y: t.y, a: t.a, vx: 0, vy: 0, z: trackH(Ls[i]), vz: 0, lastGh: trackH(Ls[i]), idx: i, air: false, pitch: 0, pitchV: 0, crash: 0, tumble: 0 });
+  Object.assign(c, { x: t.x, y: t.y, a: t.a, vx: 0, vy: 0, z: trackH(Ls[i]), vz: 0, lastGh: trackH(Ls[i]), idx: i, air: false, pitch: 0, pitchV: 0, crash: 0, tumble: 0, yr: 0, thr: 0, ax: 0 });
   c.mx = null;
 }
 function collideOthers() {
@@ -826,6 +896,7 @@ let camH = 0, camInit = false, camY = 5;
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camWant = new THREE.Vector3();
 function render(dt) {
   if (!myMesh) myMesh = makeCar(me.color, null);
+  myMesh.accLat = me.air ? 0 : (me.ay || 0); myMesh.accLong = me.air ? 0 : (me.ax || 0);
   poseCar(myMesh, me.x, me.y, me.z, me.a, me.pitch, me.steer, me.speed || 0, me.air || me.crash > 0, me.gh, dt, me.tumble);
   poseGhost(dt);
   for (const [id, o] of others) {
@@ -1146,7 +1217,8 @@ function frame(now) {
   const playing = state !== "menu";
   const typing = document.activeElement && document.activeElement.tagName === "INPUT";
   const locked = state === "countdown" || state === "menu" || typing || $("lobby").classList.contains("show");
-  for (let i = 0; i < 3; i++) physics(me, key, dt/3, locked);
+  const nSub = Math.max(4, Math.min(16, Math.ceil(dt/0.0021)));
+  for (let i = 0; i < nSub; i++) physics(me, key, dt/nSub, locked);
   recordGhost(dt);
   if (others.size) collideOthers();
   lapLogic();
