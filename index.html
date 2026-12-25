@@ -65,10 +65,16 @@
   #tL { left:16px; } #tR { left:106px; }
   #tB { right:106px; } #tG { right:16px; width:86px; height:86px; }
   #tD { right:56px; bottom:116px; width:58px; height:58px; font-size:14px; }
+  #tReset { left:66px; bottom:116px; width:54px; height:54px; font-size:24px; }
   body.touch #topbtns { bottom:auto; top:12px; right:auto; left:50%; transform:translateX(-50%); }
   body.touch #lobbyBar { top:58px; }
   body.touch #speedo { bottom:120px; }
   @media (max-width:700px) { .pill { font-size:14px; min-width:92px; padding:4px 9px; } #hud { gap:5px; } h1 { font-size:38px; } }
+  .tracks { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .trk { font-size:14px; padding:8px 8px; display:flex; align-items:center; gap:6px; box-shadow:3px 3px 0 var(--ink); background:#fff; text-align:left; }
+  .trk span { font-size:20px; }
+  .trk.on { background:var(--sun); outline:3px solid var(--hot); outline-offset:1px; }
+  .trk:disabled { opacity:.35; }
   .res { width:100%; border-collapse:collapse; margin:6px 0 4px; font-size:17px; }
   .res td { padding:7px 6px; border-bottom:2px dashed #0002; }
   .res td:first-child { width:36px; font-size:22px; }
@@ -93,9 +99,11 @@
 
 <div id="lobbyBar">
   <span id="lbText">Room</span>
+  <button id="lbTrack" class="plain">Track</button>
   <button id="lbStart" class="hot">Start race</button>
 </div>
 <div id="topbtns">
+  <button id="bCam" class="plain" title="Change camera (C)">🎥</button>
   <button id="bSound" class="plain">🔊</button>
   <button id="bLeave" class="plain">Leave</button>
 </div>
@@ -103,6 +111,7 @@
 <div id="touch">
   <div class="tb" id="tL">◀</div><div class="tb" id="tR">▶</div>
   <div class="tb" id="tD">DRIFT</div>
+  <div class="tb" id="tReset">↺</div>
   <div class="tb" id="tB">▼</div><div class="tb" id="tG">▲</div>
 </div>
 
@@ -115,12 +124,14 @@
     <input type="text" id="name" maxlength="12" placeholder="Speedy">
     <label>Car color</label>
     <div class="swatches" id="swatches"></div>
+    <label>Track</label>
+    <div class="tracks" id="trackPick"></div>
     <div class="row"><button class="hot" id="bCreate">Make a room</button></div>
     <div class="or">— or join a friend —</div>
     <div class="row"><input type="text" id="joinCode" maxlength="4" placeholder="CODE"><button id="bJoin">Join</button></div>
     <div class="row"><button class="plain" id="bSolo">Practice solo</button></div>
     <div class="err" id="menuErr"></div>
-    <div class="keys"><kbd>W</kbd> gas · <kbd>S</kbd> brake/reverse · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Space</kbd> drift (arrow keys work too). On a phone, use the buttons on screen.</div>
+    <div class="keys"><kbd>W</kbd> gas · <kbd>S</kbd> brake/reverse · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Space</kbd> drift · <kbd>R</kbd> reset · <kbd>C</kbd> camera (arrow keys work too). In the air, gas lifts the nose and brake drops it. Land flat! On a phone, use the buttons on screen.</div>
   </div>
 </div>
 
@@ -131,6 +142,8 @@
     <div class="code" id="lCode">----</div>
     <div class="row"><button class="plain" id="bCopy">Copy invite link</button></div>
     <ul class="players" id="lPlayers"></ul>
+    <label id="lTrackNote">Track</label>
+    <div class="tracks" id="lTrackPick"></div>
     <div class="row"><button class="hot" id="bDrive">Drive around while you wait</button></div>
     <p class="hint">Friends type this code on the RC Rush page, or open your invite link. The host (first one in) presses <b>Start race</b> when everyone is in.</p>
   </div>
@@ -149,6 +162,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="game.js?v=3"></script>
+<script src="game.js?v=5"></script>
 </body>
 </html>
