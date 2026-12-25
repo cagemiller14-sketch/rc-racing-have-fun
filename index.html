@@ -136,8 +136,11 @@
     <div class="swatches" id="swatches"></div>
     <label>Track</label>
     <div class="tracks" id="trackPick"></div>
+    <div class="row"><button class="hot" id="bPublic">🌍 Play online with random people</button></div>
+    <p class="hint">Up to 5 racers. Races start by themselves. Use a made-up name, not your real one.</p>
+    <div class="or">— or race your friends —</div>
     <div class="row"><button class="hot" id="bCreate">Make a room</button></div>
-    <div class="or">— or join a friend —</div>
+    <div class="or">— or join a friend's room —</div>
     <div class="row"><input type="text" id="joinCode" maxlength="4" placeholder="CODE"><button id="bJoin">Join</button></div>
     <div class="row"><button class="hot" id="bBots">🤖 Race bots</button><button class="plain" id="bSolo">Practice solo</button></div>
     <div class="row"><button class="plain" id="bSetup">⚙️ Car setup</button><button class="plain" id="bBoard">🏆 Lap records</button></div>
@@ -152,6 +155,7 @@
     <h2>Your room code</h2>
     <div class="code" id="lCode">----</div>
     <div class="row"><button class="plain" id="bCopy">Copy invite link</button></div>
+    <p class="hint" id="lNote"></p>
     <ul class="players" id="lPlayers"></ul>
     <label id="lTrackNote">Track</label>
     <div class="tracks" id="lTrackPick"></div>
@@ -201,6 +205,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="game.js?v=14"></script>
+<script src="game.js?v=15"></script>
 </body>
 </html>
