@@ -1040,13 +1040,19 @@ function render(dt) {
     wantFov = (W < H ? 85 : 72) + sp*8;
     camPos.set(0, 0, 0);
   } else {
-    const dist = 10.5 + sp*3, high = 4.4 + sp*1.0;
+    // free camera: drag to swing around the car, scroll / pinch to zoom
+    if (!orbit.drag && Math.abs(orbit.yaw) > 0.001 && orbit.idle > 2.5) orbit.yaw *= Math.exp(-dt*1.5);   // slowly swings back behind you
+    orbit.idle += dt;
+    const dist = (10.5 + sp*3)*orbit.zoom, ang = camH + orbit.yaw;
+    const ca = Math.cos(ang), sa = Math.sin(ang), flat = Math.cos(orbit.pitch), up = Math.sin(orbit.pitch);
+    const high = 1.2 + dist*up + sp*1.0;
     camY += ((me.air ? Math.max(me.gh, me.z*0.6) : me.z) + high - camY)*Math.min(1, dt*(me.air ? 2.5 : 6));
-    camWant.set(tx - ch*dist, camY, tz - sh*dist);
+    camWant.set(tx - ca*dist*flat, camY, tz - sa*dist*flat);
     if (camPos.lengthSq() === 0) camPos.copy(camWant);
-    camPos.lerp(camWant, Math.min(1, dt*7));
+    camPos.lerp(camWant, Math.min(1, dt*(orbit.drag ? 20 : 7)));
     camera.position.copy(camPos);
-    camLook.set(tx + ch*5, me.z + 1.4, tz + sh*5);
+    const lookAhead = 5*Math.max(0, Math.cos(orbit.yaw));
+    camLook.set(tx + ch*lookAhead, me.z + 1.4, tz + sh*lookAhead);
     camera.lookAt(camLook);
   }
   if (shake > 0) { camera.position.x += (Math.random()-.5)*shake; camera.position.y += (Math.random()-.5)*shake; shake = Math.max(0, shake - dt*1.8); }
@@ -1085,6 +1091,27 @@ function poseGhost(dt) {
 }
 // ---------- camera modes ----------
 let camMode = 0;
+const orbit = { yaw: 0, pitch: 0.29, zoom: 1, drag: false, idle: 99 };
+(() => {
+  const ptrs = new Map(); let pinch0 = 0, zoom0 = 1;
+  const resetOrbit = () => { orbit.yaw = 0; orbit.pitch = 0.29; orbit.zoom = 1; };
+  cv.addEventListener("pointerdown", e => { ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); cv.setPointerCapture(e.pointerId); orbit.drag = true; orbit.idle = 0;
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = orbit.zoom; } });
+  cv.addEventListener("pointermove", e => {
+    const p = ptrs.get(e.pointerId); if (!p) return;
+    if (ptrs.size === 1) {
+      orbit.yaw -= (e.clientX - p.x)*0.008; orbit.pitch = Math.max(0.05, Math.min(1.25, orbit.pitch + (e.clientY - p.y)*0.006));
+    }
+    p.x = e.clientX; p.y = e.clientY; orbit.idle = 0;
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0 > 0) orbit.zoom = Math.max(0.45, Math.min(2.6, zoom0*pinch0/d)); }
+  });
+  const up = e => { ptrs.delete(e.pointerId); if (!ptrs.size) orbit.drag = false; };
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  cv.addEventListener("wheel", e => { e.preventDefault(); orbit.zoom = Math.max(0.45, Math.min(2.6, orbit.zoom*Math.exp(e.deltaY*0.0012))); orbit.idle = 0; }, { passive: false });
+  cv.addEventListener("dblclick", resetOrbit);
+  let lastTap = 0; cv.addEventListener("pointerup", () => { const n = performance.now(); if (n - lastTap < 300) resetOrbit(); lastTap = n; });
+  cv.style.touchAction = "none";
+})();
 const CAM_NAMES = ["CHASE CAM", "DRIVER STAND", "BUMPER CAM"];
 function cycleCam() { camMode = (camMode + 1) % 3; if (state !== "menu") flash(CAM_NAMES[camMode], 700); }
 function standPos() {
