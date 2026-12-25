@@ -79,7 +79,10 @@
   .srow { display:grid; grid-template-columns:86px 52px 1fr 64px; align-items:center; gap:6px; margin:10px 0; font-size:13px; }
   .srow span { font-size:11px; opacity:.7; } .srow span:last-child { text-align:right; }
   .srow input { width:100%; accent-color:var(--hot); }
-  #setup, #board { z-index:12; }
+  #setup, #board, #botMenu { z-index:12; }
+  .botlv { display:grid; gap:10px; margin:12px 0; }
+  .botlv button { text-align:left; padding:12px 14px; }
+  .botlv b { display:block; font-size:18px; } .botlv small { display:block; font-size:12px; opacity:.75; font-family:system-ui, sans-serif; font-weight:400; }
   .res { width:100%; border-collapse:collapse; margin:6px 0 4px; font-size:17px; }
   .res td { padding:7px 6px; border-bottom:2px dashed #0002; }
   .res td:first-child { width:36px; font-size:22px; }
@@ -136,7 +139,7 @@
     <div class="row"><button class="hot" id="bCreate">Make a room</button></div>
     <div class="or">— or join a friend —</div>
     <div class="row"><input type="text" id="joinCode" maxlength="4" placeholder="CODE"><button id="bJoin">Join</button></div>
-    <div class="row"><button class="plain" id="bSolo">Practice solo</button></div>
+    <div class="row"><button class="hot" id="bBots">🤖 Race bots</button><button class="plain" id="bSolo">Practice solo</button></div>
     <div class="row"><button class="plain" id="bSetup">⚙️ Car setup</button><button class="plain" id="bBoard">🏆 Lap records</button></div>
     <div class="err" id="menuErr"></div>
     <div class="keys"><kbd>W</kbd> gas · <kbd>S</kbd> brake/reverse · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Space</kbd> drift · <kbd>R</kbd> reset · <kbd>C</kbd> camera (arrow keys work too). In the air, gas lifts the nose and brake drops it. Land flat! On a phone, use the buttons on screen.</div>
@@ -158,6 +161,18 @@
 </div>
 
 <!-- RESULTS -->
+<div class="overlay" id="botMenu">
+  <div class="card">
+    <h2>🤖 Race bots</h2>
+    <p class="hint">Race 3 computer drivers on the track you picked. Choose how good they are.</p>
+    <div class="botlv">
+      <button class="plain" id="bot_easy"><b>😊 Easy</b><small>Slow and they make mistakes. Good for learning.</small></button>
+      <button class="plain" id="bot_medium"><b>😐 Medium</b><small>Solid drivers. You need clean laps.</small></button>
+      <button class="hot" id="bot_hard"><b>😈 Hard</b><small>Fast and never mess up. Can you beat them?</small></button>
+    </div>
+    <div class="row"><button class="plain" id="bBotsBack">Back</button></div>
+  </div>
+</div>
 <div class="overlay" id="setup">
   <div class="card">
     <h2>⚙️ Car setup</h2>
@@ -186,6 +201,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="game.js?v=13"></script>
+<script src="game.js?v=14"></script>
 </body>
 </html>
