@@ -76,6 +76,10 @@
   .trk small { display:block; font-size:10px; opacity:.65; font-family:system-ui, sans-serif; }
   .trk.on { background:var(--sun); outline:3px solid var(--hot); outline-offset:1px; }
   .trk:disabled { opacity:.35; }
+  .srow { display:grid; grid-template-columns:86px 52px 1fr 64px; align-items:center; gap:6px; margin:10px 0; font-size:13px; }
+  .srow span { font-size:11px; opacity:.7; } .srow span:last-child { text-align:right; }
+  .srow input { width:100%; accent-color:var(--hot); }
+  #setup, #board { z-index:12; }
   .res { width:100%; border-collapse:collapse; margin:6px 0 4px; font-size:17px; }
   .res td { padding:7px 6px; border-bottom:2px dashed #0002; }
   .res td:first-child { width:36px; font-size:22px; }
@@ -133,6 +137,7 @@
     <div class="or">— or join a friend —</div>
     <div class="row"><input type="text" id="joinCode" maxlength="4" placeholder="CODE"><button id="bJoin">Join</button></div>
     <div class="row"><button class="plain" id="bSolo">Practice solo</button></div>
+    <div class="row"><button class="plain" id="bSetup">⚙️ Car setup</button><button class="plain" id="bBoard">🏆 Lap records</button></div>
     <div class="err" id="menuErr"></div>
     <div class="keys"><kbd>W</kbd> gas · <kbd>S</kbd> brake/reverse · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Space</kbd> drift · <kbd>R</kbd> reset · <kbd>C</kbd> camera (arrow keys work too). In the air, gas lifts the nose and brake drops it. Land flat! On a phone, use the buttons on screen.</div>
   </div>
@@ -153,6 +158,22 @@
 </div>
 
 <!-- RESULTS -->
+<div class="overlay" id="setup">
+  <div class="card">
+    <h2>⚙️ Car setup</h2>
+    <p class="hint">Tune your car like a real RC racer. Changes work right away.</p>
+    <div id="setupRows"></div>
+    <div class="row"><button class="plain" id="bSetupReset">Reset</button><button class="hot" id="bSetupDone">Done</button></div>
+  </div>
+</div>
+<div class="overlay" id="board">
+  <div class="card">
+    <h2 id="bTitle">🏆 Lap records</h2>
+    <p class="hint">Fastest laps by everyone, saved online. Set a best lap in a race to get on the board.</p>
+    <table class="res" id="bTable"></table>
+    <div class="row"><button class="hot" id="bBoardClose">Close</button></div>
+  </div>
+</div>
 <div class="overlay" id="results">
   <div class="card">
     <h2 id="rTitle">Finished!</h2>
@@ -165,6 +186,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="game.js?v=9"></script>
+<script src="game.js?v=11"></script>
 </body>
 </html>

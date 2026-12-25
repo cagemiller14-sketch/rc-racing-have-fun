@@ -17,16 +17,16 @@ const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const TRACKS = [
   { id: "farm", name: "Farm Field", emoji: "🌲",
     ctrl: [[420,1750],[400,1000],[520,560],[900,330],[1300,420],[1420,760],[1320,1060],[1560,1260],[1960,1050],[2060,620],[2380,360],[2780,440],[2900,820],[2780,1240],[2500,1460],[2760,1780],[2560,2050],[2000,2000],[1640,1760],[1180,1900],[760,2060]],
-    feat: [[22,"ramp"],[352,"whoops"],[492,"ramp"],[556,"ramp"]], theme: "farm" },
+    feat: [[22,"double"],[352,"whoops"],[492,"table"],[556,"ramp"]], theme: "farm" },
   { id: "desert", name: "Desert Canyon", emoji: "🌵",
     ctrl: [[400,1900],[400,1300],[400,700],[650,380],[1100,320],[1700,320],[2300,320],[2750,450],[2900,850],[2700,1200],[2200,1260],[1700,1260],[1300,1360],[1150,1650],[950,2000],[600,2130]],
-    feat: [[16,"ramp"],[110,"ramp"],[146,"whoops"],[288,"ramp"],[376,"ramp"]], theme: "desert" },
+    feat: [[16,"ramp"],[110,"ramp"],[146,"whoops"],[288,"double"],[376,"table"]], theme: "desert" },
   { id: "snow", name: "Snowy Pines", emoji: "❄️",
     ctrl: [[500,1800],[500,1100],[700,600],[1200,450],[1500,800],[1900,1000],[2400,700],[2800,800],[2850,1300],[2500,1700],[2000,1700],[1500,1750],[1000,2000]],
-    feat: [[16,"ramp"],[158,"ramp"],[284,"ramp"],[314,"whoops"]], theme: "snow" },
+    feat: [[16,"table"],[158,"double"],[284,"ramp"],[314,"whoops"]], theme: "snow" },
   { id: "stadium", name: "Sunset Stadium", emoji: "🏟️",
     ctrl: [[600,1500],[600,800],[900,500],[1500,500],[2100,500],[2400,800],[2400,1100],[2000,1250],[1500,1250],[1200,1450],[1500,1700],[2100,1700],[2400,1900],[2100,2100],[1000,2100],[700,1950]],
-    feat: [[76,"ramp"],[198,"whoops"],[306,"ramp"],[390,"ramp"],[415,"ramp"]], theme: "stadium" },
+    feat: [[76,"double"],[198,"whoops"],[306,"table"],[390,"ramp"],[415,"ramp"]], theme: "stadium" },
 ];
 const THEMES = {
   farm: { ground: "#557f35", gShades: ["#4b7530","#5f8c3b","#46692b","#6c9845","#53783a","#7a9a4a"], patch: "rgba(120,100,60,.10)",
@@ -42,6 +42,33 @@ const THEMES = {
     dirt: "#a77a4b", dShades: ["#9a6f43","#b48756","#8c643c","#bd9261","#a07446","#7a5533"], berm: "#5e4128", bShades: ["#523822","#6b4a2e","#47301c","#76543a"], bermFleck: "rgba(30,20,10,.3)",
     sky: ["#28306f","#7a4f8f","#f08a4b","#ffb36b","#6b4a3a"], fog: 0xd8916b, fogFar: 700, hemi: [0xffc9a3, 0x4a3426, 1.0], sun: [0xffad6a, 3.3], sunDir: [-0.85, 0.3, 0.3], exposure: 1.1, hills: 0x4c3a4a, clouds: 6, stands: true, mu: 1.12 },
 };
+
+const PHOTO = {
+  farm:    { track: "park_dirt",       ground: "leafy_grass",   berm: "park_dirt",   sky: "kloofendal_48d_partly_cloudy_puresky" },
+  desert:  { track: "red_dirt_mud_01", ground: "aerial_sand",   berm: "red_dirt_mud_01", sky: "drakensberg_solitary_mountain_puresky" },
+  snow:    { track: "brown_mud_03",    ground: "snow_02",       berm: "snow_02",     sky: "snow_field_2_puresky" },
+  stadium: { track: "dirt_floor",      ground: "dry_ground_01", berm: "dirt_floor",  sky: "belfast_sunset_puresky" },
+};
+const texLoader = new THREE.TextureLoader();
+const photoCache = new Map();
+function loadPhoto(file, color) {
+  const key = file + (color ? "c" : "n");
+  if (photoCache.has(key)) return photoCache.get(key);
+  const p = new Promise(res => texLoader.load(file, t => { if (color) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); res(t); }, undefined, () => res(null)));
+  photoCache.set(key, p); return p;
+}
+// swap a material over to a photo texture (diffuse + normal) once it has downloaded
+function usePhoto(mat, name, rx, ry, tint) {
+  const myWorld = world;
+  Promise.all([loadPhoto("assets/tex/" + name + "_diff.jpg", true), LOW ? null : loadPhoto("assets/tex/" + name + "_nor.jpg", false)]).then(([d, n]) => {
+    if (!d || world !== myWorld) return;
+    const dm = d.clone(); dm.needsUpdate = true; dm.repeat.set(rx, ry); mat.map = dm;
+    if (n) { const nm = n.clone(); nm.needsUpdate = true; nm.repeat.set(rx, ry); mat.normalMap = nm; mat.normalScale = new THREE.Vector2(0.9, 0.9); }
+    mat.bumpMap = null; if (tint != null) mat.color.set(tint);
+    mat.needsUpdate = true;
+  });
+}
+let pmrem = null;
 
 // live track state (rebuilt when the track changes)
 let TRACK = TRACKS[0], WORLD = { w: 3200, h: 2300 };
@@ -97,12 +124,30 @@ function rampH(d) {
   if (d < RAMP.up + RAMP.top) return RAMP.H;
   const t = (d - RAMP.up - RAMP.top)/RAMP.down; return RAMP.H * 0.5*(1 + Math.cos(Math.PI*t));
 }
+const TABLE = { up: 150, top: 300, down: 220, H: 2.4 }, TABLE_LEN = TABLE.up + TABLE.top + TABLE.down;
+function tableH(d) {
+  if (d < 0 || d > TABLE_LEN) return 0;
+  if (d < TABLE.up) return TABLE.H*Math.pow(d/TABLE.up, 1.5);
+  if (d < TABLE.up + TABLE.top) return TABLE.H;
+  const t = (d - TABLE.up - TABLE.top)/TABLE.down; return TABLE.H*0.5*(1 + Math.cos(Math.PI*t));
+}
+// double: a kicker, a gap, then a landing mound. Come up short and you case it.
+const DBL = { up: 140, drop: 45, gap: 210, face: 70, down: 240, H: 2.7, H2: 2.4 }, DBL_LEN = DBL.up + DBL.drop + DBL.gap + DBL.face + DBL.down;
+function doubleH(d) {
+  if (d < 0 || d > DBL_LEN) return 0;
+  if (d < DBL.up) return DBL.H*Math.pow(d/DBL.up, 1.6);
+  d -= DBL.up; if (d < DBL.drop) return DBL.H*(1 - d/DBL.drop);
+  d -= DBL.drop; if (d < DBL.gap) return 0;
+  d -= DBL.gap; if (d < DBL.face) return DBL.H2*Math.sin(d/DBL.face*Math.PI/2);
+  d -= DBL.face; return DBL.H2*0.5*(1 + Math.cos(Math.PI*d/DBL.down));
+}
+function featH(type, d) { return type === "ramp" ? rampH(d) : type === "table" ? tableH(d) : type === "double" ? doubleH(d) : whoopH(d); }
 function whoopH(d) { if (d < 0 || d > WHOOP_LEN) return 0; const s = Math.sin(Math.PI*d/72); return 0.55*s*s; }
 function trackH(s) {
   let h = 0;
   for (const f of FEAT) {
     let d = s - f.s0; if (d < -LEN/2) d += LEN; if (d > LEN/2) d -= LEN;
-    h += f.type === "ramp" ? rampH(d) : whoopH(d);
+    h += featH(f.type, d);
   }
   return h;
 }
@@ -187,6 +232,21 @@ function buildWorld(def) {
   });
   sky = new THREE.Mesh(new THREE.SphereGeometry(1200, 24, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false }));
   sky.renderOrder = -1; world.add(sky);
+  {
+    const myWorld = world, ph = PHOTO[def.theme];
+    loadPhoto("assets/sky/" + ph.sky + ".jpg", true).then(t => {
+      if (!t || world !== myWorld) return;
+      const st = t.clone(); st.needsUpdate = true; st.wrapS = THREE.RepeatWrapping; st.repeat.x = -1;   // inside of the sphere
+      sky.material.map = st; sky.material.toneMapped = false; sky.material.needsUpdate = true;
+      for (const c of [...sky.children]) sky.remove(c);           // real clouds now, drop the sprite ones
+      if (!LOW) {
+        if (!pmrem) pmrem = new THREE.PMREMGenerator(renderer);
+        const et = t.clone(); et.needsUpdate = true; et.mapping = THREE.EquirectangularReflectionMapping;
+        if (scene.environment) scene.environment.dispose();
+        scene.environment = pmrem.fromEquirectangular(et).texture;
+      }
+    });
+  }
   if (th.clouds) {
     const cloudTex = canvasTex(128, 64, (g) => { for (let i = 0; i < 9; i++) { const x = 20 + rand()*88, y = 22 + rand()*20, r = 14 + rand()*16; const gr = g.createRadialGradient(x, y, 1, x, y, r); gr.addColorStop(0, "rgba(255,255,255,.95)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 128, 64); } });
     const cMat = new THREE.SpriteMaterial({ map: cloudTex, fog: false, transparent: true, depthWrite: false, opacity: def.theme === "stadium" ? 0.55 : 0.85, color: def.theme === "stadium" ? 0xffc4a0 : 0xffffff });
@@ -202,7 +262,9 @@ function buildWorld(def) {
     for (let i = 0; i < 40; i++) { g.fillStyle = th.patch; g.beginPath(); g.arc(rand()*w, rand()*h, 10 + rand()*30, 0, 7); g.fill(); }
   }, true);
   const groundSize = 1900; gTex.repeat.set(groundSize/18, groundSize/18);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(groundSize, groundSize), new THREE.MeshLambertMaterial({ map: gTex }));
+  const groundMat = new THREE.MeshLambertMaterial({ map: gTex });
+  usePhoto(groundMat, PHOTO[def.theme].ground, groundSize/14, groundSize/14, 0xffffff);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(groundSize, groundSize), groundMat);
   ground.rotation.x = -Math.PI/2; ground.position.set(cx, 0, cz); ground.receiveShadow = true; world.add(ground);
   // far scenery: hills, mesas or nothing (stadium has stands)
   if (!th.stands) {
@@ -234,8 +296,10 @@ function buildWorld(def) {
   }, true);
   const dirtMat = LOW ? new THREE.MeshLambertMaterial({ map: dirtTex, bumpMap: dirtTex, bumpScale: 1.2, side: THREE.DoubleSide })
                       : new THREE.MeshStandardMaterial({ map: dirtTex, bumpMap: dirtTex, bumpScale: 1.6, roughness: 0.93, metalness: 0, side: THREE.DoubleSide });
+  usePhoto(dirtMat, PHOTO[def.theme].track, 2, 3, 0xffffff); if (dirtMat.isMeshStandardMaterial) dirtMat.envMapIntensity = 0.35;
   ribbon(t => edge(t, TW/2, 0.06 + t.h), t => edge(t, -TW/2, 0.06 + t.h), dirtMat, 300, true);
   const bermMat = new THREE.MeshLambertMaterial({ map: bermTex, side: THREE.DoubleSide });
+  usePhoto(bermMat, PHOTO[def.theme].berm, 0.6, 1, def.theme === "snow" ? 0xffffff : 0xb8a89a);
   for (const s of [1, -1]) {
     ribbon(t => edge(t, s*TW/2, 0.06 + t.h), t => edge(t, s*(TW/2 + 3 + t.h*2.2), 0.02), bermMat, 90, true);
     ribbon(t => edge(t, s*(TW/2 + 3 + t.h*2.2), 0.04), t => edge(t, s*(TW/2 + 20 + t.h*2.2), 1.2), bermMat, 120, true);
@@ -327,6 +391,7 @@ function buildDriverStand() {
 function buildSigns() {
   const signTex = (txt) => canvasTex(256, 128, (g) => { g.fillStyle = "#ffcc00"; g.fillRect(0, 0, 256, 128); g.strokeStyle = "#111"; g.lineWidth = 10; g.strokeRect(5, 5, 246, 118); g.fillStyle = "#111"; g.font = "bold 62px 'Russo One', Impact, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, 128, 68); });
   const jumpM = new THREE.MeshLambertMaterial({ map: signTex("JUMP!") }), bumpM = new THREE.MeshLambertMaterial({ map: signTex("BUMPS") });
+  const tableM = new THREE.MeshLambertMaterial({ map: signTex("TABLE") }), dblM = new THREE.MeshLambertMaterial({ map: signTex("DOUBLE") });
   const postMat = new THREE.MeshLambertMaterial({ color: 0x555555 });
   for (const f of FEAT) {
     const t = T[(f.i - 6 + N) % N];
@@ -334,7 +399,7 @@ function buildSigns() {
       const p = edge(t, sd*(TW/2 + 52), 0);
       const sg = new THREE.Group();
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.25, 3.4, 0.25), postMat); post.position.y = 1.7; sg.add(post);
-      const fm = f.type === "ramp" ? jumpM : bumpM;
+      const fm = f.type === "ramp" ? jumpM : f.type === "table" ? tableM : f.type === "double" ? dblM : bumpM;
       const board = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.6, 3.2), [postMat, postMat, postMat, postMat, fm, fm]);
       board.position.y = 3.6; sg.add(board);
       sg.traverse(o => o.castShadow = true);
@@ -682,7 +747,7 @@ function poseCar(m, x, y, z, a, pitch, steer, speed, air, gh, dt, tumble) {
   if (m.lastAir && !air) m.susV -= Math.min(5, Math.max(0, -m.lastVz)*0.28);        // landing squish
   m.lastAir = air; m.lastVz = vz;
   const susRest = air ? 0.22 : 0;                                                     // suspension droops in the air
-  m.susV += (-(m.sus - susRest)*170 - m.susV*11)*dt; m.sus += m.susV*dt;
+  m.susV += (-(m.sus - susRest)*(m.k || 170) - m.susV*11)*dt; m.sus += m.susV*dt;
   m.sus = Math.max(-0.38, Math.min(0.3, m.sus));
   const acc = dt > 0 ? (speed - m.lastSpeed)/dt : 0; m.lastSpeed = speed;
   const accL = m.accLong != null ? m.accLong : acc;
@@ -788,6 +853,7 @@ addEventListener("blur", () => { for (const k in key) key[k] = false; });
 });
 
 // ---------- sound: electric motor whine + gravel ----------
+let gearOsc = null, gearGain = null;
 let AC = null, engOsc, engOsc2, engGain, gravelGain, muted = localStorage.getItem("rc_muted") === "1";
 $("bSound").textContent = muted ? "🔇" : "🔊";
 function initAudio() {
@@ -800,6 +866,7 @@ function initAudio() {
     engGain = AC.createGain(); engGain.gain.value = 0;
     const g2 = AC.createGain(); g2.gain.value = 0.25;
     engOsc.connect(f); engOsc2.connect(g2); g2.connect(f); f.connect(engGain); engGain.connect(AC.destination); engOsc.start(); engOsc2.start();
+    gearOsc = AC.createOscillator(); gearOsc.type = "triangle"; gearGain = AC.createGain(); gearGain.gain.value = 0; gearOsc.connect(gearGain); gearGain.connect(AC.destination); gearOsc.start();
     const buf = AC.createBuffer(1, AC.sampleRate*2, AC.sampleRate), ch = buf.getChannelData(0);
     for (let i = 0; i < ch.length; i++) ch[i] = Math.random()*2 - 1;
     const noise = AC.createBufferSource(); noise.buffer = buf; noise.loop = true;
@@ -846,7 +913,17 @@ const PH = { maxF: 700 };
 // 1/10 scale 4WD short-course truck. Units: world px (≈1 cm), seconds.
 const TIRE_BASE = { a: 16, b: 14, h: 5, I: 210, g: 1500, mu: 1.0, muOff: 0.72, B: 7.5, C: 1.45, maxDelta: 0.5, drive: 1450, brake: 1900, vMax: 760, vRev: 220 };
 let TIRE = { ...TIRE_BASE };
-function applyCarPhysics() { TIRE = { ...TIRE_BASE, ...carById(me.car).phys }; }
+const SETUP_DEF = { grip: 0.5, steer: 0.5, susp: 0.5, gear: 0.5, bal: 0.5 };
+let setup = (() => { try { return { ...SETUP_DEF, ...JSON.parse(localStorage.getItem("rc_setup") || "{}") }; } catch { return { ...SETUP_DEF }; } })();
+function applyCarPhysics() {
+  const t = { ...TIRE_BASE, ...carById(me.car).phys };
+  t.mu *= 0.9 + 0.2*setup.grip; t.muOff *= 0.9 + 0.2*setup.grip;           // softer tire compound = more grip
+  t.maxDelta = 0.38 + 0.24*setup.steer;                                       // steering throw
+  t.h *= 0.75 + 0.5*setup.susp;                                               // soft springs = more weight transfer
+  t.vMax *= 0.88 + 0.24*setup.gear; t.drive *= 1.12 - 0.24*setup.gear;       // gearing: punch vs top speed
+  const sh = (setup.bal - 0.5)*4; t.a += sh; t.b -= sh;                       // battery position: front or rear weight
+  TIRE = t;
+}
 const AIR_PITCH = { throttle: 2.0, brake: -3.6, maxRate: 4.0 };   // rad/s² from spinning the wheels in the air
 let shake = 0;
 function physics(c, inp, dt, locked) {
@@ -986,10 +1063,29 @@ function lapLogic() {
   } else if (me.idx < 25) {
     me.laps++; me.nextCp = 1;
     const now = performance.now(), lapT = (now - lapStart)/1000; lapStart = now;
-    if (!best || lapT < best) { best = lapT; localStorage.setItem("rc_best_" + TRACK.id, String(best)); saveGhost(); flash("BEST LAP!", 900); }
+    const delta = best ? lapT - best : 0;
+    if (!best || lapT < best) { best = lapT; localStorage.setItem("rc_best_" + TRACK.id, String(best)); saveGhost(); flash("BEST LAP " + fmt(lapT), 1200); submitLap(lapT); }
+    else flash("LAP " + fmt(lapT) + "  +" + delta.toFixed(2), 1100);
     ghostRec = []; ghostRecT = 0;
     if (me.laps >= LAPS) finishRace(); else { beep(880, .12); if (me.laps === LAPS-1) flash("FINAL LAP", 1000); }
   }
+}
+function getSb() { return sb || (sb = window.supabase.createClient(SB_URL, SB_KEY, { realtime: { params: { eventsPerSecond: 30 } }, auth: { persistSession: false } })); }
+function submitLap(t) {
+  const ms = Math.round(t*1000); if (ms < 8000 || !me.name) return;
+  try { getSb().from("rc_laps").insert({ track: TRACK.id, car: me.car, name: me.name.slice(0, 12), ms }).then(() => {}, () => {}); } catch {}
+}
+async function showBoard() {
+  show("board", true);
+  const box = $("bTable"); $("bTitle").textContent = "🏆 " + TRACK.name + " lap records"; box.innerHTML = "<tr><td>Loading…</td></tr>";
+  try {
+    const { data, error } = await getSb().from("rc_laps").select("name,car,ms").eq("track", TRACK.id).order("ms").limit(60);
+    if (error) throw error;
+    const seen = new Set(), rows = [];
+    for (const r of data || []) { const k = r.name + "|" + r.car; if (seen.has(k)) continue; seen.add(k); rows.push(r); if (rows.length >= 10) break; }
+    box.innerHTML = rows.length ? rows.map((r, i) => "<tr><td>" + (["🥇","🥈","🥉"][i] || (i+1)) + "</td><td>" + esc(r.name) + "</td><td>" + carById(r.car).emoji + "</td><td>" + fmt(r.ms/1000) + "</td></tr>").join("")
+      : "<tr><td>No times yet. Race a lap to set the first record!</td></tr>";
+  } catch { box.innerHTML = "<tr><td>Could not load records right now.</td></tr>"; }
 }
 function progressScore(laps, idx, nextCp) {
   let p = idx; if (nextCp === 1 && idx > N*0.75) p = idx - N;
@@ -1001,6 +1097,7 @@ let camH = 0, camInit = false, camY = 5;
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camWant = new THREE.Vector3();
 function render(dt) {
   if (!myMesh) myMesh = makeCar(me.color, null, me.car);
+  myMesh.k = 110 + 130*(1 - setup.susp);
   myMesh.accLat = me.air ? 0 : (me.ay || 0); myMesh.accLong = me.air ? 0 : (me.ax || 0);
   poseCar(myMesh, me.x, me.y, me.z, me.a, me.pitch, me.steer, me.speed || 0, me.air || me.crash > 0, me.gh, dt, me.tumble);
   poseGhost(dt);
@@ -1121,7 +1218,7 @@ function standPos() {
 }
 
 // ---------- HUD ----------
-const fmt = t => { if (t == null || !isFinite(t)) return "–"; const m = Math.floor(t/60), s = t - m*60; return m + ":" + (s < 10 ? "0" : "") + s.toFixed(1); };
+const fmt = t => { if (t == null || !isFinite(t)) return "–"; const d = Math.round(t*10), m = Math.floor(d/600), s = (d - m*600)/10; return m + ":" + (s < 10 ? "0" : "") + s.toFixed(1); };
 let best = 0;
 let flashTimer = 0;
 function flash(txt, ms) { const b = $("big"); b.textContent = txt; b.style.fontSize = txt.length > 3 ? "min(13vw,110px)" : ""; b.classList.add("show"); clearTimeout(flashTimer); flashTimer = setTimeout(() => b.classList.remove("show"), ms); }
@@ -1183,7 +1280,7 @@ function send(event, payload) { if (channel && !solo) channel.send({ type: "broa
 
 async function joinRoom(code) {
   if (!window.supabase) throw new Error("Couldn't load the online part. Check your internet and refresh.");
-  sb = sb || window.supabase.createClient(SB_URL, SB_KEY, { realtime: { params: { eventsPerSecond: 30 } }, auth: { persistSession: false } });
+  getSb();
   roomCode = code; joinedAt = Date.now();
   channel = sb.channel("rcrush-" + code, { config: { broadcast: { self: false }, presence: { key: myId } } });
   channel.on("presence", { event: "sync" }, onPresence);
@@ -1265,6 +1362,21 @@ function renderCarPicker() {
   });
 }
 renderCarPicker();
+const SETUP_UI = [["grip", "Tire grip", "Hard", "Soft"], ["steer", "Steering", "Gentle", "Sharp"], ["susp", "Suspension", "Stiff", "Soft"], ["gear", "Gearing", "Punchy", "Top speed"], ["bal", "Weight", "Front", "Rear"]];
+function renderSetup() {
+  const box = $("setupRows"); box.innerHTML = "";
+  for (const [k, label, lo, hi] of SETUP_UI) {
+    const row = document.createElement("div"); row.className = "srow";
+    row.innerHTML = "<b>" + label + "</b><span>" + lo + "</span><input type=range min=0 max=100 value=" + Math.round(setup[k]*100) + "><span>" + hi + "</span>";
+    row.querySelector("input").oninput = (e) => { setup[k] = e.target.value/100; localStorage.setItem("rc_setup", JSON.stringify(setup)); applyCarPhysics(); };
+    box.appendChild(row);
+  }
+}
+$("bSetup").onclick = () => { renderSetup(); show("setup", true); };
+$("bSetupDone").onclick = () => show("setup", false);
+$("bSetupReset").onclick = () => { setup = { ...SETUP_DEF }; localStorage.setItem("rc_setup", JSON.stringify(setup)); applyCarPhysics(); renderSetup(); };
+$("bBoard").onclick = showBoard;
+$("bBoardClose").onclick = () => show("board", false);
 COLORS.forEach(c => { const d = document.createElement("div"); d.className = "sw" + (c === me.color ? " on" : ""); d.style.background = c; d.onclick = () => { me.color = c; localStorage.setItem("rc_color", c); [...sw.children].forEach(x => x.classList.toggle("on", x === d)); recolorMine(); }; sw.appendChild(d); });
 $("name").value = localStorage.getItem("rc_name") || "";
 const qp = new URLSearchParams(location.search).get("room");
@@ -1374,6 +1486,7 @@ function frame(now) {
     const s = Math.abs(me.speed || 0), load = key.up && !locked ? 1 : 0;
     const f = 200 + Math.min(1, s/PH.maxF)*1300 + load*90 + (me.air && load ? 420 : 0);    // motor screams when the wheels leave the ground
     engOsc.frequency.setTargetAtTime(f, AC.currentTime, 0.06); engOsc2.frequency.setTargetAtTime(f*2.01, AC.currentTime, 0.06);
+    if (gearOsc) { gearOsc.frequency.setTargetAtTime(400 + Math.min(1, s/PH.maxF)*2600, AC.currentTime, 0.05); gearGain.gain.setTargetAtTime(muted || !playing ? 0 : Math.min(1, s/PH.maxF)*0.012, AC.currentTime, 0.1); }
     engGain.gain.setTargetAtTime(muted || !playing ? 0 : 0.012 + Math.min(s, PH.maxF)/PH.maxF*0.022 + load*0.012, AC.currentTime, 0.1);
     gravelGain.gain.setTargetAtTime(muted || !playing || me.air || me.off ? 0 : Math.min(s, 540)/540*0.05 + (me.drifting ? 0.04 : 0), AC.currentTime, 0.08);
   }
