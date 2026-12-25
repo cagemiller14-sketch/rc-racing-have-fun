@@ -73,6 +73,7 @@
   .tracks { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .trk { font-size:14px; padding:8px 8px; display:flex; align-items:center; gap:6px; box-shadow:3px 3px 0 var(--ink); background:#fff; text-align:left; }
   .trk span { font-size:20px; }
+  .trk small { display:block; font-size:10px; opacity:.65; font-family:system-ui, sans-serif; }
   .trk.on { background:var(--sun); outline:3px solid var(--hot); outline-offset:1px; }
   .trk:disabled { opacity:.35; }
   .res { width:100%; border-collapse:collapse; margin:6px 0 4px; font-size:17px; }
@@ -122,6 +123,8 @@
     <p class="sub">Realistic 3D RC dirt racing with jumps. Race your friends online.</p>
     <label for="name">Your name</label>
     <input type="text" id="name" maxlength="12" placeholder="Speedy">
+    <label>Car</label>
+    <div class="tracks" id="carPick"></div>
     <label>Car color</label>
     <div class="swatches" id="swatches"></div>
     <label>Track</label>
@@ -162,6 +165,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="game.js?v=7"></script>
+<script src="game.js?v=8"></script>
 </body>
 </html>
