@@ -607,7 +607,7 @@ const CARS = [
     win: [[0.85,0.72],[0.35,0.95],[-0.4,1.0],[-0.15,0.68]], wing: { x: -2.3, y: 2.25, len: 1.15, w: 2.4, posts: 1.1 }, phys: { mu: 1.02, drive: 1550, vMax: 770, I: 240, h: 5.5, a: 18, b: 16 } },
   { id: "monster", name: "Monster Truck", emoji: "🚚", desc: "Huge wheels, tips in turns", wrF: 1.3, wrR: 1.3, twF: 1.0, twR: 1.0, wx: [1.55, -1.55], wz: [1.45, 1.45], knobs: true, chassisY: 1.35, shockH: 1.5,
     shell: [[-2.2,0.0],[2.2,0.0],[2.32,0.45],[1.05,0.62],[0.5,1.25],[-0.6,1.25],[-0.85,0.66],[-2.2,0.66]], depth: 1.95, y: 2.0,
-    win: [[0.42,1.18],[0.85,0.68],[-0.78,0.68],[-0.55,1.18]], lightbar: true, phys: { mu: 0.92, drive: 1350, vMax: 640, I: 260, h: 9, a: 17, b: 15 } },
+    win: [[0.42,1.18],[0.85,0.68],[-0.78,0.68],[-0.55,1.18]], lightbar: true, rearSteer: 0.6, phys: { mu: 0.98, drive: 1350, vMax: 640, I: 240, h: 6, a: 15, b: 17, rearSteer: 0.6 } },
   { id: "rally", name: "Rally Car", emoji: "🚗", desc: "Fast & grippy, hates grass", wrF: 0.58, wrR: 0.58, twF: 0.5, twR: 0.5, wx: [1.4, -1.35], wz: [0.98, 0.98], knobs: false,
     shell: [[-2.0,0.05],[2.05,0.05],[2.18,0.35],[1.2,0.62],[0.4,0.72],[-0.2,1.25],[-1.5,1.25],[-1.95,1.0],[-2.05,0.55]], depth: 1.86, y: 0.42,
     win: [[0.3,0.8],[-0.18,1.18],[-1.45,1.18],[-1.85,0.95],[-1.9,0.8]], lights: true, mirrors: true, wing: { x: -1.8, y: 1.78, len: 0.55, w: 1.7, posts: 0.12 }, phys: { mu: 1.0, muOff: 0.55, drive: 1500, vMax: 820, I: 200, h: 4 } },
@@ -791,7 +791,7 @@ function buildCar(color, label, spec) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: lt, depthTest: false, transparent: true, fog: false })); sp.scale.set(6, 1.5, 1); sp.position.y = spec.y + 3.6; sp.renderOrder = 10; g.add(sp);
   }
   scene.add(g);
-  return { g, body, blob, wheels, cy, shockH: spec.shockH ?? 0.95, spin: 0, sus: 0, susV: 0, pitchA: 0, roll: 0, lastZ: null, lastVz: 0, lastAir: false, lastSpeed: 0,
+  return { g, body, blob, wheels, cy, rearSteer: spec.rearSteer || 0, shockH: spec.shockH ?? 0.95, spin: 0, sus: 0, susV: 0, pitchA: 0, roll: 0, lastZ: null, lastVz: 0, lastAir: false, lastSpeed: 0,
     dispose() { scene.remove(g); scene.remove(blob); liv.dispose(); paint.dispose(); } };
 }
 const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
@@ -818,7 +818,7 @@ function poseCar(m, x, y, z, a, pitch, steer, speed, air, gh, dt, tumble) {
   const wrM = m.wheels[2].wr || WR;
   m.spin -= (air ? speed*0.6 : speed)*S/wrM*dt;
   for (const w of m.wheels) {
-    w.w.rotation.z = m.spin; w.pivot.rotation.y = w.front ? -steer*0.48 : 0;
+    w.w.rotation.z = m.spin; w.pivot.rotation.y = w.front ? -steer*0.48 : steer*0.48*(m.rearSteer || 0);
     const wr = w.wr || WR; w.pivot.position.y = wr; if (w.front && w.wr) w.w.rotation.z = m.spin*wrM/wr;
     // shock absorber from chassis to hub
     tmpV.set(w.x*0.86, wr + (m.shockH ?? 0.95) + m.sus, w.z*0.55); tmpV2.set(w.x, wr, w.z*0.82);
@@ -1025,7 +1025,7 @@ function physics(c, inp, dt, locked) {
     const Df = mu*TIRE.g*Wf, Dr = mu*TIRE.g*Wr*c.dsm;
     const vs = Math.max(v, 110), delta = c.steer*TIRE.maxDelta;
     const af = Math.atan2(lat + TIRE.a*c.yr, vs) - delta*Math.sign(fwd || 1);
-    const ar = Math.atan2(lat - TIRE.b*c.yr, vs);
+    const ar = Math.atan2(lat - TIRE.b*c.yr, vs) + (TIRE.rearSteer || 0)*delta*Math.sign(fwd || 1);   // 4-wheel steer: rear wheels turn the other way
     const pacF = (al) => 0.88*Math.sin(1.45*Math.atan(7*al)), pacR = (al) => Math.sin(1.25*Math.atan(10*al));
     let Ff = -Df*pacF(af), Fr = -Dr*pacR(ar);
     // friction circle: drive/brake force eats into side grip (power oversteer, brake-turn)
