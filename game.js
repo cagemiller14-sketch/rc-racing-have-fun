@@ -748,7 +748,7 @@ function placeCar(slot) {
 // loose dirt: grip shifts with weight transfer, real-scale gravity, mid-air pitch control, landings that matter
 const PH = { maxF: 700 };
 // 1/10 scale 4WD short-course truck. Units: world px (≈1 cm), seconds.
-const TIRE = { a: 16, b: 14, h: 7, I: 210, g: 1500, mu: 1.0, muOff: 0.72, B: 7.5, C: 1.45, maxDelta: 0.5, drive: 1450, brake: 1900, vMax: 760, vRev: 220 };
+const TIRE = { a: 16, b: 14, h: 5, I: 210, g: 1500, mu: 1.0, muOff: 0.72, B: 7.5, C: 1.45, maxDelta: 0.5, drive: 1450, brake: 1900, vMax: 760, vRev: 220 };
 const AIR_PITCH = { throttle: 2.0, brake: -3.6, maxRate: 4.0 };   // rad/s² from spinning the wheels in the air
 let shake = 0;
 function physics(c, inp, dt, locked) {
@@ -771,7 +771,9 @@ function physics(c, inp, dt, locked) {
   const s = locked ? 0 : (inp.left ? -1 : 0) + (inp.right ? 1 : 0);
   const v = Math.abs(fwd);
   const maxSteer = 1 - Math.min(0.6, v/TIRE.vMax*0.7);                       // steering dual-rate at speed
-  c.steer += Math.max(-dt*7, Math.min(dt*7, s*maxSteer - c.steer));          // servo speed
+  let steerWant = s*maxSteer;
+  if (!air && v > 60) { const arNow = Math.atan2(lat - TIRE.b*c.yr, Math.max(v, 110)); steerWant += Math.max(-0.5, Math.min(0.5, -arNow*0.6)); }   // light countersteer help
+  c.steer += Math.max(-dt*7, Math.min(dt*7, steerWant - c.steer));          // servo speed
   c.yr = c.yr || 0;
   const mu = (c.off ? TIRE.muOff : TIRE.mu) * (THEMES[TRACK.theme].mu || 1);
   let ax = 0;
@@ -784,7 +786,8 @@ function physics(c, inp, dt, locked) {
     // weight transfer from the last step's acceleration
     const L = TIRE.a + TIRE.b, tr = (c.ax || 0)*TIRE.h/L;
     const Wf = Math.max(0.15, TIRE.b/L - tr/TIRE.g), Wr = Math.max(0.15, TIRE.a/L + tr/TIRE.g);
-    const Df = mu*TIRE.g*Wf, Dr = mu*TIRE.g*Wr*(inp.drift && !locked ? 0.45 : 1);
+    c.dsm = (c.dsm ?? 1) + ((inp.drift && !locked ? 0.7 : 1) - (c.dsm ?? 1))*Math.min(1, dt*6);
+    const Df = mu*TIRE.g*Wf, Dr = mu*TIRE.g*Wr*c.dsm;
     const vs = Math.max(v, 110), delta = c.steer*TIRE.maxDelta;
     const af = Math.atan2(lat + TIRE.a*c.yr, vs) - delta*Math.sign(fwd || 1);
     const ar = Math.atan2(lat - TIRE.b*c.yr, vs);
@@ -799,7 +802,11 @@ function physics(c, inp, dt, locked) {
     const cd = Math.cos(delta);
     ax = FxEff - Ff*Math.sin(delta) + lat*c.yr;
     const ay = Ff*cd + Fr - fwd*c.yr;
-    const yAcc = (TIRE.a*Ff*cd - TIRE.b*Fr)/TIRE.I;
+    let yAcc = (TIRE.a*Ff*cd - TIRE.b*Fr)/TIRE.I;
+    const yrMax = mu*TIRE.g*1.3/vs;
+    if (Math.abs(c.yr) > yrMax) yAcc -= (Math.abs(c.yr) - yrMax)*Math.sign(c.yr)*250;
+    const beta = Math.atan2(lat, Math.max(v, 60));
+    if (Math.abs(beta) > 0.45) yAcc += (Math.abs(beta) - 0.45)*Math.sign(beta)*300;   // keeps slides catchable
     fwd += ax*dt; lat += ay*dt; c.yr += yAcc*dt;
     if (v < 25 && !gas && !brk) { fwd *= Math.exp(-6*dt); }
     c.yr *= Math.exp(-0.8*dt);
