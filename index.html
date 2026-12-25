@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>RC Rush – online RC car racing</title>
+<meta name="description" content="Race RC cars around a track with your friends online. Make a room, share the code, and go.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏎️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#14161c; --hot:#ff4d2e; --sun:#ffd23f; --paper:#fffaf0; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; overflow:hidden; background:#2d6b2a; font-family:"Russo One",system-ui,sans-serif; color:var(--paper); user-select:none; -webkit-user-select:none; touch-action:none; }
+  canvas { display:block; width:100vw; height:100vh; }
+  .overlay { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(10,14,20,.55); backdrop-filter:blur(3px); z-index:10; padding:16px; }
+  .overlay.show { display:flex; }
+  .card { background:var(--paper); color:var(--ink); border:4px solid var(--ink); border-radius:18px; box-shadow:8px 8px 0 var(--ink); padding:24px 26px; width:min(440px,100%); max-height:100%; overflow:auto; }
+  h1 { margin:0 0 2px; font-size:46px; line-height:1; letter-spacing:1px; color:var(--hot); text-shadow:3px 3px 0 var(--ink); -webkit-text-stroke:1px var(--ink); }
+  h2 { margin:0 0 12px; font-size:24px; }
+  .sub { margin:0 0 18px; font-family:system-ui,sans-serif; font-weight:600; opacity:.75; }
+  label { display:block; font-size:13px; margin:12px 0 6px; text-transform:uppercase; letter-spacing:1px; }
+  input[type=text] { width:100%; font:inherit; font-size:20px; padding:10px 12px; border:3px solid var(--ink); border-radius:10px; background:#fff; color:var(--ink); outline:none; }
+  input[type=text]:focus { border-color:var(--hot); }
+  .swatches { display:flex; gap:8px; flex-wrap:wrap; }
+  .sw { width:38px; height:38px; border-radius:50%; border:3px solid var(--ink); cursor:pointer; }
+  .sw.on { outline:4px solid var(--hot); outline-offset:2px; }
+  button { font:inherit; font-size:19px; cursor:pointer; border:3px solid var(--ink); border-radius:12px; padding:11px 16px; background:var(--sun); color:var(--ink); box-shadow:4px 4px 0 var(--ink); transition:transform .06s, box-shadow .06s; }
+  button:active { transform:translate(3px,3px); box-shadow:1px 1px 0 var(--ink); }
+  button.hot { background:var(--hot); color:#fff; }
+  button.plain { background:#fff; }
+  button:disabled { opacity:.5; cursor:default; }
+  .row { display:flex; gap:10px; margin-top:12px; }
+  .row > * { flex:1; }
+  .row input { flex:1.3; text-transform:uppercase; text-align:center; letter-spacing:4px; }
+  .or { text-align:center; margin:14px 0 2px; font-size:13px; opacity:.6; }
+  .code { font-size:54px; letter-spacing:10px; text-align:center; background:var(--ink); color:var(--sun); border-radius:12px; padding:6px 0 4px; margin:4px 0 10px; }
+  .players { list-style:none; padding:0; margin:10px 0; }
+  .players li { display:flex; align-items:center; gap:10px; padding:7px 10px; border:2px solid var(--ink); border-radius:10px; margin-bottom:6px; background:#fff; font-size:17px; }
+  .dot { width:20px; height:20px; border-radius:50%; border:2px solid var(--ink); flex:none; }
+  .tag { margin-left:auto; font-size:12px; background:var(--ink); color:var(--sun); border-radius:6px; padding:2px 7px; }
+  .hint { font-family:system-ui,sans-serif; font-size:14px; opacity:.75; margin:10px 0 0; line-height:1.4; }
+  .err { color:#c0230b; font-family:system-ui,sans-serif; font-weight:700; font-size:14px; min-height:18px; margin-top:8px; }
+  #hud { position:fixed; left:12px; top:12px; z-index:5; display:none; gap:8px; flex-direction:column; pointer-events:none; }
+  #hud.show { display:flex; }
+  .pill { background:rgba(20,22,28,.82); border:2px solid #000; border-radius:12px; padding:6px 12px; font-size:18px; min-width:120px; }
+  .pill b { color:var(--sun); font-weight:400; }
+  #big { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none; z-index:6; font-size:min(30vw,200px); color:var(--sun); text-shadow:6px 6px 0 var(--ink); -webkit-text-stroke:3px var(--ink); opacity:0; transition:opacity .15s; }
+  #big.show { opacity:1; }
+  #topbtns { position:fixed; right:12px; bottom:12px; z-index:7; display:none; gap:8px; }
+  #topbtns.show { display:flex; }
+  #topbtns button { font-size:14px; padding:7px 11px; box-shadow:3px 3px 0 var(--ink); }
+  #lobbyBar { position:fixed; left:50%; transform:translateX(-50%); bottom:14px; z-index:7; display:none; align-items:center; gap:10px; background:rgba(20,22,28,.85); border:2px solid #000; border-radius:14px; padding:8px 10px 8px 14px; }
+  #lobbyBar.show { display:flex; }
+  #lobbyBar span { font-size:15px; }
+  #lobbyBar button { font-size:15px; padding:8px 12px; box-shadow:3px 3px 0 #000; }
+  #touch { position:fixed; inset:auto 0 0 0; height:150px; z-index:8; display:none; pointer-events:none; }
+  #touch.show { display:block; }
+  .tb { position:absolute; bottom:18px; width:78px; height:78px; border-radius:50%; background:rgba(255,250,240,.22); border:3px solid rgba(255,250,240,.7); color:#fff; font-size:30px; display:flex; align-items:center; justify-content:center; pointer-events:auto; touch-action:none; }
+  .tb.on { background:rgba(255,210,63,.6); }
+  #tL { left:16px; } #tR { left:106px; }
+  #tB { right:106px; } #tG { right:16px; width:86px; height:86px; }
+  #tD { right:56px; bottom:116px; width:58px; height:58px; font-size:14px; }
+  .res { width:100%; border-collapse:collapse; margin:6px 0 4px; font-size:17px; }
+  .res td { padding:7px 6px; border-bottom:2px dashed #0002; }
+  .res td:first-child { width:36px; font-size:22px; }
+  .res td:last-child { text-align:right; font-family:ui-monospace,Consolas,monospace; }
+  .keys { font-family:system-ui,sans-serif; font-size:13px; opacity:.7; margin-top:16px; line-height:1.5; }
+  kbd { background:var(--ink); color:var(--paper); border-radius:4px; padding:1px 5px; font-size:12px; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div class="pill">LAP <b id="hLap">1/3</b></div>
+  <div class="pill">POS <b id="hPos">1/1</b></div>
+  <div class="pill">TIME <b id="hTime">0:00.0</b></div>
+  <div class="pill" id="hBestWrap">BEST LAP <b id="hBest">–</b></div>
+</div>
+<div id="big"></div>
+
+<div id="lobbyBar">
+  <span id="lbText">Room</span>
+  <button id="lbStart" class="hot">Start race</button>
+</div>
+<div id="topbtns">
+  <button id="bSound" class="plain">🔊</button>
+  <button id="bLeave" class="plain">Leave</button>
+</div>
+
+<div id="touch">
+  <div class="tb" id="tL">◀</div><div class="tb" id="tR">▶</div>
+  <div class="tb" id="tD">DRIFT</div>
+  <div class="tb" id="tB">▼</div><div class="tb" id="tG">▲</div>
+</div>
+
+<!-- MENU -->
+<div class="overlay show" id="menu">
+  <div class="card">
+    <h1>RC RUSH</h1>
+    <p class="sub">Race RC cars with your friends online.</p>
+    <label for="name">Your name</label>
+    <input type="text" id="name" maxlength="12" placeholder="Speedy">
+    <label>Car color</label>
+    <div class="swatches" id="swatches"></div>
+    <div class="row"><button class="hot" id="bCreate">Make a room</button></div>
+    <div class="or">— or join a friend —</div>
+    <div class="row"><input type="text" id="joinCode" maxlength="4" placeholder="CODE"><button id="bJoin">Join</button></div>
+    <div class="row"><button class="plain" id="bSolo">Practice solo</button></div>
+    <div class="err" id="menuErr"></div>
+    <div class="keys"><kbd>↑</kbd><kbd>W</kbd> gas · <kbd>↓</kbd><kbd>S</kbd> brake/reverse · <kbd>←</kbd><kbd>→</kbd> steer · <kbd>Space</kbd> drift. On a phone, use the buttons on screen.</div>
+  </div>
+</div>
+
+<!-- LOBBY -->
+<div class="overlay" id="lobby">
+  <div class="card">
+    <h2>Your room code</h2>
+    <div class="code" id="lCode">----</div>
+    <div class="row"><button class="plain" id="bCopy">Copy invite link</button></div>
+    <ul class="players" id="lPlayers"></ul>
+    <div class="row"><button class="hot" id="bDrive">Drive around while you wait</button></div>
+    <p class="hint">Friends type this code on the RC Rush page, or open your invite link. The host (first one in) presses <b>Start race</b> when everyone is in.</p>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div class="overlay" id="results">
+  <div class="card">
+    <h2 id="rTitle">Finished!</h2>
+    <table class="res" id="rTable"></table>
+    <div class="row" id="rBtns"></div>
+    <p class="hint" id="rHint"></p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+"use strict";
+// ---------- config ----------
+const SB_URL = "https://oajikunohrbmotvmhvml.supabase.co";
+const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9hamlrdW5vaHJibW90dm1odm1sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3NDcwNTMsImV4cCI6MjExMTMyMzA1M30.HdQz_CNfo9a-ji5BcXRjSNzQOxTejdLLU_AVN4x_KQA";
+const LAPS = 3, MAX_PLAYERS = 8;
+const COLORS = ["#ff4d2e","#2e8bff","#ffd23f","#2ecc71","#b04dff","#ff7ad9","#ff9f1c","#f5f5f5"];
+const $ = id => document.getElementById(id);
+
+// ---------- track ----------
+const WORLD = { w: 3200, h: 2300 };
+const CTRL = [[420,1750],[400,1000],[520,560],[900,330],[1300,420],[1420,760],[1320,1060],[1560,1260],[1960,1050],[2060,620],[2380,360],[2780,440],[2900,820],[2780,1240],[2500,1460],[2760,1780],[2560,2050],[2000,2000],[1640,1760],[1180,1900],[760,2060]];
+const TW = 190; // track width
+const T = [];
+(function buildTrack() {
+  const n = CTRL.length, SEG = 30;
+  for (let i = 0; i < n; i++) {
+    const p0 = CTRL[(i-1+n)%n], p1 = CTRL[i], p2 = CTRL[(i+1)%n], p3 = CTRL[(i+2)%n];
+    for (let s = 0; s < SEG; s++) {
+      const t = s/SEG, t2 = t*t, t3 = t2*t;
+      const f = k => 0.5*((2*p1[k]) + (-p0[k]+p2[k])*t + (2*p0[k]-5*p1[k]+4*p2[k]-p3[k])*t2 + (-p0[k]+3*p1[k]-3*p2[k]+p3[k])*t3);
+      T.push({ x: f(0), y: f(1) });
+    }
+  }
+  for (let i = 0; i < T.length; i++) {
+    const a = T[(i-1+T.length)%T.length], b = T[(i+1)%T.length];
+    T[i].a = Math.atan2(b.y-a.y, b.x-a.x);
+  }
+})();
+const N = T.length;
+
+function nearest(x, y, hint) {
+  let best = 0, bd = Infinity;
+  if (hint == null || hint < 0) {
+    for (let i = 0; i < N; i++) { const dx = T[i].x-x, dy = T[i].y-y, d = dx*dx+dy*dy; if (d < bd) { bd = d; best = i; } }
+  } else {
+    for (let k = -70; k <= 70; k++) { const i = (hint+k+N)%N; const dx = T[i].x-x, dy = T[i].y-y, d = dx*dx+dy*dy; if (d < bd) { bd = d; best = i; } }
+    if (bd > (TW*2)**2) return nearest(x, y, -1);
+  }
+  return { i: best, d: Math.sqrt(bd) };
+}
+
+// ---------- pre-rendered world ----------
+const bg = document.createElement("canvas"); bg.width = WORLD.w; bg.height = WORLD.h;
+const skid = document.createElement("canvas"); skid.width = WORLD.w; skid.height = WORLD.h;
+const sctx = skid.getContext("2d");
+let rnd = 7; const rand = () => (rnd = (rnd*16807) % 2147483647) / 2147483647;
+(function paintWorld() {
+  const g = bg.getContext("2d");
+  g.fillStyle = "#3d8b37"; g.fillRect(0,0,WORLD.w,WORLD.h);
+  g.save(); g.rotate(-0.5);                         // mowing stripes
+  for (let i = -3000; i < 5000; i += 120) { g.fillStyle = (i/120)%2 ? "rgba(255,255,255,.035)" : "rgba(0,0,0,.035)"; g.fillRect(i, -2000, 60, 8000); }
+  g.restore();
+  for (let i = 0; i < 1400; i++) { g.fillStyle = rand() < .5 ? "rgba(20,60,20,.18)" : "rgba(150,210,90,.12)"; g.beginPath(); g.arc(rand()*WORLD.w, rand()*WORLD.h, 2+rand()*7, 0, 7); g.fill(); }
+  const path = () => { g.beginPath(); g.moveTo(T[0].x, T[0].y); for (let i = 1; i < N; i++) g.lineTo(T[i].x, T[i].y); g.closePath(); };
+  g.lineJoin = g.lineCap = "round";
+  path(); g.strokeStyle = "#c9b38a"; g.lineWidth = TW+70; g.stroke();          // sand run-off
+  path(); g.strokeStyle = "#fff"; g.lineWidth = TW+28; g.stroke();             // curbs
+  g.setLineDash([34,34]); path(); g.strokeStyle = "#e0301e"; g.lineWidth = TW+28; g.stroke(); g.setLineDash([]);
+  path(); g.strokeStyle = "#f1f1f1"; g.lineWidth = TW+2; g.stroke();
+  path(); g.strokeStyle = "#4b4f58"; g.lineWidth = TW-8; g.stroke();
+  for (let i = 0; i < 9000; i++) {                                              // asphalt grain
+    const t = T[(rand()*N)|0], r = (rand()-.5)*(TW-14), x = t.x - Math.sin(t.a)*r, y = t.y + Math.cos(t.a)*r;
+    g.fillStyle = rand() < .5 ? "rgba(0,0,0,.12)" : "rgba(255,255,255,.06)"; g.fillRect(x, y, 3, 3);
+  }
+  g.setLineDash([26,30]); path(); g.strokeStyle = "rgba(255,230,120,.55)"; g.lineWidth = 4; g.stroke(); g.setLineDash([]);
+  // start / finish checker
+  const s = T[0], px = -Math.sin(s.a), py = Math.cos(s.a), fx = Math.cos(s.a), fy = Math.sin(s.a), sq = 14;
+  for (let r = 0; r < 2; r++) for (let c = -Math.floor(TW/2/sq); c < Math.floor(TW/2/sq); c++) {
+    g.fillStyle = (r+c)%2 ? "#111" : "#fff";
+    const cx = s.x + px*(c*sq) + fx*(r*sq - sq), cy = s.y + py*(c*sq) + fy*(r*sq - sq);
+    g.save(); g.translate(cx, cy); g.rotate(s.a); g.fillRect(0, 0, sq, sq); g.restore();
+  }
+  // trees, tyre stacks, bales
+  for (let k = 0; k < 220; k++) {
+    const x = 60 + rand()*(WORLD.w-120), y = 60 + rand()*(WORLD.h-120);
+    if (nearest(x, y).d < TW/2 + 110) continue;
+    const r = 26 + rand()*26;
+    g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.arc(x+10, y+12, r, 0, 7); g.fill();
+    g.fillStyle = ["#1f5e22","#2a7a2c","#246b26"][k%3]; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    g.fillStyle = "rgba(255,255,255,.12)"; g.beginPath(); g.arc(x-r*.3, y-r*.3, r*.45, 0, 7); g.fill();
+  }
+  for (let i = 0; i < N; i += 9) {
+    const t = T[i], nx = T[(i+12)%N], turn = Math.atan2(Math.sin(nx.a - t.a), Math.cos(nx.a - t.a));
+    if (Math.abs(turn) < 0.35) continue;
+    const side = turn > 0 ? -1 : 1, off = TW/2 + 52;
+    const x = t.x - Math.sin(t.a)*off*side, y = t.y + Math.cos(t.a)*off*side;
+    if (nearest(x, y).d < TW/2 + 40) continue;
+    g.fillStyle = "#111"; g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill();
+    g.strokeStyle = i%2 ? "#e0301e" : "#fff"; g.lineWidth = 4; g.beginPath(); g.arc(x, y, 8, 0, 7); g.stroke();
+  }
+})();
+
+// ---------- canvas ----------
+const cv = $("c"), ctx = cv.getContext("2d");
+let W = 0, H = 0, DPR = 1;
+function resize() { DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W*DPR; cv.height = H*DPR; }
+addEventListener("resize", resize); resize();
+
+// ---------- input ----------
+const key = { up:false, down:false, left:false, right:false, drift:false };
+const KMAP = { ArrowUp:"up", KeyW:"up", ArrowDown:"down", KeyS:"down", ArrowLeft:"left", KeyA:"left", ArrowRight:"right", KeyD:"right", Space:"drift", ShiftLeft:"drift" };
+addEventListener("keydown", e => { if (document.activeElement && document.activeElement.tagName === "INPUT") return; const k = KMAP[e.code]; if (k) { key[k] = true; e.preventDefault(); } initAudio(); });
+addEventListener("keyup", e => { const k = KMAP[e.code]; if (k) key[k] = false; });
+addEventListener("blur", () => { for (const k in key) key[k] = false; });
+const isTouch = matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
+[["tL","left"],["tR","right"],["tG","up"],["tB","down"],["tD","drift"]].forEach(([id, k]) => {
+  const el = $(id);
+  const on = e => { e.preventDefault(); key[k] = true; el.classList.add("on"); initAudio(); };
+  const off = e => { e.preventDefault(); key[k] = false; el.classList.remove("on"); };
+  el.addEventListener("pointerdown", on); el.addEventListener("pointerup", off); el.addEventListener("pointercancel", off); el.addEventListener("pointerleave", off);
+});
+
+// ---------- sound ----------
+let AC = null, engOsc, engGain, engFilt, muted = localStorage.getItem("rc_muted") === "1";
+$("bSound").textContent = muted ? "🔇" : "🔊";
+function initAudio() {
+  if (AC) { if (AC.state === "suspended") AC.resume(); return; }
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    engOsc = AC.createOscillator(); engOsc.type = "sawtooth";
+    engFilt = AC.createBiquadFilter(); engFilt.type = "lowpass"; engFilt.frequency.value = 900;
+    engGain = AC.createGain(); engGain.gain.value = 0;
+    engOsc.connect(engFilt); engFilt.connect(engGain); engGain.connect(AC.destination); engOsc.start();
+  } catch (e) { AC = null; }
+}
+function beep(freq, dur = 0.18, vol = 0.12) {
+  if (!AC || muted) return;
+  const o = AC.createOscillator(), gn = AC.createGain(); o.type = "square"; o.frequency.value = freq;
+  gn.gain.setValueAtTime(vol, AC.currentTime); gn.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + dur);
+  o.connect(gn); gn.connect(AC.destination); o.start(); o.stop(AC.currentTime + dur);
+}
+$("bSound").onclick = () => { muted = !muted; localStorage.setItem("rc_muted", muted ? "1" : "0"); $("bSound").textContent = muted ? "🔇" : "🔊"; initAudio(); };
+
+// ---------- player / car ----------
+const myId = Math.random().toString(36).slice(2, 10);
+const me = { id: myId, name: "", color: COLORS[0], x:0, y:0, a:0, vx:0, vy:0, steer:0, idx:-1, nextCp:1, laps:0, off:false, finished:false, time:0 };
+const others = new Map(); // id -> {name,color,x,y,a,vx,vy,steer,t, dx,dy,da, laps,prog,fin,time}
+
+function gridSpot(slot) {
+  const row = Math.floor(slot/2), col = slot%2;
+  const i = (N - 7 - row*5 + N) % N, t = T[i], off = (col ? 1 : -1) * 42;
+  return { x: t.x - Math.sin(t.a)*off, y: t.y + Math.cos(t.a)*off, a: t.a, i };
+}
+function placeCar(slot) {
+  const g = gridSpot(slot);
+  Object.assign(me, { x:g.x, y:g.y, a:g.a, vx:0, vy:0, steer:0, idx:g.i, nextCp:1, laps:0, finished:false, time:0 });
+}
+
+const PH = { accel:620, brake:1100, rev:320, maxF:560, maxR:190, grassMax:190, turn:3.3, grip:9, driftGrip:2.0 };
+function physics(c, inp, dt, locked) {
+  let fx = Math.cos(c.a), fy = Math.sin(c.a);
+  let fwd = c.vx*fx + c.vy*fy, lat = -c.vx*fy + c.vy*fx;
+  const n = nearest(c.x, c.y, c.idx); c.idx = n.i;
+  c.off = n.d > TW/2 - 6;
+  if (!locked) {
+    if (inp.up) fwd += PH.accel*dt;
+    if (inp.down) fwd -= (fwd > 15 ? PH.brake : PH.rev)*dt;
+  }
+  if (locked || (!inp.up && !inp.down)) fwd *= Math.exp(-1.1*dt);
+  const max = c.off ? PH.grassMax : PH.maxF;
+  if (fwd > max) fwd += (max - fwd)*Math.min(1, dt*(c.off ? 3.5 : 2));
+  if (fwd < -PH.maxR) fwd = -PH.maxR;
+  const drifting = inp.drift && !locked && Math.abs(fwd) > 120;
+  lat *= Math.exp(-(drifting ? PH.driftGrip : (c.off ? 5 : PH.grip))*dt);
+  const s = locked ? 0 : (inp.left ? -1 : 0) + (inp.right ? 1 : 0);
+  c.steer += (s - c.steer)*Math.min(1, dt*12);
+  const sp = Math.min(1, Math.abs(fwd)/220);
+  c.a += c.steer*PH.turn*(drifting ? 1.35 : 1)*sp*dt*Math.sign(fwd || 1);
+  fx = Math.cos(c.a); fy = Math.sin(c.a);
+  c.vx = fwd*fx - lat*fy; c.vy = fwd*fy + lat*fx;
+  c.x += c.vx*dt; c.y += c.vy*dt;
+  if (c.x < 20) { c.x = 20; c.vx = Math.abs(c.vx)*.3; } if (c.x > WORLD.w-20) { c.x = WORLD.w-20; c.vx = -Math.abs(c.vx)*.3; }
+  if (c.y < 20) { c.y = 20; c.vy = Math.abs(c.vy)*.3; } if (c.y > WORLD.h-20) { c.y = WORLD.h-20; c.vy = -Math.abs(c.vy)*.3; }
+  // skid marks
+  if ((Math.abs(lat) > 110 || (inp.down && fwd > 200 && !locked)) && !c.off) {
+    sctx.fillStyle = "rgba(15,15,15,.28)";
+    for (const side of [-1, 1]) { const rx = c.x - fx*13 - fy*10*side, ry = c.y - fy*13 + fx*10*side; sctx.fillRect(rx-2, ry-2, 4, 4); }
+  }
+  c.speed = fwd;
+}
+
+function collideOthers() {
+  for (const o of others.values()) {
+    if (o.dx == null) continue;
+    const dx = me.x - o.dx, dy = me.y - o.dy, d = Math.hypot(dx, dy);
+    if (d > 0.01 && d < 36) {
+      const nx = dx/d, ny = dy/d, push = (36 - d);
+      me.x += nx*push*0.6; me.y += ny*push*0.6;
+      const rel = (me.vx - (o.vx||0))*nx + (me.vy - (o.vy||0))*ny;
+      if (rel < 0) { me.vx -= rel*nx*1.2; me.vy -= rel*ny*1.2; }
+    }
+  }
+}
+
+// laps & progress
+function lapLogic() {
+  if (state !== "race" || me.finished) return;
+  const target = Math.floor(me.nextCp*N/4);
+  if (me.nextCp <= 3) {
+    const diff = Math.abs(me.idx - target);
+    if (Math.min(diff, N - diff) < 25) me.nextCp++;
+  } else if (me.idx < 25) {
+    me.laps++; me.nextCp = 1;
+    const now = performance.now(), lapT = (now - lapStart)/1000; lapStart = now;
+    if (!best || lapT < best) { best = lapT; localStorage.setItem("rc_best", String(best)); flash("BEST LAP!", 900); }
+    if (me.laps >= LAPS) finishRace(); else { beep(880, .12); if (me.laps === LAPS-1) flash("FINAL LAP", 1000); }
+  }
+}
+function progressScore(laps, idx, nextCp) {
+  let p = idx; if (nextCp === 1 && idx > N*0.75) p = idx - N;  // still behind the start line
+  return laps*N + p;
+}
+
+// ---------- drawing ----------
+function drawCar(c, label) {
+  ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.a);
+  ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.fillRect(-19, -11, 42, 26);                    // shadow
+  ctx.fillStyle = "#151515";
+  const st = (c.steer || 0)*0.45;
+  for (const [wx, wy, steer] of [[-12,-12,0],[-12,12,0],[12,-12,1],[12,12,1]]) {
+    ctx.save(); ctx.translate(wx, wy); if (steer) ctx.rotate(st); ctx.fillRect(-6, -4, 12, 8); ctx.fillStyle = "#555"; ctx.fillRect(-2, -4, 4, 8); ctx.fillStyle = "#151515"; ctx.restore();
+  }
+  ctx.fillStyle = c.color; roundRect(-18, -9, 36, 18, 6); ctx.fill();                    // body
+  ctx.strokeStyle = "#111"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,.35)"; roundRect(-13, -6, 14, 12, 4); ctx.fill();    // highlight
+  ctx.fillStyle = "#1c2a3a"; roundRect(1, -6, 9, 12, 3); ctx.fill();                      // windshield
+  ctx.fillStyle = "#111"; ctx.fillRect(-22, -11, 5, 22);                                  // wing
+  ctx.fillStyle = c.color; ctx.fillRect(-21, -10, 3, 20);
+  ctx.fillStyle = "#ffe9a0"; ctx.fillRect(16, -7, 3, 4); ctx.fillRect(16, 3, 3, 4);       // lights
+  ctx.strokeStyle = "#111"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-8, -9); ctx.lineTo(-14, -26); ctx.stroke(); // antenna
+  ctx.restore();
+  if (label) {
+    ctx.font = "15px 'Russo One', sans-serif"; ctx.textAlign = "center";
+    const w = ctx.measureText(label).width + 12;
+    ctx.fillStyle = "rgba(20,22,28,.75)"; roundRect(c.x - w/2, c.y - 46, w, 20, 6); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.fillText(label, c.x, c.y - 31);
+  }
+}
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x+r, y); ctx.arcTo(x+w, y, x+w, y+h, r); ctx.arcTo(x+w, y+h, x, y+h, r); ctx.arcTo(x, y+h, x, y, r); ctx.arcTo(x, y, x+w, y, r); ctx.closePath(); }
+
+let camX = 0, camY = 0, camZ = 1;
+function render() {
+  const base = Math.min(W, H) / (W < 700 ? 620 : 760);
+  const sp = Math.hypot(me.vx, me.vy);
+  const targetZ = Math.max(0.45, Math.min(1.4, base * (1 - Math.min(sp, 560)/560*0.18)));
+  camZ += (targetZ - camZ)*0.05;
+  const lx = me.x + me.vx*0.35, ly = me.y + me.vy*0.35;
+  camX += (lx - camX)*0.12; camY += (ly - camY)*0.12;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = "#2d6b2a"; ctx.fillRect(0, 0, W, H);
+  ctx.setTransform(DPR*camZ, 0, 0, DPR*camZ, DPR*(W/2 - camX*camZ), DPR*(H/2 - camY*camZ));
+  ctx.drawImage(bg, 0, 0); ctx.drawImage(skid, 0, 0);
+  for (const o of others.values()) if (o.dx != null) drawCar({ x:o.dx, y:o.dy, a:o.da, steer:o.steer, color:o.color }, o.name);
+  drawCar(me, null);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawMinimap();
+}
+function drawMinimap() {
+  const mw = W < 700 ? 130 : 190, mh = mw * WORLD.h / WORLD.w, x0 = W - mw - 12, y0 = 12, s = mw / WORLD.w;
+  ctx.fillStyle = "rgba(20,22,28,.7)"; roundRect(x0-6, y0-6, mw+12, mh+12, 10); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x0 + T[0].x*s, y0 + T[0].y*s); for (let i = 1; i < N; i += 3) ctx.lineTo(x0 + T[i].x*s, y0 + T[i].y*s); ctx.closePath();
+  ctx.strokeStyle = "#cfd3da"; ctx.lineWidth = 4; ctx.lineJoin = "round"; ctx.stroke();
+  ctx.fillStyle = "#fff"; ctx.fillRect(x0 + T[0].x*s - 5, y0 + T[0].y*s - 1.5, 10, 3);
+  const dot = (x, y, col, r) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x0 + x*s, y0 + y*s, r, 0, 7); ctx.fill(); ctx.strokeStyle = "#000"; ctx.lineWidth = 1.5; ctx.stroke(); };
+  for (const o of others.values()) if (o.dx != null) dot(o.dx, o.dy, o.color, 4);
+  dot(me.x, me.y, me.color, 5.5);
+}
+
+// ---------- HUD ----------
+const fmt = t => { if (t == null || !isFinite(t)) return "–"; const m = Math.floor(t/60), s = t - m*60; return m + ":" + (s < 10 ? "0" : "") + s.toFixed(1); };
+let best = parseFloat(localStorage.getItem("rc_best")) || 0;
+let flashTimer = 0;
+function flash(txt, ms) { const b = $("big"); b.textContent = txt; b.style.fontSize = txt.length > 3 ? "min(13vw,110px)" : ""; b.classList.add("show"); clearTimeout(flashTimer); flashTimer = setTimeout(() => b.classList.remove("show"), ms); }
+function racers() {
+  const list = [{ id: myId, name: me.name, color: me.color, fin: me.finished, time: me.time, score: progressScore(me.laps, me.idx, me.nextCp) }];
+  for (const [id, o] of others) if (raceIds.includes(id)) list.push({ id, name: o.name, color: o.color, fin: !!o.fin, time: o.time, score: o.prog ?? -1e9 });
+  list.sort((a, b) => (a.fin && b.fin) ? a.time - b.time : a.fin ? -1 : b.fin ? 1 : b.score - a.score);
+  return list;
+}
+function hud() {
+  $("hLap").textContent = Math.min(LAPS, me.laps + 1) + "/" + LAPS;
+  const r = racers(); $("hPos").textContent = (r.findIndex(p => p.id === myId) + 1) + "/" + r.length;
+  const t = state === "race" ? (me.finished ? me.time : (performance.now() - raceStart)/1000) : 0;
+  $("hTime").textContent = fmt(t);
+  $("hBest").textContent = best ? fmt(best) : "–";
+}
+
+// ---------- states ----------
+let state = "menu";          // menu | free | countdown | race
+let solo = false, raceIds = [], raceStart = 0, lapStart = 0, goAt = 0, lastCount = -1;
+let channel = null, sb = null, roomCode = "", joinedAt = 0, members = [];
+
+function show(id, on) { $(id).classList.toggle("show", !!on); }
+function setPlayingUI(on) { show("hud", on); show("topbtns", on); show("touch", on && isTouch); }
+
+function startCountdown(ids) {
+  raceIds = ids.slice(); const slot = Math.max(0, raceIds.indexOf(myId));
+  for (const id of raceIds) { const o = others.get(id); if (o) { o.fin = false; o.time = 0; o.prog = -1e9; } }
+  sctx.clearRect(0, 0, WORLD.w, WORLD.h);
+  placeCar(slot); camX = me.x; camY = me.y;
+  show("results", false); show("lobby", false); show("lobbyBar", false);
+  state = "countdown"; goAt = performance.now() + 3200; lastCount = -1; setPlayingUI(true);
+}
+function finishRace() {
+  me.finished = true; me.time = (performance.now() - raceStart)/1000;
+  beep(660, .15); setTimeout(() => beep(990, .3), 160);
+  flash("FINISH!", 1300);
+  send("fin", { time: me.time });
+  setTimeout(showResults, 1200);
+}
+function showResults() {
+  if (!me.finished) return;
+  const r = racers(), medals = ["🥇","🥈","🥉"];
+  const pos = r.findIndex(p => p.id === myId);
+  $("rTitle").textContent = solo ? "Finished in " + fmt(me.time) : pos === 0 ? "You win! 🏆" : "You came " + (["1st","2nd","3rd"][pos] || (pos+1) + "th");
+  $("rTable").innerHTML = r.map((p, i) => `<tr><td>${medals[i] || (i+1)}</td><td><span class="dot" style="display:inline-block;vertical-align:middle;background:${p.color}"></span> ${esc(p.name)}${p.id === myId ? " (you)" : ""}</td><td>${p.fin ? fmt(p.time) : "racing…"}</td></tr>`).join("");
+  const btns = $("rBtns"); btns.innerHTML = "";
+  if (solo || isHost()) { const b = document.createElement("button"); b.className = "hot"; b.textContent = "Race again"; b.onclick = () => hostStart(); btns.appendChild(b); }
+  const d = document.createElement("button"); d.className = "plain"; d.textContent = "Drive around"; d.onclick = () => { show("results", false); toFree(); }; btns.appendChild(d);
+  $("rHint").textContent = solo ? "Best lap: " + fmt(best) : isHost() ? "You're the host: press Race again when everyone's ready." : "Waiting for the host to start the next race.";
+  show("results", true);
+}
+function toFree() { state = "free"; raceIds = []; setPlayingUI(true); show("hud", false); show("lobbyBar", !solo); updateLobby(); }
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+// ---------- multiplayer (Supabase Realtime) ----------
+const ALPH = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+const newCode = () => Array.from({ length: 4 }, () => ALPH[(Math.random()*ALPH.length)|0]).join("");
+function isHost() { if (solo) return true; return members.length ? members[0].id === myId : true; }
+function send(event, payload) { if (channel && !solo) channel.send({ type: "broadcast", event, payload: { id: myId, ...payload } }); }
+
+async function joinRoom(code) {
+  if (!window.supabase) throw new Error("Couldn't load the online part. Check your internet and refresh.");
+  sb = sb || window.supabase.createClient(SB_URL, SB_KEY, { realtime: { params: { eventsPerSecond: 30 } }, auth: { persistSession: false } });
+  roomCode = code; joinedAt = Date.now();
+  channel = sb.channel("rcrush-" + code, { config: { broadcast: { self: false }, presence: { key: myId } } });
+  channel.on("presence", { event: "sync" }, onPresence);
+  channel.on("broadcast", { event: "st" }, ({ payload: p }) => {
+    let o = others.get(p.id); if (!o) { o = { name: p.n, color: p.c }; others.set(p.id, o); }
+    Object.assign(o, { name: p.n, color: p.c, x: p.x, y: p.y, a: p.a, vx: p.vx, vy: p.vy, steer: p.s, prog: p.pr, laps: p.l, t: performance.now() });
+    if (o.dx == null) { o.dx = p.x; o.dy = p.y; o.da = p.a; }
+  });
+  channel.on("broadcast", { event: "start" }, ({ payload: p }) => startCountdown(p.ids));
+  channel.on("broadcast", { event: "fin" }, ({ payload: p }) => { const o = others.get(p.id); if (o) { o.fin = true; o.time = p.time; } if (me.finished) showResults(); });
+  await new Promise((resolve, reject) => {
+    const to = setTimeout(() => reject(new Error("Couldn't connect. Try again.")), 10000);
+    channel.subscribe(async status => {
+      if (status === "SUBSCRIBED") { clearTimeout(to); await channel.track({ id: myId, name: me.name, color: me.color, joinedAt }); resolve(); }
+      else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") { clearTimeout(to); reject(new Error("Couldn't connect. Try again.")); }
+    });
+  });
+}
+function onPresence() {
+  const st = channel.presenceState(); const list = [];
+  for (const k in st) { const m = st[k][0]; if (m) list.push(m); }
+  list.sort((a, b) => a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1));
+  members = list;
+  const ids = new Set(list.map(m => m.id));
+  for (const id of [...others.keys()]) if (!ids.has(id)) others.delete(id);
+  for (const m of list) if (m.id !== myId && !others.has(m.id)) others.set(m.id, { name: m.name, color: m.color });
+  updateLobby();
+  if (me.finished) showResults();
+}
+function updateLobby() {
+  $("lCode").textContent = roomCode;
+  $("lPlayers").innerHTML = members.map((m, i) => `<li><span class="dot" style="background:${m.color}"></span>${esc(m.name)}${m.id === myId ? " (you)" : ""}${i === 0 ? '<span class="tag">HOST</span>' : ""}</li>`).join("");
+  $("lbText").textContent = "Room " + roomCode + " · " + members.length + " player" + (members.length === 1 ? "" : "s");
+  $("lbStart").style.display = isHost() ? "" : "none";
+  if (!isHost()) $("lbText").textContent += " · waiting for host";
+}
+function hostStart() {
+  const ids = solo ? [myId] : members.slice(0, MAX_PLAYERS).map(m => m.id);
+  send("start", { ids }); startCountdown(ids);
+}
+$("lbStart").onclick = hostStart;
+
+let lastSend = 0;
+function netTick(now) {
+  if (!channel || solo || now - lastSend < 70) return; lastSend = now;
+  send("st", { n: me.name, c: me.color, x: Math.round(me.x), y: Math.round(me.y), a: +me.a.toFixed(3), vx: Math.round(me.vx), vy: Math.round(me.vy), s: +me.steer.toFixed(2), l: me.laps, pr: progressScore(me.laps, me.idx, me.nextCp) });
+}
+function smoothOthers(dt, now) {
+  for (const o of others.values()) {
+    if (o.x == null) continue;
+    const age = Math.min(0.3, (now - o.t)/1000), tx = o.x + o.vx*age, ty = o.y + o.vy*age, k = Math.min(1, dt*12);
+    if (Math.hypot(tx - o.dx, ty - o.dy) > 300) { o.dx = tx; o.dy = ty; }
+    o.dx += (tx - o.dx)*k; o.dy += (ty - o.dy)*k;
+    o.da += Math.atan2(Math.sin(o.a - o.da), Math.cos(o.a - o.da))*k;
+  }
+}
+
+// ---------- menu wiring ----------
+const sw = $("swatches");
+me.color = localStorage.getItem("rc_color") || COLORS[(Math.random()*COLORS.length)|0];
+COLORS.forEach(c => { const d = document.createElement("div"); d.className = "sw" + (c === me.color ? " on" : ""); d.style.background = c; d.onclick = () => { me.color = c; localStorage.setItem("rc_color", c); [...sw.children].forEach(x => x.classList.toggle("on", x === d)); }; sw.appendChild(d); });
+$("name").value = localStorage.getItem("rc_name") || "";
+const qp = new URLSearchParams(location.search).get("room");
+if (qp) $("joinCode").value = qp.toUpperCase().slice(0, 4);
+function readName() {
+  const n = $("name").value.trim().slice(0, 12);
+  if (!n) { $("menuErr").textContent = "Type your name first."; $("name").focus(); return null; }
+  localStorage.setItem("rc_name", n); me.name = n; $("menuErr").textContent = ""; return n;
+}
+async function goOnline(code) {
+  if (!readName()) return;
+  const btns = [$("bCreate"), $("bJoin"), $("bSolo")]; btns.forEach(b => b.disabled = true);
+  $("menuErr").textContent = "Connecting…";
+  try {
+    solo = false; await joinRoom(code);
+    $("menuErr").textContent = "";
+    history.replaceState(null, "", "?room=" + code);
+    placeCar(members.findIndex(m => m.id === myId) % MAX_PLAYERS); camX = me.x; camY = me.y;
+    show("menu", false); show("lobby", true); state = "free"; updateLobby();
+  } catch (e) {
+    $("menuErr").textContent = e.message; if (channel) { sb.removeChannel(channel); channel = null; }
+  } finally { btns.forEach(b => b.disabled = false); }
+}
+$("bCreate").onclick = () => { initAudio(); goOnline(newCode()); };
+$("bJoin").onclick = () => {
+  initAudio(); const c = $("joinCode").value.trim().toUpperCase();
+  if (!/^[A-Z]{4}$/.test(c)) { $("menuErr").textContent = "Room codes are 4 letters."; return; }
+  goOnline(c);
+};
+$("joinCode").addEventListener("keydown", e => { if (e.key === "Enter") $("bJoin").click(); });
+$("bSolo").onclick = () => { if (!readName()) return; initAudio(); solo = true; show("menu", false); hostStart(); };
+$("bDrive").onclick = () => { show("lobby", false); toFree(); };
+$("bCopy").onclick = async () => {
+  const link = location.origin + location.pathname + "?room=" + roomCode;
+  try { await navigator.clipboard.writeText(link); $("bCopy").textContent = "Copied!"; } catch { prompt("Copy this link:", link); }
+  setTimeout(() => $("bCopy").textContent = "Copy invite link", 1500);
+};
+$("bLeave").onclick = () => {
+  if (channel) { sb.removeChannel(channel); channel = null; }
+  others.clear(); members = []; solo = false; state = "menu"; raceIds = [];
+  history.replaceState(null, "", location.pathname);
+  setPlayingUI(false); ["lobby","results","lobbyBar"].forEach(id => show(id, false)); show("menu", true);
+};
+
+// ---------- loop ----------
+placeCar(0); camX = me.x; camY = me.y;
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last)/1000); last = now;
+  if (state === "countdown") {
+    const left = Math.ceil((goAt - now)/1000);
+    if (left !== lastCount && left > 0 && left <= 3) { lastCount = left; flash(String(left), 700); beep(440); }
+    if (now >= goAt) { state = "race"; raceStart = lapStart = now; flash("GO!", 700); beep(880, .35); }
+  }
+  const playing = state !== "menu";
+  const typing = document.activeElement && document.activeElement.tagName === "INPUT";
+  const anyOverlay = $("lobby").classList.contains("show");
+  const locked = state === "countdown" || state === "menu" || typing || anyOverlay;
+  // two half-steps for stability
+  physics(me, key, dt/2, locked); physics(me, key, dt/2, locked);
+  if (others.size) collideOthers();
+  lapLogic();
+  smoothOthers(dt, now);
+  if (playing) netTick(now);
+  if (state === "race" || state === "countdown") hud();
+  if (AC && engOsc) {
+    const s = Math.abs(me.speed || 0);
+    engOsc.frequency.setTargetAtTime(70 + s*0.75 + (key.up && !locked ? 40 : 0), AC.currentTime, 0.05);
+    engGain.gain.setTargetAtTime(muted || !playing ? 0 : 0.025 + Math.min(s, 560)/560*0.04, AC.currentTime, 0.1);
+  }
+  render();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
