@@ -61,6 +61,9 @@
   #tL { left:16px; } #tR { left:106px; }
   #tB { right:106px; } #tG { right:16px; width:86px; height:86px; }
   #tD { right:56px; bottom:116px; width:58px; height:58px; font-size:14px; }
+  body.touch #topbtns { bottom:auto; top:12px; right:auto; left:50%; transform:translateX(-50%); }
+  body.touch #lobbyBar { bottom:auto; top:58px; }
+  @media (max-width:700px) { .pill { font-size:14px; min-width:92px; padding:4px 9px; } #hud { gap:5px; } h1 { font-size:38px; } }
   .res { width:100%; border-collapse:collapse; margin:6px 0 4px; font-size:17px; }
   .res td { padding:7px 6px; border-bottom:2px dashed #0002; }
   .res td:first-child { width:36px; font-size:22px; }
@@ -243,6 +246,7 @@ addEventListener("keydown", e => { if (document.activeElement && document.active
 addEventListener("keyup", e => { const k = KMAP[e.code]; if (k) key[k] = false; });
 addEventListener("blur", () => { for (const k in key) key[k] = false; });
 const isTouch = matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
+if (isTouch) document.body.classList.add("touch");
 [["tL","left"],["tR","right"],["tG","up"],["tB","down"],["tD","drift"]].forEach(([id, k]) => {
   const el = $(id);
   const on = e => { e.preventDefault(); key[k] = true; el.classList.add("on"); initAudio(); };
