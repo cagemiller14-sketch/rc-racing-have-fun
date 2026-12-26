@@ -56,8 +56,13 @@ const natU = { sun: { value: new THREE.Vector3(0, 1, 0) }, car: { value: new THR
 const NAT_NOISE = "float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(0.06711056,0.00583715))));}\n";
 const NAT_V = `
 attribute vec4 iPos; attribute vec4 iDat;
-uniform float uTime, uSway, uAsp, uBase; uniform vec3 uSunW;
+uniform float uTime, uSway, uAsp, uBase; uniform vec3 uSunW, uCar;
 varying vec2 vQ; varying vec3 vAng; varying vec4 vTint; varying float vNear;
+// trees standing between the camera and your car turn see-through
+float natClear(vec2 eye){
+  vec2 ab = uCar.xz - eye; float t = clamp(dot(iPos.xz - eye, ab)/max(dot(ab, ab), 1.), 0., 0.9), hw = 0.5*uAsp*iDat.x;
+  return smoothstep(hw*0.75 + 1., hw + 2.5, distance(iPos.xz, eye + ab*t));
+}
 vec3 natPos(vec2 toEye){
   float l = length(toEye); vec2 d = l > 0.01 ? toEye/l : vec2(0., 1.);
   float a = atan(d.x, d.y), f = (a - iPos.w)/6.2831853*8.; f = mod(f, 8.);
@@ -78,7 +83,7 @@ vec4 natSample(){
   // the switch between two views happens leaf cluster by leaf cluster, not as a see-through fade
   vec2 z = vQ*vec2(5., 11.) + vAng.x; float n = 0.5 + 0.27*sin(z.x*1.7 + 2.*sin(z.y*0.9)) + 0.23*sin(z.y*1.9 + 2.3*sin(z.x*1.3)), k = step(n, smoothstep(0.3, 0.7, vAng.y));
   float fr = mod(floor(vAng.x + 0.5) + k, 8.), dl = (vAng.y - k)*0.785398, c = cos(dl), s = sin(dl);
-  vec2 q = vQ; q.x += sin(uTime*2.7 + vQ.y*31. + vQ.x*17.)*uSway*0.09;
+  vec2 q = vQ; q.x += sin(uTime*2.7 + vQ.y*31. + vQ.x*17.)*uSway*0.09*smoothstep(0.03, 0.2, abs(vQ.x));
   vec2 org = vec2(mod(fr, 4.), 1. - floor(fr/4.));
   vec2 gx = dFdx(vQ)*vec2(0.125, 0.5), gy = dFdy(vQ)*vec2(0.125, 0.5);
   float x = q.x/c;
@@ -101,18 +106,18 @@ const natMats = new Map();
 function natTreeMat(sp) {
   let m = natMats.get(sp); if (m) return m;
   const P = NAT_SP[sp], col = natTex(sp + (LOW ? "_s" : ""), true), nor = natTex(sp + "_n", false);
-  const u = { uMap: { value: col.tex }, uNor: { value: nor.tex }, uTime: U.time, uSway: { value: P.sway }, uAsp: { value: P.asp }, uBase: { value: P.base }, uPx: { value: new THREE.Vector2(1024, 1024) }, uSunW: natU.sun, uTrans: { value: P.trans }, uBoost: { value: P.boost } };
+  const u = { uMap: { value: col.tex }, uNor: { value: nor.tex }, uTime: U.time, uSway: { value: P.sway }, uAsp: { value: P.asp }, uBase: { value: P.base }, uPx: { value: new THREE.Vector2(1024, 1024) }, uSunW: natU.sun, uCar: natU.car, uTrans: { value: P.trans }, uBoost: { value: P.boost } };
   const px = () => { if (col.tex.image) u.uPx.value.set(col.tex.image.width, col.tex.image.height); }; col.p.then(px);
   const mat = LOW ? new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 1, metalness: 0, envMapIntensity: 0.8 });
   if (!LOW) natCover(mat);
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\n" + NAT_V)
-      .replace("#include <project_vertex>", "vec3 natW = natPos(cameraPosition.xz - iPos.xz); vec4 mvPosition = viewMatrix*vec4(natW, 1.); gl_Position = projectionMatrix*mvPosition; vNear = -mvPosition.z; vTint = vec4(iDat.zzz, iDat.w);")
+      .replace("#include <project_vertex>", "vec3 natW = natPos(cameraPosition.xz - iPos.xz); vec4 mvPosition = viewMatrix*vec4(natW, 1.); gl_Position = projectionMatrix*mvPosition; vNear = smoothstep(3.5, 9., -mvPosition.z)*natClear(cameraPosition.xz); vTint = vec4(iDat.zzz, iDat.w);")
       .replace("#include <worldpos_vertex>", "vec4 worldPosition = vec4(natW, 1.);");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uTrans, uBoost;\n" + NAT_F)
       .replace("#include <map_fragment>", `vec4 nt = natSample();
-        if (nt.a < ${LOW ? "0.5" : "0.2"} || ign(gl_FragCoord.yx + 7.) > smoothstep(3.5, 9., vNear)) discard;
+        if (nt.a < ${LOW ? "0.5" : "0.2"} || ign(gl_FragCoord.yx + 7.) > vNear) discard;
         nt.rgb *= uBoost*vTint.r; nt.rgb = mix(nt.rgb, nt.rgb*vec3(1.22, 1.02, 0.66), vTint.a); diffuseColor.rgb *= nt.rgb;`)
       .replace("#include <normal_fragment_begin>", "vec3 normal = normalize((viewMatrix*vec4(natN, 0.)).xyz); vec3 nonPerturbedNormal = normal;").replace("#include <normal_fragment_maps>", "")
       .replace(...NAT_MATTE).replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
@@ -225,6 +230,7 @@ function natRockLoad(set) {
 function natRocks(set, list, tint, snowy) {
   const c = natTex("r_" + set, true, true), n = LOW ? null : natTex("r_" + set + "_n", false, true), gen = natGen;
   for (const r of list) if (r.s > 1.8) treeCols.push({ x: r.x, y: r.y, r: r.s*0.4/S });
+  natBlobs(list.filter(r => r.s > 1.8).map(r => ({ x: r.x, y: r.y, w: r.s*1.7 })));
   const mat = LOW ? new THREE.MeshLambertMaterial({ map: c.tex, color: tint }) : new THREE.MeshStandardMaterial({ map: c.tex, normalMap: n.tex, color: tint, roughness: 0.92, metalness: 0, envMapIntensity: 0.7 });
   if (snowy) {
     mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n{ float up = inverseTransformDirection(normal, viewMatrix).y; float sn = smoothstep(0.32, 0.62, up + (diffuseColor.g - 0.15)*0.8); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.87, 0.94), sn); }"); };
@@ -235,7 +241,7 @@ function natRocks(set, list, tint, snowy) {
     geos.forEach((g, k) => {
       const L = list.filter(r => r.k === k); if (!L.length) return;
       const m = new THREE.InstancedMesh(g, mat, L.length); m.castShadow = true; m.receiveShadow = true;
-      L.forEach((r, i) => { setInst(m, i, r.x*S, terrainH(r.x, r.y) - r.s*NAT_ROCKS[set][k].h*(r.sink ?? 0.16), r.y*S, r.yaw, r.s, r.s*(0.85 + (i*0.37 % 1)*0.35), r.s); m.setColorAt(i, col.setScalar(0.85 + (i*0.618 % 1)*0.3)); });
+      L.forEach((r, i) => { setInst(m, i, r.x*S, terrainH(r.x, r.y) - r.s*NAT_ROCKS[set][k].h*(r.sink ?? 0.24), r.y*S, r.yaw, r.s, r.s*(0.85 + (i*0.37 % 1)*0.35), r.s); m.setColorAt(i, col.setScalar(0.85 + (i*0.618 % 1)*0.3)); });
       m.computeBoundingSphere(); m.name = "nat_rock"; natAdd(m);
     });
   });
@@ -244,8 +250,8 @@ function natRockPts(n, near, taken, smin, smax, logs, far) {
   const out = [], base = natGroves(Object.assign({ n: Math.ceil(n/2.4), gap: 150, near, size: 260, seed: 40.3, lo: 0.4, hi: 0.6, corner: 150, pad: 0 }, far), taken);
   for (const p of base) {     // every spot gets one big rock with smaller ones leaning on it
     const s = smin + (smax - smin)*Math.pow(nrand(), 1.6), log = nrand() < logs, c = 1 + Math.floor(nrand()*2.7);
-    out.push({ x: p.x, y: p.y, k: log ? 3 : Math.floor(nrand()*3), s: log ? 7 + nrand()*4 : s, yaw: nrand()*6.28, sink: log ? 0.08 : 0.16 });
-    if (!log) for (let i = 1; i < c; i++) { const a = nrand()*6.28, r = (s*0.62)/S, x = p.x + Math.cos(a)*r, y = p.y + Math.sin(a)*r; if (trackDist(x, y) > TW/2 + near - 15) out.push({ x, y, k: Math.floor(nrand()*3), s: s*(0.25 + nrand()*0.3), yaw: nrand()*6.28, sink: 0.12 }); }
+    out.push({ x: p.x, y: p.y, k: log ? 3 : Math.floor(nrand()*3), s: log ? 7 + nrand()*4 : s, yaw: nrand()*6.28, sink: log ? 0.1 : 0.3 });
+    if (!log) for (let i = 1; i < c; i++) { const a = nrand()*6.28, r = (s*0.62)/S, x = p.x + Math.cos(a)*r, y = p.y + Math.sin(a)*r; if (trackDist(x, y) > TW/2 + near - 15) out.push({ x, y, k: Math.floor(nrand()*3), s: s*(0.25 + nrand()*0.3), yaw: nrand()*6.28, sink: 0.22 }); }
   }
   return out;
 }
@@ -301,12 +307,13 @@ function natGrassBuild(o) {
       p.xz += vec2(0.8, 0.6)*gust*uWind*0.16*sz*position.y*position.y;
       vec2 cd = gp + p.xz - uCar.xz; float cl = length(cd), push = (1. - smoothstep(1.2, 3.4, cl))*(1. - smoothstep(0.6, 2., uCar.y - ld.x));
       p.xz += cd/max(cl, 0.2)*push*1.1*position.y; p.y *= 1. - push*0.65;
-      vec3 transformed = vec3(gp.x + p.x, ld.x - 0.06 + p.y, gp.y + p.z);
+      vec3 transformed = vec3(gp.x + p.x, ld.x - 0.1*sz + p.y, gp.y + p.z);
       vG = vec2((floor(aG.z) + uv.x)*0.25, uv.y); vGt = vec3(uv.y, 0.82 + 0.36*fract(rn*7.7), fract(rn*3.1));`)
       .replace("#include <project_vertex>", "vec4 mvPosition = viewMatrix*vec4(transformed, 1.); gl_Position = grow < 0.03 ? vec4(2., 2., 2., 1.) : projectionMatrix*mvPosition;")
       .replace("#include <worldpos_vertex>", "vec4 worldPosition = vec4(transformed, 1.);");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D uMap; uniform vec3 uRoot, uTint; uniform float uTipB; varying vec2 vG; varying vec3 vGt;")
       .replace("#include <map_fragment>", `vec4 nt = texture2D(uMap, vG); vec2 gx = dFdx(vG)*vec2(1344., 256.), gy = dFdy(vG)*vec2(1344., 256.); float gl = 0.5*log2(max(1e-6, max(dot(gx, gx), dot(gy, gy))));
+        nt.a *= smoothstep(0., 0.2, vGt.x + 0.09*sin(vG.x*150.) + 0.05*sin(vG.x*410.) - 0.03);      // ragged foot instead of a straight card edge
         nt.a = (nt.a*(1. + max(0., gl)*0.3) - 0.42)*clamp(1.6*exp2(-gl), 1.6, 6.) + 0.5; if (nt.a < ${LOW ? "0.5" : "0.2"}) discard;
         vec3 gc = nt.rgb*uTint*uTipB*vGt.y; gc = mix(gc, gc*vec3(1.25, 1.05, 0.7), vGt.z*0.5);
         diffuseColor.rgb *= mix(uRoot*0.75, gc, smoothstep(0., 0.42, vGt.x));`)
@@ -356,7 +363,7 @@ function buildFarm() {
     farMix: [["isl", 0.3, 18, 26], ["jaca", 0.3, 22, 32], ["firt", 0.4, 28, 42]],
     nBush: 110, bushMix: [["bush", 0.6, 4, 7.5], ["bush2", 0.4, 2.6, 4.4]] });
   natRocks("moss", natRockPts(46, 125, taken, 2, 5.5, 0.22), 0xffffff, false);
-  natGrassBuild({ file: "g_farm", cells: [0.44, 0.44, 0.07, 0.05], n: [1100, 4600, 11000], size: 1.75, root: 0x4d5426, tint: 0xf4ffb8, boost: 1.7,
+  natGrassBuild({ file: "g_farm", cells: [0.44, 0.44, 0.07, 0.05], n: [1100, 4600, 11000], size: 1.75, root: 0x4f6a22, tint: 0xeaffb0, boost: 2.0,
     dens: (x, y) => 0.42 + 0.58*sstep(0.34, 0.52, fbm(x/170 + 5, y/170, 3)) });
   natEnd();
 }
@@ -406,7 +413,7 @@ function buildDesert() {
     mix: [["sag_a", 0.4, 14, 24], ["sag_b", 0.24, 8, 15], ["quiver", 0.2, 9, 15], ["pear", 0.16, 3, 5]],
     nBush: 150, bushMix: [["rooi", 0.62, 2, 3.8], ["dry", 0.38, 2.2, 4]], bushSeed: 14.4, bushSize: 260 });
   natRocks("sand", natRockPts(90, 118, taken, 2.2, 8.5, 0.14).concat(natFew(natRockPts(60, 118, taken, 6, 17, 0.05, { far: 170, from: 10, gap: 260 }), 0.7, 0.4)), 0xffffff, false);
-  natGrassBuild({ file: "g_dry", cells: [0.55, 0.45, 0, 0], n: [380, 1700, 3600], size: 1.6, root: 0x9a7548, tint: 0xfff0cf, boost: 1.7,
+  natGrassBuild({ file: "g_dry", cells: [0.55, 0.45, 0, 0], n: [380, 1700, 3600], size: 1.6, root: 0x8c5a36, tint: 0xfff0cf, boost: 1.7,
     dens: (x, y) => 0.95*sstep(0.44, 0.6, fbm(x/110 + 5, y/110, 3)) });
   natEnd();
 }
@@ -415,7 +422,7 @@ function buildStadiumNature(def) {
   const taken = buildTrees({ n: 16, gap: 150, seed: 11.3, lo: 0.4, hi: 0.55, near: 230, warm: 0.5, mix: [["small", 1, 11, 16]],
     nBush: 60, bushMix: [["bush", 0.55, 3, 5], ["rooi", 0.45, 1.8, 3.2]], bushSize: 300 });
   natRocks("sand", natRockPts(30, 125, taken, 1.6, 4, 0), 0xd8cbbd, false);
-  natGrassBuild({ file: "g_dry", cells: [0.38, 0.3, 0.32, 0], n: [420, 1900, 4200], size: 1.35, root: 0x5a452c, tint: 0xf4e6b8, boost: 1.6,
+  natGrassBuild({ file: "g_dry", cells: [0.38, 0.3, 0.32, 0], n: [420, 1900, 4200], size: 1.35, root: 0x50492a, tint: 0xf4e6b8, boost: 1.6,
     dens: (x, y) => 0.85*sstep(0.44, 0.6, fbm(x/130 + 5, y/130, 3)) });
   natEnd();
 }
