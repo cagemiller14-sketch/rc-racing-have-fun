@@ -27,7 +27,7 @@ const thumbs = new Map();               // pointerId -> { group, k }
 function showThumbs() { for (const g of PAD_GROUPS) for (const [id, k] of g) $(id)?.classList.toggle("on", [...thumbs.values()].some(p => p.k === k)); }
 function thumbAt(p, x, y) {             // the button of this group that is closest to the finger
   let bd = Infinity; const was = p.k;
-  for (const [id, k] of p.group) { const el = $(id); if (!el) continue; const r = el.getBoundingClientRect(), d = Math.hypot(x - r.left - r.width/2, y - r.top - r.height/2) - (k === was ? 6 : 0); if (d < bd) { bd = d; p.k = k; } }
+  for (const [id, k] of p.group) { const el = $(id); if (!el) continue; const r = el.getBoundingClientRect(); if (!r.width) continue; const d = Math.hypot(x - r.left - r.width/2, y - r.top - r.height/2) - (k === was ? 6 : 0); if (d < bd) { bd = d; p.k = k; } }
   if (p.k !== was) { syncKeys(); showThumbs(); }
 }
 for (const g of PAD_GROUPS) for (const [id] of g) {
@@ -332,7 +332,7 @@ let shake = 0;
 const IN = { gas: 0, brk: 0, s: 0, drift: false };
 function readInput(k) {
   IN.gas = k.up ? 1 : 0; IN.brk = k.down ? 1 : 0; IN.s = (k.left ? -1 : 0) + (k.right ? 1 : 0); IN.drift = !!k.drift;
-  if (k === key) { pollPad(); if (pad.on) { IN.gas = Math.max(IN.gas, pad.up); IN.brk = Math.max(IN.brk, pad.down); if (!IN.s) IN.s = pad.s; IN.drift = IN.drift || pad.drift; } }
+  if (k === key) { pollPad(); if (pad.on) { IN.gas = Math.max(IN.gas, pad.up); IN.brk = Math.max(IN.brk, pad.down); if (!IN.s) IN.s = pad.s; IN.drift = IN.drift || pad.drift; } if (typeof phoneInput === "function") phoneInput(IN); }
   if (assist !== "pro" && IN.gas > 0 && IN.brk > 0) IN.gas = 0;       // both pedals: brake wins
   return IN;
 }
