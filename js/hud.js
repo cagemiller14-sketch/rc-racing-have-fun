@@ -191,7 +191,7 @@ function finishRace() {
 let resultsSig = "";
 function showResults() {
   if (!me.finished || state !== "race") return;      // already driving around, or left
-  if (typeof Career !== "undefined" && Career.ev) { Career.finish(); return; }
+  if (typeof Career !== "undefined" && Career.ev) { if (typeof eventDone === "function") eventDone(); else Career.finish(); return; }
   const r = racers(), pos = r.findIndex(p => p.id === myId), alone = solo && !botLevel;
   const sig = r.map(p => p.id + p.name + p.time + p.fin).join() + isHost() + isPublic, open = $("results").classList.contains("show");
   if (sig !== resultsSig || !open) {

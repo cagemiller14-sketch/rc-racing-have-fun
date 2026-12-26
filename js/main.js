@@ -30,6 +30,7 @@ if (/[?&]debug/.test(location.search)) window.__rc = { me, key, setTrack, get FE
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last)/1000); last = now;
+  if (typeof eventTick === "function") eventTick(dt, now);          // career race types, js/events.js
   if (state === "countdown") {
     const left = Math.ceil((goAt - now)/1000);
     if (left !== lastCount && left > 0 && left <= 3) { lastCount = left; flash(String(left), 700); emit("count", left); beep(440); }

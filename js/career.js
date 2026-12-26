@@ -81,7 +81,7 @@ const Career = (() => {
     t.h *= 1 - p.shocks*0.07; t.I *= 1 - p.servo*0.05; t.maxDelta *= 1 + p.servo*0.035; t.brake *= 1 + p.tires*0.03;
     return t;
   }
-  function phys(t) { if (ev && has(me.car)) tune(t, s.cars[me.car], ground(ev.track, ev.wx)); }
+  function phys(t) { if (!ev || !has(me.car)) return; const c = s.cars[me.car], cap = ev.cap ?? 3; tune(t, { ...c, parts: Object.fromEntries(Object.entries(c.parts).map(([k, v]) => [k, Math.min(v, cap)])) }, ground(ev.track, ev.wx)); }      // ev.cap: a cup's parts limit
   // the bars in the garage. `change` tries something out before buying, e.g. { parts: { motor: 2 } } or { gear: 1 }
   function stats(id, change = {}) {
     const base = has(id) ? s.cars[id] : newCar(id), c = { ...base, ...change, parts: { ...base.parts, ...change.parts } }, t = tune({ ...TIRE_BASE, ...carById(id).phys }, c, null), f = (v, lo, hi) => Math.max(0.05, Math.min(1, (v - lo)/(hi - lo)));
