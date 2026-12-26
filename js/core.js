@@ -30,23 +30,23 @@ const TRACKS = [
 const THEMES = {
   farm: { ground: "#557f35", gShades: ["#4b7530","#5f8c3b","#46692b","#6c9845","#53783a","#7a9a4a"], patch: "rgba(120,100,60,.10)",
     dirt: "#8d6038", dShades: ["#7f5531","#9a6b41","#71492a","#a57a4d","#866039","#5d3c22"], berm: "#77502e", bShades: ["#694526","#8a5e37","#5a3a1f","#9a6d44"], bermFleck: "rgba(80,120,50,.35)",
-    sky: ["#3d7cc9","#78ade3","#c9dff0","#dfe9ef","#b9c7a6"], fog: 0xc9dff0, fogFar: 560, hemi: [0xcfe6ff, 0x6b5233, 1.15], sun: [0xffe8c4, 3.4], sunDir: [-0.55, 0.75, 0.38], exposure: 1.05, hills: 0x5f7f4a, clouds: 14, mu: 1.0 },
+    sky: ["#3d7cc9","#78ade3","#c9dff0","#dfe9ef","#b9c7a6"], fog: 0xc9dff0, fogFar: 900, hemi: [0xbfdcff, 0x5f6a34, 1.0], sun: [0xffe9c6, 3.9], sunDir: [-0.55, 0.71, 0.38], exposure: 1.0, hills: 0x5f7f4a, clouds: 14, mu: 1.0 },
   desert: { ground: "#d3ab72", gShades: ["#c9a066","#dcb985","#bf955c","#e2c294","#b88d55","#d6ae78"], patch: "rgba(150,95,55,.10)",
     dirt: "#b0623a", dShades: ["#a25934","#bd6f45","#96512e","#c67a4e","#a8603a","#7e4425"], berm: "#9a5533", bShades: ["#8a4a2c","#a8603a","#7a4126","#b46b42"], bermFleck: "rgba(220,190,140,.35)",
-    sky: ["#2f78cc","#86bde9","#e9d6b0","#f1dfbd","#cfa874"], fog: 0xeed7b0, fogFar: 650, hemi: [0xfff0d8, 0x9a6a3a, 1.2], sun: [0xfff0d0, 3.7], sunDir: [-0.5, 0.8, 0.3], exposure: 1.0, hills: 0xa95d38, clouds: 5, mu: 0.9 },
+    sky: ["#2f78cc","#86bde9","#e9d6b0","#f1dfbd","#cfa874"], fog: 0xeed7b0, fogFar: 1000, hemi: [0xb9d2f5, 0xa8683a, 0.95], sun: [0xffdca8, 4.3], sunDir: [-0.6, 0.4, 0.35], exposure: 1.0, hills: 0xa95d38, clouds: 5, mu: 0.9 },
   snow: { ground: "#e8eef3", gShades: ["#dfe7ee","#f4f7fa","#d6e0e8","#ffffff","#e4ebf1","#cfdae3"], patch: "rgba(140,160,185,.12)",
     dirt: "#6e4b2f", dShades: ["#634329","#7a5536","#573a23","#85603f","#6b482d","#4a3020"], berm: "#d6dfe7", bShades: ["#c9d4de","#e6edf3","#bfcbd6","#f2f6f9"], bermFleck: "rgba(110,75,47,.45)",
-    sky: ["#6f8db0","#a9bfd4","#dfe7ee","#e9eef3","#dfe6ec"], fog: 0xdfe7ee, fogFar: 420, hemi: [0xe3ecf7, 0x8a8f96, 1.35], sun: [0xf0f4ff, 2.3], sunDir: [-0.4, 0.6, 0.5], exposure: 0.95, hills: 0xe6edf2, clouds: 0, snowfall: true, mu: 0.75 },
+    sky: ["#6f8db0","#a9bfd4","#dfe7ee","#e9eef3","#dfe6ec"], fog: 0xdfe7ee, fogFar: 800, hemi: [0xa9c6f2, 0x9fb0c8, 1.25], sun: [0xffe6c0, 3.0], sunDir: [-0.8, 0.36, -0.35], exposure: 0.95, hills: 0xe6edf2, clouds: 0, snowfall: true, mu: 0.75 },
   stadium: { ground: "#6a4c31", gShades: ["#5e432b","#755538","#523a25","#7d5c3d","#664830","#4a3421"], patch: "rgba(40,25,12,.14)",
     dirt: "#a77a4b", dShades: ["#9a6f43","#b48756","#8c643c","#bd9261","#a07446","#7a5533"], berm: "#5e4128", bShades: ["#523822","#6b4a2e","#47301c","#76543a"], bermFleck: "rgba(30,20,10,.3)",
-    sky: ["#28306f","#7a4f8f","#f08a4b","#ffb36b","#6b4a3a"], fog: 0xd8916b, fogFar: 700, hemi: [0xffc9a3, 0x4a3426, 1.0], sun: [0xffad6a, 3.3], sunDir: [-0.85, 0.3, 0.3], exposure: 1.1, hills: 0x4c3a4a, clouds: 6, stands: true, mu: 1.12 },
+    sky: ["#28306f","#7a4f8f","#f08a4b","#ffb36b","#6b4a3a"], fog: 0xd8916b, fogFar: 900, hemi: [0xb9a6e0, 0x7a5a40, 1.35], sun: [0xffbd88, 3.7], sunDir: [-0.3, 0.27, -0.82], exposure: 1.08, hills: 0x4c3a4a, clouds: 6, stands: true, mu: 1.12 },
 };
 
-const PHOTO = {
-  farm:    { track: "park_dirt",       ground: "leafy_grass",   berm: "park_dirt",   sky: "kloofendal_48d_partly_cloudy_puresky" },
-  desert:  { track: "red_dirt_mud_01", ground: "aerial_sand",   berm: "red_dirt_mud_01", sky: "drakensberg_solitary_mountain_puresky" },
-  snow:    { track: "brown_mud_03",    ground: "snow_02",       berm: "snow_02",     sky: "snow_field_2_puresky" },
-  stadium: { track: "dirt_floor",      ground: "dry_ground_01", berm: "dirt_floor",  sky: "belfast_sunset_puresky" },
+const PHOTO = {      // assets/tex/<name>_diff.webp + _nor.webp, assets/sky/<theme>.webp (top 54% of the sphere, sun already turned to match sunDir)
+  farm:    { track: "dirt_floor",      ground: "grass",      berm: "dirt_floor",      sky: "farm" },
+  desert:  { track: "red_dirt_mud_01", ground: "aerial_sand", berm: "red_dirt_mud_01", sky: "desert" },
+  snow:    { track: "brown_mud_03",    ground: "snow_02",    berm: "snow_02",         sky: "snow" },
+  stadium: { track: "dirt_floor",      ground: "grass",      berm: "dirt_floor",      sky: "stadium" },
 };
 const texLoader = new THREE.TextureLoader();
 const photoCache = new Map();
@@ -59,10 +59,12 @@ function loadPhoto(file, color) {
 // swap a material over to a photo texture (diffuse + normal) once it has downloaded
 function usePhoto(mat, name, rx, ry, tint) {
   const myWorld = world;
-  Promise.all([loadPhoto("assets/tex/" + name + "_diff.jpg", true), LOW ? null : loadPhoto("assets/tex/" + name + "_nor.jpg", false)]).then(([d, n]) => {
+  Promise.all([loadPhoto("assets/tex/" + name + "_diff.webp", true), LOW ? null : loadPhoto("assets/tex/" + name + "_nor.webp", false)]).then(([d, n]) => {
     if (!d || world !== myWorld) return;
     const dm = d.clone(); dm.needsUpdate = true; dm.repeat.set(rx, ry); mat.map = dm;
-    if (n) { const nm = n.clone(); nm.needsUpdate = true; nm.repeat.set(rx, ry); mat.normalMap = nm; mat.normalScale = new THREE.Vector2(0.9, 0.9); }
+    let nm = null;
+    if (n) { nm = n.clone(); nm.needsUpdate = true; nm.repeat.set(rx, ry); mat.normalMap = nm; mat.normalScale = new THREE.Vector2(0.9, 0.9); }
+    mat.addEventListener("dispose", () => { dm.dispose(); if (nm) nm.dispose(); });
     mat.bumpMap = null; if (tint != null) mat.color.set(tint);
     mat.needsUpdate = true;
   });
@@ -180,16 +182,19 @@ function vnoise(x, y) { const i = Math.floor(x), j = Math.floor(y); let u = x - 
 function fbm(x, y, o = 4) { let s = 0, a = 0.5, n = 0; for (let k = 0; k < o; k++) { s += a*vnoise(x, y); n += a; a *= 0.5; x = x*2.03 + 17.1; y = y*2.03 + 9.2; } return s/n; }
 const sstep = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a)/(b - a))); return x*x*(3 - 2*x); };
 // height (3D units) of the land at world px (x,y). Flat beside the track, gentle infield hills, big scenery beyond the fence. The cars drive on this too.
-const LAND = { farm: { hill: 3.0, far: 58, kind: "roll" }, desert: { hill: 2.6, far: 95, kind: "mesa" }, snow: { hill: 3.2, far: 135, kind: "alp" }, stadium: { hill: 0.9, far: 0, kind: "none" } };
+const LAND = { farm: { hill: 3.0, far: 62, kind: "roll" }, desert: { hill: 2.6, far: 92, kind: "mesa" }, snow: { hill: 3.2, far: 185, kind: "alp" }, stadium: { hill: 0.7, far: 30, kind: "roll" } };
 function terrainH(x, y) {
   const L = LAND[TRACK.theme], d = trackDist(x, y), seed = TRACKS.indexOf(TRACK)*31.7;
-  let h = sstep(TW/2 + 90, TW/2 + 480, d)*L.hill*sstep(0.28, 0.72, fbm(x/520 + seed, y/520, 3));
-  const ox = Math.max(0, -x, x - WORLD.w), oy = Math.max(0, -y, y - WORLD.h), o = Math.hypot(ox, oy)*S;   // units outside the fence
-  if (o > 4 && L.far) {
-    const X = x*S, Y = y*S;
-    if (L.kind === "roll") h += sstep(10, 420, o)*L.far*(0.25 + 0.95*fbm(X/210 + seed, Y/210, 4));
-    else if (L.kind === "mesa") { const n = fbm(X/190 + seed, Y/190, 4), t = sstep(0.47, 0.53, n)*0.55 + sstep(0.58, 0.62, n)*0.45; h += sstep(40, 230, o)*L.far*(t*0.9 + n*0.18); }
-    else { const n = 1 - Math.abs(fbm(X/260 + seed, Y/260, 5)*2 - 1); h += sstep(20, 480, o)*L.far*(0.12 + 1.25*n*n*n); }
+  let h = d < TW/2 + 90 ? 0 : sstep(TW/2 + 90, TW/2 + 480, d)*L.hill*sstep(0.28, 0.72, fbm(x/520 + seed, y/520, 3));
+  const ox = Math.max(0, -x, x - WORLD.w), oy = Math.max(0, -y, y - WORLD.h);
+  if (ox + oy > 0) {
+    const o = Math.hypot(ox, oy)*S, X = x*S, Y = y*S;   // o = units outside the fence
+    if (L.kind === "roll") { if (o > 70) h += L.far*(sstep(70, 330, o)*0.42*fbm(X/130 + seed, Y/130, 3) + sstep(230, 640, o)*(0.15 + 1.1*sstep(0.25, 0.8, fbm(X/250 + seed, Y/250, 4)))); }
+    else if (L.kind === "mesa") {        // flat-topped buttes with a sloping skirt of rubble, taller further out
+      if (o > 45) { const n = fbm(X/150 + seed, Y/150, 4) + sstep(260, 560, o)*0.07;
+        const t = sstep(0.40, 0.50, n)*0.22 + sstep(0.505, 0.525, n)*0.43 + sstep(0.525, 0.585, n)*0.06 + sstep(0.595, 0.612, n)*0.32;
+        h += sstep(45, 120, o)*L.far*(t*(0.62 + 0.75*sstep(150, 520, o)) + n*0.07); } }
+    else if (o > 60) { const n = 1 - Math.abs(fbm(X/230 + seed, Y/230, 5)*2 - 1); h += L.far*(sstep(60, 300, o)*0.13*fbm(X/90, Y/90, 3) + sstep(170, 560, o)*(0.10 + 1.15*n*n*n)); }
   }
   return h;
 }
