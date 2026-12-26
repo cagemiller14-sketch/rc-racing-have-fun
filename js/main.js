@@ -8,7 +8,7 @@ function setTrack(k) {
   if (k === curTrack && T.length && TRACK === TRACKS[k]) return;
   curTrack = k; localStorage.setItem("rc_track", String(k));
   buildWorld(TRACKS[k]);
-  best = parseFloat(localStorage.getItem("rc_best_" + TRACK.id)) || 0; ghost = ghostData();
+  best = parseFloat(localStorage.getItem(bestKey())) || 0; ghost = ghostData();
   for (const o of others.values()) { o.idx = -1; o.mx = null; }
   me.mx = null; placeCar(0); camPos.set(0, 0, 0);
   renderTrackPickers();
@@ -21,7 +21,7 @@ function pickTrack(k) {
 }
 $("lbTrack").onclick = () => { pickTrack(curTrack + 1); };
 buildWorld(TRACKS[curTrack]);
-best = parseFloat(localStorage.getItem("rc_best_" + TRACK.id)) || 0; ghost = ghostData();
+best = parseFloat(localStorage.getItem(bestKey())) || 0; ghost = ghostData();
 renderTrackPickers();
 $("bCam").onclick = cycleCam;
 $("tReset").addEventListener("pointerdown", e => { e.preventDefault(); if (state !== "menu" && state !== "countdown") resetToTrack(me); });

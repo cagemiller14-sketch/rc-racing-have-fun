@@ -135,13 +135,13 @@ function render(dt) {
 
 // ---------- ghost of your best lap ----------
 let ghostRec = [], ghostRecT = 0, ghostMesh = null, ghost = null;
-function ghostData() { try { return JSON.parse(localStorage.getItem("rc_ghost_" + TRACK.id) || "null"); } catch { return null; } }
+function ghostData() { try { return JSON.parse(localStorage.getItem(ghostKey()) || "null"); } catch { return null; } }
 function recordGhost(dt) {
   if (state !== "race" || me.finished) return;
   ghostRecT += dt;
   if (ghostRecT >= 0.1) { ghostRecT -= 0.1; ghostRec.push(Math.round(me.x), Math.round(me.y), Math.round(me.z*10), Math.round(me.a*100), Math.round(me.pitch*100)); }
 }
-function saveGhost() { if (ghostRec.length > 20) { ghost = ghostRec.slice(); try { localStorage.setItem("rc_ghost_" + TRACK.id, JSON.stringify(ghost)); } catch {} } }
+function saveGhost() { if (ghostRec.length > 20) { ghost = ghostRec.slice(); try { localStorage.setItem(ghostKey(), JSON.stringify(ghost)); } catch {} } }
 function poseGhost(dt) {
   const showIt = ghost && wxCounts() && state === "race" && !me.finished;
   if (!showIt) { if (ghostMesh) ghostMesh.g.visible = ghostMesh.blob.visible = false; return; }

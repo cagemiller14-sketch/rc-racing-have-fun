@@ -44,6 +44,11 @@ const TRACKS = [
     ctrl: [[450,1700],[450,1150],[640,640],[1120,400],[1620,540],[1860,940],[2180,1180],[2540,1000],[2700,620],[3010,380],[3330,620],[3340,1180],[3040,1650],[2480,1800],[1920,1690],[1450,1580],[1130,1800],[850,2110],[530,2060]],
     feat: [], theme: "airfield" },
 ];
+// every track is this much longer than the points above (and TW below made the road wider). Lap times only count on one size: change SIZE_TAG when this changes
+const BIGGER = 1.2, SIZE_TAG = "_b";
+for (const t of TRACKS) t.ctrl = t.ctrl.map(([x, y]) => [Math.round(400 + (x - 400)*BIGGER), Math.round(330 + (y - 330)*BIGGER)]);
+const bestKey = (id = TRACK.id) => "rc_best_" + id + SIZE_TAG, ghostKey = (id = TRACK.id) => "rc_ghost_" + id + SIZE_TAG;
+try { for (const t of TRACKS) for (const k of ["rc_best_", "rc_ghost_"]) localStorage.removeItem(k + t.id); } catch {}      // times from the smaller tracks
 const THEMES = {
   farm: { ground: "#557f35", gShades: ["#4b7530","#5f8c3b","#46692b","#6c9845","#53783a","#7a9a4a"], patch: "rgba(120,100,60,.10)",
     dirt: "#8d6038", dShades: ["#7f5531","#9a6b41","#71492a","#a57a4d","#866039","#5d3c22"], berm: "#77502e", bShades: ["#694526","#8a5e37","#5a3a1f","#9a6d44"], bermFleck: "rgba(80,120,50,.35)",
@@ -107,7 +112,7 @@ let pmrem = null;
 // live track state (rebuilt when the track changes)
 let TRACK = TRACKS[0], WORLD = { w: 3200, h: 2300 };
 let T = [], N = 0, Ls = new Float64Array(1), LEN = 1, FEAT = [], TS = [];
-const TW = 190;
+const TW = 208;
 function computeTrack(def) {
   const CTRL = def.ctrl, n = CTRL.length, SEG = 30;
   T = [];

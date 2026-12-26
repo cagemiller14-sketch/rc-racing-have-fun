@@ -45,7 +45,7 @@ const Career = (() => {
   // parts = the best level you own. fit = a lower level you put back on; a part that is not in fit has its best level on the car
   const worn = c => Object.fromEntries(PARTS.map(p => [p.id, Math.min(c.parts[p.id], c.fit[p.id] ?? 3)]));
   const newCar = id => ({ parts: Object.fromEntries(PARTS.map(p => [p.id, 0])), fit: {}, gear: 0.5, tire: "dirt", tires: SHOP[id].cls === "drift" ? ["dirt", "drift"] : ["dirt"], color: COLORS[0], look: { wheels: 0, body: 0, wing: 0, stripe: 0 }, looks: { wheels: [0], body: [0], wing: [0], stripe: [0] } });
-  const fresh = () => ({ v: 1, team: "Team Rush", money: START_MONEY, earned: 0, car: "sct", cars: { sct: newCar("sct") }, done: {}, cups: {}, story: {}, daily: {}, stats: { races: 0, wins: 0, jumps: 0 } });
+  const fresh = () => ({ v: 1, size: SIZE_TAG, team: "Team Rush", money: START_MONEY, earned: 0, car: "sct", cars: { sct: newCar("sct") }, done: {}, cups: {}, story: {}, daily: {}, stats: { races: 0, wins: 0, jumps: 0 } });
   const plain = o => o && typeof o === "object" && !Array.isArray(o) ? o : {};
   function clean(raw) {                                  // never trust a save: wrong values turn into sensible ones
     const r = plain(raw), d = fresh(); if (r.v !== 1) return d;
@@ -61,6 +61,7 @@ const Career = (() => {
     }
     d.car = own(d.cars, r.car) ? r.car : "sct";
     for (const k of ["done", "cups", "story", "daily"]) d[k] = plain(r[k]);
+    d.size = SIZE_TAG; if (r.size !== SIZE_TAG) for (const k in d.done) if (d.done[k] && typeof d.done[k] === "object") delete d.done[k].lap;      // best laps from another track size
     for (const k in d.stats) d.stats[k] = clampI(plain(r.stats)[k], 0, 9999999, 0);
     return d;
   }
@@ -98,7 +99,7 @@ const Career = (() => {
   const setQuick = on2 => { try { localStorage.setItem("rc_parts", on2 ? "1" : "0"); } catch {} };
   const quickOn = () => !ev && !channel && quick() !== "basic";
   let qKey = "";
-  function quickTick() { const k = ev ? "ev" : quickOn() ? me.car + "|" + TRACK.id + "|" + WX + "|" + rev : ""; if (k === qKey) return; qKey = k; applyCarPhysics(); if (!ev) { best = parseFloat(localStorage.getItem("rc_best_" + TRACK.id)) || 0; ghost = ghostData(); } }      // every frame: the car always has the right parts for the mode, track and weather
+  function quickTick() { const k = ev ? "ev" : quickOn() ? me.car + "|" + TRACK.id + "|" + WX + "|" + rev : ""; if (k === qKey) return; qKey = k; applyCarPhysics(); if (!ev) { best = parseFloat(localStorage.getItem(bestKey())) || 0; ghost = ghostData(); } }      // every frame: the car always has the right parts for the mode, track and weather
   function phys(t) { if (quickOn()) { const c = s.cars[me.car]; tune(t, { ...c, parts: worn(c) }, ground(TRACK.id, WX)); return; } if (!ev || !has(me.car)) return; const c = s.cars[me.car], cap = ev.cap ?? 3; tune(t, { ...c, parts: Object.fromEntries(Object.entries(worn(c)).map(([k, v]) => [k, Math.min(v, cap)])) }, ground(ev.track, ev.wx)); }      // ev.cap: a cup's parts limit
   // the bars in the garage. `change` tries something out before buying, e.g. { parts: { motor: 2 } } or { gear: 1 }
   function stats(id, change = {}) {
@@ -149,7 +150,7 @@ const Career = (() => {
   function stop() {                                      // back to normal: quick race car, laps, weather, records
     if (!ev && !before) return; ev = null; res = null; watch = null; LAPS = 3; botLevel = null;
     for (const q of [...others.keys()]) if (others.get(q).bot) others.delete(q);
-    if (before) { me.car = before.car; me.color = before.color; me.look = before.look; const k = before.track; before = null; recolorMine(); applyCarPhysics(); if (typeof setWeather === "function") setWeather("clear"); setTrack(k); best = parseFloat(localStorage.getItem("rc_best_" + TRACK.id)) || 0; ghost = ghostData(); renderCarPicker(); }
+    if (before) { me.car = before.car; me.color = before.color; me.look = before.look; const k = before.track; before = null; recolorMine(); applyCarPhysics(); if (typeof setWeather === "function") setWeather("clear"); setTrack(k); best = parseFloat(localStorage.getItem(bestKey())) || 0; ghost = ghostData(); renderCarPicker(); }
     emit("career", { why: "stop" });
   }
   // leave the event without a result and go back to the screen it came from

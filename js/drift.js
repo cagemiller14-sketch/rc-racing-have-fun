@@ -244,7 +244,7 @@ const Drift = (() => {
   //   normal help: slow-reacting kid bot 0.4 to 1.5, very slow bot 0.35 to 0.45, good bot 2.5 to 4.2. Easy help: 1.4 to 3.2. No help: 0.2 to 0.9. A race car on drift tires scores about half to two thirds.
   const GOAL_K = [0.35, 1.3, 2.6];
   // points for a bronze, silver or gold drive. level can also be a fraction: goal("docks", 2, 1.5)
-  function goal(trackId, laps = 2, level = 0) { const d = TRACKS.find(t => t.id === trackId) || TRACK, q = lapInfo(d), i = Math.max(0, Math.min(1, Math.floor(level))), f = Math.max(-0.6, Math.min(1.5, level - i)); return Math.max(500, Math.round(q.len*laps*(GOAL_K[i] + (GOAL_K[i + 1] - GOAL_K[i])*f)/500)*500); }
+  function goal(trackId, laps = 2, level = 0) { const d = TRACKS.find(t => t.id === trackId) || TRACK, q = lapInfo(d), i = Math.max(0, Math.min(1, Math.floor(level))), f = Math.max(-0.6, Math.min(1.5, level - i)); return Math.max(500, Math.round(q.len/BIGGER*laps*(GOAL_K[i] + (GOAL_K[i + 1] - GOAL_K[i])*f)/500)*500); }
 
   // ---------- one drift event ----------
   // ev.mode: "free" (no goals, drive as long as you like), "run" (three medals), otherwise ev.goal points, or ev.rivals = beat their scores

@@ -35,7 +35,7 @@ async function joinRoom(code, pub) {
   getSb();
   seen.clear(); memberSig = "";
   roomCode = code; isPublic = !!pub; joinedAt = 0; members = []; others.clear(); me.finished = false; botLevel = null; autoLeft = -1; raceId = "";
-  const ch = channel = sb.channel((pub ? "rcrush-pub-" : "rcrush-") + code, { config: { broadcast: { self: false } } });
+  const ch = channel = sb.channel((pub ? "rcrush2-pub-" : "rcrush2-") + code, { config: { broadcast: { self: false } } });
   const on = (event, fn) => ch.on("broadcast", { event }, ({ payload }) => { if (ch === channel && payload && payload.id !== myId) fn(payload); });
   on("hb", p => {
     if (p.joinedAt > 0) { seen.set(p.id, { id: p.id, name: cleanName(p.name), color: cleanColor(p.color), car: cleanCar(p.car), joinedAt: p.joinedAt, track: p.track, wx: wxClean(p.wx), at: performance.now() }); refreshMembers(); }
@@ -118,7 +118,7 @@ async function openLobby() {
   if (lobby && lobby.state === "joined") return;
   if (!window.supabase) throw new Error("Couldn't load the online part. Check your internet and refresh.");
   closeLobby();
-  const ch = lobby = getSb().channel("rcrush-public-lobby", { config: { broadcast: { self: false } } });
+  const ch = lobby = getSb().channel("rcrush2-public-lobby", { config: { broadcast: { self: false } } });
   ch.on("broadcast", { event: "who" }, () => { if (isPublic && joinedAt && isHost() && online() && ch.state === "joined") ch.send({ type: "broadcast", event: "room", payload: { code: roomCode, n: members.length } }); });
   ch.on("broadcast", { event: "room" }, ({ payload: r }) => { if (r && /^[A-Z]{4}$/.test(r.code) && r.n >= 1) rooms.set(r.code, { code: r.code, n: r.n }); });
   await new Promise((resolve, reject) => {

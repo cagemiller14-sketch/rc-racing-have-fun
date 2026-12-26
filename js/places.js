@@ -206,7 +206,7 @@ const PLACES = {
       // containers: a wall behind the rhythm section, a gate at the hairpin, a few loose ones
       const cc = [0xc8371c, 0x1f5fd0, 0xe08a1a, 0x2a8a56, 0x8a9096, 0xd8c9a0], put = (x, z, ry, l, c) => { at(0, 0, 0); container(x, gy(x, z) + l*15.5, z, ry, cc[c%6]); if (!l) { const q = Math.cos(ry), s = Math.sin(ry); for (const o of [-13, 0, 13]) claim((x + q*o)/S, (z - s*o)/S, 96, 74); } };
       for (let k = 0; k < 5; k++) { put(66 + k*42, h + 16, 0, 0, k*2 + 1); if (k%2 === 0 || k === 3) put(68 + k*42, h + 16.5, 0.02, 1, k + 3); } put(70, h + 34, 0.05, 0, 4);
-      put(174, 154, 0.10, 0, 0); put(175, 154, 0.06, 1, 3); { const p = spot(208, 164, 18); if (p) put(p[0], p[1], -0.1, 0, 5); } put(w + 16, 30, Math.PI/2, 0, 0); put(w + 17, 30, Math.PI/2 + 0.04, 1, 4);
+      { const p = spot(174, 154, 22); if (p) { put(p[0], p[1], 0.10, 0, 0); put(p[0] + 1, p[1], 0.06, 1, 3); } } { const p = spot(208, 164, 18); if (p) put(p[0], p[1], -0.1, 0, 5); } put(w + 16, 30, Math.PI/2, 0, 0); put(w + 17, 30, Math.PI/2 + 0.04, 1, 4);
       place(excavator, 78, 84, 17, 0.5, 6); place(mixer, 203, 73, 18, 1.0, -1); place(pipeStack, 72, 60, 11, 0.1, 0, 2.6, 18, 3, 0x9d9890); place(pipeStack, 226, 70, 10, 1.3, 0, 1.4, 17, 4, 0x2f7f8f); place(pipeStack, 142, 54, 11, 1.5, 0, 1.5, 18, 3, 0xe08a1a);
       place(dirtPile, 90, 100, 10, 0, 0, 9, 6.5, 1); place(dirtPile, 70, 110, 8, 0, 0, 7.5, 5.5, 4); place(dirtPile, 184, 121, 9, 0, 0, 8, 6, 7); place(dirtPile, 143, 74, 9, 0, 0, 8.5, 7, 9); place(excavator, w + 40, 128, 17, 2.2, 6, 0xe8e4da);
       // flood lights all the way round: mostly warm, some cool white
@@ -230,10 +230,11 @@ const PLACES = {
     props() {
       buildWater({ y: THEMES.beach.sea, shore: (x, y) => (shoreAt(x) - y)*S, deep: 0x0a4a72, shallow: 0x4fc3b8, fine: [-34, 14] });
       const w = WORLD.w*S, h = WORLD.h*S;
-      shipwreck(196, 66, -0.34); treasure(152, 78, 0.5);
-      at(0, 0, 0); for (const [x, z, s, r] of [[150, 64, 3.2, 0.4], [153.6, 65.6, 2.6, 1.0], [151, 64.5, 0, 0], [238, 74, 3, 0.2]]) if (s) crate(x, gy(x, z) + (x === 151 ? 3.2 : 0), z, s, r);
-      for (const [x, z, l] of [[147, 69, 0], [146, 72, 1], [234, 78, 0], [236.5, 80.5, 1], [232, 82, 0], [-14, 120, 0], [-13, 123, 0]]) barrel(x, gy(x, z) + (l ? 1 : 0), z, 1.15, l, x);
-      claim(1480, 700, 60, 40); claim(2350, 790, 50, 36);
+      const bx = x => x > 0 ? 40 + (x - 40)*BIGGER : x, bz = (z, x = 1) => x > 0 ? 33 + (z - 33)*BIGGER : z;      // the spots below were picked on the smaller track
+      shipwreck(bx(196), bz(66), -0.34); treasure(bx(152), bz(78), 0.5);
+      at(0, 0, 0); for (const [x, z, s, r] of [[150, 64, 3.2, 0.4], [153.6, 65.6, 2.6, 1.0], [151, 64.5, 0, 0], [238, 74, 3, 0.2]]) if (s) crate(bx(x), gy(bx(x), bz(z)), bz(z), s, r);
+      for (const [x, z, l] of [[147, 69, 0], [146, 72, 1], [234, 78, 0], [236.5, 80.5, 1], [232, 82, 0], [-14, 120, 0], [-13, 123, 0]]) barrel(bx(x), gy(bx(x), bz(z, x)) + (l ? 1 : 0), bz(z, x), 1.15, l, x);
+      claim(bx(148)/S, bz(70)/S, 60, 40); claim(bx(235)/S, bz(79)/S, 50, 36);
       // stone arches over the road, and one standing in the sea
       const flat = (from, to) => { let best = from, bk = 9; for (let i = from; i < to; i++) { const ok = [1, -1].every(s => { const p = edge(T[i], s*330, 0); return trackDist(p[0], p[2]) > 285; }) && !FEAT.some(f => { const d = (Ls[i] - f.s0 + LEN)%LEN; return d < FLEN[f.type] + 60 || d > LEN - 160; }); const k = Math.abs(CURV[i]) + (ok ? 0 : 1); if (k < bk) { bk = k; best = i; } } return best; };
       for (const i of [flat(200, 262), flat(700, 728)]) { buildArch(i); archFeet(i); }
