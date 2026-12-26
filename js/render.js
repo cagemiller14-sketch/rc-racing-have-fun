@@ -78,7 +78,7 @@ function render(dt) {
   // cameras: chase, driver's stand (like a real RC driver watching from the rostrum), bumper
   if (!camInit) { camH = me.a; camInit = true; }
   if (camPos.lengthSq() === 0) { camH = me.a; camD = 12; }
-  camH += angDiff(me.a, camH)*(1 - Math.exp(-dt*5.5));
+  camH += angDiff(me.sl ? me.a - me.ang*0.88 : me.a, camH)*(1 - Math.exp(-dt*(me.donut ? 1.1 : 5.5)));       // drift cars: the camera looks where you are going, not where the nose points
   const sp = Math.min(1, Math.hypot(me.vx, me.vy)/PH.maxF);
   const tx = me.x*S, tz = me.y*S, ch = Math.cos(camH), sh = Math.sin(camH);
   rush += ((me.boost > 0.02 ? 1 : 0) - rush)*Math.min(1, dt*5);

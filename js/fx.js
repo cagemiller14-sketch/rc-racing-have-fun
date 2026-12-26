@@ -9,7 +9,9 @@ const FxKit = (() => {
     snow: { dust: [0.80, 0.86, 0.94], clod: [0.74, 0.80, 0.88], mark: [0.065, 0.042, 0.028, 0.6], off: [0.15, 0.20, 0.30, 0.42], grass: [0.8, 0.85, 0.92], mote: [1, 1, 1, 0.95], sz: 0.17 },
     stadium: { dust: [0.58, 0.40, 0.25], clod: [0.22, 0.125, 0.06], mark: [0.15, 0.08, 0.04, 0.6], off: [0.10, 0.06, 0.03, 0.45], grass: [0.24, 0.14, 0.07], mote: [1.0, 0.72, 0.42, 0.7], sz: 0.08 },
   };
-  const look = () => wxFxLook(LOOK[TRACK.theme] || LOOK.farm);
+  const ROAD = { dust: [0.52, 0.50, 0.47], clod: [0.12, 0.12, 0.12], mark: [0.02, 0.02, 0.022, 0.8], off: [0.09, 0.07, 0.04, 0.4], grass: [0.12, 0.15, 0.05], mote: [1.0, 0.95, 0.85, 0.35], sz: 0.07 };
+  const paved = () => !!THEMES[TRACK.theme].paved, drifter = c => typeof Drift !== "undefined" && c.kind === "drift" || c === carById(me.car) && typeof Drift !== "undefined" && Drift.on(me);
+  const look = () => wxFxLook(LOOK[TRACK.theme] || (paved() ? ROAD : LOOK.farm));
   // tileable cloud noise: R big shapes, G fine wisps
   const noiseTex = (() => {
     const n = LOW ? 64 : 128, d = new Uint8Array(n*n*4), tn = (x, y, p, s) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u*u*(3-2*u); v = v*v*(3-2*v); const h = (a, b) => hash2(((a % p) + p) % p + s, ((b % p) + p) % p); return (h(i, j)*(1-u) + h(i+1, j)*u)*(1-v) + (h(i, j+1)*(1-u) + h(i+1, j+1)*u)*v; };
@@ -18,7 +20,7 @@ const FxKit = (() => {
   })();
 
   // ---------- particles ----------
-  const MAX = [420, 1100, 2000][Q], CLOUD = 0, CLOD = 1, SPARK = 2, FLAME = 3, STREAK = 4;
+  const MAX = [420, 1100, 2000][Q], CLOUD = 0, CLOD = 1, SPARK = 2, FLAME = 3, STREAK = 4, SMOKE = 5;
   const quad = new THREE.InstancedBufferGeometry(); quad.setAttribute("position", new THREE.Float32BufferAttribute([-1,-1,0, 1,-1,0, 1,1,0, -1,1,0], 3)); quad.setIndex([0,1,2,0,2,3]); quad.instanceCount = MAX;
   const A = {}; for (const [n, k] of [["aP", 4], ["aV", 4], ["aL", 4], ["aC", 4], ["aM", 2]]) { A[n] = new THREE.InstancedBufferAttribute(new Float32Array(MAX*k), k); A[n].setUsage(THREE.DynamicDrawUsage); quad.setAttribute(n, A[n]); }
   // aP position + ground height, aV velocity + gravity, aL birth/life/size/growth, aC colour + opacity, aM type/seed
@@ -26,33 +28,43 @@ const FxKit = (() => {
   const partU = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { noise: { value: null }, sun: { value: new THREE.Vector3() }, sunC: { value: new THREE.Color() }, amb: { value: new THREE.Color() } }]);
   partU.noise.value = noiseTex; partU.time = clk;
   const partMat = new THREE.ShaderMaterial({ uniforms: partU, fog: true, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    vertexShader: `attribute vec4 aP, aV, aL, aC; attribute vec2 aM; uniform float time; varying vec2 vU; varying vec4 vC; varying vec4 vI; varying vec2 vR;
+    vertexShader: `attribute vec4 aP, aV, aL, aC; attribute vec2 aM; uniform float time; varying vec2 vU; varying vec4 vC; varying vec4 vI; varying vec2 vR; varying float vH;
 #include <fog_pars_vertex>
 void main() {
-  float age = time - aL.x, k = age/aL.y; vU = position.xy; vC = aC; vI = vec4(k, aM.x, aM.y, 1.0); vR = vec2(1.0, 0.0);
+  float age = time - aL.x, k = age/aL.y; vU = position.xy; vC = aC; vI = vec4(k, aM.x, aM.y, 1.0); vR = vec2(1.0, 0.0); vH = 1.0;
   if (k < 0.0 || k >= 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-  float type = aM.x, drag = type < 0.5 ? 2.2 : type < 1.5 ? 0.25 : type < 2.5 ? 1.2 : 3.5;
+  float type = aM.x, drag = type < 0.5 ? 2.2 : type < 1.5 ? 0.25 : type < 2.5 ? 1.2 : type < 4.5 ? 3.5 : 2.4;
   vec3 p = aP.xyz + aV.xyz*(1.0 - exp(-drag*age))/drag; p.y -= 0.5*aV.w*age*age;
   float g = aP.w, size;
   if (type < 0.5) { size = aL.z*(1.0 + aL.w*(1.0 - pow(1.0 - k, 2.2))); p.y = max(p.y, g + size*0.25); p.x += sin(aM.y*40.0 + age*1.3)*0.25*k; }
+  else if (type > 4.5) { size = aL.z*(1.0 + aL.w*(1.0 - pow(1.0 - k, 2.6))); p.y += 0.9*k*k; p.y = max(p.y, g + size*0.42); p.xz += vec2(sin(aM.y*40.0 + age*1.1), cos(aM.y*57.0 + age*0.9))*0.5*k; }
   else if (type < 1.5) { size = aL.z; p.y = max(p.y, g + size*0.6); }
   else size = aL.z*(1.0 - 0.6*k);
   vec4 mv = viewMatrix*vec4(p, 1.0);
-  if (type > 1.5 && type != 3.0) {   // sparks and streaks stretch along their motion
+  if (type > 1.5 && type < 4.5 && type != 3.0) {   // sparks and streaks stretch along their motion
     vec3 v = aV.xyz*exp(-drag*age); v.y -= aV.w*age; vec2 d = (viewMatrix*vec4(v, 0.0)).xy; float l = length(d); d = l > 0.001 ? d/l : vec2(1.0, 0.0);
     float ln = size*(1.0 + min(l*aL.w, 60.0)); mv.xy += d*position.x*ln + vec2(-d.y, d.x)*position.y*size;
-  } else { float a = aM.y*6.283 + (type < 0.5 ? (aM.y - 0.5)*0.9*age : aM.y*20.0*age); float s = sin(a), c = cos(a); vR = vec2(c, s); mv.xy += mat2(c, s, -s, c)*position.xy*size; }
+  } else { float a = aM.y*6.283 + (type < 0.5 || type > 4.5 ? (aM.y - 0.5)*0.9*age : aM.y*20.0*age); float s = sin(a), c = cos(a); vR = vec2(c, s); mv.xy += mat2(c, s, -s, c)*position.xy*size; }
+  if (type > 4.5) { vec2 o = mat2(vR.x, vR.y, -vR.y, vR.x)*position.xy*size; vH = (p.y - g + o.x*viewMatrix[1][0] + o.y*viewMatrix[1][1])/(0.35 + size*0.45); }      // height above the ground, so smoke never gets cut off by a hard line
   if (type < 0.5) vI.w = smoothstep(g - 0.02, g + 0.55, p.y + (mat2(vR.x, vR.y, -vR.y, vR.x)*position.xy).y*size*0.95);
-  vI.w *= smoothstep(1.2, 4.5, -mv.z);
+  vI.w *= type > 4.5 ? smoothstep(2.0, 7.0, -mv.z) : smoothstep(1.2, 4.5, -mv.z);        // smoke right in front of the camera stays see-through: you must see the road
   gl_Position = projectionMatrix*mv; vec4 mvPosition = mv;
   #include <fog_vertex>
 }`,
-    fragmentShader: `uniform sampler2D noise; uniform vec3 sun, sunC, amb; varying vec2 vU; varying vec4 vC; varying vec4 vI; varying vec2 vR;
+    fragmentShader: `uniform sampler2D noise; uniform vec3 sun, sunC, amb; varying vec2 vU; varying vec4 vC; varying vec4 vI; varying vec2 vR; varying float vH;
 #include <common>
 #include <fog_pars_fragment>
 void main() {
   float r2 = dot(vU, vU), k = vI.x, type = vI.y; if (r2 > 1.0 && type != 1.0) discard; vec3 c = vC.rgb; float a;
-  if (type < 0.5) {
+  if (type > 4.5) {       // tyre smoke: thick and soft, lit by the sun, darker where the smoke itself is in the way of the light
+    vec2 s2 = vec2(vR.x*sun.x + vR.y*sun.y, -vR.y*sun.x + vR.x*sun.y), q = vU*0.17 + vec2(vI.z*7.3, vI.z*3.1) + vec2(0.0, k*0.05);
+    vec2 n = texture2D(noise, q).rg; float n2 = texture2D(noise, vU*0.36 - vec2(vI.z*5.0, k*0.10)).g, toSun = texture2D(noise, q + s2*0.045).r;
+    float h = sqrt(max(0.0, 1.0 - r2)), d = (1.0 - r2)*1.05 + (n.r - 0.5)*1.9 + (n2 - 0.5)*0.9; a = smoothstep(0.02 + k*0.16, 0.92 + k*0.36, d);
+    a *= vC.a*smoothstep(0.0, 0.07, k)*(1.0 - k*k)*(1.0 - 0.55*k)*vI.w*smoothstep(0.0, 0.55, 1.0 - r2)*smoothstep(0.0, 1.0, vH);
+    vec3 N = normalize(vec3(vU*0.55 + (vec2(n.r, n2) - 0.5)*1.5, h*0.8 + 0.40)); N.xy = mat2(vR.x, vR.y, -vR.y, vR.x)*N.xy;
+    float l = clamp(dot(N, sun)*0.55 + 0.45, 0.0, 1.0), self = clamp(0.66 + (n.r - toSun)*5.0 + (n2 - 0.5)*0.5, 0.18, 1.35), thru = pow(max(0.0, -sun.z), 2.0)*(1.0 - 0.7*a);
+    c *= amb*(0.60 + 0.30*N.y + 0.35*n.r + 0.16*min(1.0, vH)) + sunC*(l*l*self + 0.45*thru); gl_FragColor = vec4(c*a, a);
+  } else if (type < 0.5) {
     vec2 q = vU*0.24 + vec2(vI.z*7.3, vI.z*3.1); vec2 n = texture2D(noise, q + k*0.05).rg; vec2 n2 = texture2D(noise, vU*0.5 - vec2(vI.z*5.0, k*0.12)).rg;
     float d = (1.0 - r2)*1.25 + (n.r - 0.5)*1.5 + (n2.g - 0.5)*0.8; a = smoothstep(0.12 + k*0.55, 0.95 + k*0.35, d);
     a *= vC.a*smoothstep(0.0, 0.06, k)*(1.0 - k)*(1.0 - k*0.4)*vI.w;
@@ -90,14 +102,28 @@ void main() {
   function rear(x, y, a, c, side) { const s = c || CARS[0], fx = Math.cos(a), fy = Math.sin(a), bx = s.wx[1]*10, bz = s.wz[1]*10*side; return [x + fx*bx - fy*bz, y + fy*bx + fx*bz, fx, fy]; }
   const isMe = (x, y) => typeof me !== "undefined" && me.x === x && me.y === y;
   function specAt(x, y) { if (isMe(x, y)) return carById(me.car); if (typeof others !== "undefined") for (const o of others.values()) if (o.dx === x && o.dy === y) return carById(o.car); return CARS[0]; }
+  // ---------- tyre smoke ----------
+  const white = [0.84, 0.84, 0.86], smk = [0, 0, 0];
+  function smoke(x, y, h, vx, vy, fx, fy, back, big, a, tint) {
+    const d = look().dust, own = tint || white, v = 0.93 + Math.random()*0.1, f = fdt*Math.random();
+    for (let i = 0; i < 3; i++) smk[i] = (own[i]*(1 - (paved() ? 0.06 : 0.22)) + d[i]*(paved() ? 0.06 : 0.22))*v;
+    spawn(SMOKE, (x - vx*f)*S + R()*0.35, h + 0.3, (y - vy*f)*S + R()*0.35, vx*S*0.42 - fx*back + R()*3.4, 0.8 + Math.random()*2.0, vy*S*0.42 - fy*back + R()*2.2, -0.15, (LOW ? 1.5 : 2.1) + Math.random()*1.3, 0.5*big, LOW ? 6.6 : 6.4, smk, a, h);
+  }
+  function tyreSmoke(x, y, h, a, vx, vy, c, mine, drifting) {
+    const fx = Math.cos(a), fy = Math.sin(a), sp = Math.hypot(vx, vy), sl = Math.abs(-vx*fy + vy*fx), burn = mine && me.burn > 0, dk = drifter(c); if (!burn && !(sl > 45 && (drifting || dk))) return 0;
+    const k = burn ? Math.min(1, 0.35 + me.burn*0.8) : sstep(40, 210, sl)*(dk ? 1 : 0.55), tint = mine && typeof Drift !== "undefined" ? Drift.smoke : null;
+    for (const sd of [-1, 1]) { const [rx, ry] = rear(x, y, a, c, sd); for (let i = times((burn ? 8.5 : 24 + 15*Math.min(1, sp/380))*k*fdt*(mine && me.donut ? 0.7 : 1)*(Q < 2 ? 0.8 : 1)/(LOW ? 0.8 : 1)); i > 0; i--) smoke(rx, ry, h, burn ? -fy*sd*(60 + Math.random()*230) : vx, burn ? fx*sd*(60 + Math.random()*230) : vy, fx, fy, burn ? 5 + Math.random()*4 : 7 + Math.random()*6, (0.8 + 0.5*k)*(c.wrR > 1 ? 1.35 : 1)*(LOW ? 1.12 : 1), burn ? 0.46 : 0.42 + 0.40*k, tint); }
+    return k;
+  }
   function carDust(x, y, h, a, vx, vy, lat, onDirt, drifting) {
-    const sp = Math.hypot(vx, vy), mine = isMe(x, y), thr = mine ? Math.max(0, me.thr || 0) : sp > 120 ? 0.55 : 0; if (sp < 25 && thr < 0.4) return;
+    const sp = Math.hypot(vx, vy), mine = isMe(x, y), road = onDirt && paved(), thr = mine ? Math.max(0, me.thr || 0) : sp > 120 ? 0.55 : 0; if (sp < 25 && thr < 0.4 && !(mine && me.burn > 0)) return;
     const c = specAt(x, y), slide = Math.min(1, Math.abs(lat || 0)/200) + (drifting ? 0.5 : 0), run = sstep(60, 480, sp), launch = thr*sstep(320, 20, sp), big = c.wrR > 1 ? 1.45 : 1;
     const snowy = TRACK.theme === "snow" || WX === "snow", soft = onDirt ? 1 : snowy ? 1 : TRACK.theme === "farm" ? 0.12 : 0.55;
     if (mine && !LOW && camera.position.distanceToSquared(parts.position.set(x*S, h, y*S)) > 9e4) { parts.position.set(0, 0, 0); return; } parts.position.set(0, 0, 0);
+    const sm = onDirt && (road || drifter(c)) ? tyreSmoke(x, y, h, a, vx, vy, c, mine, drifting) : 0; if (road) return;      // a clean road makes no dust
     for (const sd of [-1, 1]) {
       const [rx, ry, fx, fy] = rear(x, y, a, c, sd);
-      for (let i = times((run*20 + slide*20 + launch*18)*soft*fdt); i > 0; i--) cloud(rx - fx*4, ry - fy*4, h, vx, vy, big*(0.75 + slide*0.5 + launch*0.3), 0.5 + slide*0.22);
+      for (let i = times((run*20 + slide*20 + launch*18)*soft*(1 - 0.75*sm)*fdt); i > 0; i--) cloud(rx - fx*4, ry - fy*4, h, vx, vy, big*(0.75 + slide*0.5 + launch*0.3), 0.5 + slide*0.22);
       // rooster tail: clods thrown back and up by the driven wheels
       const roost = thr*(0.6 + launch*1.0 + slide*0.9)*(0.4 + run);
       const rel = vx*S*fx + vy*S*fy; for (let i = times(roost*60*fdt*(mine ? 1 : 0.45)); i > 0; i--) { const back = 9 + Math.random()*9; clod(rx - fx*c.wrR*7, ry - fy*c.wrR*7, h, (fx*(rel*0.55 - back) - fy*R()*4)/1, (fy*(rel*0.55 - back) + fx*R()*4)/1, 7 + Math.random()*6, 1, big, !onDirt); }
@@ -119,6 +145,7 @@ void main() {
     if (ch > 0 && !me.air) for (const sd of [-1, 1]) { const [rx, ry] = rear(me.x, me.y, me.a, s, sd), c = CHc[Math.min(2, ch)];
       for (let i = times((ch > 1 ? 75 : 48)*fdt); i > 0; i--) spark(rx*S + R()*0.4, me.z + 0.15, ry*S + R()*0.4, vx*0.55 + R()*8, 2.5 + Math.random()*6, vz*0.55 + R()*8, c, 0.32, ch > 1 ? 0.05 : 0.04);
       for (let i = times(24*fdt); i > 0; i--) spawn(FLAME, rx*S, me.z + 0.25, ry*S, vx*0.8, 0.6, vz*0.8, 0, 0.16, 0.55, 0, c, 0.28, me.z); }
+    if (me.scrape > 0) { me.scrape -= fdt; if (sp > 5 && !me.air) for (let i = times(130*fdt); i > 0; i--) spark(me.scrX*S + R()*0.3, me.z + 0.25 + Math.random()*0.8, me.scrY*S + R()*0.3, vx*(0.5 + Math.random()*0.4) + R()*6, 1 + Math.random()*5, vz*(0.5 + Math.random()*0.4) + R()*6, HOT, 0.45, 0.038); }      // scraping along something
     const b = Math.min(1, +me.boost || 0);
     if (b > 0.02) { const px = me.x*S + fx*(s.wx[1] - 0.75), pz = me.y*S + fy*(s.wx[1] - 0.75), h = me.z + (s.chassisY ? 1.9 : 0.75);
       for (const sd of [-0.32, 0.32]) for (let i = times(70*b*fdt); i > 0; i--) { spawn(FLAME, px - fy*sd + R()*0.1, h + R()*0.1, pz + fx*sd + R()*0.1, vx*1.25 - fx*(14 + Math.random()*8)*b, R()*1.2 + 0.4, vz*1.25 - fy*(14 + Math.random()*8)*b, 0, 0.16 + Math.random()*0.14, 0.3 + 0.16*b, 0, Math.random() < 0.3 ? CHc[1] : HOT, 0.28, h - 9); }
@@ -146,21 +173,22 @@ void main() { vU = aU.xy; float ring = (head - aU.w)/${SEG}.0; vC = aC; vC.a *= 
     fragmentShader: `uniform sampler2D map; varying vec2 vU; varying vec4 vC;
 #include <common>
 #include <fog_pars_fragment>
-void main() { float t = texture2D(map, vU).r, e = smoothstep(0.0, 0.12, vU.x)*smoothstep(1.0, 0.88, vU.x); gl_FragColor = vec4(vC.rgb, vC.a*e*(0.25 + 0.75*t));
+void main() { float t = vC.r < 0.03 && vC.b < 0.03 ? 0.72 + 0.28*texture2D(map, vec2(vU.x*0.5 + 0.25, vU.y*0.05)).r : texture2D(map, vU).r, e = smoothstep(0.0, 0.12, vU.x)*smoothstep(1.0, 0.88, vU.x); gl_FragColor = vec4(vC.rgb, vC.a*e*(0.25 + 0.75*t));
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 #include <fog_fragment>
 }` })); marks.frustumCulled = false; marks.renderOrder = 0; scene.add(marks);
-  let mh = 0, mDirty = false;
+  let mh = 0, mDirty = false; const RUB = [0.016, 0.015, 0.015, 0.8];
   function clearMarks() { mc.array.fill(0); mh = 0; mDirty = true; for (let i = 0; i < MAX; i++) A.aL.array[i*4] = -99; dirty = true; themeLight(); }
   function trackMarks(c, x, y, a, h, onDirt) {
     const s = c.car ? carById(c.car) : CARS[0], moved = Math.hypot(x - (c.mx ?? x), y - (c.my ?? y));
     if (c.mx == null || c.mt == null || clk.value - c.mt > 0.16 || moved > 70) { c.mx = x; c.my = y; c.mt = clk.value; c.me = null; return; }
     c.mt = clk.value; if (moved < 6 && c.me) return; if (moved < 1) return;
-    const L = look(), k = onDirt ? L.mark : L.off, n = [], w = (s.twR || 0.66)*0.42, fx = Math.cos(a), fy = Math.sin(a);
-    const slip = Math.min(1, Math.abs(c.lat || 0)/170); c.mv = (c.mv || 0) + moved*S/1.15;
-    for (const sd of [-1, 1]) { const cx = x*S + fx*s.wx[1] - fy*s.wz[1]*sd, cz = y*S + fy*s.wx[1] + fx*s.wz[1]*sd, gy = h + 0.045 + (onDirt ? 0.06 : terrainH(cx/S, cz/S) - terrainH(x, y)); n.push([cx + fy*w, gy, cz - fx*w, cx - fy*w, gy, cz + fx*w]); }
-    const al = k[3]*(0.62 + 0.38*slip);
+    const L = look(), rub = onDirt && (paved() || drifter(s)), k = rub ? RUB : onDirt ? L.mark : L.off, n = [], w = (s.twR || 0.66)*0.42, fx = Math.cos(a), fy = Math.sin(a);
+    let wx = -fy, wz = fx; if (rub && moved > 1) { wx = -(y - c.my)/moved; wz = (x - c.mx)/moved; if (wx*-fy + wz*fx < 0) { wx = -wx; wz = -wz; } }      // skid marks stay as wide as the tyre, also sideways
+    const slip = Math.min(1, Math.abs(c === me ? c.lat || 0 : -(c.vx || 0)*fy + (c.vy || 0)*fx)/(rub ? 130 : 170)); c.mv = (c.mv || 0) + moved*S/1.15;
+    for (const sd of [-1, 1]) { const cx = x*S + fx*s.wx[1] - fy*s.wz[1]*sd, cz = y*S + fy*s.wx[1] + fx*s.wz[1]*sd, gy = h + 0.045 + (onDirt ? 0.06 : terrainH(cx/S, cz/S) - terrainH(x, y)); n.push([cx - wx*w, gy, cz - wz*w, cx + wx*w, gy, cz + wz*w]); }
+    const al = rub ? (paved() ? 0.05 : 0.22) + 0.74*sstep(0.12, 0.8, slip) : k[3]*(0.62 + 0.38*slip);
     if (c.me) for (const q of [0, 1]) { const i = mh++ % SEG, o = c.me[q], v = n[q]; mp.array.set([o[0], o[1], o[2], o[3], o[4], o[5], v[0], v[1], v[2], v[3], v[4], v[5]], i*12); const v0 = c.mv0, v1 = c.mv;
       mu.array.set([0, v0, clk.value, mh, 1, v0, clk.value, mh, 0, v1, clk.value, mh, 1, v1, clk.value, mh], i*16); for (let t = 0; t < 4; t++) mc.array.set([k[0], k[1], k[2], t < 2 ? (c.ma ?? al) : al], i*16 + t*4); mDirty = true; }
     c.ma = al; c.me = n; c.mv0 = c.mv; c.mx = x; c.my = y;

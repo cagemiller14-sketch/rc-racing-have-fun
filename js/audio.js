@@ -48,6 +48,9 @@ function buildSound(ac) {
   s.rollG = gain(0, comp); s.rollF = filt("bandpass", 600, 0.6, s.rollG); loop(s.pink, s.rollF);
   s.gritG = gain(0, comp); s.gritF = filt("highpass", 1400, 0.5, s.gritG); loop(s.gritBuf, s.gritF);
   s.scrubG = gain(0, comp); s.scrubF = filt("bandpass", 720, 1.8, s.scrubG); loop(s.pink, s.scrubF, 0.9);
+  // rubber squealing on a road (and drift cars everywhere): two narrow whistles in noise, plus a wavering note
+  s.sqG = gain(0, comp); s.sqA = filt("bandpass", 980, 14, gain(2.6, s.sqG)); s.sqB = filt("bandpass", 1560, 18, gain(1.8, s.sqG)); loop(s.pink, s.sqA, 1.1); loop(s.pink, s.sqB, 1.4);
+  s.sqL = filt("lowpass", 2600, 0.5, gain(0.05, s.sqG)); s.sqO = osc("sawtooth", 820, s.sqL); s.sqP = osc("sawtooth", 833, s.sqL); const wob = gain(26, s.sqO.frequency); wob.connect(s.sqP.frequency); loop(s.pink, filt("lowpass", 24, 0.5, gain(5, wob)), 0.5);
   s.windG = gain(0, comp); s.windF = filt("lowpass", 500, 0.4, s.windG); loop(s.pink, s.windF, 0.7);
   s.boostG = gain(0, comp); s.boostF = filt("bandpass", 900, 0.8, s.boostG); loop(s.pink, s.boostF, 1.3);
   // the place around you
@@ -130,7 +133,11 @@ function audioFrame(dt) {
   ramp(s.rollF.frequency, rf*(0.7 + sp*0.7)*(off ? 1.5 : 1), 0.1); ramp(s.rollG.gain, Math.pow(roll, 1.3)*(0.3 + off*0.14));
   ramp(s.gritF.frequency, gf, 0.2); ramp(s.gritG.gain, roll*roll*ga*(off ? 0.09 : 0.2) + (onG && live ? slip*roll*ga*0.16 : 0));
   const dr = live && onG && me.drifting ? Math.min(1, 0.35 + slip)*Math.min(1, v/300) : 0;
-  ramp(s.scrubG.gain, dr*0.62, 0.05); ramp(s.scrubF.frequency, 520 + slip*380 + sp*200, 0.06);
+  const dkc = typeof Drift !== "undefined" && Drift.on(me), rubber = live && onG && !off && (THEMES[TRACK.theme].paved || dkc), burn = dkc && me.burn > 0 ? Math.min(1, 0.4 + me.burn) : 0, side = Math.min(1, Math.abs(me.lat || 0)/230);
+  const sq = rubber ? Math.max(burn*0.8, me.drifting ? Math.pow(side, 1.3) : 0) : 0, wav = Math.sin(AC.currentTime*7.3)*0.5 + Math.sin(AC.currentTime*3.1);
+  ramp(s.sqG.gain, sq*(THEMES[TRACK.theme].paved ? 0.34 : 0.2), 0.07); ramp(s.sqA.frequency, 860 + side*210 + wav*40, 0.08); ramp(s.sqB.frequency, 1380 + side*330 - wav*60, 0.08); ramp(s.sqO.frequency, 700 + side*190 + wav*30, 0.08); ramp(s.sqP.frequency, 712 + side*194 + wav*30, 0.08);
+  if (burn) s.rpm += (1.05 - s.rpm)*Math.min(1, h*7);
+  ramp(s.scrubG.gain, dr*0.62*(rubber && THEMES[TRACK.theme].paved ? 0.45 : 1), 0.05); ramp(s.scrubF.frequency, 520 + slip*380 + sp*200, 0.06);
   ramp(s.windG.gain, live ? sp*sp*(me.air ? 0.34 : 0.17) : 0, 0.12); ramp(s.windF.frequency, 260 + sp*900, 0.1);
   ramp(s.boostG.gain, bst*0.2, 0.05); ramp(s.boostF.frequency, 700 + bst*900, 0.08);
   // surroundings
