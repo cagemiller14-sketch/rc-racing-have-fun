@@ -61,7 +61,7 @@ function render(dt) {
   for (const [id, o] of others) {
     let m = carMeshes.get(id);
     if (o.dx == null) { if (m) { m.dispose(); carMeshes.delete(id); } continue; }
-    if (!m || m.color !== o.color || m.name !== o.name || m.car !== (o.car || "sct")) { if (m) m.dispose(); m = makeCar(o.color, o.name, o.car, o.look); m.color = o.color; m.name = o.name; m.car = o.car || "sct"; carMeshes.set(id, m); }
+    if (!m || m.color !== o.color || m.name !== o.name || m.car !== (o.car || "sct") || m.look !== o.look) { if (m) m.dispose(); m = makeCar(o.color, o.name, o.car, o.look); m.look = o.look; m.color = o.color; m.name = o.name; m.car = o.car || "sct"; carMeshes.set(id, m); }
     const n = nearest(o.dx, o.dy, o.idx ?? -1); o.idx = n.i;
     const gh = groundAt(o.dx, o.dy, n.i, n.d);
     const z = Math.max(gh, o.dz || 0), air = z > gh + 0.12;

@@ -98,7 +98,7 @@ body:not(.touch) .mode:hover:not(:disabled) { background:#f5f3ef; color:var(--in
 .trk:hover:not(:disabled):not(.on) { background:var(--ink3); } .trk:hover:not(:disabled):not(.on) svg { stroke:#fff; }
 .trk.on { background:var(--text); color:var(--ink); } .trk.on svg { stroke:var(--hot); } .trk:disabled { opacity:.5; }
 .garage { grid-area:garage; margin-left:calc(var(--slant)*-1); padding:0 calc(22px + var(--sr)) calc(16px + var(--sb)) calc(var(--slant) + 24px); background:var(--ink); }
-.crow { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); }
+.crow { display:grid; grid-template-columns:repeat(var(--n,6),minmax(0,1fr)); }
 .car { position:relative; display:grid; place-items:center; height:66px; color:#8d949d; transition:color .12s, background .12s; }
 .car svg { width:min(94px,86%); height:44px; }
 .car:hover { color:#fff; background:var(--ink2); }

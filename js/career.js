@@ -141,3 +141,4 @@ const Career = (() => {
 })();
 const money = n => "$" + Math.round(n).toLocaleString("en-US");
 function careerSummary(c) { c = Career.clean(typeof c === "string" ? JSON.parse(c) : c); return { money: c.money, cars: Object.keys(c.cars).length }; }      // js/save.js shows this before a save is replaced
+on("career", d => { if (d.why === "save" && state === "menu" && !Career.ev) renderCarPicker(); }); renderCarPicker();
