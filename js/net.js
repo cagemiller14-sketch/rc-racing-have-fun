@@ -161,13 +161,6 @@ function setAuto(s) {
   if (s === 5 && state === "race" && !me.finished) flash("NEXT RACE IN 5", 1200);
   updateLobby(); if ($("results").classList.contains("show")) $("rHint").textContent = publicText();
 }
-function publicText() {
-  const n = members.length, seats = n + "/" + PUBLIC_MAX + " players";
-  if (!online()) return "Reconnecting…";
-  if (n < 2) return "🌍 Looking for players… drive around!";
-  if (autoLeft >= 0) return "🌍 " + seats + " · next race in " + autoLeft + "s";
-  return "🌍 " + seats + " · race going on, you're in the next one";
-}
 async function publicTick() {
   if (!isPublic || !channel || matching || state === "menu") return;
   const now = performance.now();
@@ -204,18 +197,6 @@ setInterval(() => { if (channel && !solo && joinedAt) { hello(false); refreshMem
 addEventListener("pagehide", () => { if (joinedAt) send("bye", {}); });
 addEventListener("pageshow", e => { if (e.persisted && joinedAt) hello(true); });
 function myMeta() { return { id: myId, name: me.name, color: me.color, car: me.car, joinedAt, track: curTrack }; }
-function updateLobby() {
-  $("lCode").textContent = roomCode;
-  renderTrackPickers();
-  $("lPlayers").innerHTML = members.map((m, i) => `<li><span class="dot" style="background:${m.color}"></span>${esc(m.name)}${m.id === myId ? " (you)" : ""}${i === 0 ? '<span class="tag">HOST</span>' : ""}</li>`).join("");
-  $("lbText").textContent = "Room " + roomCode + " · " + members.length + " player" + (members.length === 1 ? "" : "s");
-  $("lbTrack").textContent = TRACK.emoji + " " + TRACK.name + (isHost() ? " ▸" : "");
-  $("lbStart").style.display = isHost() ? "" : "none"; $("lbTrack").style.display = isPublic ? "none" : "";
-  if (!isHost()) $("lbText").textContent += " · waiting for host";
-  if (channel && !online()) $("lbText").textContent = "Reconnecting…";
-  $("lNote").textContent = typedCode && members.length === 1 ? "Nobody else is in this room yet. If your friend is waiting, check the code." : "";
-  if (isPublic) { $("lbText").textContent = publicText(); $("lbStart").style.display = "none"; }
-}
 function hostStart() {
   if (!solo && !online()) { flash("RECONNECTING…", 1200); return; }
   const ids = solo ? [myId, ...[...others.keys()].filter(id => others.get(id).bot)] : members.slice(0, roomMax()).map(m => m.id);

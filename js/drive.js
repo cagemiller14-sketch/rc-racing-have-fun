@@ -417,7 +417,7 @@ let bumpAt = 0;
 function bumped(c, power, x, y) {          // power 0..1
   if (c !== me || power < 0.06 || performance.now() - bumpAt < 180) return;
   bumpAt = performance.now(); emit("bump", { power: Math.min(1, power), x, y });
-  if (state !== "menu") { thud(4 + power*14); shake = Math.max(shake, Math.min(0.4, power*0.5)); }
+  if (state !== "menu") { shake = Math.max(shake, Math.min(0.4, power*0.5)); }
 }
 function worldEdge(c) {
   const m = 25; let p = 0;
@@ -452,11 +452,11 @@ function landed(c, impact, angErr) {
   if (c !== me) return;
   const racing = state === "race" || state === "free", clean = angErr < 0.22;
   if (assist !== "easy" && angErr > 1.1 && c.airT > 0.25) {                                       // landed on the nose or the back: crash
-    c.crash = 1.3; c.tumble = 0; endDrift(c, false); thud(20); shake = 0.7; landingDust(c.x, c.y, c.gh, c.vx, c.vy, 12); emit("crash", { impact });
+    c.crash = 1.3; c.tumble = 0; endDrift(c, false); shake = 0.7; landingDust(c.x, c.y, c.gh, c.vx, c.vy, 12); emit("crash", { impact });
     if (racing) flash("CRASH!", 900); return;
   }
   if (c.airT > 0.12 || impact > 6) emit("land", { impact, clean, airT: c.airT });
-  if (impact > 6) { thud(impact); landingDust(c.x, c.y, c.gh, c.vx, c.vy, Math.min(10, Math.round(impact/2))); shake = Math.min(0.6, impact*(assist === "pro" ? 0.03 : 0.018)); }
+  if (impact > 6) { landingDust(c.x, c.y, c.gh, c.vx, c.vy, Math.min(10, Math.round(impact/2))); shake = Math.min(0.6, impact*(assist === "pro" ? 0.03 : 0.018)); }
   if (angErr > 0.55) { const k = assist === "pro" ? 0.6 : 0.85; c.vx *= k; c.vy *= k; if (racing && c.airT > 0.25) flash("ROUGH LANDING", 700); }
   else if (clean && c.airT > 0.35) { if (racing) flash(c.airT > 0.8 ? "BIG AIR – CLEAN!" : "CLEAN LANDING", 700); }
   else if (impact > 16 && assist === "pro") { c.vx *= 0.9; c.vy *= 0.9; }
@@ -496,7 +496,7 @@ function lapLogic() {
     else flash("LAP " + fmt(lapT) + "  +" + delta.toFixed(2), 1100);
     emit("lap", { time: lapT, best: isBest, delta, left: LAPS - me.laps });
     ghostRec = []; ghostRecT = 0;
-    if (me.laps >= LAPS) finishRace(); else { beep(880, .12); if (me.laps === LAPS-1) flash("FINAL LAP", 1000); }
+    if (me.laps >= LAPS) finishRace(); else { if (me.laps === LAPS-1) flash("FINAL LAP", 1000); }
   }
 }
 

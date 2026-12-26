@@ -557,7 +557,7 @@ const CarKit = (() => {
     // other racers switch to the light model when they are far away
     let far = false; const lod = d => { const f = d > (far ? 0.9 : 1)*(Q === 2 ? 48 : 24); if (f === far || D === 0 || label == null) return; far = f; const e = f ? 0 : D, k = model(s, e); M1.geometry = k.paint; M2.geometry = k.trim; M3.geometry = k.tail; wmA.geometry = wg(true, e); if (!same) wmB.geometry = wg(false, e); arms.geometry = ag(e); shocks.geometry = kg(e); if (rods) rods.visible = !f; };
     if (label != null && D > 0) { model(s, 0); wg(true, 0); wg(false, 0); ag(0); kg(0); }
-    return { g, lod, body, blob, wheels, cy: md.cy, rearSteer: s.rearSteer || 0, shockH: s.shockH ?? 0.95, spin: 0, sus: 0, susV: 0, pitchA: 0, roll: 0, lastZ: null, lastVz: 0, lastAir: false, lastSpeed: 0,
+    return { g, lod, lm, body, blob, wheels, cy: md.cy, rearSteer: s.rearSteer || 0, shockH: s.shockH ?? 0.95, spin: 0, sus: 0, susV: 0, pitchA: 0, roll: 0, lastZ: null, lastVz: 0, lastAir: false, lastSpeed: 0,
       spec: s, arms, shocks, rods, ant, tailMat, blobL: [len + 2.9, s.wz[0]*2 + 1.6], ax: 0, az: 0, avx: 0, avz: 0, brk: 0, rough: 0,
       dispose() { if (dead) return; dead = true; scene.remove(g); scene.remove(blob); blob.material.dispose(); liv.dispose(); paint.dispose(); tailMat.dispose(); if (lt) { lt.dispose(); lm.dispose(); } for (const m of [wmA, wmB, arms, shocks, rods]) if (m) m.dispose(); } };
   }

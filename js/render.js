@@ -3,10 +3,59 @@
 // ---------- camera / render ----------
 let camH = 0, camInit = false, camY = 5;
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camWant = new THREE.Vector3();
+// ---------- picture: bright lights glow, film colours, a gentle vignette (strong and medium graphics only) ----------
+const Post = Q === 0 ? null : (() => {
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), sc = new THREE.Scene(); quad.frustumCulled = false; sc.add(quad);
+  const vs = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
+  const mk = (fs, u, blend) => new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: "varying vec2 vUv; uniform sampler2D t; uniform vec2 px;\n" + fs, uniforms: Object.assign({ t: { value: null }, px: { value: new THREE.Vector2() } }, u), depthTest: false, depthWrite: false, ...(blend ? { blending: THREE.AdditiveBlending, transparent: true } : {}) });
+  const bright = mk("uniform float ex; void main(){ vec3 s = vec3(0.0); float w = 0.0; for (int i = 0; i < 4; i++) { vec2 o = vec2(i < 2 ? -1.0 : 1.0, (i == 0 || i == 2) ? -1.0 : 1.0); vec3 c = min(texture2D(t, vUv + o*px).rgb, vec3(24.0)); float l = max(c.r, max(c.g, c.b))*ex; float k = 1.0/(1.0 + l); s += c*max(0.0, l - 1.0)/max(l, 0.001)*k; w += k; } gl_FragColor = vec4(s/w, 1.0); }", { ex: { value: 1 } });
+  const down = mk("void main(){ gl_FragColor = vec4((texture2D(t, vUv).rgb*4.0 + texture2D(t, vUv - px).rgb + texture2D(t, vUv + px).rgb + texture2D(t, vUv + vec2(px.x, -px.y)).rgb + texture2D(t, vUv + vec2(-px.x, px.y)).rgb)/8.0, 1.0); }", {});
+  const up = mk("void main(){ vec2 a = px*2.0; vec3 c = texture2D(t, vUv + vec2(-a.x, 0.0)).rgb + texture2D(t, vUv + vec2(a.x, 0.0)).rgb + texture2D(t, vUv + vec2(0.0, a.y)).rgb + texture2D(t, vUv - vec2(0.0, a.y)).rgb + 2.0*(texture2D(t, vUv + px).rgb + texture2D(t, vUv - px).rgb + texture2D(t, vUv + vec2(px.x, -px.y)).rgb + texture2D(t, vUv + vec2(-px.x, px.y)).rgb); gl_FragColor = vec4(c/12.0*0.85, 1.0); }", {}, true);
+  const out = mk(`uniform sampler2D b; uniform float glow, speed, time; void main(){
+    vec2 q = vUv - 0.5; float r2 = dot(q, q);
+    vec3 c = texture2D(t, vUv).rgb;
+    if (speed > 0.01) { vec3 m = c; for (int i = 1; i < 6; i++) m += texture2D(t, vUv - q*r2*speed*float(i)*0.022).rgb; c = m/6.0; }     // only the edges of the picture streak
+    c += texture2D(b, vUv).rgb*glow; gl_FragColor = vec4(c, 1.0);
+    #include <tonemapping_fragment>
+    vec3 g = gl_FragColor.rgb; float l = dot(g, vec3(0.2126, 0.7152, 0.0722));
+    g = mix(vec3(l), g, 1.10); g = mix(g, g*g*(3.0 - 2.0*g), 0.16); g *= mix(vec3(0.985, 1.0, 1.02), vec3(1.015, 1.0, 0.975), l);
+    gl_FragColor.rgb = clamp(g*(1.0 - r2*0.42), 0.0, 1.0);
+    #include <colorspace_fragment>
+    gl_FragColor.rgb += (fract(sin(dot(gl_FragCoord.xy + time, vec2(12.9898, 78.233)))*43758.5453) - 0.5)/255.0; }`, { b: { value: null }, glow: { value: 0.55 }, speed: { value: 0 }, time: { value: 0 } });
+  let main = null, mips = [], w = 0, h = 0;
+  const v2 = new THREE.Vector2();
+  function size() {
+    renderer.getDrawingBufferSize(v2); if (v2.x === w && v2.y === h) return; w = v2.x; h = v2.y;
+    if (main) main.dispose(); mips.forEach(m => m.dispose());
+    main = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 }); mips = [];
+    for (let i = 0, a = w >> 1, c = h >> 1; i < (Q === 2 ? 6 : 5) && a > 8 && c > 8; i++, a >>= 1, c >>= 1) mips.push(new THREE.WebGLRenderTarget(a, c, { type: THREE.HalfFloatType, depthBuffer: false }));
+  }
+  function pass(mat, src, dst) { mat.uniforms.t.value = src.texture; mat.uniforms.px.value.set(1/src.width, 1/src.height); quad.material = mat; renderer.setRenderTarget(dst); renderer.render(sc, cam); }
+  return function draw(speed) {
+    size(); renderer.setRenderTarget(main); renderer.render(scene, camera);
+    const calls = renderer.info.render.calls, tris = renderer.info.render.triangles, sh = renderer.shadowMap.autoUpdate, ac = renderer.autoClear; renderer.shadowMap.autoUpdate = false; renderer.autoClear = false;
+    bright.uniforms.ex.value = renderer.toneMappingExposure; pass(bright, main, mips[0]);
+    for (let i = 1; i < mips.length; i++) pass(down, mips[i-1], mips[i]);
+    for (let i = mips.length - 1; i > 0; i--) pass(up, mips[i], mips[i-1]);
+    out.uniforms.b.value = mips[0].texture; out.uniforms.speed.value = speed; out.uniforms.time.value = (U.time.value*60 | 0) % 97; pass(out, main, null);
+    renderer.shadowMap.autoUpdate = sh; renderer.autoClear = ac; renderer.info.render.calls = calls; renderer.info.render.triangles = tris;
+  };
+})();
+// Too slow? Draw fewer pixels until it is smooth again. Never goes below a readable picture.
+const Auto = { scale: 1, base: renderer.getPixelRatio(), last: 0, slow: 0, fast: 0, n: 0 };
+function autoResolution() {
+  const now = performance.now(), d = now - Auto.last; Auto.last = now; if (d > 200 || document.hidden || ++Auto.n < 90) return;
+  Auto.slow = d > 21 ? Auto.slow + d : Math.max(0, Auto.slow - d*0.7);
+  if (Auto.slow < 900 || Auto.scale <= 0.56) return;
+  Auto.scale = Math.max(0.55, Auto.scale*0.86); Auto.slow = 0; Auto.n = 0; renderer.setPixelRatio(Auto.base*Auto.scale); renderer.setSize(W, H, false);
+}
+let camD = 12, menuT = 0, rush = 0;
 function render(dt) {
+  U.time.value += dt;
   if (!myMesh) myMesh = makeCar(me.color, null, me.car);
   myMesh.k = 110 + 130*(1 - setup.susp);
   myMesh.accLat = me.air ? 0 : (me.ay || 0); myMesh.accLong = me.air ? 0 : (me.ax || 0);
+  myMesh.rollG = -(me.rollG || 0); myMesh.brake = (me.thr || 0) < -0.1 && me.speed > 20 ? 1 : 0;
   poseCar(myMesh, me.x, me.y, me.z, me.a, me.pitch, me.steer, me.speed || 0, me.air || me.crash > 0, me.gh, dt, me.tumble);
   poseGhost(dt);
   for (const [id, o] of others) {
@@ -27,11 +76,18 @@ function render(dt) {
   updateDust(dt);
   // cameras: chase, driver's stand (like a real RC driver watching from the rostrum), bumper
   if (!camInit) { camH = me.a; camInit = true; }
-  camH += angDiff(me.a, camH)*Math.min(1, dt*3.0);
+  if (camPos.lengthSq() === 0) { camH = me.a; camD = 12; }
+  camH += angDiff(me.a, camH)*(1 - Math.exp(-dt*5.5));
   const sp = Math.min(1, Math.hypot(me.vx, me.vy)/PH.maxF);
   const tx = me.x*S, tz = me.y*S, ch = Math.cos(camH), sh = Math.sin(camH);
-  let wantFov = (W < H ? 76 : 60) + sp*7;
-  if (camMode === 1) {
+  rush += ((me.boost > 0.02 ? 1 : 0) - rush)*Math.min(1, dt*5);
+  let wantFov = (W < H ? 76 : 60) + sp*7 + rush*8;
+  const inMenu = state === "menu"; menuT += dt;
+  if (inMenu) {                                 // showroom: slowly circles your car, placed in the free part of the menu
+    const a = me.a + 0.75 + Math.sin(menuT*0.13)*0.75, d = W < H ? 16 : 13;
+    camera.position.set(tx + Math.cos(a)*d, me.z + 3.4 + Math.sin(menuT*0.17)*0.7, tz + Math.sin(a)*d);
+    camLook.set(tx, me.z + 0.9, tz); camera.lookAt(camLook); wantFov = 42; camPos.set(0, 0, 0);
+  } else if (camMode === 1) {
     const st = standPos();
     camera.position.set(st.x, st.y, st.z);
     camLook.set(tx, me.z + 0.8, tz); camera.lookAt(camLook);
@@ -48,13 +104,13 @@ function render(dt) {
     // free camera: drag to swing around the car, scroll / pinch to zoom
     if (!orbit.drag && Math.abs(orbit.yaw) > 0.001 && orbit.idle > 2.5) orbit.yaw *= Math.exp(-dt*1.5);   // slowly swings back behind you
     orbit.idle += dt;
-    const dist = (10.5 + sp*3)*orbit.zoom, ang = camH + orbit.yaw;
+    camD += (11.5 + sp*3.2 - rush*1.2 - camD)*Math.min(1, dt*3);
+    const dist = camD*orbit.zoom, ang = camH + orbit.yaw;
     const ca = Math.cos(ang), sa = Math.sin(ang), flat = Math.cos(orbit.pitch), up = Math.sin(orbit.pitch);
-    const high = 1.2 + dist*up + sp*1.0;
-    camY += ((me.air ? Math.max(me.gh, me.z*0.6) : me.z) + high - camY)*Math.min(1, dt*(me.air ? 2.5 : 6));
-    camWant.set(tx - ca*dist*flat, camY, tz - sa*dist*flat);
-    if (camPos.lengthSq() === 0) camPos.copy(camWant);
-    camPos.lerp(camWant, Math.min(1, dt*(orbit.drag ? 20 : 7)));
+    const wantY = (me.air ? Math.max(me.gh, me.z*0.6) : me.z) + 1.2 + dist*up + sp*0.8;
+    camY = camPos.lengthSq() === 0 ? wantY : camY + (wantY - camY)*Math.min(1, dt*(me.air ? 2.5 : 6));
+    camPos.set(tx - ca*dist*flat, camY, tz - sa*dist*flat);
+    const land = terrainH(camPos.x/S, camPos.z/S) + 1.3; if (camPos.y < land) camPos.y = land;      // never under a hill
     camera.position.copy(camPos);
     const lookAhead = 5*Math.max(0, Math.cos(orbit.yaw));
     camLook.set(tx + ch*lookAhead, me.z + 1.4, tz + sh*lookAhead);
@@ -65,8 +121,12 @@ function render(dt) {
   // the sun's shadow box follows the player
   sunL.target.position.set(tx, 0, tz); sunL.position.copy(SUN_DIR).multiplyScalar(140).add(sunL.target.position);
   if (sky) sky.position.copy(camera.position);
-  updateSnow(dt);
-  renderer.render(scene, camera);
+  updateSnow(dt); updateWorld(dt); updateNature(dt);
+  const off = inMenu ? menuCarOffset() : null;
+  if (off && (off.x || off.y)) camera.setViewOffset(W, H, -off.x*W, -off.y*H, W, H); else if (camera.view && camera.view.enabled) camera.clearViewOffset();
+  for (const m of carMeshes.values()) if (m.lm) { const d = m.g.position.distanceTo(camera.position); m.lm.opacity = Math.max(0, Math.min(1, (d - 9)/7)); }
+  autoResolution();
+  if (Post) Post(inMenu ? 0 : Math.max(0, sp - 0.55)*0.9 + rush*0.9); else renderer.render(scene, camera);
   drawMinimap();
 }
 

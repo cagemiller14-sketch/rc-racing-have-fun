@@ -239,7 +239,7 @@ const hemi = new THREE.HemisphereLight(0xcfe6ff, 0x6b5233, 1.15); scene.add(hemi
 const sunL = new THREE.DirectionalLight(0xffe8c4, 3.4);
 sunL.castShadow = true;
 sunL.shadow.mapSize.set(LOW ? 1024 : 2048, LOW ? 1024 : 2048);
-Object.assign(sunL.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 10, far: 300 });
+Object.assign(sunL.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 10, far: 340 });
 sunL.shadow.bias = -0.0006; sunL.shadow.normalBias = 0.04;
 scene.add(sunL, sunL.target);
 const SUN_DIR = new THREE.Vector3(-0.55, 0.75, 0.38).normalize();
