@@ -1,7 +1,7 @@
 "use strict";
 // Input, car physics, collisions, laps.
 // ---------- driving help ----------
-// "easy": strong steering help and automatic braking. "normal": light help, you drive. "pro": the realistic tyre simulation, no help.
+// "easy": strong steering help and automatic braking. "normal": no steering help at all, the car only eases off before bends that are too tight. "pro": the realistic tyre simulation, no help.
 let assist = (() => { let v = null; try { v = localStorage.getItem("rc_assist"); } catch {} return v === "easy" || v === "normal" || v === "pro" ? v : isTouch ? "easy" : "normal"; })();
 function setAssist(v) {
   if (v !== "easy" && v !== "normal" && v !== "pro") return;
@@ -128,8 +128,8 @@ function safeSpeed(s, aLat, dec, w, lane, v) {
 
 // ---------- arcade driving (easy and normal) ----------
 const HELP = {
-  easy:   { grip: 1.32, hold: 1.0,  soft: 0.55, against: 0.30, guard: 0.95, line: 1.2, safe: 0.56, ease: 1900, top: 0.90, bend: 0.92, bend0: 0.03, bend1: 0.36, room: 1.1 },
-  normal: { grip: 1.32, hold: 0.52, soft: 0.35, against: 0.15, guard: 0.80, line: 0,   safe: 0.90, ease: 1300, top: 1, bend: 0.90, bend0: 0.04, bend1: 0.38, room: 1.2 },
+  easy:   { grip: 1.32, hold: 1.0,  soft: 0.55, against: 0.30, guard: 0.95, line: 1.2, safe: 0.56, ease: 1900, top: 0.90, bend: 0.92, bend0: 0.03, bend1: 0.36, room: 1.1, turnIn: 7.5, calm: 1 },
+  normal: { grip: 1.32, hold: 0, soft: 0, against: 0, guard: 0, line: 0,   safe: 0.70, ease: 1300, top: 1, bend: 0.90, bend0: 0.04, bend1: 0.38, room: 1.2, turnIn: 4.5, calm: 0.8 },
 };
 const clamp1 = v => Math.max(-1, Math.min(1, v));
 function endDrift(c, reward) {
@@ -142,14 +142,14 @@ function endDrift(c, reward) {
 function arcadeStep(c, inp, dt, locked, n) {
   const H = HELP[assist] || HELP.normal, racing = !locked, air = c.air, gas = racing ? inp.gas : 0, brk = racing ? inp.brk : 0, s = racing ? inp.s : 0;
   // steering eases in quickly, lets go faster, and flips fastest
-  const cur = c.si || 0, rate = s === 0 ? 11 : s*cur < 0 ? 16 : 7.5;
+  const cur = c.si || 0, rate = s === 0 ? 11 : s*cur < 0 ? 16 : H.turnIn;
   c.si = cur + Math.max(-rate*dt, Math.min(rate*dt, s - cur));
   const tw = gas - brk; c.thr += Math.max(-dt*(c.thr > -0.45 ? 12 : 3), Math.min(dt*12, tw - c.thr));             // brakes bite gently first: a quick tap only slows you a little
   let fx = Math.cos(c.a), fy = Math.sin(c.a), fwd = c.vx*fx + c.vy*fy, lat = -c.vx*fy + c.vy*fx;
   const V = Math.hypot(c.vx, c.vy), surf = 1 + ((THEMES[TRACK.theme].mu || 1) - 1)*0.7;
   const grip = TIRE.mu*surf*(c.off ? 0.4 + 0.6*TIRE.muOff/TIRE.mu : 1), aLat = grip*TIRE.g*H.grip;
   const rMin = 27/Math.tan(TIRE.maxDelta)/(1 + 0.5*(TIRE.rearSteer || 0));
-  const yawMax = Math.min(Math.max(V/rMin, Math.min(2.4, V/22)), aLat/Math.max(V, 60));
+  const yawMax = Math.min(Math.max(V/rMin, Math.min(2.4, V/22)), aLat/Math.max(V, 60))*(1 - (1 - H.calm)*sstep(150, 520, V)*(c.dr || inp.drift ? 0 : 1));          // calm: gentler steering at high speed
 
   // ---- where the road goes, and how the help would steer ----
   const L = raceLine(), t = T[n.i], off = -(c.x - t.x)*Math.sin(t.a) + (c.y - t.y)*Math.cos(t.a), sNow = sOf(c.x, c.y, n.i), roadA = trackAt(sNow).a;
@@ -163,6 +163,8 @@ function arcadeStep(c, inp, dt, locked, n) {
   const want = roadA + Math.atan(slope) + Math.atan((lane - off)/(90 + V*0.22));
   const err = angDiff(want, course), hYaw = V*kL + err*5;
   let help = (along > 0.1 || assist === "easy") && fwd > 40 && racing ? 1 : 0;
+  const aid = assist === "easy";                                                       // only Easy ever touches the steering
+  if (!aid) c.lane = Math.max(-maxLane, Math.min(maxLane, off));
   if (gas <= 0 && V < 200) help *= V/200;
   if (state === "free") help *= 1 - sstep(TW*0.9, TW*1.5, n.dist);                  // exploring: no help out in the fields
   const hs = clamp1(hYaw/Math.max(yawMax, 0.2));
@@ -171,15 +173,15 @@ function arcadeStep(c, inp, dt, locked, n) {
   // and it only turns as hard as the bends around here need, plus enough to change lanes
   let need = 0; for (let d = 0; d < 0.55*V + 30; d += L.st*2) need = Math.max(need, Math.abs(lineAt(L.kc, sNow + d)));
   const lim = V > 150 ? Math.min(1, (H.room + V*need*1.35)/yawMax) : 1;
-  const si = c.si*(1 - help*(1 - lim))*(1 - H.bend*help*sstep(H.bend0, H.bend1, past));
+  const sh = aid ? help : 0, si = c.si*(1 - sh*(1 - lim))*(1 - H.bend*sh*sstep(H.bend0, H.bend1, past));
   // about to run off the edge? then help more
   const latV = V*Math.sin(angDiff(course, roadA)), soon = off + latV*0.38 + 0.5*V*V*(0 - kc)*0.09, over = Math.max(0, Math.min(1, (Math.abs(soon) - (TW/2 - 42))/55));
-  const guard = help*H.guard*over*(Math.sign(soon) === -Math.sign(hs) ? 1 : 0);
+  const guard = sh*H.guard*over*(Math.sign(soon) === -Math.sign(hs) ? 1 : 0);
   let a;                                                                               // share of the steering the help gets
   if (Math.abs(si) < 0.02) a = H.hold;
   else { const mix = Math.min(1, Math.abs(si)*1.6), on = si*hs >= 0 ? H.soft : H.against; a = H.hold*(1 - mix) + on*mix; }
   if (air && Math.abs(si) < 0.02) a = Math.max(a, 0.9);
-  a = Math.max(a*help, guard);
+  a = Math.max(a*sh, guard);
   const u = clamp1(si*(1 - a) + hs*a);
 
   // ---- drift: hold drift + steer. Let go for a boost ----
@@ -187,7 +189,7 @@ function arcadeStep(c, inp, dt, locked, n) {
   if (c.dr) {
     if (!inp.drift || locked) endDrift(c, true);
     else if (V < 150 || fwd < 0) endDrift(c, false);
-    else if ((c.outT = si*c.dr < -0.35 || hs*c.dr < -0.35 && si*c.dr < 0.3 ? (c.outT || 0) + dt : 0) > 0.22) { endDrift(c, true); c.noDr = 0.25; }   // steering the other way (or the road does) finishes the drift
+    else if ((c.outT = si*c.dr < -0.35 || aid && hs*c.dr < -0.35 && si*c.dr < 0.3 ? (c.outT || 0) + dt : 0) > 0.22) { endDrift(c, true); c.noDr = 0.25; }   // steering the other way (or the road does) finishes the drift
     else if (!air && !c.off) {
       c.drT += dt*(0.75 + 0.35*Math.max(0, si*c.dr));
       const lv = c.drT > 1.75 ? 2 : c.drT > 0.75 ? 1 : 0;
@@ -215,8 +217,8 @@ function arcadeStep(c, inp, dt, locked, n) {
   }
   if (c.dr && !air) {
     // the path bends by aLat/V, the nose hangs out by a set angle: always catchable
-    let turn = c.dr*(0.52 + 0.5*si*c.dr)*1.06; const m = assist === "easy" ? 0.75 : 0.55;
-    turn = turn*(1 - Math.max(m*help, guard)) + hs*Math.max(m*help, guard);
+    let turn = c.dr*(0.52 + 0.5*si*c.dr)*1.06; const m = 0.75;
+    turn = turn*(1 - Math.max(m*sh, guard)) + hs*Math.max(m*sh, guard);
     turn = Math.max(-0.5, Math.min(1.1, turn*c.dr))*c.dr;
     let beta = Math.atan2(lat, Math.max(1, fwd)); const bT = -c.dr*(0.40 + 0.16*si*c.dr);
     const v2 = Math.max(60, V + (ax*Math.cos(beta) - V*0.16*Math.abs(Math.sin(beta)))*dt), psi = c.a + beta + turn*yawMax*dt;
