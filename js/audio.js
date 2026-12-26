@@ -140,7 +140,7 @@ function audioFrame(dt) {
   ramp(s.crowdG.gain, th === "stadium" ? 0.1 + 0.035*Math.sin(t*0.5) : 0, 0.5);
   if (t > s.nextAmb && !document.hidden) {
     s.nextAmb = t + 2.2 + Math.random()*5;
-    if (th === "farm") { const f = 2300 + Math.random()*1300, n = 2 + (Math.random()*4 | 0), up = Math.random() < 0.5; for (let i = 0; i < n; i++) tone(f*(up ? 1 : 1.25), f*(up ? 1.25 : 0.95), 0.07 + Math.random()*0.05, 0.02 + Math.random()*0.014, "sine", i*(0.11 + Math.random()*0.03), s.world); }
+    if (th === "farm" && WX === "clear") { const f = 2300 + Math.random()*1300, n = 2 + (Math.random()*4 | 0), up = Math.random() < 0.5; for (let i = 0; i < n; i++) tone(f*(up ? 1 : 1.25), f*(up ? 1.25 : 0.95), 0.07 + Math.random()*0.05, 0.02 + Math.random()*0.014, "sine", i*(0.11 + Math.random()*0.03), s.world); }
     else if (th === "stadium" && Math.random() < 0.35) hiss(800, 1200, 1.8, 0.12, 0.8, 0, "bandpass", 0.6, s.world);
   }
 }

@@ -37,7 +37,7 @@ async function joinRoom(code, pub) {
   const ch = channel = sb.channel((pub ? "rcrush-pub-" : "rcrush-") + code, { config: { broadcast: { self: false } } });
   const on = (event, fn) => ch.on("broadcast", { event }, ({ payload }) => { if (ch === channel && payload && payload.id !== myId) fn(payload); });
   on("hb", p => {
-    if (p.joinedAt > 0) { seen.set(p.id, { id: p.id, name: cleanName(p.name), color: cleanColor(p.color), car: cleanCar(p.car), joinedAt: p.joinedAt, track: p.track, at: performance.now() }); refreshMembers(); }
+    if (p.joinedAt > 0) { seen.set(p.id, { id: p.id, name: cleanName(p.name), color: cleanColor(p.color), car: cleanCar(p.car), joinedAt: p.joinedAt, track: p.track, wx: wxClean(p.wx), at: performance.now() }); refreshMembers(); }
     if (p.ask && joinedAt) hello(false);
   });
   on("bye", p => { seen.delete(p.id); refreshMembers(); });
@@ -53,7 +53,7 @@ async function joinRoom(code, pub) {
   });
   on("start", p => {
     if (!Array.isArray(p.ids)) return;
-    if (TRACKS[p.track]) setTrack(p.track);
+    if (TRACKS[p.track]) wxTrack(p.track, p.wx);
     if (p.ids.includes(myId)) startCountdown(p.ids, p.r);
   });
   on("fin", p => { const o = others.get(p.id); if (o && p.r === raceId) markFinished(o, p.time); });
@@ -89,7 +89,7 @@ function refreshMembers() {
   const list = [...seen.values()]; if (joinedAt) list.push(myMeta());
   list.sort((a, b) => a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1));
   members = list;
-  const sig = list.map(m => [m.id, m.name, m.color, m.track].join()).join("|"); if (sig === memberSig) return; memberSig = sig;
+  const sig = list.map(m => [m.id, m.name, m.color, m.track, m.wx].join()).join("|"); if (sig === memberSig) return; memberSig = sig;
   const ids = new Set(list.map(m => m.id));
   for (const id of [...others.keys()]) if (!ids.has(id)) others.delete(id);
   for (const m of list) if (m.id !== myId && !others.has(m.id)) others.set(m.id, { name: m.name, color: m.color, car: cleanCar(m.car) });
@@ -99,8 +99,8 @@ function refreshMembers() {
 }
 function followHostTrack() {
   const host = members[0];
-  if (!channel || solo || !host || host.id === myId || !TRACKS[host.track] || host.track === curTrack || (state !== "free" && state !== "menu")) return;
-  setTrack(host.track); placeCar(Math.max(0, members.findIndex(m => m.id === myId)) % MAX_PLAYERS); camPos.set(0, 0, 0);
+  if (!channel || solo || !host || host.id === myId || !TRACKS[host.track] || (host.track === curTrack && host.wx === WX) || (state !== "free" && state !== "menu")) return;
+  wxTrack(host.track, host.wx); placeCar(Math.max(0, members.findIndex(m => m.id === myId)) % MAX_PLAYERS); camPos.set(0, 0, 0);
 }
 function leaveRoom() {
   if (channel) { if (joinedAt) send("bye", {}); const c = channel; channel = null; sb.removeChannel(c); }
@@ -188,7 +188,7 @@ async function publicTick() {
   const left = Math.ceil((autoAt - now)/1000);
   if (left <= 0) {
     autoAt = 0; raceSeen = 0;
-    if (raceId) setTrack(curTrack + 1);          // a new track every race
+    if (raceId) wxTrack((curTrack + 1) % TRACKS.length, wxRandom());          // a new track every race, sometimes with weather
     hello(false); hostStart();
   } else { setAuto(left); send("auto", { s: left }); }
 }
@@ -196,12 +196,12 @@ setInterval(publicTick, 1000);
 setInterval(() => { if (channel && !solo && joinedAt) { hello(false); refreshMembers(); if (!online()) updateLobby(); } }, 2000);
 addEventListener("pagehide", () => { if (joinedAt) send("bye", {}); });
 addEventListener("pageshow", e => { if (e.persisted && joinedAt) hello(true); });
-function myMeta() { return { id: myId, name: me.name, color: me.color, car: me.car, joinedAt, track: curTrack }; }
+function myMeta() { return { id: myId, name: me.name, color: me.color, car: me.car, joinedAt, track: curTrack, wx: WX }; }
 function hostStart() {
   if (!solo && !online()) { flash("RECONNECTING…", 1200); return; }
   const ids = solo ? [myId, ...[...others.keys()].filter(id => others.get(id).bot)] : members.slice(0, roomMax()).map(m => m.id);
   const r = Math.random().toString(36).slice(2, 8);
-  send("start", { ids, track: curTrack, r }); startCountdown(ids, r);
+  send("start", { ids, track: curTrack, wx: WX, r }); startCountdown(ids, r);
 }
 $("lbStart").onclick = hostStart;
 

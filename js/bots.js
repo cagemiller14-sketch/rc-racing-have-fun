@@ -49,7 +49,7 @@ function updateBots(dt) {
       // easy and medium bots stay in the fight: a little slower when far ahead of you, a little faster when far behind
       const gap = (o.s - myS)/900, band = racing && !me.finished ? 1 - L.band*Math.max(-0.5, Math.min(1, gap)) : 1, pace = o.pace*band;
       const lane0 = o.lane, kc = lineAt(line.kc, o.s), road = Math.max(0.45, Math.min(1.7, 1 - kc*o.lane));       // the inside of a bend is shorter
-      let want = Math.min(L.top*pace*(o.fin ? 0.6 : 1), safeSpeed(o.s, L.grip*pace*pace*(THEMES[TRACK.theme].mu || 1), L.brake, 0.8, o.lane, Math.max(200, o.v)));
+      let want = Math.min(L.top*pace*(o.fin ? 0.6 : 1), safeSpeed(o.s, L.grip*pace*pace*trackMu(), L.brake, 0.8, o.lane, Math.max(200, o.v)));
       if (o.slow > 0) { o.slow -= dt; want *= 0.6; }
       else if (L.mistakes && Math.random() < L.mistakes*dt) o.slow = 0.5 + Math.random()*0.7;   // easy bots make mistakes
       const air = o.dz > o.gh + 0.08;

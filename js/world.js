@@ -50,10 +50,11 @@ vec3 wHaze(vec3 c) {
 `;
 // lit material with haze, plus optional GLSL hooks: vDecl vMain (after begin_vertex) fDecl color rough normal emissive
 function wMat(key, params, o = {}) {
+  o = wxMat(key, o);
   const std = !LOW && !o.cheap && !o.basic, p = { ...params }; if (!std) { delete p.roughness; delete p.metalness; delete p.envMapIntensity; }
   const m = new (o.basic ? THREE.MeshBasicMaterial : std ? THREE.MeshStandardMaterial : THREE.MeshLambertMaterial)(p);
   m.fog = false; const kind = TRACK.theme.toUpperCase();
-  m.customProgramCacheKey = () => key + kind;
+  const wx = o.wx || ""; m.customProgramCacheKey = () => key + kind + wx;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, WU);
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWP, vWN; uniform float wTime;\n" + (o.vDecl || ""))
@@ -70,7 +71,7 @@ function wMat(key, params, o = {}) {
     if (o.emissive) f = f.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n" + o.emissive);
     if (std && o.rough) f = f.replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n" + o.rough);
     if (std && o.normal) f = f.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + o.normal);
-    sh.fragmentShader = f;
+    sh.fragmentShader = wxLights(f, o);
   };
   return m;
 }
@@ -693,6 +694,7 @@ function setHaze(px, gain) {       // px: HZ_N x 1 display colours of the horizo
   if (LOW) { let r = 0, g = 0, b = 0; for (let i = 0; i < HZ_N; i++) { r += px[i*4]; g += px[i*4+1]; b += px[i*4+2]; } scene.fog.color.setRGB(r/HZ_N/255, g/HZ_N/255, b/HZ_N/255, THREE.SRGBColorSpace); }      // Q0 mixes fog after tone mapping
 }
 function buildSky(def, th) {
+  if (wxSky(def, th)) return;
   const myWorld = world, gain = th.skyGain || 1.35, grad = canvasTex(8, 256, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, th.sky[0]); q.addColorStop(0.6, th.sky[1]); q.addColorStop(0.88, th.sky[2]); q.addColorStop(1, th.sky[3]); g.fillStyle = q; g.fillRect(0, 0, w, h); });
   const mat = new THREE.MeshBasicMaterial({ map: grad, side: THREE.BackSide, fog: false, depthWrite: false }); mat.customProgramCacheKey = () => "wsky";
   mat.onBeforeCompile = sh => { sh.uniforms.uSkyGain = WU.uSkyGain; sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uSkyGain;\n" + SKY_GLSL).replace("#include <map_fragment>", "#include <map_fragment>\n diffuseColor.rgb = wSky(diffuseColor.rgb, uSkyGain) + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)))*43758.5453) - .5)*.006;"); };
@@ -719,7 +721,7 @@ function buildWorld(def) {
   disposeWorld();
   rnd = 7 + TRACKS.indexOf(def)*101;
   TRACK = def; computeTrack(def); treeCols = []; keepOut = []; wPlaced = []; wSpin = []; peopleJobs = {}; tyreJobs = []; barrierJobs = []; baleJobs = []; lampMesh = null;
-  const th = THEMES[def.theme], lk = LOOK[def.theme], ph = PHOTO[def.theme];
+  const th = wxTheme(def.theme), lk = LOOK[def.theme], ph = PHOTO[def.theme];
   CURV = T.map((_, i) => { let k = 0, w = 0; for (let o = -10; o <= 10; o += 2) { const a = (i + o - 2 + N)%N, b = (i + o + 2 + N)%N, d = (Ls[b] - Ls[a] + LEN)%LEN; k += angDiff(T[b].a, T[a].a); w += d; } return k/w; });
   // lighting & atmosphere
   scene.fog.color.set(th.fog); scene.fog.far = th.fogFar; scene.fog.near = th.fogFar*0.08;
@@ -763,6 +765,7 @@ function buildWorld(def) {
     snow = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, map: fl, size: 0.42, transparent: true, opacity: 0.85, depthWrite: false }));
     snow.frustumCulled = false; world.add(snow);
   }
+  wxBuild();
   clearMarks();
   resize();
 }

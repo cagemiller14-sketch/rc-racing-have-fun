@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:ital,wght@1,800;1,900&family=Sofia+Sans+Semi+Condensed:wght@500..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/ui.css?v=24">
+<link rel="stylesheet" href="css/weather.css?v=24">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 30 2790 690">
@@ -88,7 +89,7 @@
       <button id="bHelp"><svg class="ic" aria-hidden="true"><use href="#i-keys"/></svg><span>Controls</span></button>
     </nav>
   </div>
-  <section class="tracksel" aria-label="Track"><div class="trow" id="trackPick"></div></section>
+  <section class="tracksel" aria-label="Track"><div class="trow" id="trackPick"></div><div class="wxPick"></div></section>
   <section class="garage" aria-label="Car">
     <div class="crow" id="carPick"></div>
     <div class="spec">
@@ -110,6 +111,7 @@
     <ul class="players" id="lPlayers"></ul>
     <span class="lbl" id="lTrackNote">Track</span>
     <div class="trow" id="lTrackPick"></div>
+    <div class="wxPick"></div>
     <div class="acts"><button class="btn hot" id="bLobbyStart">Start race</button><button class="btn" id="bDrive">Drive while you wait</button><button class="btn quiet" id="bLobbyLeave">Leave room</button></div>
   </div>
 </div>
@@ -185,6 +187,7 @@
 <script src="js/hud.js?v=24"></script>
 <script src="js/drive.js?v=24"></script>
 <script src="js/audio.js?v=24"></script>
+<script src="js/weather.js?v=24"></script>
 <script src="js/render.js?v=24"></script>
 <script src="js/net.js?v=24"></script>
 <script src="js/bots.js?v=24"></script>
