@@ -88,7 +88,7 @@ const Drift = (() => {
       const ka = lineAt(L.kc, sNow + V*0.32); if (want && Math.abs(ka) > 0.0014 && Math.abs(s) < 0.25) tq = Math.sign(ka)*K.hold*1.05;
     }
     if (!pro || !want) c.tq = tq; else c.tq = tq;
-    const w = K.quick*Math.pow(210/TIRE.I, 0.35)*(c.donut ? 0.85 : 1), aim = tq*K.angle; c.angV += (w*w*(aim - c.ang) - 1.66*w*c.angV)*dt; c.angV = Math.max(-4.6, Math.min(4.6, c.angV)); c.ang += c.angV*dt;
+    const w = K.quick*Math.pow(210/TIRE.I, 0.35)*(c.donut ? 0.85 : 1), aim = tq*K.angle*(TIRE.slide || 1); c.angV += (w*w*(aim - c.ang) - 1.66*w*c.angV)*dt; c.angV = Math.max(-4.6, Math.min(4.6, c.angV)); c.ang += c.angV*dt;
     if (pro && Math.abs(c.ang) > 1.5) { c.spinT = 1; c.spinD = Math.sign(c.ang); c.sl = false; c.ang = 0; emit("spin"); flash("SPIN!", 800); return [fwd, lat]; }
 
     // ---- the path: your steering bends it, the angle bends it a little too ----

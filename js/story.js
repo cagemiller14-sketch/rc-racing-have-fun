@@ -378,7 +378,7 @@ const Story = (() => {
     setTimeout(() => { const b = map.querySelector(".run"); if (b) b.focus({ preventScroll: true }); }, 40);
   }
   function tireHint(ev) {
-    if (ev.type === "drift") return { t: "Drift tires", d: "We put them on for you." };
+    const own = Career.s.cars[ev.car]; if (ev.type === "drift") return own.tire === "drift" ? { t: "Drift tires", d: "Best for drifting." } : own.tires.includes("drift") ? { t: TIRE_TYPES[own.tire].name, d: "Drift tires slide further.", b: "Put them on", f: () => { Career.buyTire(ev.car, "drift"); renderCard(); } } : { t: TIRE_TYPES[own.tire].name, d: "Drift tires slide further. " + money(TIRE_TYPES.drift.price) + " in the Garage." };
     const g = Career.ground(ev.track, ev.wx), car = Career.s.cars[ev.car], best = Object.keys(TIRE_TYPES).sort((a, b) => TIRE_TYPES[b].on[g] - TIRE_TYPES[a].on[g])[0], T1 = TIRE_TYPES[best], now = TIRE_TYPES[car.tire];
     if (car.tire === best) return { t: now.name, d: "Just right for " + GROUND[g] + "." };
     if (car.tires.includes(best)) return { t: now.name, d: T1.name + " are better on " + GROUND[g] + ".", b: "Put them on", f: () => { Career.buyTire(ev.car, best); renderCard(); } };

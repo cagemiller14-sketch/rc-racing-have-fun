@@ -20,12 +20,17 @@ const PARTS = [      // four levels each: 0 = the part the car comes with
 ];
 const partById = id => PARTS.find(p => p.id === id);
 const TIRE_TYPES = {      // bought once per car, swapped for free. grip on each kind of ground
-  dirt: { name: "Dirt pins", price: 0, on: { dirt: 1.02, sand: 0.97, snow: 0.95, wet: 0.95, road: 0.96 } },
-  sand: { name: "Sand paddles", price: 400, on: { dirt: 0.97, sand: 1.09, snow: 0.98, wet: 0.93, road: 0.93 } },
-  snow: { name: "Snow studs", price: 500, on: { dirt: 0.96, sand: 0.96, snow: 1.14, wet: 1.0, road: 0.94 } },
-  rain: { name: "Rain tires", price: 500, on: { dirt: 0.97, sand: 0.95, snow: 1.0, wet: 1.11, road: 0.98 } },
-  road: { name: "Road slicks", price: 500, on: { dirt: 0.93, sand: 0.9, snow: 0.88, wet: 0.9, road: 1.07 } },
+  dirt: { name: "Dirt pins", best: "Best for dirt racing", price: 0, on: { dirt: 1.02, sand: 0.97, snow: 0.95, wet: 0.95, road: 0.96 } },
+  sand: { name: "Sand paddles", best: "Best on sand", price: 400, on: { dirt: 0.97, sand: 1.09, snow: 0.98, wet: 0.93, road: 0.93 } },
+  snow: { name: "Snow studs", best: "Best on snow", price: 500, on: { dirt: 0.96, sand: 0.96, snow: 1.14, wet: 1.0, road: 0.94 } },
+  rain: { name: "Rain tires", best: "Best in the rain", price: 500, on: { dirt: 0.97, sand: 0.95, snow: 1.0, wet: 1.11, road: 0.98 } },
+  road: { name: "Road slicks", best: "Best for street racing", price: 500, on: { dirt: 0.93, sand: 0.9, snow: 0.88, wet: 0.9, road: 1.07 } },
+  drift: { name: "Drift tires", best: "Best for drifting", price: 500, slide: 1.16, on: { dirt: 0.93, sand: 0.9, snow: 0.88, wet: 0.92, road: 0.97 } },      // slide: bigger angle for the same speed. Drift cars come with them
 };
+const SETUPS = {      // one press in the garage: the tires and gearing that suit it, and the best parts you own
+  drift: { name: "Drifting", tire: "drift", gear: 0.75 }, dirt: { name: "Dirt racing", tire: "dirt", gear: 0.75 }, street: { name: "Street racing", tire: "road", gear: 1 },
+};
+const bestFor = id => { const c = SHOP[id].cls; return "Best for " + (c === "drift" ? "drifting" : c === "dirt" || id === "baja" || id === "rail" ? "dirt racing" : "street racing"); };
 const LOOKS = {      // never changes how the car drives. index = the number given to makeCar's `look`
   wheels: { name: "Wheels", price: [0, 250, 400, 700], lv: ["Stock", "Style 1", "Style 2", "Style 3"] },
   body: { name: "Stickers", price: [0, 300, 500, 800], lv: ["Stock", "Style 1", "Style 2", "Style 3"] },
@@ -37,7 +42,9 @@ const START_MONEY = 500;
 
 const Career = (() => {
   const KEY = "rc_career", clampI = (v, lo, hi, d) => Number.isFinite(+v) ? Math.max(lo, Math.min(hi, Math.round(+v))) : d, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-  const newCar = id => ({ parts: Object.fromEntries(PARTS.map(p => [p.id, 0])), gear: 0.5, tire: "dirt", tires: ["dirt"], color: COLORS[0], look: { wheels: 0, body: 0, wing: 0, stripe: 0 }, looks: { wheels: [0], body: [0], wing: [0], stripe: [0] } });
+  // parts = the best level you own. fit = a lower level you put back on; a part that is not in fit has its best level on the car
+  const worn = c => Object.fromEntries(PARTS.map(p => [p.id, Math.min(c.parts[p.id], c.fit[p.id] ?? 3)]));
+  const newCar = id => ({ parts: Object.fromEntries(PARTS.map(p => [p.id, 0])), fit: {}, gear: 0.5, tire: "dirt", tires: SHOP[id].cls === "drift" ? ["dirt", "drift"] : ["dirt"], color: COLORS[0], look: { wheels: 0, body: 0, wing: 0, stripe: 0 }, looks: { wheels: [0], body: [0], wing: [0], stripe: [0] } });
   const fresh = () => ({ v: 1, team: "Team Rush", money: START_MONEY, earned: 0, car: "sct", cars: { sct: newCar("sct") }, done: {}, cups: {}, story: {}, daily: {}, stats: { races: 0, wins: 0, jumps: 0 } });
   const plain = o => o && typeof o === "object" && !Array.isArray(o) ? o : {};
   function clean(raw) {                                  // never trust a save: wrong values turn into sensible ones
@@ -45,9 +52,9 @@ const Career = (() => {
     d.team = String(r.team || d.team).trim().slice(0, 18) || "Team Rush"; d.money = clampI(r.money, 0, 9999999, START_MONEY); d.earned = clampI(r.earned, 0, 99999999, 0);
     for (const id of Object.keys(plain(r.cars))) {
       if (!own(SHOP, id)) continue; const q = plain(r.cars[id]), c = newCar(id);
-      for (const p of PARTS) c.parts[p.id] = clampI(plain(q.parts)[p.id], 0, 3, 0);
+      for (const p of PARTS) { const lv = c.parts[p.id] = clampI(plain(q.parts)[p.id], 0, 3, 0), f = plain(q.fit)[p.id]; if (Number.isInteger(f) && f >= 0 && f < lv) c.fit[p.id] = f; }
       c.gear = Number.isFinite(q.gear) ? Math.max(0, Math.min(1, q.gear)) : 0.5;
-      c.tires = ["dirt", ...Object.keys(TIRE_TYPES).filter(t => t !== "dirt" && Array.isArray(q.tires) && q.tires.includes(t))]; c.tire = c.tires.includes(q.tire) ? q.tire : "dirt";
+      c.tires = ["dirt", ...Object.keys(TIRE_TYPES).filter(t => t !== "dirt" && (c.tires.includes(t) || Array.isArray(q.tires) && q.tires.includes(t)))]; c.tire = c.tires.includes(q.tire) ? q.tire : "dirt";
       c.color = COLORS.includes(q.color) ? q.color : COLORS[0];
       for (const k in LOOKS) { const n = LOOKS[k].price.length, L = plain(q.looks)[k]; c.looks[k] = [0]; if (Array.isArray(L)) for (let i = 1; i < n; i++) if (L.includes(i)) c.looks[k].push(i); const w = plain(q.look)[k]; c.look[k] = c.looks[k].includes(w) ? w : 0; }
       d.cars[id] = c;
@@ -66,7 +73,10 @@ const Career = (() => {
   function pay(n) { if (!(n >= 0) || s.money < n) return false; s.money -= n; save(); emit("ui", { kind: "buy" }); return true; }
   const partPrice = (id, part, lv) => Math.round(partById(part).price[lv]*SHOP[id].k/10)*10;
   function buyCar(id) { if (!own(SHOP, id) || !exists(id) || has(id) || s.money < SHOP[id].price) return false; s.cars[id] = newCar(id); s.cars[id].color = COLORS[Object.keys(s.cars).length % COLORS.length]; s.car = id; return pay(SHOP[id].price); }
-  function buyPart(id, part) { const c = s.cars[id], lv = c ? c.parts[part] + 1 : 9; if (lv > 3 || s.money < partPrice(id, part, lv)) return false; c.parts[part] = lv; return pay(partPrice(id, part, lv)); }
+  function buyPart(id, part) { const c = s.cars[id], lv = c ? c.parts[part] + 1 : 9; if (lv > 3 || s.money < partPrice(id, part, lv)) return false; c.parts[part] = lv; delete c.fit[part]; return pay(partPrice(id, part, lv)); }
+  function fitPart(id, part, lv) { const c = s.cars[id]; if (!c || !partById(part) || !Number.isInteger(lv) || lv < 0 || lv > c.parts[part]) return false; if (lv === c.parts[part]) delete c.fit[part]; else c.fit[part] = lv; save(); return true; }      // swap to any level you own, free
+  const setupIs = (id, k) => { const c = s.cars[id], S = SETUPS[k]; return !!c && c.tire === S.tire && Math.abs(c.gear - S.gear) < 0.01 && !Object.keys(c.fit).length; };
+  function setUp(id, k) { const c = s.cars[id], S = own(SETUPS, k) && SETUPS[k]; if (!c || !S) return false; c.fit = {}; c.gear = S.gear; const got = c.tires.includes(S.tire); if (got) c.tire = S.tire; save(); return got; }      // false: those tires are not bought yet
   function buyTire(id, t) { const c = s.cars[id]; if (!c || !own(TIRE_TYPES, t)) return false; if (!c.tires.includes(t)) { if (s.money < TIRE_TYPES[t].price) return false; c.tires.push(t); c.tire = t; return pay(TIRE_TYPES[t].price); } c.tire = t; save(); return true; }
   function buyLook(id, k, i) { const c = s.cars[id]; if (!c || !own(LOOKS, k) || !(i in LOOKS[k].price)) return false; if (!c.looks[k].includes(i)) { if (s.money < LOOKS[k].price[i]) return false; c.looks[k].push(i); c.look[k] = i; return pay(LOOKS[k].price[i]); } c.look[k] = i; save(); return true; }
 
@@ -77,14 +87,14 @@ const Career = (() => {
     const p = c.parts, g = gnd ? TIRE_TYPES[c.tire].on[gnd] : 1;
     t.drive *= 1 + p.motor*0.075 + p.gears*0.02; t.vMax *= 1 + p.battery*0.045 + p.gears*0.012;
     t.vMax *= 0.93 + 0.14*c.gear; t.drive *= 1.1 - 0.2*c.gear;
-    const m = (1 + p.tires*0.04 + p.shocks*0.012)*g; t.mu *= m; t.muOff *= m;
+    const m = (1 + p.tires*0.04 + p.shocks*0.012)*g; t.mu *= m; t.muOff *= m; t.slide = TIRE_TYPES[c.tire].slide || 1;
     t.h *= 1 - p.shocks*0.07; t.I *= 1 - p.servo*0.05; t.maxDelta *= 1 + p.servo*0.035; t.brake *= 1 + p.tires*0.03;
     return t;
   }
-  function phys(t) { if (!ev || !has(me.car)) return; const c = s.cars[me.car], cap = ev.cap ?? 3; tune(t, { ...c, parts: Object.fromEntries(Object.entries(c.parts).map(([k, v]) => [k, Math.min(v, cap)])) }, ground(ev.track, ev.wx)); }      // ev.cap: a cup's parts limit
+  function phys(t) { if (!ev || !has(me.car)) return; const c = s.cars[me.car], cap = ev.cap ?? 3; tune(t, { ...c, parts: Object.fromEntries(Object.entries(worn(c)).map(([k, v]) => [k, Math.min(v, cap)])) }, ground(ev.track, ev.wx)); }      // ev.cap: a cup's parts limit
   // the bars in the garage. `change` tries something out before buying, e.g. { parts: { motor: 2 } } or { gear: 1 }
   function stats(id, change = {}) {
-    const base = has(id) ? s.cars[id] : newCar(id), c = { ...base, ...change, parts: { ...base.parts, ...change.parts } }, t = tune({ ...TIRE_BASE, ...carById(id).phys }, c, null), f = (v, lo, hi) => Math.max(0.05, Math.min(1, (v - lo)/(hi - lo)));
+    const base = has(id) ? s.cars[id] : newCar(id), c = { ...base, ...change, parts: { ...worn(base), ...change.parts } }, t = tune({ ...TIRE_BASE, ...carById(id).phys }, c, null), f = (v, lo, hi) => Math.max(0.05, Math.min(1, (v - lo)/(hi - lo)));
     const o = { speed: f(t.vMax, 560, 1010), power: f(t.drive, 1150, 2450), grip: f(t.mu, 0.86, 1.3), handling: f(1/(t.I*Math.sqrt(t.h)), 0.0014, 0.0042) };
     o.rating = Math.round(100 + 900*(o.speed*0.3 + o.power*0.25 + o.grip*0.3 + o.handling*0.15)); return o;
   }
@@ -137,7 +147,7 @@ const Career = (() => {
   // leave the event without a result and go back to the screen it came from
   function quit() { const e = ev; leaveAll(); if (e && e.back) e.back(); }
   function next() { const r = res, e = ev; leaveAll(); if (e && e.done) e.done(r); }
-  return { get s() { return s; }, get ev() { return ev; }, get res() { return res; }, get watch() { return watch; }, save, has, exists, mine, earn, pay, partPrice, buyCar, buyPart, buyTire, buyLook, ground, tune, phys, stats, start, finish, retry, stop, quit, next, reset() { s = fresh(); save(); }, clean };
+  return { get s() { return s; }, get ev() { return ev; }, get res() { return res; }, get watch() { return watch; }, save, has, exists, mine, earn, pay, partPrice, buyCar, buyPart, fitPart, worn, setUp, setupIs, buyTire, buyLook, ground, tune, phys, stats, start, finish, retry, stop, quit, next, reset() { s = fresh(); save(); }, clean };
 })();
 const money = n => "$" + Math.round(n).toLocaleString("en-US");
 function careerSummary(c) { c = Career.clean(typeof c === "string" ? JSON.parse(c) : c); return { money: c.money, cars: Object.keys(c.cars).length }; }      // js/save.js shows this before a save is replaced
