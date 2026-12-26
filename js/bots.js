@@ -53,7 +53,7 @@ function updateBots(dt) {
     if (racing || state === "free") {
       o.wt += dt; if (o.hold > 0) o.hold -= dt;                                          // everyone reacts to GO a little differently
       // easy and medium bots stay in the fight: a little slower when far ahead of you, a little faster when far behind
-      const gap = (o.s - myS)/900, band = racing && !me.finished ? 1 - L.band*Math.max(-0.5, Math.min(1, gap)) : 1, pace = o.pace*band;
+      const gap = (o.s - myS)/900, band = racing && !me.finished ? 1 - L.band*Math.max(-0.5, Math.min(1, gap)) : 1, pace = o.pace*band*(typeof Drift !== "undefined" ? Drift.pace() : 1);
       const lane0 = o.lane, kc = lineAt(line.kc, o.s), road = Math.max(0.45, Math.min(1.7, 1 - kc*o.lane));       // the inside of a bend is shorter
       let want = Math.min(L.top*pace*(o.fin ? 0.6 : 1), safeSpeed(o.s, L.grip*pace*pace*trackMu(), L.brake, 0.8, o.lane, Math.max(200, o.v)));
       if (o.slow > 0) { o.slow -= dt; want *= 0.6; }

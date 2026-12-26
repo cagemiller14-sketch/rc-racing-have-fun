@@ -15,7 +15,7 @@ document.body.insertAdjacentHTML("afterbegin", `<svg width="0" height="0" style=
 
 // what is going on in this event right now
 const EV = { ev: null, type: null, at: 0, last: 0, t: 0, gone: [], outPlace: 0, dnf: false, wait: 0, hudAt: 0, old: {}, limit: 0 };
-function evAutoGoal(ev) { return evRefTime(ev.ref ?? Math.min(1, ev.cap ?? 1), LAPS, me.car); }
+function evAutoGoal(ev) { return evRefTime(ev.ref ?? Math.min(1, ev.cap ?? 1), LAPS, me.car)/(typeof Drift !== "undefined" ? Drift.pace() : 1); }
 
 // ---------- how fast could this car go round? ----------
 // One lap of the Easy help holding only gas (kind "you"), or of a computer driver (kind "bot"), without driving it.

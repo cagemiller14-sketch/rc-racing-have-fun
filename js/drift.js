@@ -4,7 +4,7 @@
 
 // ---------- how a drift car slides ----------
 // me.sl: sliding now. me.ang: how far the nose points away from where the car is going (radians, + = nose to the right).
-Object.assign(STILL, { sl: false, ang: 0, angV: 0, tq: 0, donut: false, donutD: 0, burn: 0, burnEnd: false, spinT: 0, spinD: 0, offS: 0, scrape: 0 });
+Object.assign(STILL, { sl: false, ang: 0, angV: 0, tq: 0, donut: false, donutD: 0, burn: 0, burnEnd: false, spinT: 0, spinD: 0, offS: 0, scrape: 0, turnT: 0, auto: 0, autoT: 0 });
 const DRIFT = {      // `car` = a real drift car, `any` = another car on drift tires
   car: { angle: 1.02, hold: 0.72, quick: 7.4, side: 1.02, rub: 3.2 },
   any: { angle: 0.78, hold: 0.72, quick: 6.2, side: 1.00, rub: 3.2 },
@@ -17,13 +17,25 @@ const SMOKES = [      // earned with medals
 ];
 const Drift = (() => {
   const isEvent = () => typeof Career !== "undefined" && !!Career.ev && Career.ev.type === "drift";
-  const slides = c => c === me && (carById(me.car).kind === "drift" || isEvent());
+  const driftTrack = () => TRACK.kind === "drift";      // on a drift track every car drifts
+  const slides = c => c === me && (carById(me.car).kind === "drift" || isEvent() || driftTrack());
   // reads and removes the drift button, so the race-car drift and its boost never mix in. On a phone one thumb can't hold gas and drift together, so drift also gives gas
   function input(inp) { const d = inp.drift; inp.drift = false; if (d && isTouch && inp.brk <= 0) inp.gas = 1; return d; }
 
+  // Automatic drift, only on drift tracks (the drift button still works everywhere): hold a turn and the car lets go by itself, keep steering and it keeps sliding, let go and it grips again with a small boost.
+  // The player always does the steering. In a bend it starts almost at once, on a straight a moment later, so a quick tap to change lanes stays calm. Pro drivers do it all themselves.
+  const autoOn = () => assist !== "pro" && TRACK.kind === "drift", pace = () => !autoOn() ? 1 : assist === "easy" ? 0.87 : 0.84;      // pace: sliding costs time, so bots and time goals slow down by as much
+  function autoSlide(c, inp, dt, n) {
+    if (!autoOn() || inp.gas <= 0 || inp.brk > 0) { c.turnT = c.auto = 0; return false; }
+    const s = inp.s, V = Math.hypot(c.vx, c.vy), L = raceLine(), at = sOf(c.x, c.y, n.i), bend = d => Math.abs(s) > 0.4 && lineAt(L.kc, at + V*d)*Math.sign(s) > 0.0011, turn = bend(0.05) || bend(0.35);
+    if (!c.sl) { c.turnT = Math.abs(s) > 0.4 && V > 150 && !c.air && !c.off ? c.turnT + dt : 0; c.auto = c.turnT > (turn ? 0.07 : 0.2) ? 0.3 : 0; }
+    else if (c.auto > 0) c.auto = turn || Math.abs(s) > 0.4 && s*c.ang > 0 && Math.abs(c.ang) < 0.5 ? 0.3 : c.auto - dt;      // a short let-go does not end it
+    return c.auto > 0;
+  }
   function step(c, inp, dt, locked, n, want) {
     const real = carById(c.car).kind === "drift", K = real ? DRIFT.car : DRIFT.any, A = DRIFT[assist] || DRIFT.normal, pro = assist === "pro", easy = assist === "easy";
     const gas = inp.gas, brk = inp.brk, s = inp.s, fx = Math.cos(c.a), fy = Math.sin(c.a); let fwd = c.vx*fx + c.vy*fy, lat = -c.vx*fy + c.vy*fx, V = Math.hypot(fwd, lat);
+    const self = !want && !locked && !(c.spinT > 0) && autoSlide(c, inp, dt, n); if (self) want = true; if (c.sl) c.autoT = self ? (c.autoT || 0) + dt : c.autoT;
     if (c.air || c.off) c.burn = 0;
     if (c.spinT > 0 && !locked) {                                    // spun out (pro only)
       c.spinT -= dt; const k = Math.exp(-3*dt); c.vx *= k; c.vy *= k; c.yr = c.spinD*8*Math.max(0, c.spinT); c.a += c.yr*dt; c.drifting = V > 60; c.thr = 0;
@@ -42,7 +54,7 @@ const Drift = (() => {
       let dir = Math.abs(s) > 0.3 ? Math.sign(s) : 0;
       if (!dir && easy && want && V > 150) { const L = raceLine(), k = lineAt(L.kc, sOf(c.x, c.y, n.i) + V*0.35); if (Math.abs(k) > 0.0016) dir = Math.sign(k); }      // easy: hold drift alone and the car picks the side
       if (!want || !dir || fwd < -30 || V < 60 && gas <= 0) return null;
-      c.sl = true; c.ang = V > 60 ? -Math.atan2(lat, fwd) : 0; c.angV = (c.yr || 0)*0.3; c.tq = dir*0.55; c.donut = V < 110 && gas > 0; c.donutD = dir; c.offS = 0; endDrift(c, false); c.bT = 0;
+      c.sl = true; c.autoT = 0; c.ang = V > 60 ? -Math.atan2(lat, fwd) : 0; c.angV = (c.yr || 0)*0.3; c.tq = dir*0.55; c.donut = V < 110 && gas > 0; c.donutD = dir; c.offS = 0; endDrift(c, false); c.bT = 0;
     }
     if (locked) { c.sl = false; return null; }
     // the smoothed steering wheel
@@ -92,7 +104,7 @@ const Drift = (() => {
     }
     V = Math.max(0, V + ax*dt); const np = psi + bend*dt, was = c.a; c.a = np + c.ang; c.yr = (c.a - was)/dt; fwd = V*Math.cos(c.ang); lat = -V*Math.sin(c.ang);
     c.ax += (ax*0.6 - c.ax)*Math.min(1, dt*12); c.ay = (c.ay || 0) + (bend*V - (c.ay || 0))*Math.min(1, dt*10); c.slipR = c.slipF = -c.ang; c.steer = clamp1(-c.ang/0.72 + si*0.3); c.drifting = Math.abs(c.ang) > 0.16 && V > 45;
-    if (!want && Math.abs(c.ang) < 0.09 && Math.abs(c.angV) < 1.4 || V < 45 && (gas <= 0 || brk > 0)) { c.sl = false; c.donut = false; c.rel = 0.4; c.ang = 0; }
+    if (!want && Math.abs(c.ang) < 0.09 && Math.abs(c.angV) < 1.4 || V < 45 && (gas <= 0 || brk > 0)) { c.sl = false; c.donut = false; c.rel = 0.4; c.ang = 0; if (c.autoT > 0.8 && V > 120 && gas > 0 && !isEvent()) { const big = c.autoT > 2; c.bL = big ? 0.65 : 0.45; c.bT = c.bT0 = big ? 0.9 : 0.6; emit("boost", { level: big ? 2 : 1 }); } c.autoT = 0; }
     return [fwd, lat];
   }
 
@@ -294,7 +306,7 @@ const Drift = (() => {
   let smokeC = null; const setSmoke = id => { smokeId = id; try { localStorage.setItem("rc_smoke", id); } catch {} smokeC = smokeNow().c; };
   if (typeof Career !== "undefined") { smokeC = smokeNow().c; on("career", d => { if (d.why === "start") smokeC = smokeNow().c; }); }
 
-  return Object.defineProperties(D, Object.getOwnPropertyDescriptors({ on: slides, input, step, tick, draw, build, clear, bank, goal, medals, allMedals, setSmoke, list, runId, MEDALS, MEDAL_PAY, medalOf, get smoke() { return smokeC; }, get smokeId() { return smokeNow().id; }, get score() { return G_; }, get zones() { return zones; }, get barrels() { return barrels; }, get corners() { return corners; } }));
+  return Object.defineProperties(D, Object.getOwnPropertyDescriptors({ on: slides, pace, input, step, tick, draw, build, clear, bank, goal, medals, allMedals, setSmoke, list, runId, MEDALS, MEDAL_PAY, medalOf, get smoke() { return smokeC; }, get smokeId() { return smokeNow().id; }, get score() { return G_; }, get zones() { return zones; }, get barrels() { return barrels; }, get corners() { return corners; } }));
 })();
 const driftGoal = Drift.goal;      // for the story and the leagues: driftGoal(trackId, laps, level) with level 0 = bronze, 1 = silver, 2 = gold
 
@@ -303,7 +315,7 @@ const DRIFT_RIVALS = [["Sideways Sam", "#1f6fe8", 0.35], ["Tire Tina", "#f05aa8"
 const drMedal = (i, on) => `<svg class="md md${i}${on ? " on" : ""}" viewBox="0 0 24 30" aria-hidden="true"><path class="rb" d="M6 1h5l3 11H9zM18 1h-5l-3 11h5z"/><circle cx="12" cy="19" r="9.5"/><path class="st" d="M12 13l1.8 3.9 4.2.5-3.1 2.9.8 4.2L12 22.400l-3.700 2.100.8-4.200L6 17.400l4.200-.5z"/></svg>`;
 (() => {
   const d = document.createElement("div"); d.className = "overlay panel full"; d.id = "drift"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Drift");
-  d.innerHTML = `<div class="sheet"><header class="dh"><button class="btn" id="drBack">${icon("back")}Back</button><h2>Drift</h2><p class="hint">Hold ${isTouch ? "Drift" : "<kbd>Space</kbd>"} and steer to slide. Big angles and long slides score more.</p><span class="cash"></span></header>
+  d.innerHTML = `<div class="sheet"><header class="dh"><button class="btn" id="drBack">${icon("back")}Back</button><h2>Drift</h2><p class="hint">Hold a turn and the car drifts by itself. Hold ${isTouch ? "Drift" : "<kbd>Space</kbd>"} to slide even more. Big angles and long slides score more.</p><span class="cash"></span></header>
 <div class="db"><div class="dl" id="drList" role="group" aria-label="Track"></div><section class="dt"><div class="dmap" id="drMap"></div><div class="dinfo"><h2 id="drName"></h2><ul id="drGoals"></ul><p class="dbest" id="drBest"></p></div>
 <div class="dacts"><button class="btn hot" id="drRunB">Medal run</button><button class="mode" id="drBattle"><i class="rv"></i><span><b id="drBt"></b><small id="drBs"></small></span></button><button class="mode" id="drFree">${icon("drift")}<span><b>Free drift</b><small>No clock. Earn money while you slide.</small></span></button></div>
 <div class="dsmk"><span class="lbl">Smoke color <small id="drSmkN"></small></span><div id="drSmk"></div></div><p class="note" id="drNote"></p></section></div></div>`;
