@@ -1,0 +1,83 @@
+"use strict";
+// Player accounts: a player name and a password, no email (database functions rc_acc_*). Loaded after save.js and uses its checks.
+// The device keeps working without internet; progress is sent up when the menu is open or the page is left, and picked up on the next device.
+const Account = (() => {
+  const KEY = "rc_account"; let acc = null, busy = false, found = null, mode = "in";
+  try { const o = JSON.parse(localStorage.getItem(KEY)); if (plainObj(o) && /^[0-9a-f]{48}$/.test(o.token) && /^[A-Za-z0-9_]{3,16}$/.test(o.name) && Number.isInteger(o.ver)) acc = { name: o.name, token: o.token, ver: o.ver, sum: String(o.sum || "") }; } catch {}
+  const keep = () => { try { acc ? localStorage.setItem(KEY, JSON.stringify(acc)) : localStorage.removeItem(KEY); } catch {} draw(); };
+  const pack = o => JSON.stringify({ v: 1, career: o.career, prefs: Object.fromEntries(Object.keys(o.prefs).sort().map(k => [k, o.prefs[k]])) });
+  const mine = () => pack(saveCollect()), sum = t => { let a = 5381, b = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = (a*33 ^ c) >>> 0; b = (b*31 + c) >>> 0; } return a.toString(36) + b.toString(36) + t.length; };
+  const read = t => { let o = null; if (typeof t === "string" && t.length <= SAVE_MAX) try { o = JSON.parse(t); } catch {} return saveCheck(o); };
+  // is there anything on this device worth asking about? a name or a color alone is not progress
+  const played = o => { let c = null; try { c = o.career && JSON.parse(o.career); } catch {} return Object.keys(o.prefs).some(k => BEST_KEY.test(k)) || !!c && (c.earned > 0 || c.money !== START_MONEY || (plainObj(c.stats) && c.stats.races > 0) || ["cars", "story", "done"].some((k, i) => plainObj(c[k]) && Object.keys(c[k]).length > (i ? 0 : 1))); };
+  const TXT = { name: "Use 3 to 16 letters and numbers, with no spaces.", pass: "Use at least 6 letters or numbers, and not your player name.", taken: "Someone already has that name. Try another one.", wrong: "That name and password don't match.", wait: "Too many wrong tries. Wait 2 minutes and try again.", busy: "Too many new players right now. Try again later.", data: "Your save is too big to send.", out: "You were logged out. Log in again." };
+  async function call(fn, args) { const r = await mvCall(fn, args); if (!plainObj(r)) throw new Error("That didn't work. Try again in a minute."); return r; }
+  const need = r => { if (r.err) throw new Error(TXT[r.err] || "That didn't work. Try again in a minute."); return r; };
+  function use(o, ver) { const t = pack(o); acc.ver = ver; acc.sum = sum(t); keep(); saveApply(o); }                 // the game reloads with this save
+  async function put(text, over) {
+    const r = await call("rc_acc_put", { p_token: acc.token, p_ver: over ?? acc.ver, p_data: text });
+    if (r.err === "out") { acc = null; keep(); } if (r.err === "newer") return r;
+    need(r); acc.ver = r.ver; acc.sum = sum(text); keep(); return r;
+  }
+  const say = (t, wait) => { $("acErr").textContent = t || ""; $("acErr").classList.toggle("busy", !!wait); for (const b of $("account").querySelectorAll("button:not(#acClose)")) b.disabled = !!wait; };
+  const step = id => { for (const k of ["acForm", "acMe", "acAsk"]) $(k).hidden = k !== id; };
+  const onMenu = () => state === "menu" && $("menu").classList.contains("show") && !(typeof Career !== "undefined" && Career.ev);
+  // both devices were used: the player picks which save to go on with
+  function ask(o, ver) { found = { o, ver }; for (const [id, s] of [["acHere", saveSummary(saveCollect())], ["acThere", saveSummary(o)]]) $(id).innerHTML = [["Driver", s.name], ...s.rows].map(([a, b]) => "<div><dt>" + a + "</dt><dd>" + esc(b) + "</dd></div>").join(""); step("acAsk"); say(""); show("account", true); }
+  function meet(r) {                                                     // the account has another save than the one we last saw
+    const o = read(r.data), here = mine(); if (pack(o) === here) { acc.ver = r.ver; acc.sum = sum(here); keep(); return; }
+    if (sum(here) === acc.sum || !played(saveCollect())) use(o, r.ver); else ask(o, r.ver);
+  }
+  async function sync() {
+    if (!acc || busy || found || navigator.onLine === false) return; busy = true;
+    try { const t = mine(); if (sum(t) !== acc.sum && (onMenu() || document.visibilityState === "hidden")) { const r = await put(t); if (r.err === "newer" && onMenu()) meet(r); } } catch (e) { console.warn("account", e.message); }
+    busy = false; draw();
+  }
+  async function look() {                                                // when the game opens: did another device play on?
+    if (!acc || busy || navigator.onLine === false) return; busy = true;
+    try { const r = await call("rc_acc_get", { p_token: acc.token, p_ver: acc.ver }); if (r.err === "out") { acc = null; keep(); } else if (r.data != null && onMenu()) meet(r); } catch (e) { console.warn("account", e.message); }
+    busy = false; sync();
+  }
+  function draw() { const b = $("bAccount"); b.lastChild.textContent = acc ? "My account" : "Log in"; b.setAttribute("aria-label", b.lastChild.textContent); b.classList.toggle("on", !!acc); if (acc) { $("acName").textContent = acc.name; $("acState").textContent = sum(mine()) === acc.sum ? "Everything is saved to your account." : "Saving your last changes…"; } }
+  function tab(m) { mode = m; const j = m === "new"; $("acIn").setAttribute("aria-pressed", !j); $("acNew").setAttribute("aria-pressed", j); $("acGo").textContent = j ? "Make my account" : "Log in"; $("acPass").autocomplete = j ? "new-password" : "current-password"; $("acTip").textContent = j ? "Don't use your real name. Pick a password you don't use anywhere else and write it down: nobody can get it back for you." : "Your money, cars and best laps come with you."; $("acSame").hidden = !j; say(""); }
+  function open() { if (busy) return; draw(); found = null; if (acc) step("acMe"); else { step("acForm"); tab(mode); $("acPass").value = $("acPass2").value = ""; } say(""); $("acDel").textContent = "Delete my account"; $("acDel").dataset.sure = ""; show("setup", false); show("account", true); }
+  async function go() {
+    const n = $("acUser").value.trim(), p = $("acPass").value, j = mode === "new"; if (!/^[A-Za-z0-9_]{3,16}$/.test(n)) return say(TXT.name); if (j && (p.length < 6 || p.toLowerCase() === n.toLowerCase())) return say(TXT.pass); if (j && p !== $("acPass2").value) return say("The two passwords are not the same."); if (!p) return say("Type your password.");
+    say(j ? "Making your account…" : "Logging in…", true); busy = true;
+    try {
+      const typed = $("name").value.trim().slice(0, 12); if (typed) localStorage.setItem("rc_name", typed); const t = mine(); if (j && t.length > SAVE_MAX) throw new Error(TXT.data);
+      const r = need(await call(j ? "rc_acc_join" : "rc_acc_login", j ? { p_name: n, p_pass: p, p_data: t } : { p_name: n, p_pass: p }));
+      const o = j ? null : read(r.data); acc = { name: r.name, token: r.token, ver: r.ver, sum: j ? sum(t) : "" }; keep(); $("acPass").value = $("acPass2").value = ""; say(""); if (j) step("acMe"); else { step("acMe"); meet({ data: pack(o), ver: r.ver }); }
+    } catch (e) { say(e.message); }
+    busy = false; draw();
+  }
+  async function out() {                                                 // send the last changes first, then clear this device for the next player
+    say("Saving, then logging out…", true); busy = true;
+    try { const t = mine(); if (sum(t) !== acc.sum) { const r = await put(t); if (r.err === "newer") { busy = false; return meet(r); } } await mvCall("rc_acc_logout", { p_token: acc.token }); acc = null; keep(); saveApply({ v: 1, career: null, prefs: {} }); }
+    catch (e) { say(acc ? "You are still logged in, because your progress could not be saved. " + e.message : TXT.out); if (!acc) step("acForm"); }
+    busy = false;
+  }
+  async function del() {
+    const b = $("acDel"); if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Really delete it?"; return say("This deletes the account for good. Your progress stays on this device."); }
+    say("Deleting…", true); busy = true; try { need(await call("rc_acc_delete", { p_token: acc.token })); acc = null; keep(); step("acForm"); tab("in"); say("Your account is deleted."); } catch (e) { say(e.message); } busy = false;
+  }
+
+  addPanel("account", "Account", `<h2>Account</h2>
+    <form id="acForm" autocomplete="on"><div class="acTabs"><button type="button" id="acIn">I have an account</button><button type="button" id="acNew">I'm new</button></div>
+      <label><span>Player name</span><input type="text" id="acUser" name="username" maxlength="16" autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="next"></label>
+      <label><span>Password</span><input type="password" id="acPass" name="password" maxlength="64" enterkeyhint="go"></label>
+      <label id="acSame"><span>Password again</span><input type="password" id="acPass2" maxlength="64" autocomplete="new-password" enterkeyhint="go"></label>
+      <p class="hint" id="acTip"></p><button class="btn hot" id="acGo" type="submit"></button></form>
+    <div id="acMe" hidden><p class="acWho">Logged in as <b id="acName"></b></p><p class="hint" id="acState"></p><p class="hint">Log in with the same name on another phone or computer to play on there.</p><div class="acts"><button class="btn" id="acOut" type="button">Log out</button><button class="btn" id="acDel" type="button">Delete my account</button></div></div>
+    <div id="acAsk" hidden><p class="hint">You played on two devices. Which save do you want to keep?</p><div class="mvCmp"><div><h3>On this device</h3><dl id="acHere"></dl></div><div class="new"><h3>In your account</h3><dl id="acThere"></dl></div></div><p class="note">The other one is gone after this. You can't undo it.</p><div class="acts"><button class="btn hot" id="acUseAcc" type="button">Use my account</button><button class="btn" id="acUseHere" type="button">Use this device</button></div></div>
+    <p class="err" id="acErr" role="alert"></p><div class="acts"><button class="btn" id="acClose" type="button">Close</button></div>`);
+  document.querySelector(".driver").insertAdjacentHTML("beforeend", '<button type="button" id="bAccount"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c0-5 3.5-7.5 8.5-7.5s8.5 2.5 8.5 7.5z"/></svg><span></span></button>');
+  $("bAccount").onclick = e => { e.preventDefault(); open(); }; $("acIn").onclick = () => tab("in"); $("acNew").onclick = () => tab("new"); $("acForm").onsubmit = e => { e.preventDefault(); go(); }; $("acOut").onclick = out; $("acDel").onclick = del;
+  $("acClose").onclick = () => show("account", false);
+  $("acUseAcc").onclick = () => { if (found) try { use(found.o, found.ver); } catch (e) { say(e.message); } };
+  $("acUseHere").onclick = async () => { if (!found) return; say("Saving…", true); busy = true; try { const r = await put(mine(), found.ver); if (r.err === "newer") { busy = false; return ask(read(r.data), r.ver); } found = null; step("acMe"); say(""); } catch (e) { say(e.message); } busy = false; draw(); };
+  addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") sync(); else look(); });
+  addEventListener("online", look); setInterval(sync, 15000);
+  draw(); setTimeout(look, 1200);
+  return { open, sync, get name() { return acc && acc.name; } };
+})();
