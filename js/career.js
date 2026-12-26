@@ -10,7 +10,6 @@ const SHOP = {      // price, class (for leagues), how much its parts cost compa
   baja: { price: 8500, cls: "super", k: 1.8 }, rail: { price: 11500, cls: "super", k: 2 }, muscle: { price: 15000, cls: "super", k: 2.3 }, hyper: { price: 21000, cls: "super", k: 2.7 }, formula: { price: 28000, cls: "super", k: 3.1 }, volt: { price: 40000, cls: "super", k: 3.6 },
   slide: { price: 6000, cls: "drift", k: 1.5 }, roadster: { price: 7500, cls: "drift", k: 1.6 }, wagon: { price: 9000, cls: "drift", k: 1.7 }, burnout: { price: 12000, cls: "drift", k: 2 }, hauler: { price: 10500, cls: "drift", k: 1.9 }, ratrod: { price: 14000, cls: "drift", k: 2.1 }, bigrig: { price: 18000, cls: "drift", k: 2.4 }, slayer: { price: 26000, cls: "drift", k: 2.9 }, midnight: { price: 16000, cls: "drift", k: 2.3 }, viking: { price: 38000, cls: "drift", k: 3.4 },
 };
-for (const id in SHOP) if (SHOP[id].price) SHOP[id].price = 1;      // owner's choice: every car costs $1. Take this line out to get the prices above back
 const PARTS = [      // four levels each: 0 = the part the car comes with
   { id: "motor", name: "Motor", does: "Speeds up faster", lv: ["Stock 21.5", "Sport 17.5", "Race 13.5", "Pro 8.5"], price: [0, 300, 800, 1900] },
   { id: "battery", name: "Battery", does: "More top speed", lv: ["2S basic", "2S race", "3S sport", "3S race"], price: [0, 250, 700, 1700] },
