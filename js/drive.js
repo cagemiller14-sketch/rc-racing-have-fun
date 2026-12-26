@@ -1,7 +1,7 @@
 "use strict";
 // Input, car physics, collisions, laps.
 // ---------- driving help ----------
-// "easy": strong steering help and automatic braking. "normal": no steering help at all, the car only eases off before bends that are too tight. "pro": the realistic tyre simulation, no help.
+// "easy": strong steering help and automatic braking. "normal": you steer; only when you leave the dirt does the car guide you back. It also only eases off before bends that are too tight. "pro": the realistic tyre simulation, no help.
 let assist = (() => { let v = null; try { v = localStorage.getItem("rc_assist"); } catch {} return v === "easy" || v === "normal" || v === "pro" ? v : isTouch ? "easy" : "normal"; })();
 function setAssist(v) {
   if (v !== "easy" && v !== "normal" && v !== "pro") return;
@@ -69,7 +69,7 @@ function gridSpot(slot) {
   return { x: t.x - Math.sin(t.a)*o, y: t.y + Math.cos(t.a)*o, a: t.a, i };
 }
 // everything about how the car is moving, back to "standing still"
-const STILL = { vx:0, vy:0, vz:0, steer:0, si:0, thr:0, ax:0, ay:0, yr:0, speed:0, lat:0, slipR:0, slipF:0, air:false, airT:0, pitch:0, pitchV:0, rollG:0, crash:0, tumble:0, drifting:false, dr:0, drT:0, charge:0, bT:0, bT0:1, bL:0, boost:0, rel:0, stuckT:0, farT:0, flipT:0, wrongT:0, lane:null, lw:0, terr:false };
+const STILL = { vx:0, vy:0, vz:0, steer:0, si:0, thr:0, ax:0, ay:0, yr:0, speed:0, lat:0, slipR:0, slipF:0, air:false, airT:0, pitch:0, pitchV:0, rollG:0, crash:0, tumble:0, drifting:false, dr:0, drT:0, charge:0, bT:0, bT0:1, bL:0, boost:0, rel:0, stuckT:0, farT:0, flipT:0, wrongT:0, lane:null, lw:0, lost:false, guide:0, terr:false };
 function placeCar(slot) {
   const g = gridSpot(slot);
   Object.assign(me, STILL, { x:g.x, y:g.y, z:0, a:g.a, idx:g.i, goodI:g.i, nextCp:1, laps:0, finished:false, time:0, gh:0, lastGh:0 });
@@ -129,7 +129,7 @@ function safeSpeed(s, aLat, dec, w, lane, v) {
 // ---------- arcade driving (easy and normal) ----------
 const HELP = {
   easy:   { grip: 1.32, hold: 1.0,  soft: 0.55, against: 0.30, guard: 0.95, line: 1.2, safe: 0.56, ease: 1900, top: 0.90, bend: 0.92, bend0: 0.03, bend1: 0.36, room: 1.1, turnIn: 7.5, calm: 1 },
-  normal: { grip: 1.32, hold: 0, soft: 0, against: 0, guard: 0, line: 0,   safe: 0.70, ease: 1300, top: 1, bend: 0.90, bend0: 0.04, bend1: 0.38, room: 1.2, turnIn: 4.5, calm: 0.8 },
+  normal: { grip: 1.32, line: 0, safe: 0.70, ease: 1300, top: 1, turnIn: 4.5, calm: 0.8 },
 };
 const clamp1 = v => Math.max(-1, Math.min(1, v));
 function endDrift(c, reward) {
@@ -157,14 +157,20 @@ function arcadeStep(c, inp, dt, locked, n) {
   const maxLane = TW/2 - 34;
   if (c.lane == null || Math.abs(s) > 0.1) { c.lane = Math.max(-maxLane, Math.min(maxLane, off)); c.lw = 0; }    // you choose the lane...
   else c.lw = Math.min(1, (c.lw || 0) + H.line*dt*0.6);                                                               // ...easy drifts back to the racing line
+  if (assist !== "easy") { const m = c.guide > 0 ? 34 : maxLane; c.lane = Math.max(-m, Math.min(m, off)); }
   const lead = sNow + V*0.09, w = c.lw*c.lw*(3 - 2*c.lw), kc = lineAt(L.kc, lead), lane = c.lane*(1 - w) + lineAt(L.off, sNow)*w;
   const kL = lineAt(L.k, lead)*w + kc/Math.max(0.45, 1 - kc*c.lane)*(1 - w);
   const slope = w*(lineAt(L.off, sNow + 15) - lineAt(L.off, sNow - 15))/30/Math.max(0.5, 1 - lineAt(L.kc, sNow)*lane);
   const want = roadA + Math.atan(slope) + Math.atan((lane - off)/(90 + V*0.22));
   const err = angDiff(want, course), hYaw = V*kL + err*5;
-  let help = (along > 0.1 || assist === "easy") && fwd > 40 && racing ? 1 : 0;
-  const aid = assist === "easy";                                                       // only Easy ever touches the steering
-  if (!aid) c.lane = Math.max(-maxLane, Math.min(maxLane, off));
+  let help = (along > 0.1 || assist === "easy" || c.lost) && fwd > 40 && racing ? 1 : 0;
+  // Easy always helps you steer. Normal never does, except when you leave the dirt: then it guides you back on and lets go again.
+  const aid = assist === "easy", A = HELP.easy;
+  if (!aid) {
+    if (c.off && !air) c.lost = true;
+    else if (!c.off && Math.abs(off) < TW/2 - 28 && Math.abs(angDiff(course, roadA)) < 0.3) c.lost = false;
+    c.guide = Math.max(0, Math.min(1, (c.guide || 0) + (c.lost ? 4 : -3)*dt));
+  }
   if (gas <= 0 && V < 200) help *= V/200;
   if (state === "free") help *= 1 - sstep(TW*0.9, TW*1.5, n.dist);                  // exploring: no help out in the fields
   const hs = clamp1(hYaw/Math.max(yawMax, 0.2));
@@ -172,14 +178,14 @@ function arcadeStep(c, inp, dt, locked, n) {
   const sg = Math.sign(c.si), ahead = trackAt(sNow + V*0.36).a, past = Math.min(sg*angDiff(course, roadA), sg*angDiff(course, ahead));
   // and it only turns as hard as the bends around here need, plus enough to change lanes
   let need = 0; for (let d = 0; d < 0.55*V + 30; d += L.st*2) need = Math.max(need, Math.abs(lineAt(L.kc, sNow + d)));
-  const lim = V > 150 ? Math.min(1, (H.room + V*need*1.35)/yawMax) : 1;
-  const sh = aid ? help : 0, si = c.si*(1 - sh*(1 - lim))*(1 - H.bend*sh*sstep(H.bend0, H.bend1, past));
+  const lim = V > 150 ? Math.min(1, (A.room + V*need*1.35)/yawMax) : 1;
+  const sh = aid ? help : help*c.guide, si = c.si*(1 - sh*(1 - lim))*(1 - A.bend*sh*sstep(A.bend0, A.bend1, past));
   // about to run off the edge? then help more
   const latV = V*Math.sin(angDiff(course, roadA)), soon = off + latV*0.38 + 0.5*V*V*(0 - kc)*0.09, over = Math.max(0, Math.min(1, (Math.abs(soon) - (TW/2 - 42))/55));
-  const guard = sh*H.guard*over*(Math.sign(soon) === -Math.sign(hs) ? 1 : 0);
+  const guard = sh*A.guard*over*(Math.sign(soon) === -Math.sign(hs) ? 1 : 0);
   let a;                                                                               // share of the steering the help gets
-  if (Math.abs(si) < 0.02) a = H.hold;
-  else { const mix = Math.min(1, Math.abs(si)*1.6), on = si*hs >= 0 ? H.soft : H.against; a = H.hold*(1 - mix) + on*mix; }
+  if (Math.abs(si) < 0.02) a = A.hold;
+  else { const mix = Math.min(1, Math.abs(si)*1.6), on = si*hs >= 0 ? A.soft : A.against; a = A.hold*(1 - mix) + on*mix; }
   if (air && Math.abs(si) < 0.02) a = Math.max(a, 0.9);
   a = Math.max(a*sh, guard);
   const u = clamp1(si*(1 - a) + hs*a);
