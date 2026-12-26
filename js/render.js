@@ -52,7 +52,7 @@ function autoResolution() {
 let camD = 12, menuT = 0, rush = 0;
 function render(dt) {
   U.time.value += dt;
-  if (!myMesh) myMesh = makeCar(me.color, null, me.car);
+  if (!myMesh) myMesh = makeCar(me.color, null, me.car, me.look);
   myMesh.k = 110 + 130*(1 - setup.susp);
   myMesh.accLat = me.air ? 0 : (me.ay || 0); myMesh.accLong = me.air ? 0 : (me.ax || 0);
   myMesh.rollG = -(me.rollG || 0); myMesh.brake = (me.thr || 0) < -0.1 && me.speed > 20 ? 1 : 0;
@@ -61,7 +61,7 @@ function render(dt) {
   for (const [id, o] of others) {
     let m = carMeshes.get(id);
     if (o.dx == null) { if (m) { m.dispose(); carMeshes.delete(id); } continue; }
-    if (!m || m.color !== o.color || m.name !== o.name || m.car !== (o.car || "sct")) { if (m) m.dispose(); m = makeCar(o.color, o.name, o.car); m.color = o.color; m.name = o.name; m.car = o.car || "sct"; carMeshes.set(id, m); }
+    if (!m || m.color !== o.color || m.name !== o.name || m.car !== (o.car || "sct")) { if (m) m.dispose(); m = makeCar(o.color, o.name, o.car, o.look); m.color = o.color; m.name = o.name; m.car = o.car || "sct"; carMeshes.set(id, m); }
     const n = nearest(o.dx, o.dy, o.idx ?? -1); o.idx = n.i;
     const gh = groundAt(o.dx, o.dy, n.i, n.d);
     const z = Math.max(gh, o.dz || 0), air = z > gh + 0.12;
@@ -143,7 +143,7 @@ function poseGhost(dt) {
   const showIt = ghost && state === "race" && !me.finished;
   if (!showIt) { if (ghostMesh) ghostMesh.g.visible = ghostMesh.blob.visible = false; return; }
   if (!ghostMesh) {
-    ghostMesh = makeCar("#9fd8ff", null, me.car);
+    ghostMesh = makeCar("#9fd8ff", null, me.car, me.look);
     const ghostMat = new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.3, depthWrite: false });
     ghostMesh.g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.material = ghostMat; } });
   }

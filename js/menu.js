@@ -177,6 +177,7 @@ $("bCopy").onclick = async () => {
 };
 $("bCopy").innerHTML = icon("copy") + "Copy invite link";
 function leaveAll() {
+  if (typeof Career !== "undefined") Career.stop();
   leaveRoom(); closeLobby(); isPublic = false; solo = false; state = "menu"; botLevel = null;
   history.replaceState(null, "", location.pathname); $("menu").classList.remove("invited"); firstRun(false);
   setPlayingUI(false); for (const p of PANELS) show(p, false); show("lobbyBar", false); show("menu", true); placeCar(0); camPos.set(0, 0, 0); renderTrackPickers();

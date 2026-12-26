@@ -30,6 +30,7 @@ function markFinished(o, time) {
   o.fin = true; o.time = time; firstFin = firstFin || performance.now(); showResults();
 }
 async function joinRoom(code, pub) {
+  if (typeof Career !== "undefined") Career.stop();
   if (!window.supabase) throw new Error("Couldn't load the online part. Check your internet and refresh.");
   getSb();
   seen.clear(); memberSig = "";

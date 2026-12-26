@@ -4,7 +4,7 @@ if (!window.THREE) { document.getElementById("loadErr").style.display = "flex"; 
 // ---------- config ----------
 const SB_URL = "https://oajikunohrbmotvmhvml.supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9hamlrdW5vaHJibW90dm1odm1sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3NDcwNTMsImV4cCI6MjExMTMyMzA1M30.HdQz_CNfo9a-ji5BcXRjSNzQOxTejdLLU_AVN4x_KQA";
-const LAPS = 3, MAX_PLAYERS = 8;
+let LAPS = 3; const MAX_PLAYERS = 8;       // LAPS: career events may change it for one race, see js/career.js
 const COLORS = ["#e8381f","#1f6fe8","#f2c418","#1fae5a","#8a3df0","#f05aa8","#f08a1f","#f2f2f2"];
 const $ = id => document.getElementById(id);
 const S = 0.1;      // world px -> 3D units

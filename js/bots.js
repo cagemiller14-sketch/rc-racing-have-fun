@@ -8,6 +8,12 @@ const BOT_LEVELS = {
   medium: { label: "Medium", top: 555, grip: 1220, accel: 1080, brake: 900,  wobble: 12, mistakes: 0.025, band: 0.05 },
   hard:   { label: "Hard",   top: 640, grip: 1750, accel: 1400, brake: 1500, wobble: 4,  mistakes: 0.0,   band: 0 },
 };
+// skill for career rivals: 0 = easy, 1 = medium, 2 = hard, up to 3 = faster than hard. band: how much they wait for you
+function botSkill(s) {
+  const L = BOT_LEVELS, seq = [L.easy, L.medium, L.hard, { top: 740, grip: 2200, accel: 1650, brake: 1800, wobble: 3, mistakes: 0, band: 0 }], i = Math.max(0, Math.min(2, Math.floor(s))), f = Math.max(0, Math.min(1, s - i)), out = { label: "Career" };
+  for (const k of ["top", "grip", "accel", "brake", "wobble", "mistakes", "band"]) out[k] = seq[i][k] + (seq[i + 1][k] - seq[i][k])*f;
+  return out;
+}
 const BOT_NAMES = { easy: ["Rookie Rex", "Pebbles", "Slowpoke"], medium: ["Dusty", "Rally Ray", "Mudflap"], hard: ["Blaze", "Apex", "Nitro Nia"] };
 const BOT_COLORS = ["#2b7bff", "#ffd21f", "#2fbf4a", "#a24bff", "#ff5fa2", "#ff8a1f"];
 let botLevel = null;

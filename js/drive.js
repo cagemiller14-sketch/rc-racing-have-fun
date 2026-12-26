@@ -90,6 +90,7 @@ function applyCarPhysics() {
   t.h *= 0.75 + 0.5*setup.susp;                                               // soft springs = more weight transfer
   t.vMax *= 0.88 + 0.24*setup.gear; t.drive *= 1.12 - 0.24*setup.gear;       // gearing: punch vs top speed
   const sh = (setup.bal - 0.5)*4; t.a += sh; t.b -= sh;                       // battery position: front or rear weight
+  if (typeof Career !== "undefined") Career.phys(t);                                  // upgraded parts, only during a career event
   TIRE = t;
 }
 // ---------- racing line ----------
@@ -500,7 +501,8 @@ function lapLogic() {
     me.laps++; me.nextCp = 1;
     const now = performance.now(), lapT = (now - lapStart)/1000; lapStart = now;
     const delta = best ? lapT - best : 0, isBest = !best || lapT < best;
-    if (isBest) { best = lapT; localStorage.setItem("rc_best_" + TRACK.id, String(best)); saveGhost(); flash("BEST LAP " + fmt(lapT), 1200); submitLap(lapT); }
+    if (typeof Career !== "undefined" && Career.ev) { if (isBest) best = lapT; flash((isBest ? "BEST LAP " : "LAP ") + fmt(lapT), 1200); }          // upgraded cars never touch the normal records
+    else if (isBest) { best = lapT; localStorage.setItem("rc_best_" + TRACK.id, String(best)); saveGhost(); flash("BEST LAP " + fmt(lapT), 1200); submitLap(lapT); }
     else flash("LAP " + fmt(lapT) + "  +" + delta.toFixed(2), 1100);
     emit("lap", { time: lapT, best: isBest, delta, left: LAPS - me.laps });
     ghostRec = []; ghostRecT = 0;
