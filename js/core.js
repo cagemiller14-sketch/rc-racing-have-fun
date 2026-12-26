@@ -32,6 +32,16 @@ const TRACKS = [
   { id: "city", name: "Night Construction", emoji: "🏗️",
     ctrl: [[420,1560],[420,1080],[430,700],[640,450],[1000,450],[1180,720],[1200,1020],[1430,1210],[1650,1020],[1670,690],[1880,440],[2300,430],[2560,660],[2420,920],[2130,1070],[2150,1330],[2480,1460],[2620,1740],[2340,1930],[1800,1920],[1300,1920],[800,1920],[500,1840]],
     feat: [[8,"ramp"],[552,"whoops"],[578,"ramp"],[607,"ramp"]], theme: "city" },
+  // drift tracks: paved, no jumps, bends that link left-right-left
+  { id: "docks", name: "Drift Docks", emoji: "⚓", kind: "drift",
+    ctrl: [[420,1650],[420,1100],[440,680],[680,430],[960,470],[1090,740],[1080,1060],[1180,1310],[1400,1350],[1540,1120],[1640,760],[1880,430],[2300,360],[2640,620],[2660,1020],[2380,1270],[1980,1350],[1870,1590],[1960,1830],[2380,1840],[2640,1990],[2620,2220],[2400,2330],[1900,2300],[1300,2260],[820,2200],[500,2020]],
+    feat: [], theme: "docks" },
+  { id: "touge", name: "Mountain Pass", emoji: "🍁", kind: "drift",
+    ctrl: [[420,1650],[420,1150],[480,700],[760,430],[1080,560],[1200,900],[1470,1060],[1720,860],[1800,520],[2120,330],[2480,430],[2580,760],[2360,1000],[2060,1150],[2060,1430],[2380,1560],[2640,1760],[2640,2010],[2400,2140],[2060,2040],[1760,1820],[1440,1700],[1180,1880],[880,2100],[540,1990]],
+    feat: [], theme: "touge" },
+  { id: "airfield", name: "Old Airfield", emoji: "✈️", kind: "drift",
+    ctrl: [[450,1700],[450,1150],[640,640],[1120,400],[1620,540],[1860,940],[2180,1180],[2540,1000],[2700,620],[3010,380],[3330,620],[3340,1180],[3040,1650],[2480,1800],[1920,1690],[1450,1580],[1130,1800],[850,2110],[530,2060]],
+    feat: [], theme: "airfield" },
 ];
 const THEMES = {
   farm: { ground: "#557f35", gShades: ["#4b7530","#5f8c3b","#46692b","#6c9845","#53783a","#7a9a4a"], patch: "rgba(120,100,60,.10)",
@@ -51,6 +61,12 @@ const THEMES = {
     sky: ["#2c6fc0","#79b2e4","#e2e3d6","#f3e6c8","#d9c195"], fog: 0xdfe3dc, fogFar: 1000, hemi: [0xbfdcff, 0xb79a6a, 1.0], sun: [0xffe0ae, 4.2], sunDir: [0.72, 0.60, -0.42], exposure: 1.0, sea: -0.7, mu: 0.92 },
   city: { ground: "#6d665c", dirt: "#6e4b2f",
     sky: ["#0b1330","#16264e","#3a3f5e","#5a4b4c","#3a3a44"], skyGain: 1.0, fog: 0x3a3f5e, fogFar: 800, hemi: [0x9db4ea, 0x6a5a4a, 1.75], sun: [0xe6ecff, 2.1], sunDir: [0.50, 0.84, -0.42], exposure: 1.12, lamps: true, mu: 1.05 },
+  docks: { ground: "#8a8478", dirt: "#4a4a4e",
+    sky: ["#3a4a86","#8a6a94","#f0a060","#ffc283","#6b5a52"], fog: 0xe0a47c, fogFar: 1000, hemi: [0xb6b0e6, 0x80685a, 1.35], sun: [0xffc48a, 3.9], sunDir: [0.80, 0.30, -0.35], exposure: 1.06, sea: -2.4, paved: true, mu: 1.0 },
+  touge: { ground: "#8a6a42", dirt: "#4a4a4e",
+    sky: ["#3f78bc","#8db8de","#e4e6e2","#f0e6d2","#a08a62"], fog: 0xd9dcd8, fogFar: 1000, hemi: [0xbcd6f6, 0x9a7448, 1.1], sun: [0xffe0b2, 3.9], sunDir: [-0.60, 0.44, 0.30], exposure: 1.02, paved: true, mu: 1.0 },
+  airfield: { ground: "#7d8a4a", dirt: "#8c8a80",
+    sky: ["#2f72c4","#7fb4e6","#dfe9ee","#eef0e6","#a8a878"], fog: 0xd6e2ea, fogFar: 1100, hemi: [0xc2ddff, 0x9a9a72, 1.0], sun: [0xfff0d2, 4.0], sunDir: [0.35, 0.56, -0.60], exposure: 1.0, paved: true, mu: 1.0 },
 };
 
 const PHOTO = {      // assets/tex/<name>_diff.webp + _nor.webp, assets/sky/<theme>.webp (top 54% of the sphere, sun already turned to match sunDir)
@@ -60,6 +76,9 @@ const PHOTO = {      // assets/tex/<name>_diff.webp + _nor.webp, assets/sky/<the
   stadium: { track: "dirt_floor",      ground: "grass",      berm: "dirt_floor",      sky: "stadium" },
   beach:   { track: "damp_sand",       ground: "aerial_beach_01", sky: "beach" },
   city:    { track: "brown_mud_03",    ground: "gravel_concrete_02", sky: "city" },
+  docks:    { track: "aerial_asphalt_01", ground: "dirty_concrete", sky: "docks" },
+  touge:    { track: "aerial_asphalt_01", ground: "forest_floor", sky: "touge" },
+  airfield: { track: "dirty_concrete",    ground: "grass", sky: "airfield" },
 };
 const texLoader = new THREE.TextureLoader();
 const photoCache = new Map();
@@ -196,7 +215,8 @@ function fbm(x, y, o = 4) { let s = 0, a = 0.5, n = 0; for (let k = 0; k < o; k+
 const sstep = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a)/(b - a))); return x*x*(3 - 2*x); };
 // height (3D units) of the land at world px (x,y). Flat beside the track, gentle infield hills, big scenery beyond the fence. The cars drive on this too.
 const LAND = { farm: { hill: 3.0, far: 62, kind: "roll" }, desert: { hill: 2.6, far: 92, kind: "mesa" }, snow: { hill: 3.2, far: 185, kind: "alp" }, stadium: { hill: 0.7, far: 30, kind: "roll" },
-  beach: { hill: 1.5, far: 58, kind: "shore" }, city: { hill: 0.5, far: 0, kind: "flat" } };
+  beach: { hill: 1.5, far: 58, kind: "shore" }, city: { hill: 0.5, far: 0, kind: "flat" },
+  docks: { hill: 0, far: 0, kind: "quay" }, touge: { hill: 5, far: 120, kind: "alp" }, airfield: { hill: 0.5, far: 20, kind: "roll" } };
 // sea side of the beach: which y (world px) the sand starts to dip at, for every x. A bay on the left, a rocky headland on the right
 const shoreAt = x => 184 - 10*Math.sin(x/310) + 900*sstep(-150, -3200, x) - 2600*sstep(WORLD.w + 250, WORLD.w + 2600, x);
 function terrainH(x, y) {
@@ -215,6 +235,7 @@ function terrainH(x, y) {
     else if (L.kind === "flat") { if (L.far) h += L.far*sstep(300, 700, o)*fbm(X/200 + seed, Y/200, 4); }
     else if (o > 60) { const n = 1 - Math.abs(fbm(X/230 + seed, Y/230, 5)*2 - 1); h += L.far*(sstep(60, 300, o)*0.13*fbm(X/90, Y/90, 3) + sstep(170, 560, o)*(0.10 + 1.15*n*n*n)); }
   }
+  if (L.kind === "quay") h -= 9*sstep(-95, -150, y);      // the harbour basin starts behind the quay wall
   if (L.kind === "shore") { const a = shoreAt(x) - y; if (a > -300) h *= sstep(20, -300, a); if (a > 0) h -= 1.55*sstep(0, 190, a) + 9*sstep(230, 1500, a); }
   return h;
 }

@@ -9,6 +9,9 @@ const FxKit = (() => {
     snow: { dust: [0.80, 0.86, 0.94], clod: [0.74, 0.80, 0.88], mark: [0.065, 0.042, 0.028, 0.6], off: [0.15, 0.20, 0.30, 0.42], grass: [0.8, 0.85, 0.92], mote: [1, 1, 1, 0.95], sz: 0.17 },
     stadium: { dust: [0.58, 0.40, 0.25], clod: [0.22, 0.125, 0.06], mark: [0.15, 0.08, 0.04, 0.6], off: [0.10, 0.06, 0.03, 0.45], grass: [0.24, 0.14, 0.07], mote: [1.0, 0.72, 0.42, 0.7], sz: 0.08 },
     beach: { dust: [0.78, 0.62, 0.42], clod: [0.42, 0.28, 0.15], mark: [0.22, 0.13, 0.06, 0.55], off: [0.40, 0.29, 0.16, 0.42], grass: [0.60, 0.47, 0.30], mote: [1.0, 0.95, 0.8, 0.35], sz: 0.07 },
+    docks: { dust: [0.80, 0.79, 0.80], clod: [0.10, 0.10, 0.10], mark: [0.012, 0.012, 0.013, 0.62], off: [0.03, 0.03, 0.03, 0.4], grass: [0.30, 0.27, 0.24], mote: [1.0, 0.75, 0.5, 0.5], sz: 0.07 },
+    touge: { dust: [0.84, 0.84, 0.86], clod: [0.16, 0.10, 0.05], mark: [0.012, 0.012, 0.013, 0.62], off: [0.14, 0.09, 0.045, 0.45], grass: [0.42, 0.20, 0.06], mote: [1.0, 0.86, 0.6, 0.5], sz: 0.08 },
+    airfield: { dust: [0.85, 0.85, 0.85], clod: [0.16, 0.14, 0.08], mark: [0.014, 0.014, 0.014, 0.6], off: [0.13, 0.11, 0.05, 0.4], grass: [0.24, 0.27, 0.10], mote: [1.0, 0.98, 0.85, 0.4], sz: 0.07 },
     city: { dust: [0.50, 0.42, 0.34], clod: [0.16, 0.10, 0.055], mark: [0.07, 0.042, 0.026, 0.6], off: [0.09, 0.08, 0.07, 0.42], grass: [0.24, 0.22, 0.19], mote: [1.0, 0.86, 0.6, 0.6], sz: 0.075 },
   };
   const look = () => LOOK[TRACK.theme] || LOOK.farm;
@@ -96,6 +99,8 @@ void main() {
     const sp = Math.hypot(vx, vy), mine = isMe(x, y), thr = mine ? Math.max(0, me.thr || 0) : sp > 120 ? 0.55 : 0; if (sp < 25 && thr < 0.4) return;
     const c = specAt(x, y), slide = Math.min(1, Math.abs(lat || 0)/200) + (drifting ? 0.5 : 0), run = sstep(60, 480, sp), launch = thr*sstep(320, 20, sp), big = c.wrR > 1 ? 1.45 : 1;
     const snowy = TRACK.theme === "snow", soft = onDirt ? 1 : snowy ? 1 : TRACK.theme === "farm" ? 0.12 : 0.55;
+    if (THEMES[TRACK.theme].paved && onDirt) {      // on asphalt: only tyre smoke, and only when the tyres slide or spin
+      const k = (slide > 0.4 ? slide*26*run : 0) + (launch > 0.45 ? launch*10 : 0); if (k > 0) for (const sd of [-1, 1]) { const [rx, ry, fx, fy] = rear(x, y, a, c, sd); for (let i = times(k*fdt); i > 0; i--) cloud(rx - fx*4, ry - fy*4, h, vx, vy, big*(0.9 + slide*0.5), 0.34 + slide*0.16); } return; }
     if (mine && !LOW && camera.position.distanceToSquared(parts.position.set(x*S, h, y*S)) > 9e4) { parts.position.set(0, 0, 0); return; } parts.position.set(0, 0, 0);
     for (const sd of [-1, 1]) {
       const [rx, ry, fx, fy] = rear(x, y, a, c, sd);

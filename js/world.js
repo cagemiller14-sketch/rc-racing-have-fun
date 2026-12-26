@@ -28,6 +28,9 @@ const LOOK = {
   snow:    { a: 0xf7fbff, b: 0xdfeaf8, dirt: 0xffe2c4, r1: 0x70757f, r2: 0x8d9199, r3: 0x51555e, wear: [96, 124], gs: 20, ds: 13, haze: 0.0013, max: 0.86, pipe: [0x2463c4, 0xd8261c, 0xf6f6f6] },
   stadium: { a: 0x9fc265, b: 0xb0c46a, dirt: 0xdccfac, r1: 0x8a7b62, r2: 0x77684f, r3: 0x9a8a6c, wear: [112, 140], gs: 15, ds: 14, haze: 0.0010, max: 0.86, pipe: [0xf2c21a, 0xd8261c, 0xf4f1e8] },
   beach:   { a: 0xffeccb, b: 0xf6d9a6, dirt: 0xf6e2c4, r1: 0xa88a62, r2: 0xd6bd92, r3: 0x7c6244, wear: [110, 190], gs: 17, ds: 13, haze: 0.0010, max: 0.84, pipe: [0xd9bd8a, 0xc8371c, 0xf3ead6] },
+  docks:   { a: 0xf2e6d8, b: 0xd8cabc, dirt: 0xf4e8dc, r1: 0x77736c, r2: 0x8d8880, r3: 0x5b5752, wear: [97, 106], gs: 22, ds: 17, haze: 0.0011, max: 0.84, pipe: [0xd9d4ca, 0xd8261c, 0xf4f1e8] },
+  touge:   { a: 0xffe6c0, b: 0xe2c08e, dirt: 0xe8e8ee, r1: 0x6f6a5e, r2: 0x8a8272, r3: 0x4c483e, wear: [97, 106], gs: 15, ds: 17, haze: 0.0013, max: 0.86, pipe: [0xcfcdc6, 0xd8261c, 0xf4f1e8] },
+  airfield: { a: 0xc8d684, b: 0xe6d890, dirt: 0xe9e4d6, r1: 0x8a7b62, r2: 0x77684f, r3: 0x9a8a6c, wear: [97, 108], gs: 15, ds: 24, haze: 0.0010, max: 0.88, pipe: [0xd9d6cc, 0xd8261c, 0xf4f1e8] },
   city:    { a: 0xa9a59c, b: 0xc0b29c, dirt: 0xf0c8a0, r1: 0x77736c, r2: 0x8d8880, r3: 0x5b5752, wear: [112, 205], gs: 13, ds: 13, haze: 0.0011, max: 0.80, pipe: [0xf2b41a, 0x17181b, 0xf2b41a] },
 };
 const WGLSL = `
@@ -125,6 +128,20 @@ const MAT_TERRAIN = { fDecl: `vec3 gTn; float gWet;`, color: `
     vec3 conc = vec3(.30, .295, .28)*(.75 + .5*n2.r)*(1. - .55*jo); g = mix(g, conc, slab*smoothstep(.30, .52, n2.g + (n1.r - .5)*.25)*.6);
     wetS = smoothstep(.60, .67, n1.b*.7 + n2.r*.3)*(1. - far); g *= 1. - .55*wetS;
   #endif
+  #ifdef K_DOCKS
+    { vec2 sl = p/16., sf = fract(sl), si = floor(sl); float jo = smoothstep(.022, .008, min(min(sf.x, 1. - sf.x), min(sf.y, 1. - sf.y))); g *= .92 + .16*texture2D(uN, si*.0137 + .21).r; g *= 1. - .5*jo; g *= 1. - .35*smoothstep(.60, .70, n2.b)*(1. - far);
+      vec2 bb = p/vec2(44., 19.), bf = fract(bb); float bay = max(step(abs(bf.x - .5), .0045), step(abs(bf.y - .5), .0105)*step(.06, bf.x)*step(bf.x, .94))*step(.52, texture2D(uN, floor(bb)*.031 + .4).g); g = mix(g, vec3(.62, .40, .04), bay*.7*smoothstep(.25, .45, n2.r)); }
+  #endif
+  #ifdef K_TOUGE
+    { float moss = smoothstep(.50, .66, n1.b*.6 + n2.r*.4); g = mix(g*1.05, vec3(.075, .105, .022)*(.5 + texture2D(uN, p*.11).g), moss*.6);
+      vec4 w1 = texture2D(uN, p*.019), w2 = texture2D(uN, p*.0047 + .3); vec3 fc = mix(vec3(.040, .072, .020), mix(vec3(.30, .085, .014), vec3(.34, .19, .025), smoothstep(.45, .6, w1.b)), smoothstep(.44, .56, w2.g + (w1.r - .5)*.5)); fc *= .45 + 1.25*texture2D(uN, p*.062).g; g = mix(g, fc, smoothstep(55., 110., out_)*.95); }
+  #endif
+  #ifdef K_AIRFIELD
+    { g *= 1.25; float dry = smoothstep(.45, .62, n1.b*.6 + n2.g*.4); g = mix(g, vec3(.30, .235, .095)*(.6 + .8*texture2D(uN, p*.12).r), dry*.62);
+      float ap = smoothstep(3., 1., p.x + (n2.g - .5)*1.5)*smoothstep(-96., -94., p.x)*smoothstep(-40., -38., p.y)*smoothstep(uBox.y + 40., uBox.y + 38., p.y); vec2 sf = fract(p/13.); float jo = smoothstep(.03, .010, min(min(sf.x, 1. - sf.x), min(sf.y, 1. - sf.y)));
+      vec3 co = texture2D(uD, p/uScale.y).rgb*uDT*(.9 + n2.r*.3); co = mix(co, vec3(.10, .13, .035), jo*.75*smoothstep(.3, .6, n2.b)); co = mix(co, vec3(.68, .46, .05), step(abs(p.x + 34. + 5.*sin(p.y*.02)), .22)*.8); g = mix(g, co, ap);
+      vec4 w2 = texture2D(uN, p*.0041 + .3); g = mix(g, vec3(.032, .060, .017)*(.5 + 1.2*texture2D(uN, p*.055).g), smoothstep(.54, .58, w2.b + (n2.g - .5)*.15)*smoothstep(80., 130., out_)*.9); }
+  #endif
   // slopes turn to rock
   float slope = 1. - N.y;
   #ifdef K_DESERT
@@ -140,6 +157,9 @@ const MAT_TERRAIN = { fDecl: `vec3 gTn; float gWet;`, color: `
   // worn dirt beside the track
   float d = texture2D(uDist, (p*10. + uDG.x)/uDG.yz + uDG.w/uDG.yz).r*1000.;
   vec3 dirt = texture2D(uD, p/uScale.y).rgb; float hb = (n2.g - .5)*62. + (n1.g - .5)*34. + (wLum(g) - wLum(dirt))*26.;
+  #ifdef K_PAVED
+    hb *= .16;
+  #endif
   #ifdef K_SNOW
     float wear = (1. - smoothstep(uWear.x, uWear.y, d + (n2.g - .5)*34.))*.92; wear = max(wear, .20*(1. - smoothstep(120., 210., d + hb)));
   #else
@@ -226,6 +246,58 @@ const MAT_TRACK = { vDecl: "attribute vec4 aT; attribute vec2 aA; varying vec4 v
   diffuseColor.rgb = c;`,
   rough: "roughnessFactor = mix(.96, .74, gr); roughnessFactor = mix(roughnessFactor, .44, gWet*.8);\n#ifdef K_CITY\nroughnessFactor = mix(roughnessFactor, .16, gPud);\n#endif",
   normal: `{ vec2 L = vec2(-vA.y, vA.x); vec3 nw = normalize(normalize(vWN) + vec3(gTn.x, 0., gTn.y)*1.05 + vec3(L.x, 0., L.y)*gRut*.35*(1. - smoothstep(25., 70., cd))); normal = normalize((viewMatrix*vec4(nw, 0.)).xyz); }` };
+// asphalt or old concrete with painted lines, rubber and tyre marks (THEMES.paved)
+const MAT_PAVED = { vDecl: MAT_TRACK.vDecl, vMain: MAT_TRACK.vMain, fDecl: "varying vec4 vT; varying vec2 vA; vec3 gTn; float gRub, gPnt; float ln(float x, float c, float w) { float f = fwidth(x) + .0005; return 1. - smoothstep(w, w + f*1.2, abs(x - c)); }", color: `
+  vec2 p = vWP.xz; float cd = distance(cameraPosition, vWP), lat = vT.x, s = vT.y, al = abs(lat), cor = smoothstep(.12, .30, abs(vT.z)); vec4 n1 = texture2D(uN, p*.0083 + .2), n2 = texture2D(uN, p*.045);
+  vec2 u = p/uScale.y; vec3 c = texture2D(uD, u).rgb; c = mix(c, texture2D(uD, mat2(.6, .8, -.8, .6)*u*.63 + .41).rgb, smoothstep(.4, .6, n1.g)); c = mix(c, texture2D(uD, u*.17).rgb, smoothstep(40., 150., cd)*.6);
+  c *= uDT*(.80 + n1.r*.44); gRub = 0.; gPnt = 0.; vec3 pc = vec3(.80, .79, .74); float wearP = smoothstep(.20, .46, n2.g*.6 + n2.r*.4 + .02);
+  #ifdef K_DOCKS
+    c *= 1.22; vec2 rp = floor(p/vec2(23., 17.)); float pt = step(.68, texture2D(uN, rp*.043 + .1).b); c *= 1. - .22*pt;      // patched squares
+  #endif
+  #ifdef K_TOUGE
+    c *= .86;
+  #endif
+  #ifdef K_AIRFIELD
+    { vec2 sf = vec2(fract(s/130.), fract(lat*2. + .5)); float jo = max(1. - smoothstep(.0025, .006, abs(sf.x - .5)), 1. - smoothstep(.010, .022, abs(sf.y - .5))); c *= .93 + .16*texture2D(uN, vec2(floor(s/130. + .5)*.17, floor(lat*2. + .5)*.23)).r; vec3 weed = mix(vec3(.05, .045, .035), vec3(.10, .15, .035), smoothstep(.5, .62, n2.b)); c = mix(c, weed, jo*.8); }
+  #endif
+  // sealed cracks
+  { float cr = abs(texture2D(uN, p*.013 + .7).g - .5 + (n2.b - .5)*.09); c *= 1. - .45*smoothstep(.0045, .0015, cr)*smoothstep(130., 40., cd); }
+  // paint
+  gPnt = ln(al, .945, .016);
+  #ifdef K_TOUGE
+    { float y = ln(al, .030, .012); gPnt = max(gPnt, y); pc = mix(pc, vec3(.72, .42, .03), step(al, .1)); }
+  #elif defined(K_AIRFIELD)
+    gPnt = max(gPnt, ln(lat, 0., .034)*step(.42, fract(s/150.))); gPnt = max(gPnt, ln(al, .88, .010));
+  #else
+    gPnt = max(gPnt, ln(lat, 0., .014)*step(.5, fract(s/64.)));
+  #endif
+  // drift zones: painted stripes along the outside of the bends
+  { float o = -lat*sign(vT.z), z = step(.66, o)*step(o, .90)*smoothstep(.26, .30, abs(vT.z)); float st = step(.5, fract(s/46. + o*2.2)); float e = max(ln(o, .66, .010), ln(o, .90, .010))*smoothstep(.26, .30, abs(vT.z)); gPnt = max(gPnt, max(z*st*.75, e)); pc = mix(pc, uP2, max(z*st, 0.)*step(o, .895)*step(.665, o)); }
+  c = mix(c, pc, gPnt*wearP*.9);
+  // chequered start line and grid boxes
+  { float q = s < 40. ? s : s - uLen; if (q > -1. && q < 26.) { float k = mod(floor(q/8.667) + floor((lat + 1.)*11.), 2.); c = mix(c, vec3(k > .5 ? .86 : .03), .92*step(al, .93)); }
+    float qb = q < 0. ? -q : 1e5; if (qb < 520.) { float bay = abs(fract(qb/86.) - .5)*86., lx = abs(al - .40); float l = step(lx, .20)*step(abs(bay - 40.), 1.8) + step(abs(lx - .20), .012)*step(26., bay); c = mix(c, vec3(.84), clamp(l, 0., 1.)*.8*wearP); } }
+  // rubber: a dark band on the racing line and long curved slides, pairs of tyres swinging across the road
+  float g = lat - vT.z; gRub = exp(-pow(abs(g)/(.42 + (n1.g - .5)*.2), 4.))*(.20 + .26*cor);
+  for (int i = 0; i < 4; i++) { float fi = float(i), a = (texture2D(uN, vec2(.17*fi + .11, s*(.00036 + .00009*fi) + fi*.31)).g - .5)*(1.5 + .5*fi), w = lat - vT.z*.6 - a, wd = .075 + .05*sin(s*.004 + fi*2.); float r = max(1. - smoothstep(.012, .026, abs(w - wd)), 1. - smoothstep(.012, .026, abs(w + wd))); r *= smoothstep(.50, .60, texture2D(uN, vec2(.3 + fi*.23, s*.0011)).b + cor*.10)*(.6 + .4*n2.g); gRub = max(gRub, r*.62); }
+  c *= 1. - gRub; c = mix(c, vec3(.022, .021, .021), gRub*.18);
+  // leaves, sand or grass blown to the edges
+  float e = smoothstep(.80, 1.02, al + (n2.r - .5)*.28);
+  #ifdef K_TOUGE
+    c = mix(c, texture2D(uG, p/uScale.x).rgb*uTA*.95, e*.72);
+  #else
+    c *= 1. - .22*e;
+  #endif
+  gTn = vec3(0., 0., 1.);
+  #ifndef LOWQ
+    gTn = texture2D(uDn, u).xyz*2. - 1.; gTn.xy *= (1. - smoothstep(60., 180., cd))*(1. - .5*gPnt);
+  #endif
+  diffuseColor.rgb = c;`,
+  rough: "roughnessFactor = mix(.86, .60, clamp(gRub*1.4, 0., 1.)); roughnessFactor = mix(roughnessFactor, .55, gPnt*.6);",
+  normal: "{ vec3 nw = normalize(normalize(vWN) + vec3(gTn.x, 0., gTn.y)*.7); normal = normalize((viewMatrix*vec4(nw, 0.)).xyz); }" };
+// low concrete kerb beside a paved road, painted in the bends
+const MAT_KERB = { vDecl: MAT_TRACK.vDecl, vMain: "vT = aT; vA = aA;", fDecl: "varying vec4 vT; varying vec2 vA;", color: `
+  float sec = step(.5, fract(vT.y/64.)); vec3 c = mix(uP1, mix(uP2, uP3, sec), step(.5, vT.z)); float jt = 1. - smoothstep(.8, 1.5, abs(mod(vT.y, 32.) - 16.)); vec4 nz = texture2D(uN, vWP.xz*.11); c *= .74 + .34*nz.r; c *= 1. - .4*jt*(1. - smoothstep(30., 90., distance(cameraPosition, vWP))); c = mix(c, c*.35, smoothstep(.55, .70, nz.g)*.45); diffuseColor.rgb = c;` };
 // corrugated drainage pipe: aT = (angle, s, corner 0..1, height)
 const MAT_PIPE = { vDecl: "attribute vec4 aT; attribute vec2 aA; varying vec4 vT; varying vec2 vA;", vMain: "vT = aT; vA = aA;", fDecl: "varying vec4 vT; varying vec2 vA; float gRd;", color: `
   float cd = distance(cameraPosition, vWP), fade = 1. - smoothstep(18., 60., cd), ph = vT.y*2.35, rg = sin(ph);
@@ -389,7 +461,7 @@ function buildLand() {
   const mat = wMat("land", { roughness: 0.95, metalness: 0, envMapIntensity: 0.55 }, MAT_TERRAIN), m = new THREE.Mesh(g, mat); m.receiveShadow = true; world.add(m); return mat;
 }
 function buildSurface(landMat) {
-  const R = trackRows(), M = R.length, lats = LOW ? [-1, -0.8, 0, 0.8, 1] : [-1, -0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9, 1], C = lats.length;
+  const paved = !!THEMES[TRACK.theme].paved, R = trackRows(), M = R.length, lats = LOW ? [-1, -0.8, 0, 0.8, 1] : [-1, -0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9, 1], C = lats.length;
   const grid = (cols, fn, mat, extra) => {
     const pos = [], aT = [], aA = [], idx = [];
     for (let i = 0; i < M; i++) { const r = R[i], cs = Math.cos(r.a), sn = Math.sin(r.a); for (let c = 0; c < cols; c++) { const [d, y, ...t] = fn(r, c); pos.push((r.x - sn*d)*S, y, (r.y + cs*d)*S); if (extra) { aT.push(...t); aA.push(cs, sn); } if (i && c) { const k = (i-1)*cols + c - 1; idx.push(k, k + 1, k + cols, k + 1, k + cols + 1, k + cols); } } }
@@ -397,21 +469,22 @@ function buildSurface(landMat) {
     g.setIndex(idx); g.computeVertexNormals(); const n = g.attributes.normal; for (let c = 0; c < cols; c++) { const e = (M-1)*cols + c; _v.fromBufferAttribute(n, c).add(_s.fromBufferAttribute(n, e)).normalize(); n.setXYZ(c, _v.x, _v.y, _v.z); n.setXYZ(e, _v.x, _v.y, _v.z); }
     tiled(g, mat, false); return g;
   };
-  grid(C, (r, c) => [lats[c]*TW/2, r.h + 0.06, lats[c], r.s, Math.max(-0.42, Math.min(0.42, r.k*170)), jumpCode(r.s)], wMat("track", { roughness: 0.95, metalness: 0, envMapIntensity: 0.6 }, MAT_TRACK), true);
+  grid(C, (r, c) => [lats[c]*TW/2, r.h + 0.06, lats[c], r.s, Math.max(-0.42, Math.min(0.42, r.k*170)), jumpCode(r.s)], paved ? wMat("paved", { roughness: 0.85, metalness: 0, envMapIntensity: 0.6 }, MAT_PAVED) : wMat("track", { roughness: 0.95, metalness: 0, envMapIntensity: 0.6 }, MAT_TRACK), true);
   // soft shoulders with a lumpy low berm, using the land material so the join is invisible
   for (const sd of [1, -1]) {
-    const sh = grid(6, (r, c0) => { const c = sd > 0 ? c0 : 5 - c0, kk = r.k*sd, out = sstep(0.0004, 0.0022, -kk), lump = vnoise(r.s/46, sd*9 + 40), b = (0.20 + 0.22*lump)*(0.7 + 0.8*out), sp = r.h*7;
+    const sh = grid(6, (r, c0) => { const c = sd > 0 ? c0 : 5 - c0, kk = r.k*sd, out = sstep(0.0004, 0.0022, -kk), lump = vnoise(r.s/46, sd*9 + 40), b = paved ? 0.05 : (0.20 + 0.22*lump)*(0.7 + 0.8*out), sp = r.h*7;
       let d = TW/2 + [-1, 4 + sp, 15 + sp, 25 + sp, 37 + sp, 52 + sp][c]; if (kk > 0.0008) d = Math.min(d, 0.94/kk);
-      return [sd*d, [r.h + 0.03, 0.10 + r.h*0.25, b, b*0.8, b*0.28, -0.05][c]]; }, landMat, false);
+      return [sd*d, [r.h + 0.03, paved ? 0.05 : 0.10 + r.h*0.25, b, b*0.8, b*0.28, -0.05][c]]; }, landMat, false);
     const n = sh.attributes.normal, e = sd > 0 ? 5 : 0; for (let i = 0; i < M; i++) n.setXYZ(i*6 + e, 0, 1, 0);
   }
   // corrugated drainage pipe along both edges, red and white in the corners
   const sides = [6, 6, 8][Q], pr = 0.42, pos = [], nor = [], aT = [], aA = [], idx = [];
   for (const sd of [1, -1]) { const base = pos.length/3;
     for (let i = 0; i < M; i++) { const r = R[i], cs = Math.cos(r.a), sn = Math.sin(r.a), d = sd*(TW/2 + 3.5), cor = sstep(0.0009, 0.0011, Math.max(Math.abs(r.k), Math.abs(CURV[(nearestIdx(r.s) + 6)%N])));
-      for (let k = 0; k <= sides; k++) { const t = k/sides*Math.PI*1.5 - Math.PI*0.25, lx = Math.cos(t), ly = Math.sin(t); pos.push((r.x - sn*d)*S - sn*lx*pr, r.h + 0.24 + ly*pr, (r.y + cs*d)*S + cs*lx*pr); nor.push(-sn*lx, ly, cs*lx); aT.push(k/sides, r.s, cor, ly*0.5 + 0.5); aA.push(cs, sn);
+      for (let k = 0; k <= sides; k++) { const t = k/sides*Math.PI*1.5 - Math.PI*0.25, lx = Math.cos(t), ly = Math.sin(t); const px = lx*(paved ? 0.62 : pr), py = paved ? 0.10 + Math.max(-0.12, ly)*0.20 : 0.24 + ly*pr; pos.push((r.x - sn*d)*S - sn*px, r.h + py, (r.y + cs*d)*S + cs*px); nor.push(-sn*lx, ly, cs*lx); aT.push(k/sides, r.s, cor, ly*0.5 + 0.5); aA.push(cs, sn);
         if (i && k) { const q = base + (i-1)*(sides + 1) + k - 1; idx.push(q, q + 1, q + sides + 1, q + 1, q + sides + 2, q + sides + 1); } } } }
   const pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); pg.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); pg.setAttribute("aT", new THREE.Float32BufferAttribute(aT, 4)); pg.setAttribute("aA", new THREE.Float32BufferAttribute(aA, 2)); pg.setIndex(idx);
+  if (paved) { tiled(pg, wMat("kerb", { roughness: 0.8, metalness: 0, side: THREE.DoubleSide }, MAT_KERB), false); return; }
   tiled(pg, wMat("pipe", { roughness: 0.45, metalness: 0, side: THREE.DoubleSide }, MAT_PIPE), Q === 2);
   // hold-down stakes with a hooked top
   for (let s = 0; s < LEN; s += LOW ? 260 : 130) { const r = atS(s); for (const sd of [1, -1]) { const e = edge(r, sd*(TW/2 + 8.5), 0), x = e[0]*S, z = e[2]*S; frameM.identity(); beam(K.metal, [x, r.h - 0.3, z], [x, r.h + 0.95, z], 0.06, 0x8b9096, 4); } }
@@ -532,7 +605,7 @@ let tyreJobs = [], barrierJobs = [], baleJobs = [];
 function buildTrackside() {
   const theme = TRACK.theme;
   // tyre walls round the outside of the sharp corners
-  for (const c of CORNERS) { let last = null; const per = LOW ? 40 : 27, i0 = c.i0 + Math.round(c.len*0.12);
+  if (!PLACES[theme] || !PLACES[theme].rails) for (const c of CORNERS) { let last = null; const per = LOW ? 40 : 27, i0 = c.i0 + Math.round(c.len*0.12);
     for (let k = 0; k < c.len*1.0; k++) { const t = T[(i0 + k)%N], p = edge(t, -c.dir*(TW/2 + 60), 0); if (last && Math.hypot(p[0] - last[0], p[2] - last[2]) < per) continue; if (!isFree(p[0], p[2], 10, TW/2 + 30)) continue; last = p; tyreJobs.push([p[0], p[2], tyreJobs.length]); treeCols.push({ x: p[0], y: p[2], r: 13 }); wPlaced.push({ x: p[0], y: p[2], r: 8 }); } }
   // straights: hay bales on the farm, plastic barriers elsewhere, sponsor boards everywhere
   let run = 0;
