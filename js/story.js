@@ -208,7 +208,7 @@ const Story = (() => {
     const laps = c.ev[i][3]/3, r = (c.rec[i] || 400) - 393, off = level(c, i) - c.ev[i][4], easy = 1 - off*(off < 0 ? 0.17 : 0.05);      // off: 0 on Easy, about -1 on Normal
     if (type === "clock") return T0[track] ? Math.round(T0[track]*laps*Math.exp(-0.00052*r)*easy*2)/2 : 0;
     if (type === "jump") return J0[track] ? Math.round(J0[track]*laps*(1 + 0.0005*r)*0.86/Math.max(0.9, Math.sqrt(easy))/50)*50 : 0;
-    if (type === "drift") return typeof driftGoal === "function" ? driftGoal(track, c.ev[i][3], Math.max(-0.12, 0.04*i + off*0.12)) : 0;
+    if (type === "drift") return typeof driftGoal === "function" ? driftGoal(track, c.ev[i][3], Math.max(-0.22, -0.13 + 0.02*i + off*0.06)) : 0;
     return 0;
   }
 
@@ -378,6 +378,7 @@ const Story = (() => {
     setTimeout(() => { const b = map.querySelector(".run"); if (b) b.focus({ preventScroll: true }); }, 40);
   }
   function tireHint(ev) {
+    if (ev.type === "drift") return { t: "Drift tires", d: "We put them on for you." };
     const g = Career.ground(ev.track, ev.wx), car = Career.s.cars[ev.car], best = Object.keys(TIRE_TYPES).sort((a, b) => TIRE_TYPES[b].on[g] - TIRE_TYPES[a].on[g])[0], T1 = TIRE_TYPES[best], now = TIRE_TYPES[car.tire];
     if (car.tire === best) return { t: now.name, d: "Just right for " + GROUND[g] + "." };
     if (car.tires.includes(best)) return { t: now.name, d: T1.name + " are better on " + GROUND[g] + ".", b: "Put them on", f: () => { Career.buyTire(ev.car, best); renderCard(); } };
@@ -416,6 +417,7 @@ const Story = (() => {
   function step() { if (!lines) return; if (++at < lines.length) { emit("ui", { kind: "click" }); line(); } else endTalk(); }
   function endTalk() { if (!lines) return; const f = after; lines = after = null; say.classList.remove("show"); for (const p of [home, map]) p.inert = false; if (talkBack && talkBack.offsetParent) talkBack.focus({ preventScroll: true }); if (f) f(); }
   say.addEventListener("click", step);
+  addEventListener("keydown", e => { if (lines && !e.repeat && (e.key === "Enter" || e.key === " ") && !say.contains(document.activeElement)) { e.preventDefault(); step(); } });      // when the button could not take the focus yet
   addEventListener("keydown", e => { if (e.key !== "Escape" || e.defaultPrevented) return; if (lines) endTalk(); else if ($("setup").classList.contains("show")) return; else if (view) { if (document.activeElement && document.activeElement.id === "teamName") document.activeElement.blur(); else back(); } });
 
   // ---------- main menu button ----------

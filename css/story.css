@@ -8,7 +8,7 @@ body:not(.touch) #menu.first .go:hover:not(:disabled) { background:#3b414a; }
 
 .plate { font:italic 900 34px/1 var(--display); font-variant-numeric:tabular-nums; color:var(--gold); background:var(--ink); padding:9px 26px 7px 24px; clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%); white-space:nowrap; }
 .pt { display:block; overflow:visible; }
-.stnote { position:fixed; left:50%; top:calc(84px + var(--st)); z-index:30; transform:translateX(-50%); max-width:92vw; padding:12px 30px 10px; font:italic 900 32px/1 var(--display); text-transform:uppercase; background:var(--gold); color:var(--ink); clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%); pointer-events:none; animation:notein .25s var(--ease); }
+.stnote { position:fixed; width:max-content; box-sizing:border-box; text-align:center; left:50%; top:calc(84px + var(--st)); z-index:30; transform:translateX(-50%); max-width:92vw; padding:12px 30px 10px; font:italic 900 32px/1 var(--display); text-transform:uppercase; background:var(--gold); color:var(--ink); clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%); pointer-events:none; animation:notein .25s var(--ease); }
 @keyframes notein { from { transform:translate(-50%,-30px); opacity:0; } }
 
 /* ---------- career home ---------- */
@@ -91,6 +91,7 @@ body:not(.touch) .nd:hover:not(:disabled) { transform:translateY(-4px); } .nd:fo
 }
 /* ---------- phone, upright ---------- */
 @media (orientation:portrait) and (max-width:760px) {
+  #menu { grid-template:"brand" auto "gap" minmax(120px,1fr) "modes" auto "garage" auto "tracks" auto "foot" auto / 100%; }      /* Career above the car list, which can be long */
   #bCareer { grid-column:1/-1; } #bPublic b { font-size:27px; } #menu.first .go { font-size:30px; }
   #career .sheet { top:auto; max-height:76vh; max-height:76dvh; height:auto; padding-top:18px; } #career h2 { font-size:46px; } #career > .cash { font-size:32px; right:12px; top:calc(12px + var(--st)); } #career > .mycar { right:auto; left:12px; top:calc(12px + var(--st)); bottom:auto; text-align:left; padding:8px 26px 7px 22px; } .mycar b { font-size:28px; }
   .nextup { min-height:118px; } .nextup .pt { width:108px; height:130px; } .nextup b { font-size:34px; } .doors .mode { min-height:60px; padding:6px 10px; gap:9px; } .doors .mode b { font-size:23px; } .doors .mode small { font-size:14px; }
