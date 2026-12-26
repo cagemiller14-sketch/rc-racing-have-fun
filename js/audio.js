@@ -105,8 +105,8 @@ function cheer(p) { if (AC && SND && !muted && TRACK.theme === "stadium") { hiss
 // ---------- every frame ----------
 // Called by main.js once a frame. hud.js calls audioFrame itself if main.js does not.
 function updateAudio(dt) { audioCalledAt = performance.now(); audioFrame(dt); }
-const SURF = { farm: [560, 1500, 1], desert: [900, 2300, 0.75], snow: [1300, 3000, 0.45], stadium: [430, 1300, 0.9] };      // rolling sound: main tone, grit tone, grit amount
-const AMB = { farm: [520, 0.05], desert: [330, 0.13], snow: [620, 0.1], stadium: [300, 0.03] };
+const SURF = { farm: [560, 1500, 1], desert: [900, 2300, 0.75], snow: [1300, 3000, 0.45], stadium: [430, 1300, 0.9], beach: [980, 2500, 0.6], city: [500, 1500, 1], docks: [620, 1900, 0.35], touge: [640, 2000, 0.35], airfield: [540, 1700, 0.5] };      // rolling sound: main tone, grit tone, grit amount
+const AMB = { farm: [520, 0.05], desert: [330, 0.13], snow: [620, 0.1], stadium: [300, 0.03], beach: [430, 0.15], city: [120, 0.12], docks: [260, 0.11], touge: [560, 0.09], airfield: [380, 0.13] };
 function driveMotor(m, rpm, load, vol, k = 0.05) {
   const f = 62 + Math.pow(rpm, 0.85)*360;
   ramp(m.a.frequency, f, k); ramp(m.b.frequency, f*2, k); ramp(m.c.frequency, f*6.03, k); ramp(m.hiss.frequency, 500 + rpm*2200, k);
@@ -141,13 +141,17 @@ function audioFrame(dt) {
   ramp(s.windG.gain, live ? sp*sp*(me.air ? 0.34 : 0.17) : 0, 0.12); ramp(s.windF.frequency, 260 + sp*900, 0.1);
   ramp(s.boostG.gain, bst*0.2, 0.05); ramp(s.boostF.frequency, 700 + bst*900, 0.08);
   // surroundings
-  const th = TRACK.theme, t = AC.currentTime, [af, ag] = AMB[th] || AMB.farm, gust = 0.6 + 0.4*Math.sin(t*0.37)*Math.sin(t*0.13 + 1);
+  const th = TRACK.theme, t = AC.currentTime, [af, ag] = AMB[th] || AMB.farm, gust = 0.6 + 0.4*Math.sin(t*0.37)*Math.sin(t*0.13 + 1), surf = th === "beach" ? 0.35 + 0.9*Math.pow(0.5 + 0.5*Math.sin(t*0.62), 2) : 1;      // waves come and go
   if (s.theme !== th) { s.theme = th; s.nextAmb = t + 1; }
-  ramp(s.ambF.frequency, af*(0.8 + gust*0.5), 0.6); ramp(s.ambG.gain, ag*gust*1.6, 0.6);
+  ramp(s.ambF.frequency, af*(0.8 + gust*0.5), 0.6); ramp(s.ambG.gain, ag*gust*1.6*surf, 0.6);
   ramp(s.crowdG.gain, th === "stadium" ? 0.1 + 0.035*Math.sin(t*0.5) : 0, 0.5);
   if (t > s.nextAmb && !document.hidden) {
     s.nextAmb = t + 2.2 + Math.random()*5;
     if (th === "farm" && WX === "clear") { const f = 2300 + Math.random()*1300, n = 2 + (Math.random()*4 | 0), up = Math.random() < 0.5; for (let i = 0; i < n; i++) tone(f*(up ? 1 : 1.25), f*(up ? 1.25 : 0.95), 0.07 + Math.random()*0.05, 0.02 + Math.random()*0.014, "sine", i*(0.11 + Math.random()*0.03), s.world); }
+    else if (th === "beach") { const f = 1250 + Math.random()*350, n = 2 + (Math.random()*4 | 0), v = 0.012 + Math.random()*0.016; for (let i = 0; i < n; i++) { tone(f*1.3, f*0.82, 0.24, v, "triangle", i*0.3, s.world); tone(f*2.6, f*1.6, 0.2, v*0.35, "sine", i*0.3, s.world); } }      // gulls
+    else if (th === "docks") { if (Math.random() < 0.35) { for (const f of [82, 110]) tone(f, f*0.985, 2.2, 0.05, "sawtooth", 0, s.world); } else { const f = 1200 + Math.random()*300; for (let i = 0; i < 3; i++) tone(f*1.3, f*0.82, 0.24, 0.014, "triangle", i*0.3, s.world); } }      // ship horn, gulls
+    else if ((th === "touge" || th === "airfield") && WX === "clear") { const f = 2600 + Math.random()*1500, n = 2 + (Math.random()*3 | 0); for (let i = 0; i < n; i++) tone(f*(1 + 0.12*(i%2)), f*1.25, 0.09, 0.014, "sine", i*0.13, s.world); }      // small birds
+    else if (th === "city") { const r = Math.random(); if (r < 0.35) for (let i = 0; i < 4; i++) tone(1040, 1040, 0.16, 0.012, "square", i*0.42, s.world); else if (r < 0.7) { const f = 420 + Math.random()*500; for (const [m, v] of [[1, 0.03], [2.76, 0.018], [5.4, 0.008]]) tone(f*m, f*m, 0.7, v, "sine", 0, s.world); } else hiss(300, 180, 1.6, 0.09, 0.8, 0, "bandpass", 0.3, s.world); }      // reversing beeper, steel, a far truck
     else if (th === "stadium" && Math.random() < 0.35) hiss(800, 1200, 1.8, 0.12, 0.8, 0, "bandpass", 0.6, s.world);
   }
 }

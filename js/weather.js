@@ -63,35 +63,50 @@ if (uWxOn > .5) { vec3 wP = ${P}; vec4 wl = texture2D(uWxL, (wP.xz*10. + uWxLP.x
     RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); } }
 #endif`;
 const WX_RAIN = `
-float gPud; float wxH(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1)))*43758.5453); }
+float wPud; float wxH(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1)))*43758.5453); }
 vec2 wxRip(vec2 p) { vec2 r = vec2(0.); for (int i = 0; i < 2; i++) { vec2 q = p*(i == 0 ? .95 : .71) + float(i)*17.3, c = floor(q), f = q - c - .5; float h = wxH(c), a = wTime*1.25 + h*9., k = fract(a); f -= (vec2(wxH(c + floor(a)), wxH(c.yx + 3.1 + floor(a))) - .5)*.55; float l = length(f), e = l - k*.42; r += f/max(l, .02)*sin(e*52.)*smoothstep(.11, 0., abs(e))*(1. - k)*(1. - k); } return r; }
 // what a puddle mirrors: grey sky with clouds, darker where the trees stand
 vec3 wxMirror(vec3 v, vec3 n) { vec3 r = reflect(v, n); r.y = abs(r.y); float c = texture2D(uN, r.xz/(r.y + .25)*.07 + wTime*.002).r; vec3 s = mix(uWxHz*.95, uWxTop*2.2, smoothstep(.05, .6, r.y))*(.45 + 1.1*c); return mix(s*vec3(.24, .27, .26), s, smoothstep(.07, .20, r.y + (texture2D(uN, vec2(atan(r.z, r.x)*.55, .3)).g - .5)*.22)); }
 `;
-const WX_PUDDLE = `{ vec3 n = normalize(vWN), v = normalize(vWP - cameraPosition); vec3 w = normalize(n + vec3(gTn.x, 0., gTn.y)*(gPud > .5 ? .35 : .8));
+const WX_PUDDLE = `{ vec3 n = normalize(vWN), v = normalize(vWP - cameraPosition); vec3 w = normalize(n + vec3(gTn.x, 0., gTn.y)*(wPud > .5 ? .35 : .8));
   float fr = .025 + .975*pow(1. - clamp(dot(-v, w), 0., 1.), 5.); totalEmissiveRadiance += wxMirror(v, w)*fr*wxFilm; }`;
 const WX_CAP = (k, top) => `{ float up = normalize(vWN).y, sn = smoothstep(.42, .72, up + (texture2D(uN, vWP.xz*.09 + vWP.y*.05).g - .5)*.5)*${k}; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .84, .93)*(.9 + .2*texture2D(uN, vWP.xz*.05).r), sn); ${top || ""} }`;
 const WX_LED = `{ float on = smoothstep(.34, .22, abs(fract(vT.y/22.) - .5)), fl = smoothstep(45., 110., cd); on = mix(on, .42, fl); vec3 lc = mix(vec3(1., .74, .40), mix(vec3(1., .09, .05), vec3(1., .96, .9), sec), cor); totalEmissiveRadiance += lc*on*smoothstep(.45, .8, vT.w)*mix(.62, 1.15, cor); totalEmissiveRadiance += lc*.07*c; }`;
 const WX_ADD = {
   rain: {
-    track: { color: `{ float low = n1.b*.62 + n2.b*.38 + rd*.05 - .03*step(.001, vT.w); gPud = smoothstep(.545, .585, low)*(1. - smoothstep(.93, 1., abs(lat) + (n2.r - .5)*.12))*smoothstep(.990, .998, normalize(vWN).y); }
-        diffuseColor.rgb *= mix(.66, .52, gr); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(.50, .54, .60), gPud); float wxFilm = mix(.34 + .22*gr, 1., gPud);
+    paved: { color: `{ float low = n1.b*.62 + n2.b*.38; wPud = smoothstep(.56, .60, low)*smoothstep(.990, .998, normalize(vWN).y); }
+        diffuseColor.rgb *= mix(.58, .40, wPud); float wxFilm = mix(.42, 1., wPud);
+        #ifndef LOWQ
+          gTn.xy *= 1. - .93*wPud; gTn.xy += wxRip(p)*mix(.14, .62, wPud)*smoothstep(46., 14., cd);
+        #endif`,
+      rough: "roughnessFactor = mix(.34, .10, wPud);", emissive: WX_PUDDLE },
+    track: { color: `{ float low = n1.b*.62 + n2.b*.38 + rd*.05 - .03*step(.001, vT.w); wPud = smoothstep(.545, .585, low)*(1. - smoothstep(.93, 1., abs(lat) + (n2.r - .5)*.12))*smoothstep(.990, .998, normalize(vWN).y); }
+        diffuseColor.rgb *= mix(.66, .52, gr); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(.50, .54, .60), wPud); float wxFilm = mix(.34 + .22*gr, 1., wPud);
         #ifdef LOWQ
-          diffuseColor.rgb *= .80; wxFilm = mix(wxFilm*1.5, 1.4, gPud);
+          diffuseColor.rgb *= .80; wxFilm = mix(wxFilm*1.5, 1.4, wPud);
         #endif
         #ifndef LOWQ
-          gTn.xy *= 1. - .93*gPud; gRut *= 1. - gPud; gTn.xy += wxRip(p)*mix(.12, .62, gPud)*smoothstep(46., 14., cd);
+          gTn.xy *= 1. - .93*wPud; gRut *= 1. - wPud; gTn.xy += wxRip(p)*mix(.12, .62, wPud)*smoothstep(46., 14., cd);
         #endif`,
-      rough: "roughnessFactor = mix(mix(.50, .36, gr), .10, gPud);", emissive: WX_PUDDLE },
-    land: { color: `{ float low = n1.b*.6 + n2.b*.4; gPud = smoothstep(.57, .61, low)*wear*smoothstep(.990, .998, normalize(vWN).y); }
-        diffuseColor.rgb *= mix(vec3(.80, .86, .84), vec3(.62), wear); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*.5, gPud); float wxFilm = mix(.10*(1. - far), .95, gPud) + wear*.18*(1. - far);
+      rough: "roughnessFactor = mix(mix(.50, .36, gr), .10, wPud);", emissive: WX_PUDDLE },
+    land: { color: `{ float low = n1.b*.6 + n2.b*.4; wPud = smoothstep(.57, .61, low)*wear*smoothstep(.990, .998, normalize(vWN).y); }
+        diffuseColor.rgb *= mix(vec3(.80, .86, .84), vec3(.62), wear); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*.5, wPud); float wxFilm = mix(.10*(1. - far), .95, wPud) + wear*.18*(1. - far);
         #ifndef LOWQ
-          gTn.xy *= 1. - .92*gPud; gTn.xy += wxRip(p)*.5*gPud*smoothstep(40., 14., cd);
+          gTn.xy *= 1. - .92*wPud; gTn.xy += wxRip(p)*.5*wPud*smoothstep(40., 14., cd);
         #endif`,
-      rough: "roughnessFactor = mix(mix(.88, .55, wear), .10, gPud);", emissive: WX_PUDDLE },
+      rough: "roughnessFactor = mix(mix(.88, .55, wear), .10, wPud);", emissive: WX_PUDDLE },
     "*": { color: "diffuseColor.rgb *= .82;", rough: "roughnessFactor = max(.10, roughnessFactor*.42);" },
   },
   snow: {
+    // a snow plough has been here: dark wet road in the middle, thin snow in the lines between, banks at the edges
+    paved: { color: `float wxS; { float ed = al + (n2.r - .5)*.26 + (n1.g - .5)*.16, thin = smoothstep(.50, .74, n2.g*.55 + n1.b*.45 + .08*sin(s*.02 + lat*9.))*.55;
+          wxS = max(thin*(1. - .8*gRub), smoothstep(.70, .90, ed)*.95);
+          vec3 sn = vec3(.74, .80, .89)*(.82 + .26*n2.r), cold = diffuseColor.rgb*vec3(.74, .78, .86) + vec3(.012, .014, .018); diffuseColor.rgb = mix(cold, sn, wxS); }
+        #ifndef LOWQ
+          gTn.xy *= mix(1., .55, wxS); gTn.xy += (vec2(n2.r, n2.b) - .5)*.4*wxS;
+        #endif`,
+      rough: "roughnessFactor = mix(.46, .80, wxS);" },
+    kerb: { color: WX_CAP(".50") },
     track: { color: `float wxS; { float plough = smoothstep(.22, .80, gr*.92 + (n2.g - .5)*.55 + (n1.r - .5)*.35 + rd*.30); wxS = (1. - plough*.93)*(1. - .75*smoothstep(0., .45, vT.w)); wxS = max(wxS, smoothstep(.80, .95, abs(lat) + (n2.r - .5)*.22));
           wxS *= 1. - .45*max(smoothstep(60., 20., s), smoothstep(uLen - 640., uLen - 500., s));
           vec3 cold = diffuseColor.rgb*vec3(.60, .60, .64), sn = vec3(.74, .80, .89)*(.80 + .26*n2.r + .16*ns.g); sn *= 1. - .30*rd; cold = mix(cold, vec3(.30, .32, .37), .30*smoothstep(.35, .7, n2.b));

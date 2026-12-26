@@ -5,6 +5,7 @@
 // Placement uses its own seeded random numbers and is the same at every graphics level, because players race against the same solid trees online.
 const NAT_DIR = "assets/nature/";
 // asp: frame width/height, fill: tree height/frame height, base: empty strip under the trunk, r: trunk radius (units at height 1), sway, trans: light shining through leaves, boost: brightness
+// file: use the pictures of another entry; tint + leaf: repaint the green parts (autumn)
 const NAT_SP = {
   isl:    { asp: 1.0313, fill: 0.9652, base: 0.0151, r: 0.060, sway: 0.022, trans: 0.9, boost: 1.5 },
   small:  { asp: 1.1875, fill: 0.9637, base: 0.0151, r: 0.030, sway: 0.035, trans: 0.9, boost: 1.7 },
@@ -22,6 +23,11 @@ const NAT_SP = {
   sag_a:  { asp: 0.4062, fill: 0.9576, base: 0.0150, r: 0.055, sway: 0, trans: 0.45, boost: 1.35 },
   sag_b:  { asp: 0.3929, fill: 0.9319, base: 0.0166, r: 0.065, sway: 0, trans: 0.45, boost: 1.35 },
   pear:   { asp: 1.3125, fill: 0.9412, base: 0.0294, r: 0.20, sway: 0, trans: 0.45, boost: 1.3 },
+  palm_a: { asp: 0.9167, fill: 0.9594, base: 0.0133, r: 0.026, sway: 0.030, trans: 0.8, boost: 1.55 },
+  palm_b: { asp: 1.0000, fill: 0.9697, base: 0.0152, r: 0.034, sway: 0.030, trans: 0.8, boost: 1.55 },
+  maple_r: { file: "jaca", asp: 1.2813, fill: 0.9637, base: 0.0151, r: 0.035, sway: 0.025, trans: 0.9, boost: 1.5, leaf: 0.95, tint: [2.1, 0.46, 0.14] },
+  maple_o: { file: "small", asp: 1.1875, fill: 0.9637, base: 0.0151, r: 0.030, sway: 0.035, trans: 0.9, boost: 1.7, leaf: 0.95, tint: [2.0, 0.82, 0.16] },
+  maple_y: { file: "isl", asp: 1.0313, fill: 0.9652, base: 0.0151, r: 0.060, sway: 0.022, trans: 0.9, boost: 1.5, leaf: 0.9, tint: [1.85, 1.22, 0.22] },
 };
 // rocks.bin layout per theme set: 4 models x 2 detail levels, [byte offset, vertices, indices]; h = height when the model is 1 unit wide
 const NAT_ROCKS = { moss:  [{h:  0.825, lod:  [[0, 631, 2247], [12700, 258, 717]]}, {h:  0.656, lod:  [[17488, 550, 1950], [28540, 210, 600]]}, {h:  0.346, lod:  [[32472, 525, 1800], [42900, 233, 600]]}, {h:  0.246, lod:  [[47132, 814, 2700], [63116, 379, 1020]]}], sand:  [{h:  0.474, lod:  [[0, 555, 2250], [11716, 227, 720]]}, {h:  0.751, lod:  [[16108, 554, 2250], [27812, 225, 720]]}, {h:  0.549, lod:  [[32180, 819, 2250], [47328, 326, 720]]}, {h:  0.246, lod:  [[53008, 814, 2700], [68992, 379, 1020]]}]};
@@ -105,8 +111,8 @@ function natCover(m) { m.alphaToCoverage = true; m.blending = THREE.CustomBlendi
 const natMats = new Map();
 function natTreeMat(sp) {
   let m = natMats.get(sp); if (m) return m;
-  const P = NAT_SP[sp], col = natTex(sp + (LOW ? "_s" : ""), true), nor = natTex(sp + "_n", false);
-  const u = { uMap: { value: col.tex }, uNor: { value: nor.tex }, uTime: U.time, uSway: { value: P.sway }, uAsp: { value: P.asp }, uBase: { value: P.base }, uPx: { value: new THREE.Vector2(1024, 1024) }, uSunW: natU.sun, uCar: natU.car, uTrans: { value: P.trans }, uBoost: { value: P.boost } };
+  const P = NAT_SP[sp], fl = P.file || sp, col = natTex(fl + (LOW ? "_s" : ""), true), nor = natTex(fl + "_n", false);
+  const u = { uMap: { value: col.tex }, uNor: { value: nor.tex }, uTime: U.time, uSway: { value: P.sway }, uAsp: { value: P.asp }, uBase: { value: P.base }, uPx: { value: new THREE.Vector2(1024, 1024) }, uSunW: natU.sun, uCar: natU.car, uTrans: { value: P.trans }, uBoost: { value: P.boost }, uLeaf: { value: new THREE.Vector4(...(P.tint || [1, 1, 1]), P.leaf || 0) } };
   const px = () => { if (col.tex.image) u.uPx.value.set(col.tex.image.width, col.tex.image.height); }; col.p.then(px);
   const mat = LOW ? new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 1, metalness: 0, envMapIntensity: 0.8 });
   if (!LOW) natCover(mat);
@@ -115,9 +121,10 @@ function natTreeMat(sp) {
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\n" + NAT_V)
       .replace("#include <project_vertex>", "vec3 natW = natPos(cameraPosition.xz - iPos.xz); vec4 mvPosition = viewMatrix*vec4(natW, 1.); gl_Position = projectionMatrix*mvPosition; vNear = smoothstep(3.5, 9., -mvPosition.z)*natClear(cameraPosition.xz); vTint = vec4(iDat.zzz, iDat.w);")
       .replace("#include <worldpos_vertex>", "vec4 worldPosition = vec4(natW, 1.);");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uTrans, uBoost;\n" + NAT_F)
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uTrans, uBoost; uniform vec4 uLeaf;\n" + NAT_F)
       .replace("#include <map_fragment>", `vec4 nt = natSample();
         if (nt.a < ${LOW ? "0.5" : "0.2"} || ign(gl_FragCoord.yx + 7.) > vNear) discard;
+        nt.rgb = mix(nt.rgb, dot(nt.rgb, vec3(.3, .6, .1))*uLeaf.rgb*(.8 + .4*vTint.a), uLeaf.a*smoothstep(.0, .035, nt.g - max(nt.r*.92, nt.b*1.1)));
         nt.rgb *= uBoost*vTint.r; nt.rgb = mix(nt.rgb, nt.rgb*vec3(1.22, 1.02, 0.66), vTint.a); diffuseColor.rgb *= nt.rgb;`)
       .replace("#include <normal_fragment_begin>", "vec3 normal = normalize((viewMatrix*vec4(natN, 0.)).xyz); vec3 nonPerturbedNormal = normal;").replace("#include <normal_fragment_maps>", "")
       .replace(...NAT_MATTE).replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
@@ -146,7 +153,7 @@ function natTrees(sp, list, shadow) {
   g.setAttribute("position", new THREE.Float32BufferAttribute(NAT_QUAD[0], 3)); g.setIndex(NAT_QUAD[1]);
   list.forEach((t, i) => { a.set([t.x*S, terrainH(t.x, t.y) - 0.012*t.h, t.y*S, t.yaw], i*4); b.set([t.h/P.fill, t.sx || 1, t.br, t.warm], i*4); });
   g.setAttribute("iPos", new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute("iDat", new THREE.InstancedBufferAttribute(b, 4)); g.instanceCount = list.length;
-  const M = natTreeMat(sp), c = natTex(sp + (LOW ? "_s" : ""), true), n = natTex(sp + "_n", false);
+  const M = natTreeMat(sp), fl = P.file || sp, c = natTex(fl + (LOW ? "_s" : ""), true), n = natTex(fl + "_n", false);
   const m = new THREE.Mesh(g, M.mat); m.customDepthMaterial = M.dep; m.castShadow = !!shadow; m.frustumCulled = false; m.name = "nat_" + sp;
   natAdd(m); natReveal(m, c, n);
 }
@@ -185,6 +192,8 @@ function natGroves(o, taken) {
     let x, y;
     if (o.far) { const an = nrand()*6.2832, r = (o.from + (o.far - o.from)*Math.pow(nrand(), 0.8))/S; x = WORLD.w/2 + Math.cos(an)*(WORLD.w/2 + r); y = WORLD.h/2 + Math.sin(an)*(WORLD.h/2 + r); if (natOut(x, y) < o.from) continue; }
     else { x = -pad + nrand()*(WORLD.w + pad*2); y = -pad + nrand()*(WORLD.h + pad*2); }
+    if (THEMES[TRACK.theme].sea != null && terrainH(x, y) < (o.far ? 0.4 : -0.05)) continue;      // not in the water
+    if (PLACES[TRACK.theme] && PLACES[TRACK.theme].noTree && PLACES[TRACK.theme].noTree(x*S, y*S)) continue;
     const g = fbm(x/o.size + o.seed, y/o.size - o.seed, 3), pick = nrand();
     if (pick > sstep(o.lo ?? 0.44, o.hi ?? 0.62, g)) continue;
     if (!o.far) {
