@@ -7,10 +7,17 @@
 <meta name="description" content="Drive 1/10 scale RC trucks and buggies over jumps, drifts and dirt. Race bots or up to 7 friends in your browser. Free, nothing to install.">
 <meta name="theme-color" content="#101215">
 <link rel="icon" type="image/svg+xml" href="assets/ui/favicon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/ui/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RC Rush">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:ital,wght@1,800;1,900&family=Sofia+Sans+Semi+Condensed:wght@500..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/ui.css?v=24">
+<link rel="stylesheet" href="css/phone.css?v=1">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 30 2790 690">
@@ -60,7 +67,11 @@
   <div class="tb" id="tD" aria-label="Drift"><svg class="ic" aria-hidden="true"><use href="#i-drift"/></svg><span>Drift</span></div>
   <div class="tb" id="tG" aria-label="Gas"><svg class="ic" aria-hidden="true"><use href="#i-gas"/></svg></div>
 </div>
-<div id="turn"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span>Turn your phone sideways to see more of the track</span></div>
+<div id="turn" role="dialog" aria-label="Turn your phone sideways">
+  <svg class="art" viewBox="0 0 140 140" aria-hidden="true"><path d="M22 52A54 54 0 0152 21M52 21l-13-2M52 21l-7 11" fill="none" stroke="#ff8542" stroke-width="4" stroke-linecap="square"/><g class="body"><rect x="44" y="22" width="52" height="96" rx="8" fill="#292d34" stroke="#f5f3ef" stroke-width="4"/><path d="M52 36h36v68H52z" fill="#ff6a1f"/><path d="M70 104c-14-16 10-22 0-38s6-18 2-30" fill="none" stroke="#101215" stroke-width="7"/></g></svg>
+  <h2>Turn your phone sideways</h2><p id="turnNote"></p><p class="hint">Nothing happens? Turn off rotation lock on your phone.</p>
+  <button class="btn" id="bTurnAnyway" type="button">Play anyway</button>
+</div>
 
 <!-- MAIN MENU -->
 <main class="overlay show" id="menu">
@@ -158,7 +169,7 @@
     </dl>
     <h3>In the air</h3>
     <p class="hint">Gas lifts the nose, brake drops it. Land with all four wheels flat to keep your speed.</p>
-    <p class="hint">On a phone, use the buttons on the screen.</p>
+    <p class="hint">On a phone, use the buttons on the screen. Slide your thumb from gas up to Drift to do both. You can pick tilt or wheel steering in Settings.</p>
     <div class="acts"><button class="btn hot" id="bHelpClose">Done</button></div>
   </div>
 </div>
@@ -189,6 +200,8 @@
 <script src="js/net.js?v=24"></script>
 <script src="js/bots.js?v=24"></script>
 <script src="js/menu.js?v=24"></script>
+<script src="js/phone.js?v=1"></script>
+<script src="js/save.js?v=1"></script>
 <script src="js/main.js?v=24"></script>
 </body>
 </html>

@@ -1,0 +1,57 @@
+/* RC Rush on phones: touch controls, turn-your-phone screen, phone settings, get the app, move my save. Loaded after ui.css. */
+html { -webkit-touch-callout:none; overscroll-behavior:none; -webkit-text-size-adjust:100%; }
+
+/* ---------- touch controls ---------- */
+#touch { --tb:min(116px,21.5vw,25.6vh); } .bigbtn #touch { --tb:min(136px,23.5vw,32vh); }
+.tb::before { content:""; position:absolute; inset:-14px; }                       /* a thumb that lands a bit beside the button still counts */
+.tb .ic { width:calc(var(--tb)*.44); height:calc(var(--tb)*.44); pointer-events:none; } #tD .ic { width:calc(var(--tb)*.34); height:calc(var(--tb)*.34); } #tD span { pointer-events:none; }
+#tReset { width:56px; height:56px; } #tReset::before { inset:-4px; }
+#tG, #tB, #tL, #tR, #tW, #tT { bottom:calc(16px + max(0px,var(--sb) - 8px)); }
+#tD, #tReset { bottom:calc(28px + max(0px,var(--sb) - 8px) + var(--tb)); }
+#tW, #tT { display:none; }
+.st-tilt #tL, .st-tilt #tR, .st-wheel #tL, .st-wheel #tR, .auto #tG { display:none; }
+/* wheel: a wide rail with a knob under the left thumb */
+.st-wheel #tW { display:block; left:calc(16px + var(--sl)); width:calc(var(--tb)*2 + 10px); } #tW::before { inset:-24px; }
+#tW i { position:absolute; left:10%; right:10%; top:50%; height:4px; margin-top:-2px; background:linear-gradient(90deg,rgba(255,255,255,.75) 0 calc(50% - 2px),transparent 0 calc(50% + 2px),rgba(255,255,255,.75) 0); }
+#tW i::before, #tW i::after { content:""; position:absolute; top:50%; width:12px; height:12px; margin-top:-8px; border:solid #fff; border-width:3px 0 0 3px; } #tW i::before { left:0; transform:rotate(-45deg); } #tW i::after { right:0; transform:rotate(135deg); }
+#tW b { position:absolute; left:50%; top:50%; width:calc(var(--tb)*.5); height:calc(var(--tb)*.72); margin:calc(var(--tb)*-.36) 0 0 calc(var(--tb)*-.25); border-radius:10px; background:var(--text); box-shadow:inset 0 0 0 5px var(--ink),inset 0 0 0 7px var(--text); transform:translateX(calc(var(--s,0)*var(--tb)*.8)); }
+#tW.on { background:rgba(16,18,21,.6); color:#fff; transform:none; } #tW.on b { background:var(--hot); }
+/* tilt: the brake goes under the left thumb, next to a small meter */
+.st-tilt #tB { left:calc(16px + var(--sl)); right:auto; }
+.st-tilt #tT { display:block; position:absolute; left:calc(32px + var(--sl) + var(--tb)); width:128px; height:56px; pointer-events:auto; touch-action:none; background:rgba(16,18,21,.62); border-radius:8px; }
+#tT i { position:absolute; left:12px; right:12px; top:20px; height:4px; background:linear-gradient(90deg,#77808b 0 calc(50% - 1px),#fff 0 calc(50% + 1px),#77808b 0); } #tT b { position:absolute; left:50%; top:11px; width:10px; height:22px; margin-left:-5px; border-radius:2px; background:var(--hot); transform:translateX(calc(var(--s,0)*46px)); } #tT span { position:absolute; left:0; right:0; bottom:5px; text-align:center; font-size:14px; line-height:1; color:var(--text); }
+/* auto gas: brake takes the place of gas */
+.auto:not(.st-tilt) #tB { right:calc(16px + var(--sr)); }
+.st-tilt.auto #tD { bottom:calc(16px + max(0px,var(--sb) - 8px)); width:calc(var(--tb)*1.25); height:calc(var(--tb)*1.25); }
+/* big buttons reach higher, so the lap times move under the round buttons at the top */
+@media (max-height:500px) { .bigbtn.touch .laps { top:calc(62px + var(--st)); right:calc(160px + var(--sr)); } }
+@media (orientation:portrait) and (max-width:760px) { #touch { --tb:min(92px,20.5vw); } .bigbtn #touch { --tb:min(110px,(100vw - 56px)/4); } .st-tilt #tT { width:min(128px,calc(100vw - 64px - var(--tb)*2)); } }
+
+/* ---------- turn your phone ---------- */
+#turn.show:not(.on) { display:none; }
+#turn.on { display:flex; flex-direction:column; justify-content:center; gap:10px; inset:0; left:0; top:0; z-index:11; transform:none; width:auto; max-width:none; padding:24px calc(24px + var(--sr)) calc(24px + var(--sb)); background:var(--ink); text-align:center; pointer-events:auto; touch-action:none; }
+#turn svg.art { width:min(230px,56vw); height:auto; margin-bottom:12px; } #turn .art .body { transform-origin:70px 70px; animation:turnPhone 2.6s var(--ease) infinite; }
+@keyframes turnPhone { 0%,18% { transform:rotate(0); } 48%,100% { transform:rotate(-90deg); } }
+#turn h2 { font-size:clamp(44px,13vw,64px); } #turn p { font-weight:600; font-size:19px; } #turn p.hint { font-weight:500; font-size:16px; max-width:30ch; } #turn .btn { margin-top:26px; }
+
+/* ---------- settings ---------- */
+#phoneSec { display:grid; gap:10px; } #phoneSec h3 { margin-bottom:-2px; } #phMsg:empty { display:none; } #phMsg { font-size:15px; }
+.phr { display:grid; grid-template-columns:auto auto 1fr auto; align-items:center; gap:10px; } .phr span { font-size:15px; color:var(--dim); }
+.phr2 { display:grid; grid-template-columns:92px 1fr; align-items:center; gap:10px; }
+#mvSec .btn { width:100%; } #mvSec .hint { margin-top:7px; font-size:15px; }
+
+/* ---------- get the app ---------- */
+#bGetApp { color:var(--hot2); position:absolute; left:0; top:0; } #menu .foot:has(#bGetApp:not([hidden])) { position:relative; padding-top:44px; }
+@media (orientation:portrait) and (max-width:760px) { #bGetApp { left:50%; transform:translateX(-50%); } }
+.steps { list-style:none; margin:0; padding:0; display:grid; gap:10px; } .steps li { display:grid; grid-template-columns:108px 1fr; gap:16px; align-items:center; } .steps b { display:block; font-size:20px; line-height:1.15; } .steps small { display:block; margin-top:3px; font-size:16px; color:var(--dim); }
+.steps li > svg { width:108px; fill:none; stroke-width:2.4; stroke-linecap:square; } .steps .f { fill:var(--ink2); stroke:#59616b; } .steps .d { stroke:var(--line); stroke-width:5; } .steps .l { stroke:#59616b; } .steps .h { stroke:var(--hot2); stroke-width:2.6; } .steps .b { fill:var(--text); } .steps .k { stroke:var(--ink); stroke-width:4; } .steps .q { fill:var(--ink3); }
+#appSaveNote .lnk { color:var(--text); min-height:0; }
+
+/* ---------- move my save ---------- */
+#mvPick { display:grid; gap:20px; } #mvMake { width:100%; } #mvIn { text-transform:uppercase; letter-spacing:2px; text-align:left; padding-left:12px; } #mvUse { white-space:nowrap; }
+#mvOut { margin-top:14px; display:grid; grid-template-columns:auto auto; justify-content:start; align-items:center; gap:10px 18px; } #mvOut[hidden] { display:none; } #mvOut .hint { grid-column:1/-1; font-size:15px; } #mvCode { font-size:64px; letter-spacing:3px; white-space:nowrap; }
+#mvErr { min-height:24px; }
+.mvCmp { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:14px 0; } .mvCmp > div { padding:12px 14px; background:var(--ink2); border-top:4px solid var(--line); } .mvCmp .new { border-color:var(--hot); } .mvCmp dl div { padding:5px 0; } .mvCmp dt { font-size:15px; color:var(--dim); } .mvCmp dd { font:italic 900 30px/1 var(--display); overflow-wrap:anywhere; }
+#moveSave .acts .hot { flex-basis:100%; }
+@media (max-height:500px) and (orientation:landscape) { #mvPick { gap:12px; } #mvCode { font-size:50px; } .mvCmp { margin:8px 0; } .mvCmp > div { padding:8px 12px; } .mvCmp dl div { display:flex; justify-content:space-between; align-items:baseline; gap:8px; padding:2px 0; } .mvCmp dd { font-size:23px; } .steps { grid-template-columns:repeat(3,1fr); gap:14px; } .steps li { grid-template-columns:1fr; align-content:start; gap:7px; } .steps li > svg { width:88px; } .steps b { font-size:18px; } .steps small { font-size:15px; line-height:1.2; } #moveSave .btn.hot { font-size:24px; } #moveSave .acts .hot { flex-basis:auto; } }
+@media (max-width:420px) { #mvCode { font-size:54px; } }
