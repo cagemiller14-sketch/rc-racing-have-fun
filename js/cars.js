@@ -516,8 +516,8 @@ const CarKit = (() => {
       // painted extras already have their own normals: only weld the lofted part
       const P = k.pa; P.n.length && weldLoft(P);
       if (k.wing.p.length) { weld(k.wing, 0.9); const b = P.p.length/3; P.p.push(...k.wing.p); P.n.push(...k.wing.n); P.u.push(...k.wing.u); for (const i of k.wing.i) P.i.push(i + b); const E = k.wing.extra, b2 = P.p.length/3; P.p.push(...E.p); P.n.push(...E.n); P.u.push(...E.u); for (const i of E.i) P.i.push(i + b2); }
-      chassis(k); k.tr.dusty(k.cy - 0.15, k.cy + 0.45, 0.16);
-      return { paint: P.geo(), trim: k.tr.geo(), tail: k.tail.geo(), cy: k.cy };
+      const cut = k.tr.i.length; chassis(k); k.tr.dusty(k.cy - 0.15, k.cy + 0.45, 0.16);
+      return { paint: P.geo(), trim: Object.assign(k.tr.geo(), { cut }), tail: k.tail.geo(), cy: k.cy };
     });
   }
   function weldLoft(P) { weld(P, 0.75); }

@@ -31,8 +31,8 @@ const Post = Q === 0 ? null : (() => {
     for (let i = 0, a = w >> 1, c = h >> 1; i < (Q === 2 ? 6 : 5) && a > 8 && c > 8; i++, a >>= 1, c >>= 1) mips.push(new THREE.WebGLRenderTarget(a, c, { type: THREE.HalfFloatType, depthBuffer: false }));
   }
   function pass(mat, src, dst) { mat.uniforms.t.value = src.texture; mat.uniforms.px.value.set(1/src.width, 1/src.height); quad.material = mat; renderer.setRenderTarget(dst); renderer.render(sc, cam); }
-  return function draw(speed) {
-    size(); renderer.setRenderTarget(main); renderer.render(scene, camera);
+  return function draw(speed, scn = scene, eye = camera) {
+    size(); renderer.setRenderTarget(main); renderer.render(scn, eye);
     const calls = renderer.info.render.calls, tris = renderer.info.render.triangles, sh = renderer.shadowMap.autoUpdate, ac = renderer.autoClear; renderer.shadowMap.autoUpdate = false; renderer.autoClear = false;
     bright.uniforms.ex.value = renderer.toneMappingExposure; pass(bright, main, mips[0]);
     for (let i = 1; i < mips.length; i++) pass(down, mips[i-1], mips[i]);
@@ -52,6 +52,7 @@ function autoResolution() {
 let camD = 12, menuT = 0, rush = 0;
 function render(dt) {
   U.time.value += dt;
+  if (typeof Garage !== "undefined" && Garage.frame(dt)) return;            // the garage draws its own room instead of the track, see js/garage.js
   if (!myMesh) myMesh = makeCar(me.color, null, me.car, me.look);
   myMesh.k = 110 + 130*(1 - setup.susp);
   myMesh.accLat = me.air ? 0 : (me.ay || 0); myMesh.accLong = me.air ? 0 : (me.ax || 0);
