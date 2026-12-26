@@ -2,221 +2,193 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>RC Rush – 3D online RC dirt racing with jumps</title>
-<meta name="description" content="Race RC buggies around a 3D dirt track with your friends online. Make a room, share the code, and go.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏎️</text></svg>">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>RC Rush: online RC dirt racing</title>
+<meta name="description" content="Drive 1/10 scale RC trucks and buggies over jumps, drifts and dirt. Race bots or up to 7 friends in your browser. Free, nothing to install.">
+<meta name="theme-color" content="#101215">
+<link rel="icon" type="image/svg+xml" href="assets/ui/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Russo+One&display=swap" rel="stylesheet">
-<style>
-  :root { --ink:#14161c; --hot:#ff6a1f; --sun:#ffd23f; --paper:#fffaf0; }
-  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { margin:0; height:100%; overflow:hidden; background:#9fd3ff; font-family:"Russo One",system-ui,sans-serif; color:var(--paper); user-select:none; -webkit-user-select:none; touch-action:none; }
-  #c { display:block; width:100vw; height:100vh; }
-  #mini { position:fixed; right:12px; top:12px; z-index:5; pointer-events:none; }
-  .overlay { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(30,18,8,.5); backdrop-filter:blur(3px); z-index:10; padding:16px; }
-  .overlay.show { display:flex; }
-  .card { background:var(--paper); color:var(--ink); border:4px solid var(--ink); border-radius:18px; box-shadow:8px 8px 0 var(--ink); padding:24px 26px; width:min(440px,100%); max-height:100%; overflow:auto; }
-  h1 { margin:0 0 2px; font-size:46px; line-height:1; letter-spacing:1px; color:var(--hot); text-shadow:3px 3px 0 var(--ink); -webkit-text-stroke:1px var(--ink); }
-  h2 { margin:0 0 12px; font-size:24px; }
-  .sub { margin:0 0 18px; font-family:system-ui,sans-serif; font-weight:600; opacity:.75; }
-  label { display:block; font-size:13px; margin:12px 0 6px; text-transform:uppercase; letter-spacing:1px; }
-  input[type=text] { width:100%; font:inherit; font-size:20px; padding:10px 12px; border:3px solid var(--ink); border-radius:10px; background:#fff; color:var(--ink); outline:none; }
-  input[type=text]:focus { border-color:var(--hot); }
-  .swatches { display:flex; gap:8px; flex-wrap:wrap; }
-  .sw { width:38px; height:38px; border-radius:50%; border:3px solid var(--ink); cursor:pointer; }
-  .sw.on { outline:4px solid var(--hot); outline-offset:2px; }
-  button { font:inherit; font-size:19px; cursor:pointer; border:3px solid var(--ink); border-radius:12px; padding:11px 16px; background:var(--sun); color:var(--ink); box-shadow:4px 4px 0 var(--ink); transition:transform .06s, box-shadow .06s; }
-  button:active { transform:translate(3px,3px); box-shadow:1px 1px 0 var(--ink); }
-  button.hot { background:var(--hot); color:#fff; }
-  button.plain { background:#fff; }
-  button:disabled { opacity:.5; cursor:default; }
-  .row { display:flex; gap:10px; margin-top:12px; }
-  .row > * { flex:1; }
-  .row input { flex:1.3; text-transform:uppercase; text-align:center; letter-spacing:4px; }
-  .or { text-align:center; margin:14px 0 2px; font-size:13px; opacity:.6; }
-  .code { font-size:54px; letter-spacing:10px; text-align:center; background:var(--ink); color:var(--sun); border-radius:12px; padding:6px 0 4px; margin:4px 0 10px; }
-  .players { list-style:none; padding:0; margin:10px 0; }
-  .players li { display:flex; align-items:center; gap:10px; padding:7px 10px; border:2px solid var(--ink); border-radius:10px; margin-bottom:6px; background:#fff; font-size:17px; }
-  .dot { width:20px; height:20px; border-radius:50%; border:2px solid var(--ink); flex:none; }
-  .tag { margin-left:auto; font-size:12px; background:var(--ink); color:var(--sun); border-radius:6px; padding:2px 7px; }
-  .hint { font-family:system-ui,sans-serif; font-size:14px; opacity:.75; margin:10px 0 0; line-height:1.4; }
-  .err { color:#c0230b; font-family:system-ui,sans-serif; font-weight:700; font-size:14px; min-height:18px; margin-top:8px; }
-  #hud { position:fixed; left:12px; top:12px; z-index:5; display:none; gap:8px; flex-direction:column; pointer-events:none; }
-  #hud.show { display:flex; }
-  .pill { background:rgba(20,22,28,.82); border:2px solid #000; border-radius:12px; padding:6px 12px; font-size:18px; min-width:120px; }
-  .pill b { color:var(--sun); font-weight:400; }
-  #speedo { position:fixed; left:50%; transform:translateX(-50%); bottom:16px; z-index:5; display:none; font-size:30px; color:#fff; text-shadow:3px 3px 0 #000; pointer-events:none; }
-  #speedo small { font-size:14px; opacity:.8; }
-  #speedo.show { display:block; }
-  #big { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none; z-index:6; font-size:min(30vw,200px); color:var(--sun); text-shadow:6px 6px 0 var(--ink); -webkit-text-stroke:3px var(--ink); opacity:0; transition:opacity .15s; }
-  #big.show { opacity:1; }
-  #topbtns { position:fixed; right:12px; bottom:12px; z-index:7; display:none; gap:8px; }
-  #topbtns.show { display:flex; }
-  #topbtns button { font-size:14px; padding:7px 11px; box-shadow:3px 3px 0 var(--ink); }
-  #lobbyBar { position:fixed; left:50%; transform:translateX(-50%); top:14px; z-index:7; display:none; align-items:center; gap:10px; background:rgba(20,22,28,.85); border:2px solid #000; border-radius:14px; padding:8px 10px 8px 14px; }
-  #lobbyBar.show { display:flex; }
-  #lobbyBar span { font-size:15px; }
-  #lobbyBar button { font-size:15px; padding:8px 12px; box-shadow:3px 3px 0 #000; }
-  #touch { position:fixed; inset:auto 0 0 0; height:150px; z-index:8; display:none; pointer-events:none; }
-  #touch.show { display:block; }
-  .tb { position:absolute; bottom:18px; width:78px; height:78px; border-radius:50%; background:rgba(255,250,240,.22); border:3px solid rgba(255,250,240,.75); color:#fff; font-size:30px; display:flex; align-items:center; justify-content:center; pointer-events:auto; touch-action:none; text-shadow:2px 2px 0 #0006; }
-  .tb.on { background:rgba(255,210,63,.6); }
-  #tL { left:16px; } #tR { left:106px; }
-  #tB { right:106px; } #tG { right:16px; width:86px; height:86px; }
-  #tD { right:56px; bottom:116px; width:58px; height:58px; font-size:14px; }
-  #tReset { left:66px; bottom:116px; width:54px; height:54px; font-size:24px; }
-  body.touch #topbtns { bottom:auto; top:12px; right:auto; left:50%; transform:translateX(-50%); }
-  body.touch #lobbyBar { top:58px; }
-  body.touch #speedo { bottom:120px; }
-  @media (max-width:700px) { .pill { font-size:14px; min-width:92px; padding:4px 9px; } #hud { gap:5px; } h1 { font-size:38px; } }
-  .tracks { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  .trk { font-size:14px; padding:8px 8px; display:flex; align-items:center; gap:6px; box-shadow:3px 3px 0 var(--ink); background:#fff; text-align:left; }
-  .trk span { font-size:20px; }
-  .trk small { display:block; font-size:10px; opacity:.65; font-family:system-ui, sans-serif; }
-  .trk.on { background:var(--sun); outline:3px solid var(--hot); outline-offset:1px; }
-  .trk:disabled { opacity:.35; }
-  .srow { display:grid; grid-template-columns:86px 52px 1fr 64px; align-items:center; gap:6px; margin:10px 0; font-size:13px; }
-  .srow span { font-size:11px; opacity:.7; } .srow span:last-child { text-align:right; }
-  .srow input { width:100%; accent-color:var(--hot); }
-  #setup, #board, #botMenu { z-index:12; }
-  .botlv { display:grid; gap:10px; margin:12px 0; }
-  .botlv button { text-align:left; padding:12px 14px; }
-  .botlv b { display:block; font-size:18px; } .botlv small { display:block; font-size:12px; opacity:.75; font-family:system-ui, sans-serif; font-weight:400; }
-  .res { width:100%; border-collapse:collapse; margin:6px 0 4px; font-size:17px; }
-  .res td { padding:7px 6px; border-bottom:2px dashed #0002; }
-  .res td:first-child { width:36px; font-size:22px; }
-  .res td:last-child { text-align:right; font-family:ui-monospace,Consolas,monospace; }
-  .keys { font-family:system-ui,sans-serif; font-size:13px; opacity:.7; margin-top:16px; line-height:1.5; }
-  kbd { background:var(--ink); color:var(--paper); border-radius:4px; padding:1px 5px; font-size:12px; }
-  #loadErr { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:#000c; z-index:50; font-size:18px; padding:20px; text-align:center; }
-</style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:ital,wght@1,800;1,900&family=Sofia+Sans+Semi+Condensed:wght@500..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/ui.css?v=21">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 30 2790 690">
+<clipPath id="lgA"><path d="M-50 0H2900V452H-50z"/></clipPath><clipPath id="lgB"><path d="M-50 484H2900V760H-50z"/></clipPath>
+<g clip-path="url(#lgA)"><path fill="#ff6a1f" d="M19 700Q3 700 6 686L106 59Q109 45 120 45H260Q363 45 409 86Q455 127 455 221Q455 266 442 308Q428 349 403 380Q378 410 345 423V424L406 686Q408 692 404 696Q400 700 394 700H270Q258 700 256 686L210 453H186L149 686Q147 700 135 700ZM206 331H229Q254 331 271 318Q288 306 298 283Q307 260 307 229Q307 200 294 188Q281 176 253 176H231ZM648 706Q545 706 498 644Q450 582 468 463L500 262Q518 148 574 94Q629 39 729 39Q798 39 842 68Q887 98 904 151Q920 204 904 276Q901 290 890 290H772Q757 290 760 276Q770 227 760 199Q751 171 715 171Q683 171 667 193Q651 215 643 268L611 467Q602 523 614 548Q626 574 661 574Q696 574 711 544Q726 515 730 468Q731 454 744 454H862Q868 454 872 458Q875 461 875 468Q868 577 813 642Q758 706 648 706Z"/><path fill="currentColor" d="M995 700Q979 700 982 686L1082 59Q1085 45 1096 45H1236Q1339 45 1385 86Q1431 127 1431 221Q1431 266 1418 308Q1404 349 1379 380Q1354 410 1321 423V424L1382 686Q1384 692 1380 696Q1376 700 1370 700H1246Q1234 700 1232 686L1186 453H1162L1125 686Q1123 700 1111 700ZM1182 331H1205Q1230 331 1247 318Q1264 306 1274 283Q1283 260 1283 229Q1283 200 1270 188Q1257 176 1229 176H1207ZM1620 706Q1517 706 1474 646Q1430 586 1449 471L1515 59Q1517 45 1529 45H1646Q1661 45 1658 59L1593 467Q1584 523 1594 548Q1605 574 1635 574Q1665 574 1680 550Q1695 527 1705 467L1770 59Q1773 45 1784 45H1902Q1916 45 1914 59L1847 471Q1828 594 1775 650Q1722 706 1620 706ZM2050 706Q1949 706 1908 654Q1867 601 1888 505Q1891 491 1902 491H2017Q2031 491 2029 505Q2022 541 2030 560Q2037 580 2058 580Q2079 580 2090 566Q2101 551 2101 522Q2101 502 2092 484Q2084 467 2065 448L1994 378Q1960 344 1945 308Q1930 273 1930 223Q1930 136 1980 88Q2029 39 2118 39Q2215 39 2258 90Q2300 141 2282 235Q2279 250 2268 250H2150Q2136 250 2138 235Q2145 201 2138 183Q2131 165 2112 165Q2095 165 2086 176Q2077 188 2077 210Q2077 232 2084 247Q2092 262 2110 279L2187 354Q2219 385 2234 418Q2248 452 2248 504Q2248 599 2195 652Q2142 706 2050 706ZM2278 700Q2262 700 2265 686L2365 59Q2368 45 2379 45H2496Q2511 45 2508 59L2469 304H2586L2625 59Q2628 45 2639 45H2756Q2771 45 2768 59L2668 686Q2666 700 2654 700H2538Q2522 700 2525 686L2566 435H2449L2408 686Q2406 700 2394 700Z"/></g><g clip-path="url(#lgB)" transform="translate(-22)"><path fill="#ff6a1f" d="M19 700Q3 700 6 686L106 59Q109 45 120 45H260Q363 45 409 86Q455 127 455 221Q455 266 442 308Q428 349 403 380Q378 410 345 423V424L406 686Q408 692 404 696Q400 700 394 700H270Q258 700 256 686L210 453H186L149 686Q147 700 135 700ZM206 331H229Q254 331 271 318Q288 306 298 283Q307 260 307 229Q307 200 294 188Q281 176 253 176H231ZM648 706Q545 706 498 644Q450 582 468 463L500 262Q518 148 574 94Q629 39 729 39Q798 39 842 68Q887 98 904 151Q920 204 904 276Q901 290 890 290H772Q757 290 760 276Q770 227 760 199Q751 171 715 171Q683 171 667 193Q651 215 643 268L611 467Q602 523 614 548Q626 574 661 574Q696 574 711 544Q726 515 730 468Q731 454 744 454H862Q868 454 872 458Q875 461 875 468Q868 577 813 642Q758 706 648 706Z"/><path fill="currentColor" d="M995 700Q979 700 982 686L1082 59Q1085 45 1096 45H1236Q1339 45 1385 86Q1431 127 1431 221Q1431 266 1418 308Q1404 349 1379 380Q1354 410 1321 423V424L1382 686Q1384 692 1380 696Q1376 700 1370 700H1246Q1234 700 1232 686L1186 453H1162L1125 686Q1123 700 1111 700ZM1182 331H1205Q1230 331 1247 318Q1264 306 1274 283Q1283 260 1283 229Q1283 200 1270 188Q1257 176 1229 176H1207ZM1620 706Q1517 706 1474 646Q1430 586 1449 471L1515 59Q1517 45 1529 45H1646Q1661 45 1658 59L1593 467Q1584 523 1594 548Q1605 574 1635 574Q1665 574 1680 550Q1695 527 1705 467L1770 59Q1773 45 1784 45H1902Q1916 45 1914 59L1847 471Q1828 594 1775 650Q1722 706 1620 706ZM2050 706Q1949 706 1908 654Q1867 601 1888 505Q1891 491 1902 491H2017Q2031 491 2029 505Q2022 541 2030 560Q2037 580 2058 580Q2079 580 2090 566Q2101 551 2101 522Q2101 502 2092 484Q2084 467 2065 448L1994 378Q1960 344 1945 308Q1930 273 1930 223Q1930 136 1980 88Q2029 39 2118 39Q2215 39 2258 90Q2300 141 2282 235Q2279 250 2268 250H2150Q2136 250 2138 235Q2145 201 2138 183Q2131 165 2112 165Q2095 165 2086 176Q2077 188 2077 210Q2077 232 2084 247Q2092 262 2110 279L2187 354Q2219 385 2234 418Q2248 452 2248 504Q2248 599 2195 652Q2142 706 2050 706ZM2278 700Q2262 700 2265 686L2365 59Q2368 45 2379 45H2496Q2511 45 2508 59L2469 304H2586L2625 59Q2628 45 2639 45H2756Q2771 45 2768 59L2668 686Q2666 700 2654 700H2538Q2522 700 2525 686L2566 435H2449L2408 686Q2406 700 2394 700Z"/></g></symbol><symbol id="i-online" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3.6 6 3.6 9s-.6 6-3.6 9c-3-3-3.6-6-3.6-9S9 6 12 3z"/></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4h14l-2.5 5L19 14H5"/><path d="M5 9h5V4M10 9v5M10 9h6.5" /></symbol><symbol id="i-watch" viewBox="0 0 24 24"><circle cx="12" cy="14" r="7.5"/><path d="M12 14V9.5M9.5 3h5M12 3v3.5M18.5 7l1.5-1.5"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 2.5-6.5 6.5-6.5s6.5 2.5 6.5 6.5M15.5 4.8a3.5 3.5 0 010 6.4M18 14.2c2.2.9 3.5 3 3.5 5.8"/></symbol><symbol id="i-cam" viewBox="0 0 24 24"><path d="M3 7h11v10H3zM14 10.5l7-3.5v10l-7-3.5"/></symbol><symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 010 6M18.2 6.3a8 8 0 010 11.4"/></symbol><symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol><symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 01-10 0zM7 6H3.5c0 3.5 1.3 5 3.8 5M17 6h3.5c0 3.5-1.3 5-3.8 5M12 15v3M8 20.5h8M9.5 18h5"/></symbol><symbol id="i-keys" viewBox="0 0 24 24"><path d="M9 4h6v6H9zM2.5 13h6v6h-6zM9 13h6v6H9zM15.5 13h6v6h-6z"/></symbol><symbol id="i-exit" viewBox="0 0 24 24"><path d="M10 4H4v16h6M9.5 12H21M17 7.5l4.5 4.5-4.5 4.5"/></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4M10 5.5L3.5 12l6.5 6.5"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><path d="M9.5 14.5l5-5M8 11l-3 3a3.5 3.5 0 005 5l3-3M16 13l3-3a3.5 3.5 0 00-5-5l-3 3"/></symbol><symbol id="i-left" viewBox="0 0 24 24"><path d="M15.5 4.5L8 12l7.5 7.5"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="M8.5 4.5L16 12l-7.5 7.5"/></symbol><symbol id="i-gas" viewBox="0 0 24 24"><path d="M5 13.5L12 6.5l7 7M5 19l7-7 7 7"/></symbol><symbol id="i-brake" viewBox="0 0 24 24"><path d="M5 5l7 7 7-7M5 10.5l7 7 7-7"/></symbol><symbol id="i-drift" viewBox="0 0 24 24"><path d="M5 21c0-6 1.5-9.5 6-12M11.5 21c0-4.5 1.5-7.5 5-9.5M14 4l6 2.5-3.5 5.5"/></symbol><symbol id="i-reset" viewBox="0 0 24 24"><path d="M5 12a7.5 7.5 0 107.5-7.5c-2.7 0-4.8 1.2-6.3 3.2M6 3.5v4.7h4.7"/></symbol><symbol id="i-uturn" viewBox="0 0 24 24"><path d="M7 21V10a5 5 0 0110 0v7M12.5 13l4.5 4.5 4.5-4.5"/></symbol><symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3.5L22 20H2zM12 10v4.5M12 17.2v.1"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><path d="M2.5 10.5h19v10h-19zM18 13.8v3.4M7 6.5a7 7 0 0110-.5M17.5 2.5V6.5h-4"/></symbol><symbol id="i-car" viewBox="0 0 24 24"><path d="M3 15.5l1-4 4-1.5 3-3.5h5l2.5 4 2.5 1v4"/><circle cx="7.5" cy="16.5" r="2.5"/><circle cx="17" cy="16.5" r="2.5"/><path d="M10 16.5h4.5"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L20 7"/></symbol></svg>
 <canvas id="c"></canvas>
-<canvas id="mini"></canvas>
 
+<!-- IN THE RACE -->
+<canvas id="mini" aria-hidden="true"></canvas>
 <div id="hud">
-  <div class="pill">LAP <b id="hLap">1/3</b></div>
-  <div class="pill">POS <b id="hPos">1/1</b></div>
-  <div class="pill">TIME <b id="hTime">0:00.0</b></div>
-  <div class="pill">BEST LAP <b id="hBest">–</b></div>
+  <div class="stand">
+    <div class="place" aria-live="off"><b id="hPos">1</b><span><i id="hOrd">ST</i><i id="hOf">/1</i></span></div>
+    <dl class="clock"><div><dt id="hLapT">Lap</dt><dd id="hLap">1/3</dd></div><div><dt>Time</dt><dd id="hTime">0:00.0</dd></div></dl>
+  </div>
+  <div id="hTower"></div>
+  <dl class="laps"><div><dt>Last</dt><dd id="hLast">–</dd><dd id="hDelta"></dd></div><div><dt>Best</dt><dd id="hBest">–</dd></div></dl>
 </div>
-<div id="speedo"><span id="spd">0</span> <small>MPH</small></div>
-<div id="big"></div>
+<div id="speedo">
+  <svg viewBox="0 0 180 180" aria-hidden="true">
+    <circle cx="90" cy="90" r="86" class="g-face"/>
+    <path class="g-rail" pathLength="100" d="M35.400 144.600A77.200 77.200 0 11144.600 144.600"/>
+    <path class="g-fill" id="gFill" pathLength="100" d="M35.400 144.600A77.200 77.200 0 11144.600 144.600"/>
+    <path class="g-crail" pathLength="100" d="M45.300 134.700A63.200 63.200 0 11134.700 134.700"/>
+    <path class="g-charge" id="gCharge" pathLength="100" d="M45.300 134.700A63.200 63.200 0 11134.700 134.700"/>
+  </svg>
+  <b id="spd">0</b><small>MPH</small><em id="gLabel"></em>
+</div>
+<div id="lights" aria-hidden="true"><i>3</i><i>2</i><i>1</i><b>GO</b></div>
+<div id="big" role="status"></div>
+<div id="warn" role="status"></div>
+<div id="tips"><span><kbd>W</kbd> gas</span><span><kbd>A</kbd><kbd>D</kbd> steer</span><span><kbd>S</kbd> brake</span><span><kbd class="wide">Space</kbd> hold to drift, let go for a boost</span><span><kbd>R</kbd> back on track</span></div>
 
 <div id="lobbyBar">
   <span id="lbText">Room</span>
-  <button id="lbTrack" class="plain">Track</button>
-  <button id="lbStart" class="hot">Start race</button>
+  <div><button id="lbTrack" class="btn sm">Track</button><button id="lbStart" class="btn sm hot">Start race</button></div>
 </div>
 <div id="topbtns">
-  <button id="bCam" class="plain" title="Change camera (C)">🎥</button>
-  <button id="bSound" class="plain">🔊</button>
-  <button id="bLeave" class="plain">Leave</button>
+  <button id="bCam" class="ib" title="Change camera (C)" aria-label="Change camera"><svg class="ic" aria-hidden="true"><use href="#i-cam"/></svg></button>
+  <button id="bSound" class="ib" title="Sound" aria-label="Sound on or off"><svg class="ic" aria-hidden="true"><use href="#i-sound"/></svg></button>
+  <button id="bGameSet" class="ib" title="Settings" aria-label="Settings"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg></button>
+  <button id="bLeave" class="ib" title="Leave the race" aria-label="Leave the race"><svg class="ic" aria-hidden="true"><use href="#i-exit"/></svg></button>
 </div>
-
 <div id="touch">
-  <div class="tb" id="tL">◀</div><div class="tb" id="tR">▶</div>
-  <div class="tb" id="tD">DRIFT</div>
-  <div class="tb" id="tReset">↺</div>
-  <div class="tb" id="tB">▼</div><div class="tb" id="tG">▲</div>
+  <div class="tb" id="tL" aria-label="Steer left"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg></div><div class="tb" id="tR" aria-label="Steer right"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></div>
+  <div class="tb" id="tReset" aria-label="Back on track"><svg class="ic" aria-hidden="true"><use href="#i-reset"/></svg></div>
+  <div class="tb" id="tB" aria-label="Brake"><svg class="ic" aria-hidden="true"><use href="#i-brake"/></svg></div>
+  <div class="tb" id="tD" aria-label="Drift"><svg class="ic" aria-hidden="true"><use href="#i-drift"/></svg><span>Drift</span></div>
+  <div class="tb" id="tG" aria-label="Gas"><svg class="ic" aria-hidden="true"><use href="#i-gas"/></svg></div>
 </div>
+<div id="turn"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span>Turn your phone sideways to see more of the track</span></div>
 
-<!-- MENU -->
-<div class="overlay show" id="menu">
-  <div class="card">
-    <h1>RC RUSH</h1>
-    <p class="sub">Realistic 3D RC dirt racing with jumps. Race your friends online.</p>
-    <label for="name">Your name</label>
-    <input type="text" id="name" maxlength="12" placeholder="Speedy">
-    <label>Car</label>
-    <div class="tracks" id="carPick"></div>
-    <label>Car color</label>
-    <div class="swatches" id="swatches"></div>
-    <label>Track</label>
-    <div class="tracks" id="trackPick"></div>
-    <div class="row"><button class="hot" id="bPublic">🌍 Play online with random people</button></div>
-    <p class="hint">Up to 5 racers. Races start by themselves. Use a made-up name, not your real one.</p>
-    <div class="or">— or race your friends —</div>
-    <div class="row"><button class="hot" id="bCreate">Make a room</button></div>
-    <div class="or">— or join a friend's room —</div>
-    <div class="row"><input type="text" id="joinCode" maxlength="4" placeholder="CODE"><button id="bJoin">Join</button></div>
-    <div class="row"><button class="hot" id="bBots">🤖 Race bots</button><button class="plain" id="bSolo">Practice solo</button></div>
-    <div class="row"><button class="plain" id="bSetup">⚙️ Car setup</button><button class="plain" id="bBoard">🏆 Lap records</button></div>
-    <div class="err" id="menuErr"></div>
-    <div class="keys"><kbd>W</kbd> gas · <kbd>S</kbd> brake/reverse · <kbd>A</kbd><kbd>D</kbd> steer · <kbd>Space</kbd> drift · <kbd>R</kbd> reset · <kbd>C</kbd> camera (arrow keys work too). In the air, gas lifts the nose and brake drops it. Land flat! On a phone, use the buttons on screen.</div>
-  </div>
-</div>
-
-<!-- LOBBY -->
-<div class="overlay" id="lobby">
-  <div class="card">
-    <h2>Your room code</h2>
-    <div class="code" id="lCode">----</div>
-    <div class="row"><button class="plain" id="bCopy">Copy invite link</button></div>
-    <p class="hint" id="lNote"></p>
-    <ul class="players" id="lPlayers"></ul>
-    <label id="lTrackNote">Track</label>
-    <div class="tracks" id="lTrackPick"></div>
-    <div class="row"><button class="hot" id="bDrive">Drive around while you wait</button></div>
-    <p class="hint">Friends type this code on the RC Rush page, or open your invite link. The host (first one in) presses <b>Start race</b> when everyone is in.</p>
-  </div>
-</div>
-
-<!-- RESULTS -->
-<div class="overlay" id="botMenu">
-  <div class="card">
-    <h2>🤖 Race bots</h2>
-    <p class="hint">Race 3 computer drivers on the track you picked. Choose how good they are.</p>
-    <div class="botlv">
-      <button class="plain" id="bot_easy"><b>😊 Easy</b><small>Slow and they make mistakes. Good for learning.</small></button>
-      <button class="plain" id="bot_medium"><b>😐 Medium</b><small>Solid drivers. You need clean laps.</small></button>
-      <button class="hot" id="bot_hard"><b>😈 Hard</b><small>Fast and never mess up. Can you beat them?</small></button>
+<!-- MAIN MENU -->
+<main class="overlay show" id="menu">
+  <div class="col">
+    <div class="brand">
+      <h1><svg class="logo" role="img" aria-label="RC Rush"><use href="#logo"/></svg></h1>
+      <label class="driver"><span id="nameLbl">Driver name</span><input type="text" id="name" maxlength="12" placeholder="Speedy" autocomplete="off" spellcheck="false" enterkeyhint="go"></label>
     </div>
-    <div class="row"><button class="plain" id="bBotsBack">Back</button></div>
+    <div class="modes">
+      <button class="btn hot go" id="bGo"><b id="bGoT">Race now</b></button>
+      <button class="lnk" id="bMore">More ways to play</button>
+      <button class="mode hot" id="bPublic"><svg class="ic" aria-hidden="true"><use href="#i-online"/></svg><span><b>Play online</b><small>Up to 5 racers. Starts by itself.</small></span></button>
+      <button class="mode" id="bBots"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><span><b>Race bots</b><small>3 rivals, 3 levels</small></span></button>
+      <button class="mode" id="bSolo"><svg class="ic" aria-hidden="true"><use href="#i-watch"/></svg><span><b>Practice</b><small>Just you and the clock</small></span></button>
+      <div class="friends"><span class="lbl">Race your friends</span>
+        <button class="btn" id="bCreate">Make a room</button>
+        <div class="join"><input type="text" id="joinCode" maxlength="4" placeholder="CODE" aria-label="Room code" autocomplete="off" spellcheck="false" autocapitalize="characters" enterkeyhint="go"><button class="btn" id="bJoin">Join</button></div>
+      </div>
+      <div class="err" id="menuErr" role="alert"></div>
+      <p class="tiny">Use a made-up name, not your real one.</p>
+    </div>
+    <nav class="foot">
+      <button id="bSetup"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg><span>Settings</span></button>
+      <button id="bBoard"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg><span>Records</span></button>
+      <button id="bHelp"><svg class="ic" aria-hidden="true"><use href="#i-keys"/></svg><span>Controls</span></button>
+    </nav>
+  </div>
+  <section class="tracksel" aria-label="Track"><div class="trow" id="trackPick"></div></section>
+  <section class="garage" aria-label="Car">
+    <div class="crow" id="carPick"></div>
+    <div class="spec">
+      <div class="cname"><b id="cName"></b><small id="cDesc"></small></div>
+      <dl class="stats" id="cStats"></dl>
+      <div class="swatches" id="swatches" role="group" aria-label="Car color"></div>
+    </div>
+  </section>
+</main>
+
+<!-- PANELS -->
+<div class="overlay panel" id="lobby" role="dialog" aria-label="Your room">
+  <div class="sheet">
+    <h2>Your room</h2>
+    <p class="hint">Friends type this code in RC Rush, or open your invite link.</p>
+    <div class="code" id="lCode">----</div>
+    <button class="btn" id="bCopy">Copy invite link</button>
+    <p class="note" id="lNote"></p>
+    <ul class="players" id="lPlayers"></ul>
+    <span class="lbl" id="lTrackNote">Track</span>
+    <div class="trow" id="lTrackPick"></div>
+    <div class="acts"><button class="btn hot" id="bLobbyStart">Start race</button><button class="btn" id="bDrive">Drive while you wait</button><button class="btn quiet" id="bLobbyLeave">Leave room</button></div>
   </div>
 </div>
-<div class="overlay" id="setup">
-  <div class="card">
-    <h2>⚙️ Car setup</h2>
-    <p class="hint">Tune your car like a real RC racer. Changes work right away.</p>
-    <div id="setupRows"></div>
-    <div class="row"><button class="plain" id="bSetupReset">Reset</button><button class="hot" id="bSetupDone">Done</button></div>
+<div class="overlay panel" id="botMenu" role="dialog" aria-label="Race bots">
+  <div class="sheet">
+    <h2>Race bots</h2>
+    <p class="hint">3 laps against 3 rivals. How fast should they be?</p>
+    <div class="levels">
+      <button class="mode" id="bot_easy"><i class="lv" data-n="1"><s></s><s></s><s></s></i><span><b>Easy</b><small>Slow, and they make mistakes. Good for learning.</small></span></button>
+      <button class="mode" id="bot_medium"><i class="lv" data-n="2"><s></s><s></s><s></s></i><span><b>Medium</b><small>Solid drivers. You need clean laps.</small></span></button>
+      <button class="mode" id="bot_hard"><i class="lv" data-n="3"><s></s><s></s><s></s></i><span><b>Hard</b><small>Fast, and they never mess up.</small></span></button>
+    </div>
+    <span class="lbl">Driving help</span>
+    <div class="assistPick"></div>
+    <div class="acts"><button class="btn quiet" id="bBotsBack"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Back</button></div>
   </div>
 </div>
-<div class="overlay" id="board">
-  <div class="card">
-    <h2 id="bTitle">🏆 Lap records</h2>
-    <p class="hint">Fastest laps by everyone, saved online. Set a best lap in a race to get on the board.</p>
+<div class="overlay panel" id="setup" role="dialog" aria-label="Settings">
+  <div class="sheet">
+    <h2>Settings</h2>
+    <section><h3>Driving help</h3><div class="assistPick"></div></section>
+    <section><h3>Sound</h3><div class="vol"><button class="ib" id="bMute" aria-label="Sound on or off"><svg class="ic" aria-hidden="true"><use href="#i-sound"/></svg></button><input type="range" id="vol" min="0" max="100" aria-label="Volume"><output id="volOut">80</output></div></section>
+    <section id="gfxSec"><h3>Graphics</h3><div class="seg" id="gfxPick"></div><p class="hint" id="gfxHint">Pick Low if the game feels slow. Changing this reloads the game.</p></section>
+    <section><h3>Car setup <button class="lnk" id="bSetupReset">Reset</button></h3><div id="setupRows"></div></section>
+    <div class="acts"><button class="btn hot" id="bSetupDone">Done</button></div>
+  </div>
+</div>
+<div class="overlay panel" id="board" role="dialog" aria-label="Lap records">
+  <div class="sheet">
+    <h2 id="bTitle">Lap records</h2>
+    <p class="hint">The fastest laps by everyone who plays.</p>
     <table class="res" id="bTable"></table>
-    <div class="row"><button class="hot" id="bBoardClose">Close</button></div>
+    <div class="acts"><button class="btn hot" id="bBoardClose">Done</button></div>
   </div>
 </div>
-<div class="overlay" id="results">
-  <div class="card">
+<div class="overlay panel" id="help" role="dialog" aria-label="Controls">
+  <div class="sheet">
+    <h2>Controls</h2>
+    <dl class="keys">
+      <div><dt><kbd>W</kbd> <kbd>&uarr;</kbd></dt><dd>Gas</dd></div>
+      <div><dt><kbd>S</kbd> <kbd>&darr;</kbd></dt><dd>Brake, then reverse</dd></div>
+      <div><dt><kbd>A</kbd> <kbd>D</kbd></dt><dd>Steer left and right</dd></div>
+      <div class="star"><dt><kbd class="wide">Space</kbd></dt><dd>Hold to drift in a turn. Let go for a boost.</dd></div>
+      <div><dt><kbd>R</kbd></dt><dd>Put the car back on the track</dd></div>
+      <div><dt><kbd>C</kbd></dt><dd>Change camera</dd></div>
+    </dl>
+    <h3>In the air</h3>
+    <p class="hint">Gas lifts the nose, brake drops it. Land with all four wheels flat to keep your speed.</p>
+    <p class="hint">On a phone, use the buttons on the screen.</p>
+    <div class="acts"><button class="btn hot" id="bHelpClose">Done</button></div>
+  </div>
+</div>
+<div class="overlay panel" id="results" role="dialog" aria-label="Results">
+  <div class="sheet">
     <h2 id="rTitle">Finished!</h2>
     <table class="res" id="rTable"></table>
-    <div class="row" id="rBtns"></div>
+    <div id="rLaps"></div>
+    <div class="acts" id="rBtns"></div>
     <p class="hint" id="rHint"></p>
   </div>
 </div>
+
+<div id="loading"><svg class="logo" role="img" aria-label="RC Rush"><use href="#logo"/></svg><div class="bar"><i></i></div><p>Loading the track</p></div>
 <div id="loadErr">The game couldn't load. Check your internet and refresh the page.</div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/core.js?v=20"></script>
-<script src="js/world.js?v=20"></script>
-<script src="js/nature.js?v=20"></script>
-<script src="js/fx.js?v=20"></script>
-<script src="js/cars.js?v=20"></script>
-<script src="js/hud.js?v=20"></script>
-<script src="js/drive.js?v=20"></script>
-<script src="js/audio.js?v=20"></script>
-<script src="js/render.js?v=20"></script>
-<script src="js/net.js?v=20"></script>
-<script src="js/bots.js?v=20"></script>
-<script src="js/menu.js?v=20"></script>
-<script src="js/main.js?v=20"></script>
+<script src="js/core.js?v=21"></script>
+<script src="js/world.js?v=21"></script>
+<script src="js/nature.js?v=21"></script>
+<script src="js/fx.js?v=21"></script>
+<script src="js/cars.js?v=21"></script>
+<script src="js/hud.js?v=21"></script>
+<script src="js/drive.js?v=21"></script>
+<script src="js/audio.js?v=21"></script>
+<script src="js/render.js?v=21"></script>
+<script src="js/net.js?v=21"></script>
+<script src="js/bots.js?v=21"></script>
+<script src="js/menu.js?v=21"></script>
+<script src="js/main.js?v=21"></script>
 </body>
 </html>
