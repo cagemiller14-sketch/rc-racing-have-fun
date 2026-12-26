@@ -19,7 +19,7 @@ const HZ_N = 128, WT_HAZE = new THREE.DataTexture(new Uint16Array(HZ_N*4), HZ_N,
 const WU = {      // uniforms shared by every world material; values are swapped when the track changes
   wTime: { value: 0 }, uG: { value: WT_GREY }, uGn: { value: WT_FLATN }, uD: { value: WT_GREY }, uDn: { value: WT_FLATN }, uR: { value: WT_GREY }, uN: { value: WT_NOISE }, uDist: { value: null }, uHz: { value: WT_HAZE },
   uDG: { value: new THREE.Vector4() }, uBox: { value: new THREE.Vector2() }, uTA: { value: new THREE.Color() }, uTB: { value: new THREE.Color() }, uDT: { value: new THREE.Color() }, uR1: { value: new THREE.Color() }, uR2: { value: new THREE.Color() }, uR3: { value: new THREE.Color() },
-  uWear: { value: new THREE.Vector2(120, 180) }, uScale: { value: new THREE.Vector2(12, 12) }, uHazeK: { value: 0.002 }, uHazeMax: { value: 0.94 }, uSkyGain: { value: 1.5 }, uLen: { value: 1 }, uP1: { value: new THREE.Color() }, uP2: { value: new THREE.Color() }, uP3: { value: new THREE.Color() },
+  uWear: { value: new THREE.Vector2(120, 180) }, uScale: { value: new THREE.Vector2(12, 12) }, uHazeK: { value: 0.002 }, uHazeMax: { value: 0.94 }, uSkyGain: { value: 1.5 }, uLen: { value: 1 }, uP1: { value: new THREE.Color() }, uP2: { value: new THREE.Color() }, uP3: { value: new THREE.Color() }, uLit: { value: flatTex(0, 0, 0) },
 };
 // look of each theme's ground: tints multiply the photo textures
 const LOOK = {
@@ -27,11 +27,17 @@ const LOOK = {
   desert:  { a: 0xffe0b4, b: 0xf6bd86, dirt: 0xffe2cc, r1: 0xb55830, r2: 0xe39a62, r3: 0x7e3520, wear: [112, 230], gs: 26, ds: 11, haze: 0.0013, max: 0.86, pipe: [0xf6ead2, 0xe0521a, 0xf6ead2] },
   snow:    { a: 0xf7fbff, b: 0xdfeaf8, dirt: 0xffe2c4, r1: 0x70757f, r2: 0x8d9199, r3: 0x51555e, wear: [96, 124], gs: 20, ds: 13, haze: 0.0013, max: 0.86, pipe: [0x2463c4, 0xd8261c, 0xf6f6f6] },
   stadium: { a: 0x9fc265, b: 0xb0c46a, dirt: 0xdccfac, r1: 0x8a7b62, r2: 0x77684f, r3: 0x9a8a6c, wear: [112, 140], gs: 15, ds: 14, haze: 0.0010, max: 0.86, pipe: [0xf2c21a, 0xd8261c, 0xf4f1e8] },
+  beach:   { a: 0xffeccb, b: 0xf6d9a6, dirt: 0xf6e2c4, r1: 0xa88a62, r2: 0xd6bd92, r3: 0x7c6244, wear: [110, 190], gs: 17, ds: 13, haze: 0.0010, max: 0.84, pipe: [0xd9bd8a, 0xc8371c, 0xf3ead6] },
+  city:    { a: 0xa9a59c, b: 0xc0b29c, dirt: 0xf0c8a0, r1: 0x77736c, r2: 0x8d8880, r3: 0x5b5752, wear: [112, 205], gs: 13, ds: 13, haze: 0.0011, max: 0.80, pipe: [0xf2b41a, 0x17181b, 0xf2b41a] },
 };
 const WGLSL = `
 varying vec3 vWP, vWN;
 uniform float wTime, uHazeK, uHazeMax, uLen; uniform sampler2D uG, uGn, uD, uDn, uR, uN, uDist, uHz; uniform vec4 uDG; uniform vec2 uBox, uWear, uScale; uniform vec3 uTA, uTB, uDT, uR1, uR2, uR3, uP1, uP2, uP3;
 float wLum(vec3 c) { return dot(c, vec3(.3, .6, .1)); }
+#ifdef K_LAMPS
+uniform sampler2D uLit;      // light of the floodlights and lamps, baked per track; fades with height above the ground
+vec3 wLit(vec3 p) { return texture2D(uLit, (p.xz*10. + uDG.x)/uDG.yz + uDG.w/uDG.yz).rgb*exp(-max(0., p.y - 6.)*.035); }
+#endif
 vec3 wRock(vec3 p, vec3 n) {
   vec3 a = abs(n); vec4 nz = texture2D(uN, vec2(p.x + p.z, p.y*2.)*.011);
   vec3 t = a.x > a.z ? mix(texture2D(uR, p.zy*.045).rgb, texture2D(uR, p.xy*.045).rgb, smoothstep(.4, .6, a.z/(a.x + a.z))) : mix(texture2D(uR, p.zy*.045).rgb, texture2D(uR, p.xy*.045).rgb, smoothstep(.4, .6, a.z/(a.x + a.z)));
@@ -52,7 +58,7 @@ vec3 wHaze(vec3 c) {
 function wMat(key, params, o = {}) {
   const std = !LOW && !o.cheap && !o.basic, p = { ...params }; if (!std) { delete p.roughness; delete p.metalness; delete p.envMapIntensity; }
   const m = new (o.basic ? THREE.MeshBasicMaterial : std ? THREE.MeshStandardMaterial : THREE.MeshLambertMaterial)(p);
-  m.fog = false; const kind = TRACK.theme.toUpperCase();
+  m.fog = false; const thm = THEMES[TRACK.theme], kind = TRACK.theme.toUpperCase() + (thm.lamps ? "\n#define K_LAMPS" : "") + (thm.paved ? "\n#define K_PAVED" : "");
   m.customProgramCacheKey = () => key + kind;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, WU);
@@ -67,6 +73,8 @@ function wMat(key, params, o = {}) {
     let f = sh.fragmentShader.replace("#include <common>", `#include <common>\n#define K_${kind}\n${LOW ? "#define LOWQ\n" : ""}` + WGLSL + (o.fDecl || ""))
       .replace("#include <color_fragment>", "#include <color_fragment>\n" + (o.color || ""))
       .replace("#include <fog_fragment>", "").replace("#include <tonemapping_fragment>", "gl_FragColor.rgb = wHaze(gl_FragColor.rgb);\n#include <tonemapping_fragment>");
+    if (thm.lamps && !o.basic) f = f.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.directSpecular /= 1. + 3.2*max(reflectedLight.directSpecular.r, reflectedLight.directSpecular.b);");
+    if (thm.lamps && !o.basic) f = f.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n{ vec3 lq = diffuseColor.rgb*wLit(vWP)" + (o.noNormal ? "" : "*(.55 + .45*clamp(normalize(vWN).y + .35, 0., 1.))") + "; totalEmissiveRadiance += lq/(1. + 1.5*max(lq.r, max(lq.g, lq.b))); }");
     if (o.emissive) f = f.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n" + o.emissive);
     if (std && o.rough) f = f.replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n" + o.rough);
     if (std && o.normal) f = f.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + o.normal);
@@ -105,10 +113,24 @@ const MAT_TERRAIN = { fDecl: `vec3 gTn; float gWet;`, color: `
   #ifdef K_SNOW
     g = mix(g, vec3(.80, .85, .92), .45); g *= .93 + n2.g*.14;
   #endif
+  float wetS = 0.;
+  #ifdef K_BEACH
+    g *= 1.28; g *= .90 + .2*texture2D(uN, vec2(p.x*.004, p.y*.03)).g;                       // long wind-blown streaks
+    float veg = smoothstep(.44, .60, n1.b*.6 + n2.r*.4 + smoothstep(8., 30., vWP.y)*.35)*smoothstep(25., 70., out_)*smoothstep(1.2, 5., vWP.y); vec3 gr = mix(vec3(.10, .17, .035), vec3(.045, .10, .022), n2.g)*(.6 + .8*texture2D(uN, p*.09).r); g = mix(g, gr, veg);
+    wetS = smoothstep(.10, -.55, vWP.y + (n2.g - .5)*.35); g *= mix(vec3(1.), vec3(.56, .50, .45), wetS);
+    g = mix(g, g*.8, smoothstep(.60, .66, n2.b)*smoothstep(-.4, .1, vWP.y)*.35);
+  #endif
+  #ifdef K_CITY
+    vec2 sl = p/14.; vec2 sf = fract(sl); float slab = step(.60, texture2D(uN, floor(sl)*.0137 + .21).r)*(1. - smoothstep(30., 60., out_)); float jo = smoothstep(.035, .012, min(min(sf.x, 1. - sf.x), min(sf.y, 1. - sf.y)));
+    vec3 conc = vec3(.30, .295, .28)*(.75 + .5*n2.r)*(1. - .55*jo); g = mix(g, conc, slab*smoothstep(.30, .52, n2.g + (n1.r - .5)*.25)*.6);
+    wetS = smoothstep(.60, .67, n1.b*.7 + n2.r*.3)*(1. - far); g *= 1. - .55*wetS;
+  #endif
   // slopes turn to rock
   float slope = 1. - N.y;
   #ifdef K_DESERT
     float rk = smoothstep(.07, .17, slope + (n2.g - .5)*.07); rk = max(rk, smoothstep(.62, .75, n1.b)*.35);
+  #elif defined(K_BEACH)
+    float rk = smoothstep(.17, .30, slope + (n2.g - .5)*.1)*smoothstep(1.5, 6., vWP.y);
   #elif defined(K_SNOW)
     float rk = smoothstep(.16, .30, slope + (n2.g - .5)*.22 + (n1.b - .5)*.1)*smoothstep(4., 16., vWP.y);
   #else
@@ -136,13 +158,16 @@ const MAT_TERRAIN = { fDecl: `vec3 gTn; float gWet;`, color: `
   rough: `roughnessFactor = mix(.95, .82, wear);
   #ifdef K_SNOW
     roughnessFactor = .62;
+  #endif
+  #if defined(K_BEACH) || defined(K_CITY)
+    roughnessFactor = mix(roughnessFactor, .16, wetS*(1. - wear*.7)); gTn.xy *= 1. - wetS*.85;
   #endif`,
   normal: `{ float k = .9;
   #ifdef K_SNOW
     k = .55;
   #endif
   vec3 nw = normalize(normalize(vWN) + vec3(gTn.x, 0., gTn.y)*k); normal = normalize((viewMatrix*vec4(nw, 0.)).xyz); }` };
-const MAT_TRACK = { vDecl: "attribute vec4 aT; attribute vec2 aA; varying vec4 vT; varying vec2 vA;", vMain: "vT = aT; vA = aA;", fDecl: "varying vec4 vT; varying vec2 vA; vec3 gTn; float gWet, gRut;", color: `
+const MAT_TRACK = { vDecl: "attribute vec4 aT; attribute vec2 aA; varying vec4 vT; varying vec2 vA;", vMain: "vT = aT; vA = aA;", fDecl: "varying vec4 vT; varying vec2 vA; vec3 gTn; float gWet, gRut, gPud;", color: `
   vec2 p = vWP.xz; float cd = distance(cameraPosition, vWP), lat = vT.x, s = vT.y; vec4 n1 = texture2D(uN, p*.0083 + .2), n2 = texture2D(uN, p*.045); vec4 ns = texture2D(uN, vec2(lat*.42 + .1, s*.00055)), ns2 = texture2D(uN, vec2(lat*1.3, s*.0013));
   vec2 u = p/uScale.y; vec3 c = texture2D(uD, u).rgb;
   #ifndef LOWQ
@@ -169,6 +194,12 @@ const MAT_TRACK = { vDecl: "attribute vec4 aT; attribute vec2 aA; varying vec4 v
   #ifdef K_DESERT
     gWet *= .15;
   #endif
+  #ifdef K_BEACH
+    gWet *= .55; c *= 1.12;
+  #endif
+  #ifdef K_CITY
+    c *= 1.25; gPud = smoothstep(.575, .61, texture2D(uN, p*.021 + .43).b + (n2.r - .5)*.05); gWet = max(gWet, gPud); gRut *= 1. - gPud;      // puddles
+  #endif
   c *= 1. - .42*gWet;
   // loose crumbs drifting to the edges
   float e = smoothstep(.66, 1.02, abs(lat) + (n2.r - .5)*.34); vec3 loose = texture2D(uD, u*1.9).rgb*uDT*1.22;
@@ -189,8 +220,11 @@ const MAT_TRACK = { vDecl: "attribute vec4 aT; attribute vec2 aA; varying vec4 v
   #ifndef LOWQ
     gTn = texture2D(uDn, u).xyz*2. - 1.; vec3 t2 = texture2D(uDn, u*.31).xyz*2. - 1.; gTn.xy = (gTn.xy*(1. - .45*gr) + t2.xy*.6)*(1. - .7*gWet)*(1. - smoothstep(90., 220., cd));
   #endif
+  #ifdef K_CITY
+    gTn.xy *= 1. - gPud;
+  #endif
   diffuseColor.rgb = c;`,
-  rough: "roughnessFactor = mix(.96, .74, gr); roughnessFactor = mix(roughnessFactor, .44, gWet*.8);",
+  rough: "roughnessFactor = mix(.96, .74, gr); roughnessFactor = mix(roughnessFactor, .44, gWet*.8);\n#ifdef K_CITY\nroughnessFactor = mix(roughnessFactor, .16, gPud);\n#endif",
   normal: `{ vec2 L = vec2(-vA.y, vA.x); vec3 nw = normalize(normalize(vWN) + vec3(gTn.x, 0., gTn.y)*1.05 + vec3(L.x, 0., L.y)*gRut*.35*(1. - smoothstep(25., 70., cd))); normal = normalize((viewMatrix*vec4(nw, 0.)).xyz); }` };
 // corrugated drainage pipe: aT = (angle, s, corner 0..1, height)
 const MAT_PIPE = { vDecl: "attribute vec4 aT; attribute vec2 aA; varying vec4 vT; varying vec2 vA;", vMain: "vT = aT; vA = aA;", fDecl: "varying vec4 vT; varying vec2 vA; float gRd;", color: `
@@ -309,7 +343,8 @@ function paintSigns(g) {
   cell("pit", 512, 896, 512, 128, (w, h) => { bg(w, h, "#e8450f", "#ff7a1f"); txt("PIT LANE", w/2, 66, 76, "#fff"); });
   for (let k = 0; k < 4; k++) cell("m" + k, 1024 + k*128, 768, 128, 128, (w, h) => { g.fillStyle = "#f4f4f4"; g.fillRect(0, 0, w, h); g.fillStyle = "#e8450f"; g.fillRect(0, 0, w, 16); g.fillRect(0, h - 16, w, 16); txt(String(k + 1), w/2, 68, 84, "#15171c", 0); });
   cell("checks", 1024, 896, 256, 128, () => chk(0, 0, 8, 4, 32));
-  cell("spare", 1280, 896, 256, 128, (w, h) => bg(w, h, "#ffffff", "#ffffff"));
+  cell("spare", 1280, 896, 128, 128, (w, h) => bg(w, h, "#ffffff", "#ffffff"));
+  cell("skull", 1408, 896, 128, 128, (w, h) => { g.fillStyle = "#141519"; g.fillRect(0, 0, w, h); g.strokeStyle = g.fillStyle = "#f1ece0"; g.lineWidth = 9; g.lineCap = "round"; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(64 - s*44, 76); g.lineTo(64 + s*44, 110); g.stroke(); for (const e of [-1, 1]) for (const q of [-5, 5]) { g.beginPath(); g.arc(64 + e*46, 93 + e*s*17 + q, 7, 0, 7); g.fill(); } } g.beginPath(); g.arc(64, 48, 30, 0, 7); g.fill(); g.fillRect(48, 66, 32, 22); g.fillStyle = "#141519"; for (const s of [-1, 1]) { g.beginPath(); g.arc(64 + s*12, 50, 8, 0, 7); g.fill(); } g.beginPath(); g.moveTo(64, 58); g.lineTo(58, 70); g.lineTo(70, 70); g.fill(); for (const x of [55, 63, 71]) g.fillRect(x, 78, 3, 10); });
   cell("wood", 1536, 768, 512, 256, (w, h) => { for (let y = 0; y < 4; y++) { bg(1, 1, "#000", "#000"); g.fillStyle = ["#8a6238", "#7b5530", "#946b3f", "#80592f"][y]; g.fillRect(0, y*64, w, 62); g.fillStyle = "#3a2614"; g.fillRect(0, y*64 + 61, w, 4); for (let k = 0; k < 40; k++) { g.fillStyle = "rgba(50,30,12,.25)"; g.fillRect((k*97)%w, y*64 + (k*31)%60, 60 + (k*13)%90, 1.5); } } const n = TRACK.name.toUpperCase(); txt(n, w/2, 88, 62, "#fff3d8", 0, "center", 470); txt("RC RACEWAY", w/2, 172, 50, "#ffd27a", 0); });
 }
 function signsTex() {
@@ -507,6 +542,7 @@ function buildTrackside() {
         box(K.matte, 9.2, 3.4, 0.35, 0, 1.95, 0, 0xe8e8e6, 0, -0.14); K.sign.add(planeGeo, mtx(-2.2, 1.95, 0.22, 0, -0.14, 0, 4.3, 3.0, 1), 0xffffff, { uv: SG[nm] }); K.sign.add(planeGeo, mtx(2.2, 1.95, 0.22, 0, -0.14, 0, 4.3, 3.0, 1), 0xffffff, { uv: SG[SPON[(run*2 + 2)%6]] }); K.sign.add(planeGeo, mtx(0, 1.95, -0.22, Math.PI, 0.14, 0, 6, 3.0, 1), 0xffffff, { uv: SG.rush2 });
         for (const x of [-3.8, 3.8]) beam(K.metal, [x, 0, -1.5], [x, 3.1, -0.45], 0.1, 0x8b9096, 5);
         for (const x of [-32, 0, 32]) treeCols.push({ x: p[0] + Math.cos(t.a)*x, y: p[2] + Math.sin(t.a)*x, r: 15 }); }
+      else if (k === 1 && PLACES[theme] && PLACES[theme].barrier) PLACES[theme].barrier(p, t, sd);
       else if (k === 1) { const n = theme === "farm" ? 2 : 3; for (let q = 0; q < n; q++) { const o = (q - (n-1)/2)*(theme === "farm" ? 44 : 35), x = p[0] + Math.cos(t.a)*o, y = p[2] + Math.sin(t.a)*o; (theme === "farm" ? baleJobs : barrierJobs).push([x, y, t.a, q]); treeCols.push({ x, y, r: 17 }); } }
       else continue;
       wPlaced.push({ x: p[0], y: p[2], r: 46 }); keepOut.push({ x: p[0], y: p[2], r: 52 }); } }
@@ -520,11 +556,11 @@ function buildTrackside() {
     const m = inst(g, wMat("bale", { map: bt, roughness: 1 }, { color: "diffuseColor.rgb *= .75 + .4*texture2D(uN, vWP.xz*.03 + vWP.y*.05).r;" }), baleJobs.length*3, true); m.receiveShadow = true; let n = 0;
     for (let i = 0; i < baleJobs.length; i++) { const [x, y, a] = baleJobs[i]; for (let q = 0; q < 2; q++) { setInst(m, n++, x*S, 0.93 + q*1.84, y*S, -a + (rand() - 0.5)*0.14, 1); } } m.count = n; m.computeBoundingSphere();
   }
-  if (barrierJobs.length) {
+  if (barrierJobs.length) { const bc = theme === "city" ? [0xf08a1a, 0xe9e7e2] : theme === "desert" ? [0xe9e7e2, 0xe05a16] : null;
     const sh = new THREE.Shape(); [[-1.0, 0], [-1.0, 0.45], [-0.62, 0.85], [-0.38, 2.3], [-0.26, 2.42], [0.26, 2.42], [0.38, 2.3], [0.62, 0.85], [1.0, 0.45], [1.0, 0]].forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y));
     const g = new THREE.ExtrudeGeometry(sh, { depth: 3.2, bevelEnabled: !LOW, bevelSize: 0.08, bevelThickness: 0.1, bevelSegments: 1 }); g.translate(0, 0, -1.6); g.rotateY(Math.PI/2);
     const m = inst(g, wMat("barrier", { color: 0xffffff, roughness: 0.42 }, { color: "diffuseColor.rgb *= .8 + .3*texture2D(uN, vWP.xz*.05 + vWP.y*.04).r; diffuseColor.rgb = mix(diffuseColor.rgb, uDT*vec3(.25, .18, .12), smoothstep(1.1, 0., vWP.y)*.55);" }), barrierJobs.length, true); m.receiveShadow = true;
-    barrierJobs.forEach(([x, y, a, q], i) => { setInst(m, i, x*S, gy(x*S, y*S), y*S, -a + (rand() - 0.5)*0.05, 1); m.setColorAt(i, col.set((q + (theme === "desert" ? 0 : 1))%2 ? 0xe9e7e2 : theme === "desert" ? 0xe05a16 : 0xcf2318)); }); m.computeBoundingSphere();
+    barrierJobs.forEach(([x, y, a, q], i) => { setInst(m, i, x*S, gy(x*S, y*S), y*S, -a + (rand() - 0.5)*0.05, 1); m.setColorAt(i, col.set(theme === "city" ? bc[q%2] : (q + (theme === "desert" ? 0 : 1))%2 ? 0xe9e7e2 : theme === "desert" ? 0xe05a16 : 0xcf2318)); }); m.computeBoundingSphere();
   }
 }
 function feather(x, z, ry, name, H = 11) {      // tall curved club flag
@@ -563,12 +599,13 @@ function buildPeopleAndPits() {
   if (TRACK.theme !== "stadium") { for (let i = 0; i < 3; i++) { const tz = z + 14 + i*26 - 16; if (tz < h - 12) { tent(-26, tz, Math.PI/2, col3[i]); claim(-260, tz/S, 150); } }
     at(-10, 0, z - 24, Math.PI/2); for (const s of [-6, 6]) beam(K.metal, [s, 0, 0], [s, 9, 0], 0.2, 0x9aa0a6, 6); box(K.matte, 13, 3.4, 0.3, 0, 8, 0, 0x23262c); sign("pit", 12.4, 3.1, 0, 8, 0.18, 0, 0, true); }
   const spots = [[-7, z - 95, -7, z - 32, Math.PI/2, 15]];
-  for (const c of CORNERS) { const a = T[c.i], x = a.x*S, y = a.y*S; if (y < 75) spots.push([x - 24, -7, x + 24, -7, 0, 11]); else if (y > h - 75) spots.push([x - 24, h + 7, x + 24, h + 7, Math.PI, 11]); else if (x > w - 75) spots.push([w + 7, y - 24, w + 7, y + 24, -Math.PI/2, 11]); }
+  for (const c of CORNERS) { const a = T[c.i], x = a.x*S, y = a.y*S; if (y < 75) { if (THEMES[TRACK.theme].sea == null) spots.push([x - 24, -7, x + 24, -7, 0, 11]); } else if (y > h - 75) spots.push([x - 24, h + 7, x + 24, h + 7, Math.PI, 11]); else if (x > w - 75) spots.push([w + 7, y - 24, w + 7, y + 24, -Math.PI/2, 11]); }
   for (const s of spots.slice(0, 7)) { crowdLine(...s.slice(0, 5), Math.round(s[5]*k)); if (!LOW) crowdLine(s[0] - Math.sin(s[4])*4.5, s[1] - Math.cos(s[4])*4.5, s[2] - Math.sin(s[4])*4.5, s[3] - Math.cos(s[4])*4.5, s[4], Math.round(s[5]*0.6)); for (let q = 0; q < 3; q++) claim((s[0] + (s[2] - s[0])*q/2)/S, (s[1] + (s[3] - s[1])*q/2)/S, 120); }
 }
 function buildFence() {
   const w = WORLD.w*S, h = WORLD.h*S, th = TRACK.theme; const L = [[0, 0, w, 0], [w, 0, w, h], [w, h, 0, h], [0, h, 0, 0]]; let n = 0;
   for (const [x0, z0, x1, z1] of L) { const len = Math.hypot(x1 - x0, z1 - z0), c = Math.round(len/(th === "stadium" ? 10 : 9)), st = len/c, ry = Math.atan2(-(z1 - z0), x1 - x0);
+    if (PLACES[th]) { PLACES[th].fence(x0, z0, x1, z1, c, st, ry); continue; }
     for (let k = 0; k < c; k++) { const f = (k + 0.5)/c, x = x0 + (x1 - x0)*f, z = z0 + (z1 - z0)*f, y = gy(x, z); at(x, y, z, ry); n++;
       if (th === "farm") { plank(K.wood, 0.55, 5, 0.55, -st/2, 2.3, 0, 0x9c8468, rand()*0.2, (rand()-0.5)*0.05); for (const q of [1.3, 2.7, 4.1]) plank(K.wood, st + 0.5, 0.5, 0.22, 0, q, 0.3, [0xa89074, 0x94795a, 0xb39c80][(rand()*3) | 0], 0, 0, (rand() - 0.5)*0.03); }
       else if (th === "desert") { beam(K.wood, [-st/2, -0.3, 0], [-st/2 + (rand()-0.5)*0.5, 4.6, (rand()-0.5)*0.4], 0.34, 0x9a7a58, 6, 0.26); for (const q of [2.0, 3.9]) { beam(K.matte, [-st/2, q, 0], [0, q - 0.45, 0], 0.09, 0xd8c39a, 4); beam(K.matte, [0, q - 0.45, 0], [st/2, q, 0], 0.09, 0xd8c39a, 4); } }
@@ -586,11 +623,15 @@ function rockColumn(x, z, R, H, seed, cap = 1.12) {
   g.computeVertexNormals(); at(x, gy(x, z), z); K.rock.add(g, null);
 }
 function buildArch(i) {
-  const t = T[i], R = TW*S/2 + 15.5, H = 25, n = LOW ? 24 : 72, m = LOW ? 10 : 30, pos = [], idx = []; at(t.x*S, 0, t.y*S, -t.a - Math.PI/2);
+  const t = T[i], R = TW*S/2 + 15.5; at(t.x*S, 0, t.y*S, -t.a - Math.PI/2); archRock(R, 25);
+  for (const s of [-1, 1]) { const p = edge(t, s*(R + 0.5)/S, 0); claim(p[0], p[2], 105, 88); }
+}
+function archRock(R, H) {
+  const n = LOW ? 24 : 72, m = LOW ? 10 : 30, pos = [], idx = [];
   for (let a = 0; a <= n; a++) { const u = a/n, th = Math.PI*u, cx = -Math.cos(th)*R*(1 + 0.05*Math.sin(u*9)), cy = Math.pow(Math.sin(th), 0.72)*H - 2, r0 = 5.2 + 3.2*Math.pow(Math.abs(u - 0.47)*2, 2.2) + 1.6*vnoise(u*7 + 3, 5), tx = Math.sin(th)*R, ty = Math.cos(th)*H*0.95, l = Math.hypot(tx, ty) || 1, nx = -ty/l, ny = tx/l;
     for (let b = 0; b <= m; b++) { const q = b%m/m*Math.PI*2; let r = r0*(0.84 + 0.34*vnoise(Math.cos(q)*1.5 + u*11 + 30, Math.sin(q)*1.5 + 30) + 0.12*vnoise(Math.cos(q)*5 + u*40 + 30, Math.sin(q)*5 + 30)); let x = cx + nx*Math.cos(q)*r, y = cy + ny*Math.cos(q)*r, z = Math.sin(q)*r*1.15; const led = 1 + 0.10*(Math.round(vnoise(3, y*0.45 + 50)*4)/4 - 0.5); z *= led; pos.push(x, Math.max(-3, y), z); if (a && b) { const k = (a-1)*(m+1) + b - 1; idx.push(k, k + m + 1, k + 1, k + 1, k + m + 1, k + m + 2); } } }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const nn = g.attributes.normal; for (let a = 0; a <= n; a++) { const k0 = a*(m+1), k1 = k0 + m; _v.fromBufferAttribute(nn, k0).add(_s.fromBufferAttribute(nn, k1)).normalize(); nn.setXYZ(k0, _v.x, _v.y, _v.z); nn.setXYZ(k1, _v.x, _v.y, _v.z); }
-  K.rock.add(g, null); for (const s of [-1, 1]) { const p = edge(t, s*(R + 0.5)/S, 0); claim(p[0], p[2], 105, 88); }
+  K.rock.add(g, null);
 }
 function buildDesertProps() {
   let best = 40, bd = -1; for (let i = 30; i < N - 30; i++) { if (Math.abs(CURV[i]) > 0.0004) continue; const t = T[i], c = Math.min(...[1, -1].map(s => { const p = edge(t, s*330, 0); return trackDist(p[0], p[2]) < 300 ? 0 : 1; })); if (!c) continue; if (FEAT.some(f => { const d = (Ls[i] - f.s0 + LEN)%LEN; return d < 900 || d > LEN - 200; })) continue; const sc = 1000 - Math.abs(i - 78); if (sc > bd) { bd = sc; best = i; } }
@@ -718,7 +759,7 @@ function buildWorld(def) {
   world.traverse(o => { if (o.isInstancedMesh) o.dispose(); });
   disposeWorld();
   rnd = 7 + TRACKS.indexOf(def)*101;
-  TRACK = def; computeTrack(def); treeCols = []; keepOut = []; wPlaced = []; wSpin = []; peopleJobs = {}; tyreJobs = []; barrierJobs = []; baleJobs = []; lampMesh = null;
+  TRACK = def; computeTrack(def); treeCols = []; keepOut = []; wPlaced = []; wSpin = []; peopleJobs = {}; tyreJobs = []; barrierJobs = []; baleJobs = []; lampMesh = null; clearPlace();
   const th = THEMES[def.theme], lk = LOOK[def.theme], ph = PHOTO[def.theme];
   CURV = T.map((_, i) => { let k = 0, w = 0; for (let o = -10; o <= 10; o += 2) { const a = (i + o - 2 + N)%N, b = (i + o + 2 + N)%N, d = (Ls[b] - Ls[a] + LEN)%LEN; k += angDiff(T[b].a, T[a].a); w += d; } return k/w; });
   // lighting & atmosphere
@@ -734,10 +775,10 @@ function buildWorld(def) {
   WU.uDist.value = DG.tex; WU.uDG.value.set(DG.pad, DG.w*DG.cell, DG.h*DG.cell, DG.cell/2); WU.uBox.value.set(WORLD.w*S, WORLD.h*S); WU.uLen.value = LEN;
   WU.uTA.value.set(lk.a); WU.uTB.value.set(lk.b); WU.uDT.value.set(lk.dirt); WU.uR1.value.set(lk.r1); WU.uR2.value.set(lk.r2); WU.uR3.value.set(lk.r3); WU.uWear.value.set(...lk.wear); WU.uScale.value.set(lk.gs, lk.ds); WU.uHazeK.value = lk.haze; WU.uHazeMax.value = lk.max; WU.uP1.value.set(lk.pipe[0]); WU.uP2.value.set(lk.pipe[1]); WU.uP3.value.set(lk.pipe[2]);
   buildSky(def, th);
-  K = { matte: new Kit(), wood: new Kit(), metal: new Kit(), sign: new Kit(), cloth: new Kit(), glow: new Kit(), glass: new Kit(), rock: new Kit() };
+  K = { matte: new Kit(), wood: new Kit(), metal: new Kit(), sign: new Kit(), cloth: new Kit(), glow: new Kit(), glass: new Kit(), rock: new Kit(), cont: new Kit(), blink: new Kit() };
   const st = signsTex(); buildSurface(buildLand()); findCorners();
   buildGantry(); buildDriverStand();
-  if (def.theme === "farm") buildFarmProps(); else if (def.theme === "desert") buildDesertProps(); else if (def.theme === "snow") buildSnowProps(); else buildStadium();
+  if (PLACES[def.theme]) { PLACES[def.theme].props(); rnd = 4242 + TRACKS.indexOf(def); } else if (def.theme === "farm") buildFarmProps(); else if (def.theme === "desert") buildDesertProps(); else if (def.theme === "snow") buildSnowProps(); else buildStadium();
   buildSigns(); buildChevrons(); buildTrackside(); buildMarshals(); buildFlags(); buildPeopleAndPits(); buildFence();
   // merge the kits
   K.matte.mesh(wMat("matte", { vertexColors: true, roughness: 0.82, metalness: 0 }, { color: GRIME }));
@@ -748,7 +789,9 @@ function buildWorld(def) {
   K.glow.mesh(wMat("glow", { vertexColors: true }, { basic: true }), false);
   K.glass.mesh(wMat("glass", { vertexColors: true, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.55 }, {}), false);
   K.rock.mesh(wMat("rock", { roughness: 0.92, metalness: 0 }, { color: "diffuseColor.rgb = wRock(vWP, normalize(vWN)); { float t = smoothstep(.72, .92, normalize(vWN).y); diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(uG, vWP.xz/uScale.x).rgb*uTA*1.05, t*.7); }" }));
+  if (PLACES[def.theme]) finishPlace(th);
   K = {}; flushPeople(def.theme === "stadium");
+  if (PLACES[def.theme]) PLACES[def.theme].nature();
   if (def.theme === "farm") buildFarm();
   if (def.theme === "desert") buildDesert();
   if (def.theme === "snow") buildSnow();
@@ -770,5 +813,6 @@ function buildWorld(def) {
 function updateWorld(dt) {
   WU.wTime.value = (WU.wTime.value + dt) % 3600;
   for (const [m, v] of wSpin) m.rotation.z += dt*v;
+  tickPlace(dt);
   if (lampOff > 0 && (lampOff -= dt) <= 0) { lampState = 0; setLamps(); }
 }

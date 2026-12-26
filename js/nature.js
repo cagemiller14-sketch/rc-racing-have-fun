@@ -22,6 +22,8 @@ const NAT_SP = {
   sag_a:  { asp: 0.4062, fill: 0.9576, base: 0.0150, r: 0.055, sway: 0, trans: 0.45, boost: 1.35 },
   sag_b:  { asp: 0.3929, fill: 0.9319, base: 0.0166, r: 0.065, sway: 0, trans: 0.45, boost: 1.35 },
   pear:   { asp: 1.3125, fill: 0.9412, base: 0.0294, r: 0.20, sway: 0, trans: 0.45, boost: 1.3 },
+  palm_a: { asp: 0.9167, fill: 0.9594, base: 0.0133, r: 0.026, sway: 0.030, trans: 0.8, boost: 1.55 },
+  palm_b: { asp: 1.0000, fill: 0.9697, base: 0.0152, r: 0.034, sway: 0.030, trans: 0.8, boost: 1.55 },
 };
 // rocks.bin layout per theme set: 4 models x 2 detail levels, [byte offset, vertices, indices]; h = height when the model is 1 unit wide
 const NAT_ROCKS = { moss:  [{h:  0.825, lod:  [[0, 631, 2247], [12700, 258, 717]]}, {h:  0.656, lod:  [[17488, 550, 1950], [28540, 210, 600]]}, {h:  0.346, lod:  [[32472, 525, 1800], [42900, 233, 600]]}, {h:  0.246, lod:  [[47132, 814, 2700], [63116, 379, 1020]]}], sand:  [{h:  0.474, lod:  [[0, 555, 2250], [11716, 227, 720]]}, {h:  0.751, lod:  [[16108, 554, 2250], [27812, 225, 720]]}, {h:  0.549, lod:  [[32180, 819, 2250], [47328, 326, 720]]}, {h:  0.246, lod:  [[53008, 814, 2700], [68992, 379, 1020]]}]};
@@ -184,6 +186,7 @@ function natGroves(o, taken) {
     let x, y;
     if (o.far) { const an = nrand()*6.2832, r = (o.from + (o.far - o.from)*Math.pow(nrand(), 0.8))/S; x = WORLD.w/2 + Math.cos(an)*(WORLD.w/2 + r); y = WORLD.h/2 + Math.sin(an)*(WORLD.h/2 + r); if (natOut(x, y) < o.from) continue; }
     else { x = -pad + nrand()*(WORLD.w + pad*2); y = -pad + nrand()*(WORLD.h + pad*2); }
+    if (THEMES[TRACK.theme].sea != null && terrainH(x, y) < (o.far ? 0.4 : -0.05)) continue;      // not in the water
     const g = fbm(x/o.size + o.seed, y/o.size - o.seed, 3), pick = nrand();
     if (pick > sstep(o.lo ?? 0.44, o.hi ?? 0.62, g)) continue;
     if (!o.far) {

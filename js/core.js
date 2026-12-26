@@ -26,6 +26,12 @@ const TRACKS = [
   { id: "stadium", name: "Sunset Stadium", emoji: "🏟️",
     ctrl: [[600,1500],[600,800],[900,500],[1500,500],[2100,500],[2400,800],[2400,1100],[2000,1250],[1500,1250],[1200,1450],[1500,1700],[2100,1700],[2400,1900],[2100,2100],[1000,2100],[700,1950]],
     feat: [[76,"double"],[198,"whoops"],[306,"table"],[390,"ramp"],[415,"ramp"]], theme: "stadium" },
+  { id: "beach", name: "Pirate Beach", emoji: "🏴‍☠️",
+    ctrl: [[420,1720],[420,1200],[430,790],[640,480],[1100,390],[1650,385],[2250,395],[2700,520],[2920,860],[2740,1180],[2320,1270],[1900,1090],[1500,930],[1110,1040],[980,1390],[1260,1680],[1780,1710],[2280,1790],[2590,1950],[2620,2140],[2380,2270],[1850,2260],[1300,2200],[800,2170],[500,2050]],
+    feat: [[11,"ramp"],[110,"double"],[151,"ramp"],[472,"ramp"],[618,"table"],[663,"ramp"]], theme: "beach" },
+  { id: "city", name: "Night Construction", emoji: "🏗️",
+    ctrl: [[420,1560],[420,1080],[430,700],[640,450],[1000,450],[1180,720],[1200,1020],[1430,1210],[1650,1020],[1670,690],[1880,440],[2300,430],[2560,660],[2420,920],[2130,1070],[2150,1330],[2480,1460],[2620,1740],[2340,1930],[1800,1920],[1300,1920],[800,1920],[500,1840]],
+    feat: [[8,"ramp"],[552,"whoops"],[578,"ramp"],[607,"ramp"]], theme: "city" },
 ];
 const THEMES = {
   farm: { ground: "#557f35", gShades: ["#4b7530","#5f8c3b","#46692b","#6c9845","#53783a","#7a9a4a"], patch: "rgba(120,100,60,.10)",
@@ -40,6 +46,11 @@ const THEMES = {
   stadium: { ground: "#6a4c31", gShades: ["#5e432b","#755538","#523a25","#7d5c3d","#664830","#4a3421"], patch: "rgba(40,25,12,.14)",
     dirt: "#a77a4b", dShades: ["#9a6f43","#b48756","#8c643c","#bd9261","#a07446","#7a5533"], berm: "#5e4128", bShades: ["#523822","#6b4a2e","#47301c","#76543a"], bermFleck: "rgba(30,20,10,.3)",
     sky: ["#28306f","#7a4f8f","#f08a4b","#ffb36b","#6b4a3a"], fog: 0xd8916b, fogFar: 900, hemi: [0xb9a6e0, 0x7a5a40, 1.35], sun: [0xffbd88, 3.7], sunDir: [-0.3, 0.27, -0.82], exposure: 1.08, hills: 0x4c3a4a, clouds: 6, stands: true, mu: 1.12 },
+  // sea: height of the water. lamps: floodlight pools on the ground (night). paved: asphalt instead of dirt
+  beach: { ground: "#d9c195", dirt: "#a97a48",
+    sky: ["#2c6fc0","#79b2e4","#e2e3d6","#f3e6c8","#d9c195"], fog: 0xdfe3dc, fogFar: 1000, hemi: [0xbfdcff, 0xb79a6a, 1.0], sun: [0xffe0ae, 4.2], sunDir: [0.72, 0.60, -0.42], exposure: 1.0, sea: -0.7, mu: 0.92 },
+  city: { ground: "#6d665c", dirt: "#6e4b2f",
+    sky: ["#0b1330","#16264e","#3a3f5e","#5a4b4c","#3a3a44"], skyGain: 1.0, fog: 0x3a3f5e, fogFar: 800, hemi: [0x9db4ea, 0x6a5a4a, 1.75], sun: [0xe6ecff, 2.1], sunDir: [0.50, 0.84, -0.42], exposure: 1.12, lamps: true, mu: 1.05 },
 };
 
 const PHOTO = {      // assets/tex/<name>_diff.webp + _nor.webp, assets/sky/<theme>.webp (top 54% of the sphere, sun already turned to match sunDir)
@@ -47,6 +58,8 @@ const PHOTO = {      // assets/tex/<name>_diff.webp + _nor.webp, assets/sky/<the
   desert:  { track: "red_dirt_mud_01", ground: "aerial_sand", berm: "red_dirt_mud_01", sky: "desert" },
   snow:    { track: "brown_mud_03",    ground: "snow_02",    berm: "snow_02",         sky: "snow" },
   stadium: { track: "dirt_floor",      ground: "grass",      berm: "dirt_floor",      sky: "stadium" },
+  beach:   { track: "damp_sand",       ground: "aerial_beach_01", sky: "beach" },
+  city:    { track: "brown_mud_03",    ground: "gravel_concrete_02", sky: "city" },
 };
 const texLoader = new THREE.TextureLoader();
 const photoCache = new Map();
@@ -182,7 +195,10 @@ function vnoise(x, y) { const i = Math.floor(x), j = Math.floor(y); let u = x - 
 function fbm(x, y, o = 4) { let s = 0, a = 0.5, n = 0; for (let k = 0; k < o; k++) { s += a*vnoise(x, y); n += a; a *= 0.5; x = x*2.03 + 17.1; y = y*2.03 + 9.2; } return s/n; }
 const sstep = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a)/(b - a))); return x*x*(3 - 2*x); };
 // height (3D units) of the land at world px (x,y). Flat beside the track, gentle infield hills, big scenery beyond the fence. The cars drive on this too.
-const LAND = { farm: { hill: 3.0, far: 62, kind: "roll" }, desert: { hill: 2.6, far: 92, kind: "mesa" }, snow: { hill: 3.2, far: 185, kind: "alp" }, stadium: { hill: 0.7, far: 30, kind: "roll" } };
+const LAND = { farm: { hill: 3.0, far: 62, kind: "roll" }, desert: { hill: 2.6, far: 92, kind: "mesa" }, snow: { hill: 3.2, far: 185, kind: "alp" }, stadium: { hill: 0.7, far: 30, kind: "roll" },
+  beach: { hill: 1.5, far: 58, kind: "shore" }, city: { hill: 0.5, far: 0, kind: "flat" } };
+// sea side of the beach: which y (world px) the sand starts to dip at, for every x. A bay on the left, a rocky headland on the right
+const shoreAt = x => 184 - 10*Math.sin(x/310) + 900*sstep(-150, -3200, x) - 2600*sstep(WORLD.w + 250, WORLD.w + 2600, x);
 function terrainH(x, y) {
   const L = LAND[TRACK.theme], d = trackDist(x, y), seed = TRACKS.indexOf(TRACK)*31.7;
   let h = d < TW/2 + 90 ? 0 : sstep(TW/2 + 90, TW/2 + 480, d)*L.hill*sstep(0.28, 0.72, fbm(x/520 + seed, y/520, 3));
@@ -194,8 +210,12 @@ function terrainH(x, y) {
       if (o > 45) { const n = fbm(X/150 + seed, Y/150, 4) + sstep(260, 560, o)*0.07;
         const t = sstep(0.40, 0.50, n)*0.22 + sstep(0.505, 0.525, n)*0.43 + sstep(0.525, 0.585, n)*0.06 + sstep(0.595, 0.612, n)*0.32;
         h += sstep(45, 120, o)*L.far*(t*(0.62 + 0.75*sstep(150, 520, o)) + n*0.07); } }
+    else if (L.kind === "shore") { h += L.far*sstep(0, 900, y - shoreAt(x))*(sstep(25, 90, o)*0.07*fbm(X/40, Y/40, 3) + sstep(90, 380, o)*(0.10 + 0.9*sstep(0.3, 0.8, fbm(X/170 + seed, Y/170, 4))));
+      const e = sstep(26, 60, (x - WORLD.w)*S)*sstep(20, 420, y - shoreAt(x))*sstep(0.42, 0.47, fbm(X/60 + 3, Y/60, 4) + sstep(60, 260, (x - WORLD.w)*S)*0.09); h += e*(20 + 12*fbm(X/30, Y/30, 3)); }      // cliffs of the headland
+    else if (L.kind === "flat") { if (L.far) h += L.far*sstep(300, 700, o)*fbm(X/200 + seed, Y/200, 4); }
     else if (o > 60) { const n = 1 - Math.abs(fbm(X/230 + seed, Y/230, 5)*2 - 1); h += L.far*(sstep(60, 300, o)*0.13*fbm(X/90, Y/90, 3) + sstep(170, 560, o)*(0.10 + 1.15*n*n*n)); }
   }
+  if (L.kind === "shore") { const a = shoreAt(x) - y; if (a > -300) h *= sstep(20, -300, a); if (a > 0) h -= 1.55*sstep(0, 190, a) + 9*sstep(230, 1500, a); }
   return h;
 }
 
