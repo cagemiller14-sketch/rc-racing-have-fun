@@ -426,7 +426,7 @@ function flushPeople(crowdLod) {
 let lampMesh = null, lampState = 0, lampOff = 0;
 function setLamps() {
   if (!lampMesh) return; const n = lampMesh.count/2;
-  for (let i = 0; i < lampMesh.count; i++) { const k = i%n; if (lampState === "go") col.setRGB(0.02, 1.9, 0.08); else if (k < lampState*2 - 1) col.setRGB(2.4, 0.015, 0.008); else col.setRGB(0.05, 0.035, 0.035); lampMesh.setColorAt(i, col); }
+  for (let i = 0; i < lampMesh.count; i++) { const k = i%n; if (lampState === "go") col.setRGB(0, 0.62, 0.02); else if (k < lampState*2 - 1) col.setRGB(1.1, 0, 0); else col.setRGB(0.05, 0.035, 0.035); lampMesh.setColorAt(i, col); }
   lampMesh.instanceColor.needsUpdate = true;
 }
 on("count", n => { const k = typeof n === "number" ? n : (n && n.n) || 0; lampState = k >= 3 ? 1 : k === 2 ? 2 : 3; lampOff = 0; setLamps(); });
