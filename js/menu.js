@@ -1,47 +1,149 @@
 "use strict";
-// Menu wiring and lap record board.
-// ---------- menu wiring ----------
+// Main menu, panels, settings and the lap record board.
+// ---------- pictures: cars from the side, tracks from above ----------
+const CAR_SVG = (() => {                                                // [body, window, wing, front wheel x r, rear wheel x r, axle y]
+  const D = {
+    sct: ["M7 29l1-9 13-2 10-7h19l14 8 17 3 7 4-1 5z", "M32 13h15l9 6H27z", "M4 14l3-3h12v3z", 72, 8, 21, 8, 32],
+    buggy: ["M9 29l1-6 16-4 12-4 14 1 15 7 18 3 5 3z", "M45 17l6 1 9 5H47z", "M3 9l2-3h15v4zM10 10l3 11h3l-1-11z", 76, 7, 21, 9, 31],
+    truggy: ["M5 28l1-7 17-3 14-6 16 1 14 8 22 4 5 3z", "M42 14l9 1 10 6H45z", "M1 7l2-3h18v4zM10 8l3 11h3l-1-11z", 76, 10, 20, 10, 31],
+    monster: ["M7 20l-1-9 22-1 4-8h19l9 9 24 2 4 4-1 3z", "M35 4h14l6 7H32z", "M34 2l1-3h14v3z", 74, 13, 22, 13, 30],
+    rally: ["M7 30l1-13 7-7h26l14 7 22 3 10 4v6z", "M17 12h11v6H13zM31 12h9l10 6H31z", "M6 10l1-4h12v3z", 73, 7, 21, 7, 33],
+    stadium: ["M8 28l1-8 19-1 5-7h16l11 8 20 3 8 4-1 1z", "M35 14h13l7 6H32z", "M3 10l2-3h15v3zM11 10l2 9h3l-1-9z", 74, 9, 21, 9, 32],
+  };
+  return id => { const [b, w, g, fx, fr, rx, rr, y] = D[id] || D.sct, wh = (x, r) => `<circle cx="${x}" cy="${y}" r="${r + 1.6}" fill="#101215"/><circle cx="${x}" cy="${y}" r="${r}" fill="currentColor"/><circle cx="${x}" cy="${y}" r="${r*0.52}" fill="#101215"/>`;
+    return `<svg viewBox="-1 -3 99 47" fill="currentColor" aria-hidden="true"><path d="${g}"/><path d="${b}"/><path d="${w}" fill="#101215"/>${wh(fx, fr)}${wh(rx, rr)}</svg>`; };
+})();
+const trackSvg = (() => {
+  const cache = new Map();
+  return def => {
+    if (cache.has(def.id)) return cache.get(def.id);
+    const P = def.ctrl, n = P.length, xs = P.map(p => p[0]), ys = P.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), k = 100/Math.max(Math.max(...xs) - x0, (Math.max(...ys) - y0)*1.25), f = (x, y) => ((x - x0)*k).toFixed(1) + " " + ((y - y0)*k).toFixed(1);
+    let d = "M" + f(...P[0]); for (let i = 0; i < n; i++) { const a = P[(i-1+n)%n], b = P[i], c = P[(i+1)%n], e = P[(i+2)%n]; d += "C" + f(b[0] + (c[0]-a[0])/6, b[1] + (c[1]-a[1])/6) + " " + f(c[0] - (e[0]-b[0])/6, c[1] - (e[1]-b[1])/6) + " " + f(...c); }
+    const svg = `<svg viewBox="-4 -4 ${((Math.max(...xs) - x0)*k + 8).toFixed(0)} ${((Math.max(...ys) - y0)*k + 8).toFixed(0)}" aria-hidden="true"><path d="${d}z"/></svg>`;
+    cache.set(def.id, svg); return svg;
+  };
+})();
+
+// ---------- car, color, track ----------
 const sw = $("swatches");
+const COLOR_NAMES = ["Red", "Blue", "Yellow", "Green", "Purple", "Pink", "Orange", "White"];
 me.color = localStorage.getItem("rc_color") || COLORS[(Math.random()*COLORS.length)|0];
 if (!COLORS.includes(me.color)) me.color = COLORS[0];
 function recolorMine() { if (myMesh) { myMesh.dispose(); myMesh = null; } if (ghostMesh) { ghostMesh.dispose(); ghostMesh = null; } }
 me.car = localStorage.getItem("rc_car") || "sct"; if (!CARS.some(c => c.id === me.car)) me.car = "sct";
 applyCarPhysics();
-function renderCarPicker() {
-  const box = $("carPick"); box.innerHTML = "";
-  CARS.forEach(c => {
-    const b = document.createElement("button"); b.type = "button"; b.className = "trk" + (c.id === me.car ? " on" : "");
-    b.innerHTML = "<span>" + c.emoji + "</span><div>" + c.name + "<small>" + c.desc + "</small></div>";
-    b.onclick = () => { me.car = c.id; localStorage.setItem("rc_car", c.id); applyCarPhysics(); recolorMine(); renderCarPicker(); };
-    box.appendChild(b);
-  });
+function carStats(id) {                                                 // 0..1 compared with the other cars, from the real physics numbers
+  const P = c => ({ ...TIRE_BASE, ...c.phys }), get = { Speed: p => p.vMax, Grip: p => p.mu + p.muOff*0.35, Handling: p => (p.mu + (p.rearSteer || 0)*0.1)/(p.I*Math.sqrt(p.h)) };
+  const mine = P(carById(id)), out = {};
+  for (const k in get) { const all = CARS.map(c => get[k](P(c))), lo = Math.min(...all), hi = Math.max(...all); out[k] = 0.38 + 0.6*(hi > lo ? (get[k](mine) - lo)/(hi - lo) : 0.5); }
+  return out;
 }
+$("cStats").innerHTML = ["Speed", "Grip", "Handling"].map(k => `<div><dt>${k}</dt><dd><i></i></dd></div>`).join("");
+CARS.forEach(c => {
+  const b = document.createElement("button"); b.type = "button"; b.className = "car"; b.dataset.id = c.id; b.title = c.name; b.setAttribute("aria-label", c.name); b.innerHTML = CAR_SVG(c.id);
+  b.onclick = () => { me.car = c.id; localStorage.setItem("rc_car", c.id); applyCarPhysics(); recolorMine(); renderCarPicker(); };
+  $("carPick").appendChild(b);
+});
+function renderCarPicker() {
+  const c = carById(me.car), st = carStats(me.car);
+  for (const b of $("carPick").children) { const on = b.dataset.id === me.car; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }
+  $("carPick").style.setProperty("--mine", me.color);
+  $("cName").textContent = c.name; $("cDesc").textContent = c.desc;
+  [...$("cStats").querySelectorAll("i")].forEach((e, i) => e.style.transform = "scaleX(" + Object.values(st)[i].toFixed(2) + ")");
+}
+COLORS.forEach((c, i) => {
+  const d = document.createElement("button"); d.type = "button"; d.className = "sw" + (c === me.color ? " on" : ""); d.style.background = c; d.title = COLOR_NAMES[i] || "Color"; d.setAttribute("aria-label", COLOR_NAMES[i] || "Color");
+  d.setAttribute("aria-pressed", c === me.color);
+  d.onclick = () => { me.color = c; localStorage.setItem("rc_color", c); [...sw.children].forEach(x => { x.classList.toggle("on", x === d); x.setAttribute("aria-pressed", x === d); }); recolorMine(); renderCarPicker(); };
+  sw.appendChild(d);
+});
 renderCarPicker();
+function renderTrackPickers() {
+  const canPick = !channel || solo || (isHost() && !isPublic);
+  for (const id of ["trackPick", "lTrackPick"]) {
+    const box = $(id); if (!box) continue;
+    if (box.children.length !== TRACKS.length) {
+      box.innerHTML = "";
+      TRACKS.forEach((t, k) => { const b = document.createElement("button"); b.type = "button"; b.className = "trk"; b.innerHTML = trackSvg(t) + "<span>" + esc(t.name) + "</span>"; b.onclick = () => pickTrack(k); box.appendChild(b); });
+    }
+    [...box.children].forEach((b, k) => { b.classList.toggle("on", k === curTrack); b.setAttribute("aria-pressed", k === curTrack); b.disabled = !canPick && k !== curTrack; });
+  }
+  $("lTrackNote").textContent = canPick ? "Track" : "Track (the host picks)";
+}
+
+// ---------- room texts ----------
+function updateLobby() {
+  const host = isHost();
+  $("lCode").textContent = roomCode; renderTrackPickers();
+  $("lPlayers").innerHTML = members.map((m, i) => `<li class="${m.id === myId ? "me" : ""}"><span class="dot" style="background:${m.color}"></span>${esc(m.name)}${i === 0 ? '<span class="tag">Host</span>' : ""}</li>`).join("");
+  $("lbText").textContent = solo ? "Free drive" : isPublic ? publicText() : channel && !online() ? "Reconnecting…" : "Room " + roomCode + ", " + members.length + (members.length === 1 ? " player" : " players") + (host ? "" : ". Waiting for the host");
+  $("lbTrack").innerHTML = trackSvg(TRACK) + esc(TRACK.name); $("lbTrack").disabled = !host; $("lbTrack").title = host ? "Next track" : "The host picks the track";
+  $("lbStart").style.display = host && !isPublic ? "" : "none"; $("lbTrack").style.display = isPublic ? "none" : "";
+  $("bLobbyStart").style.display = host ? "" : "none"; $("bLobbyStart").textContent = members.length > 1 ? "Start race" : "Start alone"; $("bLobbyStart").classList.toggle("hot", members.length > 1); $("bDrive").classList.toggle("hot", members.length < 2);
+  $("lNote").textContent = typedCode && members.length === 1 ? "Nobody else is in this room yet. If your friend is waiting, check the code." : "";
+}
+function publicText() {
+  const n = members.length, seats = n + " of " + PUBLIC_MAX + " players";
+  if (!online()) return "Reconnecting…";
+  if (n < 2) return "Looking for players. Drive around!";
+  if (autoLeft >= 0) return seats + ". Next race in " + autoLeft + " s";
+  return seats + ". Race on, you are in the next one";
+}
+
+// ---------- settings ----------
 const SETUP_UI = [["grip", "Tire grip", "Hard", "Soft"], ["steer", "Steering", "Gentle", "Sharp"], ["susp", "Suspension", "Stiff", "Soft"], ["gear", "Gearing", "Punchy", "Top speed"], ["bal", "Weight", "Front", "Rear"]];
+const fillRange = e => e.style.setProperty("--v", (e.value - e.min)/(e.max - e.min)*100 + "%");
 function renderSetup() {
   const box = $("setupRows"); box.innerHTML = "";
   for (const [k, label, lo, hi] of SETUP_UI) {
     const row = document.createElement("div"); row.className = "srow";
-    row.innerHTML = "<b>" + label + "</b><span>" + lo + "</span><input type=range min=0 max=100 value=" + Math.round(setup[k]*100) + "><span>" + hi + "</span>";
-    row.querySelector("input").oninput = (e) => { setup[k] = e.target.value/100; localStorage.setItem("rc_setup", JSON.stringify(setup)); applyCarPhysics(); };
+    row.innerHTML = "<b>" + label + "</b><span>" + lo + "</span><input type=range min=0 max=100 value=" + Math.round(setup[k]*100) + " aria-label='" + label + ", from " + lo + " to " + hi + "'><span>" + hi + "</span>";
+    const r = row.querySelector("input"); fillRange(r);
+    r.oninput = () => { fillRange(r); setup[k] = r.value/100; localStorage.setItem("rc_setup", JSON.stringify(setup)); applyCarPhysics(); };
     box.appendChild(row);
   }
 }
-$("bSetup").onclick = () => { renderSetup(); show("setup", true); };
+const ASSISTS = [["easy", "Easy", "Helps you steer and brake"], ["normal", "Normal", "A little help"], ["pro", "Pro", "Real RC simulation"]];
+function getAssist() { return typeof assist === "string" ? assist : localStorage.getItem("rc_assist") || (isTouch ? "easy" : "normal"); }
+function renderAssist() {
+  for (const box of document.querySelectorAll(".assistPick")) {
+    box.classList.add("seg"); box.innerHTML = "";
+    for (const [v, t, d] of ASSISTS) { const b = document.createElement("button"); b.type = "button"; const on = v === getAssist(); b.className = on ? "on" : ""; b.setAttribute("aria-pressed", on); b.innerHTML = t + "<small>" + d + "</small>"; b.onclick = () => { if (typeof setAssist === "function") setAssist(v); else localStorage.setItem("rc_assist", v); const i = [...box.children].indexOf(b); renderAssist(); box.children[i].focus({ preventScroll: true }); }; box.appendChild(b); }
+  }
+}
+function renderGfx() {
+  const cur = localStorage.getItem("rc_quality") ?? "auto", box = $("gfxPick"), busy = state !== "menu"; box.innerHTML = "";
+  for (const [v, t] of [["auto", "Auto"], ["0", "Low"], ["1", "Medium"], ["2", "High"]]) { const b = document.createElement("button"); b.type = "button"; const on = v === cur; b.className = on ? "on" : ""; b.setAttribute("aria-pressed", on); b.textContent = t; b.disabled = busy && !on; b.onclick = () => { if (!on) setQuality(v === "auto" ? v : +v); }; box.appendChild(b); }
+  $("gfxHint").textContent = busy ? "You can change this from the main menu." : "Pick Low if the game feels slow. Changing this reloads the game.";
+}
+const openSettings = () => { renderSetup(); renderAssist(); renderGfx(); showVolume(); show("setup", true); };
+$("bSetup").onclick = $("bGameSet").onclick = openSettings;
 $("bSetupDone").onclick = () => show("setup", false);
 $("bSetupReset").onclick = () => { setup = { ...SETUP_DEF }; localStorage.setItem("rc_setup", JSON.stringify(setup)); applyCarPhysics(); renderSetup(); };
 $("bBoard").onclick = showBoard;
 $("bBoardClose").onclick = () => show("board", false);
-COLORS.forEach(c => { const d = document.createElement("div"); d.className = "sw" + (c === me.color ? " on" : ""); d.style.background = c; d.onclick = () => { me.color = c; localStorage.setItem("rc_color", c); [...sw.children].forEach(x => x.classList.toggle("on", x === d)); recolorMine(); }; sw.appendChild(d); });
+$("bHelp").onclick = () => show("help", true);
+$("bHelpClose").onclick = () => show("help", false);
+
+// ---------- starting and joining ----------
 $("name").value = localStorage.getItem("rc_name") || "";
-const qp = new URLSearchParams(location.search).get("room");
-if (qp) $("joinCode").value = qp.toUpperCase().slice(0, 4);
+const qp = new URLSearchParams(location.search).get("room"), inviteCode = qp && /^[A-Za-z]{4}$/.test(qp) ? qp.toUpperCase() : "";
+if (inviteCode) $("joinCode").value = inviteCode;
+$("menu").classList.toggle("first", !$("name").value); $("menu").classList.toggle("invited", !!inviteCode);      // first visit: only a name and one big button
+function firstRun(on) { $("menu").classList.toggle("first", on); $("nameLbl").textContent = on ? "What is your driver name?" : "Driver name"; menuOffAt = -1e9; }
+firstRun(!$("name").value);
+if (inviteCode) $("bGoT").textContent = "Join room " + inviteCode;
+$("bGo").onclick = () => { if (inviteCode) { $("joinCode").value = inviteCode; $("bJoin").click(); } else if (readName()) { initAudio(); solo = true; makeBots("easy"); hostStart(); } };
+$("bMore").onclick = () => { firstRun(false); $("name").focus(); };
+if (!isTouch && !$("name").value) $("name").focus();
+$("name").addEventListener("keydown", e => { if (e.key !== "Enter") return; if ($("bGo").offsetParent) $("bGo").click(); else { $("name").blur(); $("bPublic").focus(); } });
+$("name").addEventListener("change", () => { const n = $("name").value.trim().slice(0, 12); if (n) localStorage.setItem("rc_name", n); });
 function readName() {
   const n = $("name").value.trim().slice(0, 12);
   if (!n) { $("menuErr").textContent = "Type your name first."; $("name").focus(); return null; }
   localStorage.setItem("rc_name", n); me.name = n; $("menuErr").textContent = ""; return n;
 }
-function lockMenu(on) { for (const id of ["bPublic", "bCreate", "bJoin", "bSolo", "bBots"]) $(id).disabled = on; }
+function lockMenu(on) { for (const id of ["bGo", "bPublic", "bCreate", "bJoin", "bSolo", "bBots"]) $(id).disabled = on; $("menuErr").classList.toggle("busy", on); }
 async function goOnline(code, typed) {
   if (!readName()) return;
   lockMenu(true); $("menuErr").textContent = "Connecting…";
@@ -58,36 +160,55 @@ $("bPublic").onclick = () => { initAudio(); goPublic(); };
 $("bCreate").onclick = () => { initAudio(); goOnline(newCode()); };
 $("bJoin").onclick = () => {
   initAudio(); const c = $("joinCode").value.trim().toUpperCase();
-  if (!/^[A-Z]{4}$/.test(c)) { $("menuErr").textContent = "Room codes are 4 letters."; return; }
+  if (!/^[A-Z]{4}$/.test(c)) { $("menuErr").textContent = "Room codes are 4 letters."; $("joinCode").focus(); return; }
   goOnline(c, true);
 };
 $("joinCode").addEventListener("keydown", e => { if (e.key === "Enter") $("bJoin").click(); });
 $("bSolo").onclick = () => { if (!readName()) return; initAudio(); solo = true; botLevel = null; for (const id of [...others.keys()]) if (others.get(id).bot) others.delete(id); show("menu", false); hostStart(); };
-$("bBots").onclick = () => { if (!readName()) return; show("botMenu", true); };
+$("bBots").onclick = () => { if (!readName()) return; renderAssist(); show("botMenu", true); };
 $("bBotsBack").onclick = () => show("botMenu", false);
 for (const lv of ["easy", "medium", "hard"]) $("bot_" + lv).onclick = () => { initAudio(); solo = true; makeBots(lv); show("botMenu", false); show("menu", false); hostStart(); };
+$("bLobbyStart").onclick = () => hostStart();
 $("bDrive").onclick = () => { show("lobby", false); toFree(); };
 $("bCopy").onclick = async () => {
   const link = location.origin + location.pathname + "?room=" + roomCode;
-  try { await navigator.clipboard.writeText(link); $("bCopy").textContent = "Copied!"; } catch { prompt("Copy this link:", link); }
-  setTimeout(() => $("bCopy").textContent = "Copy invite link", 1500);
+  try { await navigator.clipboard.writeText(link); $("bCopy").innerHTML = icon("check") + "Copied"; } catch { prompt("Copy this link:", link); }
+  setTimeout(() => $("bCopy").innerHTML = icon("copy") + "Copy invite link", 1600);
 };
+$("bCopy").innerHTML = icon("copy") + "Copy invite link";
 function leaveAll() {
   leaveRoom(); closeLobby(); isPublic = false; solo = false; state = "menu"; botLevel = null;
-  history.replaceState(null, "", location.pathname);
-  setPlayingUI(false); ["lobby","results","lobbyBar"].forEach(id => show(id, false)); show("menu", true); renderTrackPickers();
+  history.replaceState(null, "", location.pathname); $("menu").classList.remove("invited"); firstRun(false);
+  setPlayingUI(false); for (const p of PANELS) show(p, false); show("lobbyBar", false); show("menu", true); placeCar(0); camPos.set(0, 0, 0); renderTrackPickers();
 }
-$("bLeave").onclick = leaveAll;
+$("bLeave").onclick = $("bLobbyLeave").onclick = leaveAll;
+// Esc closes a panel. Space and arrows on a focused button belong to the button, not to the car.
+addEventListener("keydown", e => { if (e.key === "Escape") for (const p of ["botMenu", "setup", "board", "help"]) show(p, false); });
+for (const id of ["menu", ...PANELS]) $(id).addEventListener("keydown", e => { if (e.key !== "Escape" && e.target.closest("button,input")) e.stopPropagation(); });
+$("topbtns").addEventListener("click", e => { const b = e.target.closest("button"); if (b && e.detail) b.blur(); });
+$("lobbyBar").addEventListener("click", e => { const b = e.target.closest("button"); if (b && e.detail) b.blur(); });
+
+// Where the free space for the car is on the menu, as a fraction of the screen from its centre (x right, y down, -0.5..0.5).
+const menuOff = { x: 0, y: 0 };
+function menuCarOffset() {
+  const now = performance.now(); if (now - menuOffAt < 500) return menuOff; menuOffAt = now;
+  if (!$("menu").classList.contains("show") && !PANELS.some(p => $(p).classList.contains("show"))) { menuOff.x = menuOff.y = 0; return menuOff; }
+  const R = q => document.querySelector(q).getBoundingClientRect(), portrait = getComputedStyle(document.querySelector(".col")).display === "contents";
+  const panel = PANELS.find(p => $(p).classList.contains("show")), inMenu = $("menu").classList.contains("show");
+  let x0 = panel ? R("#" + panel + " .sheet").right : portrait ? 0 : R(".col").right, y0 = inMenu ? (portrait ? R(".brand").bottom : R(".tracksel").bottom) : 0, y1 = inMenu ? R(".garage").top : H;
+  if (x0 > W*0.8) x0 = 0;
+  menuOff.x = (x0 + W)/2/W - 0.5; menuOff.y = Math.max(-0.4, Math.min(0.4, (y0 + y1)/2/H - 0.5)); return menuOff;
+}
 
 async function showBoard() {
   show("board", true);
-  const box = $("bTable"); $("bTitle").textContent = "🏆 " + TRACK.name + " lap records"; box.innerHTML = "<tr><td>Loading…</td></tr>";
+  const box = $("bTable"); $("bTitle").textContent = TRACK.name; box.innerHTML = "<tr><td>Loading…</td></tr>";
   try {
     const { data, error } = await getSb().from("rc_laps").select("name,car,ms").eq("track", TRACK.id).order("ms").limit(60);
     if (error) throw error;
     const seen = new Set(), rows = [];
     for (const r of data || []) { const k = r.name + "|" + r.car; if (seen.has(k)) continue; seen.add(k); rows.push(r); if (rows.length >= 10) break; }
-    box.innerHTML = rows.length ? rows.map((r, i) => "<tr><td>" + (["🥇","🥈","🥉"][i] || (i+1)) + "</td><td>" + esc(r.name) + "</td><td>" + carById(r.car).emoji + "</td><td>" + fmt(r.ms/1000) + "</td></tr>").join("")
+    box.innerHTML = rows.length ? rows.map((r, i) => `<tr class="${i === 0 ? "first " : ""}${r.name === me.name || r.name === $("name").value ? "me" : ""}"><td class="p">${i + 1}</td><td class="n">${esc(r.name)}</td><td class="c">${CAR_SVG(carById(r.car).id)}</td><td class="t">${fmt(r.ms/1000)}</td></tr>`).join("")
       : "<tr><td>No times yet. Race a lap to set the first record!</td></tr>";
-  } catch { box.innerHTML = "<tr><td>Could not load records right now.</td></tr>"; }
+  } catch { box.innerHTML = "<tr><td>Could not load the records right now. Try again later.</td></tr>"; }
 }
