@@ -82,7 +82,7 @@ const CarKit = (() => {
       const g = new THREE.BufferGeometry(), F = (a, n) => new THREE.Float32BufferAttribute(a, n);
       g.setAttribute("position", F(this.p, 3)); g.setAttribute("normal", F(this.n, 3)); g.setAttribute("uv", F(this.u, 2));
       if (this.c.length) { g.setAttribute("color", F(this.c, 3)); g.setAttribute("rme", F(this.r, 3)); }
-      g.setIndex(this.i); g.computeBoundingSphere(); return g;
+      g.setIndex(this.i); g.cut = this.cut; g.computeBoundingSphere(); return g;
     }
   }
   const T = (x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(s, s, s));
@@ -234,7 +234,7 @@ const CarKit = (() => {
     else if (D) tr.add(new THREE.TorusGeometry(r*1.06, r*0.13, 5, 18).rotateY(Math.PI/2), { m, c: 0xb9bec4, k: "chrome", mir });
     tr.add(new THREE.CircleGeometry(r, D ? 16 : 8).rotateY(Math.PI/2).translate(0.026, 0, 0), { m, c: 0xfff6e0, k: "lamp", uv: "lens", mir });
   }
-  function chassis(k) {
+  function chassis(k) { k.tr.cut = k.tr.i.length;      // everything after this is chassis: the garage lifts the body off
     const { tr, D, s } = k, f = s.wx[0], r = s.wx[1], cy = s.chassisY ?? Math.min(s.wrF, s.wrR)*0.75, ano = ANO[s.id], hw = k.chW || 0.56, c0 = D === 0;
     k.cy = cy;
     const pl = [[r - 0.5, -0.28], [r - 0.1, -0.34], [r + 0.75, -hw], [f - 0.95, -hw], [f - 0.3, -0.34], [f + 0.5, -0.24], [f + 0.5, 0.24], [f - 0.3, 0.34], [f - 0.95, hw], [r + 0.75, hw], [r - 0.1, 0.34], [r - 0.5, 0.28]];
@@ -516,8 +516,8 @@ const CarKit = (() => {
       // painted extras already have their own normals: only weld the lofted part
       const P = k.pa; P.n.length && weldLoft(P);
       if (k.wing.p.length) { weld(k.wing, 0.9); const b = P.p.length/3; P.p.push(...k.wing.p); P.n.push(...k.wing.n); P.u.push(...k.wing.u); for (const i of k.wing.i) P.i.push(i + b); const E = k.wing.extra, b2 = P.p.length/3; P.p.push(...E.p); P.n.push(...E.n); P.u.push(...E.u); for (const i of E.i) P.i.push(i + b2); }
-      const cut = k.tr.i.length; chassis(k); k.tr.dusty(k.cy - 0.15, k.cy + 0.45, 0.16);
-      return { paint: P.geo(), trim: Object.assign(k.tr.geo(), { cut }), tail: k.tail.geo(), cy: k.cy };
+      chassis(k); k.tr.dusty(k.cy - 0.15, k.cy + 0.45, 0.16);
+      return { paint: P.geo(), trim: k.tr.geo(), tail: k.tail.geo(), cy: k.cy };
     });
   }
   function weldLoft(P) { weld(P, 0.75); }
