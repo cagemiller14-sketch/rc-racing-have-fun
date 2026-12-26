@@ -84,9 +84,10 @@ function render(dt) {
   rush += ((me.boost > 0.02 ? 1 : 0) - rush)*Math.min(1, dt*5);
   let wantFov = (W < H ? 76 : 60) + sp*7 + rush*8;
   const inMenu = state === "menu"; menuT += dt;
-  if (inMenu) {                                 // showroom: slowly circles your car, placed in the free part of the menu
-    const a = me.a + 0.75 + Math.sin(menuT*0.13)*0.75, d = W < H ? 16 : 13;
-    camera.position.set(tx + Math.cos(a)*d, me.z + 3.4 + Math.sin(menuT*0.17)*0.7, tz + Math.sin(a)*d);
+  if (inMenu) {                                 // showroom: slowly circles your car, placed in the free part of the menu. drag to turn it, scroll or pinch to get closer
+    showroom.idle += dt; if (!orbit.drag && !showroom.drag && showroom.idle > 6) { showroom.t += dt; const k = Math.exp(-dt*0.7); showroom.up *= k; showroom.zoom = 1 + (showroom.zoom - 1)*k; }
+    const a = me.a + 0.75 + Math.sin(showroom.t*0.13)*0.75 + showroom.yaw, d = (W < H ? 16 : 13)*showroom.zoom, e = Math.max(0.03, Math.min(1.35, 0.19 + Math.sin(showroom.t*0.17)*0.05 + showroom.up)), f = Math.cos(e);
+    camera.position.set(tx + Math.cos(a)*d*f, me.z + 0.9 + Math.sin(e)*d, tz + Math.sin(a)*d*f);
     camLook.set(tx, me.z + 0.9, tz); camera.lookAt(camLook); wantFov = 42; camPos.set(0, 0, 0);
   } else if (camMode === 1) {
     const st = standPos();
@@ -160,6 +161,8 @@ function poseGhost(dt) {
 // ---------- camera modes ----------
 let camMode = 0;
 const orbit = { yaw: 0, pitch: 0.29, zoom: 1, drag: false, idle: 99 };
+const showroom = { yaw: 0, up: 0, zoom: 1, t: 0, idle: 99, drag: false,         // the car on the menu: turned with a mouse or finger, waits a bit, then starts to pan by itself again
+  turn(dx, dy) { this.yaw += dx*0.009; this.up = Math.max(-0.16, Math.min(1.15, this.up + dy*0.006)); this.idle = 0; }, scale(k) { this.zoom = Math.max(0.55, Math.min(1.5, this.zoom*k)); this.idle = 0; } };
 (() => {
   const ptrs = new Map(); let pinch0 = 0, zoom0 = 1;
   const resetOrbit = () => { orbit.yaw = 0; orbit.pitch = 0.29; orbit.zoom = 1; };
@@ -167,18 +170,24 @@ const orbit = { yaw: 0, pitch: 0.29, zoom: 1, drag: false, idle: 99 };
     if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = orbit.zoom; } });
   cv.addEventListener("pointermove", e => {
     const p = ptrs.get(e.pointerId); if (!p) return;
-    if (ptrs.size === 1) {
+    if (state === "menu") { if (ptrs.size === 1) showroom.turn(e.clientX - p.x, e.clientY - p.y); }
+    else if (ptrs.size === 1) {
       orbit.yaw -= (e.clientX - p.x)*0.008; orbit.pitch = Math.max(0.05, Math.min(1.25, orbit.pitch + (e.clientY - p.y)*0.006));
     }
     p.x = e.clientX; p.y = e.clientY; orbit.idle = 0;
-    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0 > 0) orbit.zoom = Math.max(0.45, Math.min(2.6, zoom0*pinch0/d)); }
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (state === "menu") { if (pinch0 > 0 && d > 0) showroom.scale(pinch0/d); pinch0 = d; } else if (pinch0 > 0) orbit.zoom = Math.max(0.45, Math.min(2.6, zoom0*pinch0/d)); }
   });
   const up = e => { ptrs.delete(e.pointerId); if (!ptrs.size) orbit.drag = false; };
   cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
-  cv.addEventListener("wheel", e => { e.preventDefault(); orbit.zoom = Math.max(0.45, Math.min(2.6, orbit.zoom*Math.exp(e.deltaY*0.0012))); orbit.idle = 0; }, { passive: false });
+  cv.addEventListener("wheel", e => { e.preventDefault(); if (state === "menu") return showroom.scale(Math.exp(e.deltaY*0.0012)); orbit.zoom = Math.max(0.45, Math.min(2.6, orbit.zoom*Math.exp(e.deltaY*0.0012))); orbit.idle = 0; }, { passive: false });
   cv.addEventListener("dblclick", resetOrbit);
   let lastTap = 0; cv.addEventListener("pointerup", () => { const n = performance.now(); if (n - lastTap < 300) resetOrbit(); lastTap = n; });
   cv.style.touchAction = "none";
+  // upright phones: the menu lies over the picture, so sideways swipes on its empty part turn the car and up/down still scrolls
+  const mn = $("menu"); let sw = null;
+  mn.addEventListener("pointerdown", e => { if (e.target === mn && !sw) { sw = { id: e.pointerId, x: e.clientX }; showroom.drag = true; showroom.idle = 0; } });
+  addEventListener("pointermove", e => { if (sw && e.pointerId === sw.id) { showroom.turn(e.clientX - sw.x, 0); sw.x = e.clientX; } });
+  const off = e => { if (sw && e.pointerId === sw.id) { sw = null; showroom.drag = false; } }; addEventListener("pointerup", off); addEventListener("pointercancel", off);
 })();
 const CAM_NAMES = ["CHASE CAM", "DRIVER STAND", "BUMPER CAM"];
 function cycleCam() { camMode = (camMode + 1) % 3; if (state !== "menu") flash(CAM_NAMES[camMode], 700); }

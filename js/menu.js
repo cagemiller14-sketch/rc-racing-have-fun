@@ -23,6 +23,8 @@ const CAR_SVG = (() => {                                                // [body
     roadster: ["M10.7 36L9.9 25.4L27.2 24.1L32.1 25.4L54.4 25.4L71.8 24.8L81.7 26.6L87.4 30.4L87.4 37z", "", "M7.4 16L7.4 12.9L18.1 14.8L18.1 16.2L14.8 16.2L17.3 26L14 26L11.5 16.2zM28.8 25.4L30.5 18.5L34.6 18.5L37.1 25.4L34.6 25.4L33 20.4L31.8 20.4L31.3 25.4zM56.1 26L50.3 20.4L48.6 21L53.6 26z", 70.9, 6.1, 24.7, 6.3, 0],
     bigrig: ["M4.1 33.5L4.1 28.5L31.3 27.9L32.1 5.4L37.1 3.5L48.6 4.8L56.1 6.6L59.4 16L84.9 17.9L90.7 21L91.6 36L33.8 36z", "M44.5 15.4L44.5 7.9L53.6 8.2L56.9 15.4z", "M26.4 28.5L26.4 1L30.2 1L30.2 28.5z", 75, 7.6, 20.6, 9.7, 0],
     ratrod: ["M7.4 32.2L7.4 25.4L29.7 24.8L30.5 16.6L33.8 15.4L44.5 15.4L46.2 24.1L52 24.8L52 33.5zM79.2 34.1L79.2 22.9L83.3 22.9L84.1 34.1zM50.3 34.8L83.3 34.8L83.3 32.2L50.3 32.2z", "M33 22.2L33.8 17.5L42.9 17.5L43.7 22.2z", "M55.2 32.2L56.1 22.2L60.2 16.6L70.1 16.6L73.4 22.2L75 32.2z", 79.2, 6.9, 22.2, 9.2, 0],
+    midnight: ["M4 35.4L3.6 21.8L17 21.4L29 14.6L48.4 14.4L60.6 22.4L86 23.8L92.4 27L93.2 36.6z", "M23.6 21L30.4 16.4L36.8 16.2L36.8 21.6zM39 21.6L39 16.2L47.6 16.2L56.6 22z", "M2.2 11.6L14.6 13.8L14.6 15.6L11.4 15.4L15 22.2L10.8 22.2L7 15L2.2 14z", 74, 6.6, 22.2, 6.8, 0],
+    viking: ["M3.6 36L3 24.6L8 24.6L22 21.6L40 18.4L54 19.6L72 27.2L78 23.2L84.6 25.6L95.4 35.2L95.4 37.6L8 37.6z", "M37.6 25L43 20.6L54 21L69 27.6z", "M0.6 10.6L16 13L16 14.8L11.6 14.9L17.6 23L13.2 23.6L7.6 14.4L0.6 13z", 75.4, 6.6, 22, 7.2, 0],
   };
   return id => { const [b, w, g, fx, fr, rx, rr, y] = D[id] || D.sct, wh = (x, r, cy = y || 41 - r) => `<circle cx="${x}" cy="${cy}" r="${r + 1.6}" fill="#101215"/><circle cx="${x}" cy="${cy}" r="${r}" fill="currentColor"/><circle cx="${x}" cy="${cy}" r="${r*0.52}" fill="#101215"/>`;
     return `<svg viewBox="-1 -3 99 47" fill="currentColor" aria-hidden="true"><path d="${g}"/><path d="${b}"/><path d="${w}" fill="#101215"/>${wh(fx, fr)}${wh(rx, rr)}</svg>`; };
@@ -215,7 +217,7 @@ function menuCarOffset() {
   if (!$("menu").classList.contains("show") && !PANELS.some(p => $(p).classList.contains("show"))) { menuOff.x = menuOff.y = 0; return menuOff; }
   const R = q => document.querySelector(q).getBoundingClientRect(), portrait = getComputedStyle(document.querySelector(".col")).display === "contents";
   const panel = PANELS.find(p => $(p).classList.contains("show")), inMenu = $("menu").classList.contains("show");
-  let x0 = panel ? R("#" + panel + " .sheet").right : portrait ? 0 : R(".col").right, y0 = inMenu ? (portrait ? R(".brand").bottom : R(".tracksel").bottom) : 0, y1 = inMenu ? R(".garage").top : H;
+  let x0 = panel ? R("#" + panel + " .sheet").right : portrait ? 0 : R(".col").right, y0 = inMenu ? (portrait ? R(".brand").bottom : R(".tracksel").bottom) : 0, y1 = inMenu ? (portrait ? Math.min(R(".garage").top, R(".modes").top) : R(".garage").top) : H;
   if (x0 > W*0.8) x0 = 0;
   menuOff.x = (x0 + W)/2/W - 0.5; menuOff.y = Math.max(-0.4, Math.min(0.4, (y0 + y1)/2/H - 0.5)); return menuOff;
 }

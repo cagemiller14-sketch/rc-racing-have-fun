@@ -64,6 +64,7 @@ body:not(.touch) .mode:hover:not(:disabled) { background:#f5f3ef; color:var(--in
 .overlay.show { opacity:1; visibility:visible; }
 
 /* ---------- main menu ---------- */
+body:has(#menu.show) > canvas:first-of-type { cursor:grab; } body:has(#menu.show) > canvas:first-of-type:active { cursor:grabbing; }
 #menu { display:grid; grid-template:"col tracks" auto "col ." 1fr "col garage" auto / var(--col) minmax(0,1fr); touch-action:pan-y; }
 #menu.show .col, #menu.show .garage, #menu.show .trow button { pointer-events:auto; }
 .col { grid-area:col; position:relative; z-index:1; display:flex; flex-direction:column; min-height:0; padding:calc(26px + var(--st)) calc(var(--slant) + 14px) calc(16px + var(--sb)) calc(30px + var(--sl)); }
