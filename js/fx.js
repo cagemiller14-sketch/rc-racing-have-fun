@@ -112,7 +112,7 @@ void main() {
   function tyreSmoke(x, y, h, a, vx, vy, c, mine, drifting) {
     const fx = Math.cos(a), fy = Math.sin(a), sp = Math.hypot(vx, vy), sl = Math.abs(-vx*fy + vy*fx), burn = mine && me.burn > 0, dk = drifter(c); if (!burn && !(sl > 45 && (drifting || dk))) return 0;
     const k = burn ? Math.min(1, 0.35 + me.burn*0.8) : sstep(40, 210, sl)*(dk ? 1 : 0.55), tint = mine && typeof Drift !== "undefined" ? Drift.smoke : null;
-    for (const sd of [-1, 1]) { const [rx, ry] = rear(x, y, a, c, sd); for (let i = times((burn ? 8.5 : 24 + 15*Math.min(1, sp/380))*k*fdt/(LOW ? 0.8 : 1)); i > 0; i--) smoke(rx, ry, h, burn ? -fy*sd*(60 + Math.random()*230) : vx, burn ? fx*sd*(60 + Math.random()*230) : vy, fx, fy, burn ? 5 + Math.random()*4 : 7 + Math.random()*6, (0.8 + 0.5*k)*(c.wrR > 1 ? 1.35 : 1)*(LOW ? 1.12 : 1), burn ? 0.46 : 0.42 + 0.40*k, tint); }
+    for (const sd of [-1, 1]) { const [rx, ry] = rear(x, y, a, c, sd); for (let i = times((burn ? 8.5 : 24 + 15*Math.min(1, sp/380))*k*fdt*(mine && me.donut ? 0.7 : 1)*(Q < 2 ? 0.8 : 1)/(LOW ? 0.8 : 1)); i > 0; i--) smoke(rx, ry, h, burn ? -fy*sd*(60 + Math.random()*230) : vx, burn ? fx*sd*(60 + Math.random()*230) : vy, fx, fy, burn ? 5 + Math.random()*4 : 7 + Math.random()*6, (0.8 + 0.5*k)*(c.wrR > 1 ? 1.35 : 1)*(LOW ? 1.12 : 1), burn ? 0.46 : 0.42 + 0.40*k, tint); }
     return k;
   }
   function carDust(x, y, h, a, vx, vy, lat, onDirt, drifting) {

@@ -4,7 +4,7 @@
 
 // ---------- how a drift car slides ----------
 // me.sl: sliding now. me.ang: how far the nose points away from where the car is going (radians, + = nose to the right).
-Object.assign(STILL, { sl: false, ang: 0, angV: 0, tq: 0, donut: false, donutD: 0, burn: 0, spinT: 0, spinD: 0, offS: 0, scrape: 0 });
+Object.assign(STILL, { sl: false, ang: 0, angV: 0, tq: 0, donut: false, donutD: 0, burn: 0, burnEnd: false, spinT: 0, spinD: 0, offS: 0, scrape: 0 });
 const DRIFT = {      // `car` = a real drift car, `any` = another car on drift tires
   car: { angle: 1.02, hold: 0.72, quick: 7.4, side: 1.02, rub: 3.2 },
   any: { angle: 0.78, hold: 0.72, quick: 6.2, side: 1.00, rub: 3.2 },
@@ -32,11 +32,12 @@ const Drift = (() => {
     if (!c.sl) {
       if (locked) { c.burn = state === "countdown" && want && gas > 0 ? Math.min(1.4, (c.burn || 0) + dt) : 0; return null; }      // warm the tires at the start lights
       if (c.air || c.off) return null;
-      if (want && gas > 0 && brk <= 0 && V < 90 && fwd > -40 && Math.abs(s) < 0.3) {       // burnout
+      if (!want || gas <= 0) c.burnEnd = false; else if (c.burn >= 2.5 && !(isEvent() && Career.ev.mode === "free")) c.burnEnd = true;      // holding both for long: it drives off by itself
+      if (want && !c.burnEnd && gas > 0 && brk <= 0 && V < 90 && fwd > -40 && Math.abs(s) < 0.3) {       // burnout
         c.burn = Math.min(3, (c.burn || 0) + dt); c.thr = Math.min(1, c.thr + dt*8); c.si = 0; const wig = Math.sin(performance.now()*0.011)*0.32*Math.min(1, c.burn*2);
         fwd += (24 - fwd)*Math.min(1, dt*5); lat *= Math.exp(-8*dt); c.yr = wig; c.a += wig*dt; c.steer = -wig; c.ax += (-120 - c.ax)*Math.min(1, dt*6); c.ay = wig*300; c.drifting = false; c.slipR = 0; return [fwd, lat];
       }
-      if (c.burn > 0.7 && !want && gas > 0) { c.bL = c.burn > 1.6 ? 0.5 : 0.35; c.bT = c.bT0 = c.burn > 1.6 ? 1.0 : 0.7; emit("boost", { level: c.burn > 1.6 ? 2 : 1 }); }      // let go: launch
+      if (c.burn > 0.7 && (!want || c.burnEnd) && gas > 0) { c.bL = c.burn > 1.6 ? 0.5 : 0.35; c.bT = c.bT0 = c.burn > 1.6 ? 1.0 : 0.7; emit("boost", { level: c.burn > 1.6 ? 2 : 1 }); }      // let go: launch
       c.burn = 0;
       let dir = Math.abs(s) > 0.3 ? Math.sign(s) : 0;
       if (!dir && easy && want && V > 150) { const L = raceLine(), k = lineAt(L.kc, sOf(c.x, c.y, n.i) + V*0.35); if (Math.abs(k) > 0.0016) dir = Math.sign(k); }      // easy: hold drift alone and the car picks the side
@@ -183,7 +184,7 @@ const Drift = (() => {
   on("crash", () => lose("Crash!")); on("spin", () => { if (G_) G_.spins++; lose("Spin!"); }); on("reset", () => lose("Reset")); on("bump", d => { if (d.power > 0.36) lose("Crash!"); });
   on("lap", () => { const g = G_; if (g) { if (g.live && g.run > 0) { const m = g.mult, t = g.t; bank(); Object.assign(g, { live: true, mult: m, t, idle: 0 }); }      // crossing the line saves the points, the slide goes on
     g.lapPts.push(g.total - g.lapAt); g.lapAt = g.total; } });
-  on("finish", () => { const g = G_; if (!g) return; bank(); g.over = true; setTimeout(() => { if (G_ === g && isEvent() && !Career.res) finish(); }, 900); });
+  on("finish", () => { const g = G_; if (!g) return; bank(); g.over = true; setTimeout(() => { if (G_ === g && isEvent() && !Career.res && typeof eventDone !== "function") finish(); }, 900); });
 
   const nearHit = new Map();
   function tick(dt) {
@@ -246,16 +247,17 @@ const Drift = (() => {
   }
   function end() { G_ = null; clear(); $("drHud").classList.remove("show"); document.body.classList.remove("drifting", "drfree"); }
   const medalOf = (score, goals) => goals.filter(x => score >= x).length;      // 0 none .. 3 gold
-  function finish() {
-    const g = G_, ev = g.ev; if (g.sent) return; g.sent = true; const done = Career.s.done[ev.id], old = done && done.score || 0; let r;
+  function outcome() {      // what Career.finish() needs
+    bank(); const g = G_, ev = g.ev; const done = Career.s.done[ev.id], old = done && done.score || 0; let r;
     if (ev.mode === "run") { const m = medalOf(g.total, g.goals), was = medalOf(old, g.goals), lines = []; for (let i = was; i < m; i++) lines.push(["First " + MEDALS[i].toLowerCase() + " medal", MEDAL_PAY[i]]); r = { won: m > 0, place: 4 - m, of: 1, share: [0.25, 0.5, 0.75, 1][m], lines }; g.medal = m; }
     else if (g.rivals.length) { const pl = g.rivals.filter(q => q.score > g.total).length + 1; r = { won: pl === 1, place: pl, of: g.rivals.length + 1 }; }
     else r = { won: g.total >= g.goals[0], place: g.total >= g.goals[0] ? 1 : 2, of: 1, share: g.total >= g.goals[0] ? 1 : Math.max(0.2, Math.min(0.6, g.total/g.goals[0]*0.6)) };
     ev.drift = { total: g.total, best: g.best, longest: g.longest, maxAngle: Math.round(g.maxA), clips: g.clips, links: g.links, donuts: g.donuts, near: g.near, laps: g.lapPts, goals: g.goals, medal: g.medal, rivals: g.rivals };       // for any results screen
-    const res = Career.finish({ ...r, score: g.total }); if (typeof careerResults !== "function") showEnd(res);
+    return { ...r, score: g.total };
   }
+  function finish() { const res = Career.finish(outcome()); if (typeof careerResults !== "function") showEnd(res); }      // only without js/events.js, which asks for the result itself
   if (typeof Career !== "undefined") on("career", d => { if (d.why === "start") { if (d.ev.type === "drift") begin(d.ev); else if (G_) end(); } else if (d.why === "stop") { if (G_) { const g = G_; if (g.ev.mode === "free") { bank(); const p = Math.min(200, Math.floor(g.total/400/5)*5); g.ev.earned = p > 0 ? Career.earn(p) : 0; g.ev.total = g.total; } end(); } } });
-  if (typeof registerEventType === "function") registerEventType("drift", { name: "Drift", how: "Slide for points. Hold drift and steer.", icon: "drift", start() {}, tick() {}, hud() {} });
+  const reg = () => { if (typeof registerEventType === "function") registerEventType("drift", { name: "Drift", how: "Slide for points. Hold drift and steer.", icon: "drift", result: () => G_ ? outcome() : {} }); }; if (typeof registerEventType === "function") reg(); else addEventListener("DOMContentLoaded", reg);      // works before or after js/events.js
   // the Leave button goes back to the drift screen when the event came from there
   $("bLeave").addEventListener("click", e => { if (isEvent() && Career.ev.home) { e.stopImmediatePropagation(); Career.quit(); } }, true);
 
