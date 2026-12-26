@@ -86,6 +86,7 @@ function renderTrackPickers() {
     }
     [...box.children].forEach((b, k) => { b.classList.toggle("on", k === curTrack); b.setAttribute("aria-pressed", k === curTrack); b.disabled = !canPick && k !== curTrack; });
   }
+  renderWeatherPicker();
   $("lTrackNote").textContent = canPick ? "Track" : "Track (the host picks)";
 }
 

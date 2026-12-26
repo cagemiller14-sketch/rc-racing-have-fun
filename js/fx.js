@@ -9,7 +9,7 @@ const FxKit = (() => {
     snow: { dust: [0.80, 0.86, 0.94], clod: [0.74, 0.80, 0.88], mark: [0.065, 0.042, 0.028, 0.6], off: [0.15, 0.20, 0.30, 0.42], grass: [0.8, 0.85, 0.92], mote: [1, 1, 1, 0.95], sz: 0.17 },
     stadium: { dust: [0.58, 0.40, 0.25], clod: [0.22, 0.125, 0.06], mark: [0.15, 0.08, 0.04, 0.6], off: [0.10, 0.06, 0.03, 0.45], grass: [0.24, 0.14, 0.07], mote: [1.0, 0.72, 0.42, 0.7], sz: 0.08 },
   };
-  const look = () => LOOK[TRACK.theme] || LOOK.farm;
+  const look = () => wxFxLook(LOOK[TRACK.theme] || LOOK.farm);
   // tileable cloud noise: R big shapes, G fine wisps
   const noiseTex = (() => {
     const n = LOW ? 64 : 128, d = new Uint8Array(n*n*4), tn = (x, y, p, s) => { const i = Math.floor(x), j = Math.floor(y); let u = x - i, v = y - j; u = u*u*(3-2*u); v = v*v*(3-2*v); const h = (a, b) => hash2(((a % p) + p) % p + s, ((b % p) + p) % p); return (h(i, j)*(1-u) + h(i+1, j)*u)*(1-v) + (h(i, j+1)*(1-u) + h(i+1, j+1)*u)*v; };
@@ -93,7 +93,7 @@ void main() {
   function carDust(x, y, h, a, vx, vy, lat, onDirt, drifting) {
     const sp = Math.hypot(vx, vy), mine = isMe(x, y), thr = mine ? Math.max(0, me.thr || 0) : sp > 120 ? 0.55 : 0; if (sp < 25 && thr < 0.4) return;
     const c = specAt(x, y), slide = Math.min(1, Math.abs(lat || 0)/200) + (drifting ? 0.5 : 0), run = sstep(60, 480, sp), launch = thr*sstep(320, 20, sp), big = c.wrR > 1 ? 1.45 : 1;
-    const snowy = TRACK.theme === "snow", soft = onDirt ? 1 : snowy ? 1 : TRACK.theme === "farm" ? 0.12 : 0.55;
+    const snowy = TRACK.theme === "snow" || WX === "snow", soft = onDirt ? 1 : snowy ? 1 : TRACK.theme === "farm" ? 0.12 : 0.55;
     if (mine && !LOW && camera.position.distanceToSquared(parts.position.set(x*S, h, y*S)) > 9e4) { parts.position.set(0, 0, 0); return; } parts.position.set(0, 0, 0);
     for (const sd of [-1, 1]) {
       const [rx, ry, fx, fy] = rear(x, y, a, c, sd);
@@ -180,7 +180,7 @@ void main() { vec3 p = position*box; p.y -= time*fall*(0.6 + aS*0.8); p.x += tim
 #include <colorspace_fragment>
 }` })); air.frustumCulled = false; air.renderOrder = 6; scene.add(air);
   function themeLight() {
-    const th = THEMES[TRACK.theme], L = look(), sn = !!th.snowfall; col.set(th.sun[0]); partU.sunC.value.setRGB(col.r, col.g, col.b).multiplyScalar(th.sun[1]*0.30); col.set(th.hemi[0]); partU.amb.value.setRGB(col.r, col.g, col.b).multiplyScalar(th.hemi[2]*0.32);
+    air.visible = WX === "clear" || WX === "night"; const th = wxTheme(TRACK.theme), L = look(), sn = !!th.snowfall; col.set(th.sun[0]); partU.sunC.value.setRGB(col.r, col.g, col.b).multiplyScalar(th.sun[1]*0.30); col.set(th.hemi[0]); partU.amb.value.setRGB(col.r, col.g, col.b).multiplyScalar(th.hemi[2]*0.32); wxDust(partU);
     bg.setDrawRange(0, sn ? NB : Math.round(NB*0.16)); airU.fall.value = sn ? 5.5 : 0.35; airU.sway.value = sn ? 1.2 : 0.7; airU.size.value = L.sz; airU.tint.value.set(...L.mote); airU.box.value.set(sn ? 64 : 46, sn ? 34 : 14, sn ? 64 : 46);
   }
   function updateDust(dt) {

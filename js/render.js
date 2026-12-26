@@ -121,7 +121,7 @@ function render(dt) {
   // the sun's shadow box follows the player
   sunL.target.position.set(tx, 0, tz); sunL.position.copy(SUN_DIR).multiplyScalar(140).add(sunL.target.position);
   if (sky) sky.position.copy(camera.position);
-  updateSnow(dt); updateWorld(dt); updateNature(dt);
+  updateSnow(dt); updateWorld(dt); updateNature(dt); wxFrame(dt);
   const off = inMenu ? menuCarOffset() : null;
   if (off && (off.x || off.y)) camera.setViewOffset(W, H, -off.x*W, -off.y*H, W, H); else if (camera.view && camera.view.enabled) camera.clearViewOffset();
   for (const m of carMeshes.values()) if (m.lm) { const d = m.g.position.distanceTo(camera.position); m.lm.opacity = Math.max(0, Math.min(1, (d - 9)/7)); }
@@ -140,7 +140,7 @@ function recordGhost(dt) {
 }
 function saveGhost() { if (ghostRec.length > 20) { ghost = ghostRec.slice(); try { localStorage.setItem("rc_ghost_" + TRACK.id, JSON.stringify(ghost)); } catch {} } }
 function poseGhost(dt) {
-  const showIt = ghost && state === "race" && !me.finished;
+  const showIt = ghost && wxCounts() && state === "race" && !me.finished;
   if (!showIt) { if (ghostMesh) ghostMesh.g.visible = ghostMesh.blob.visible = false; return; }
   if (!ghostMesh) {
     ghostMesh = makeCar("#9fd8ff", null, me.car, me.look);

@@ -126,8 +126,9 @@ function natTreeMat(sp) {
           reflectedLight.directDiffuse += directionalLights[0].color*BRDF_Lambert(diffuseColor.rgb)*uTrans*(back*0.9 + wrap*0.4)*vec3(1.05, 1.1, 0.6); }
         #endif`)
       .replace("#include <dithering_fragment>", "#include <dithering_fragment>\ngl_FragColor.a = " + (LOW ? "1.;" : "clamp(nt.a, 0., 1.);"));
+    wxNat(s, "tree");
   };
-  mat.customProgramCacheKey = () => "natTree" + Q;
+  mat.customProgramCacheKey = () => "natTree" + Q + (WX === "clear" ? "" : WX + TRACK.theme);
   const dep = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
   dep.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
@@ -232,9 +233,10 @@ function natRocks(set, list, tint, snowy) {
   for (const r of list) if (r.s > 1.8) treeCols.push({ x: r.x, y: r.y, r: r.s*0.4/S });
   natBlobs(list.filter(r => r.s > 1.8).map(r => ({ x: r.x, y: r.y, w: r.s*1.7 })));
   const mat = LOW ? new THREE.MeshLambertMaterial({ map: c.tex, color: tint }) : new THREE.MeshStandardMaterial({ map: c.tex, normalMap: n.tex, color: tint, roughness: 0.92, metalness: 0, envMapIntensity: 0.7 });
+  snowy = snowy || WX === "snow"; if (WX === "rain" || WX === "night") { mat.onBeforeCompile = s => wxNat(s, "rock"); mat.customProgramCacheKey = () => "natRock" + WX; }
   if (snowy) {
-    mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n{ float up = inverseTransformDirection(normal, viewMatrix).y; float sn = smoothstep(0.32, 0.62, up + (diffuseColor.g - 0.15)*0.8); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.87, 0.94), sn); }"); };
-    mat.customProgramCacheKey = () => "natRockSnow";
+    mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n{ float up = inverseTransformDirection(normal, viewMatrix).y; float sn = smoothstep(0.32, 0.62, up + (diffuseColor.g - 0.15)*0.8); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.87, 0.94), sn); }"); wxNat(s, "rock"); };
+    mat.customProgramCacheKey = () => "natRockSnow" + (WX === "clear" ? "" : WX);
   }
   Promise.all([natRockLoad(set), c.p, n && n.p]).then(([geos]) => {
     if (!geos || gen !== natGen) return;
@@ -323,8 +325,9 @@ function natGrassBuild(o) {
         reflectedLight.directDiffuse += reflectedLight.directDiffuse*pow(saturate(dot(normalize(vViewPosition), -directionalLights[0].direction)), 3.)*vGt.x*1.2;
         #endif`)
       .replace("#include <dithering_fragment>", "#include <dithering_fragment>\ngl_FragColor.a = " + (LOW ? "1.;" : "clamp(nt.a, 0., 1.);"));
+    wxNat(s, "grass");
   };
-  mat.customProgramCacheKey = () => "natGrass" + Q;
+  mat.customProgramCacheKey = () => "natGrass" + Q + (WX === "clear" ? "" : WX);
   const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.receiveShadow = true; m.name = "nat_grass"; natAdd(m); natReveal(m, tx);
   natGrass = { m, L };
 }

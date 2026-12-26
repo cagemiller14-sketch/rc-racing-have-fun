@@ -147,7 +147,7 @@ function arcadeStep(c, inp, dt, locked, n) {
   c.si = cur + Math.max(-rate*dt, Math.min(rate*dt, s - cur));
   const tw = gas - brk; c.thr += Math.max(-dt*(c.thr > -0.45 ? 12 : 3), Math.min(dt*12, tw - c.thr));             // brakes bite gently first: a quick tap only slows you a little
   let fx = Math.cos(c.a), fy = Math.sin(c.a), fwd = c.vx*fx + c.vy*fy, lat = -c.vx*fy + c.vy*fx;
-  const V = Math.hypot(c.vx, c.vy), surf = 1 + ((THEMES[TRACK.theme].mu || 1) - 1)*0.7;
+  const V = Math.hypot(c.vx, c.vy), surf = 1 + (trackMu() - 1)*0.7;
   const grip = TIRE.mu*surf*(c.off ? 0.4 + 0.6*TIRE.muOff/TIRE.mu : 1), aLat = grip*TIRE.g*H.grip;
   const rMin = 27/Math.tan(TIRE.maxDelta)/(1 + 0.5*(TIRE.rearSteer || 0));
   const yawMax = Math.min(Math.max(V/rMin, Math.min(2.4, V/22)), aLat/Math.max(V, 60))*(1 - (1 - H.calm)*sstep(150, 520, V)*(c.dr || inp.drift ? 0 : 1));          // calm: gentler steering at high speed
@@ -280,7 +280,7 @@ function simStep(c, inp, dt, locked) {
   if (!air && v > 60) { const arNow = Math.atan2(lat - TIRE.b*c.yr, Math.max(v, 110)); steerWant += Math.max(-0.5, Math.min(0.5, -arNow*0.6)); }   // light countersteer help
   c.steer += Math.max(-dt*7, Math.min(dt*7, steerWant - c.steer));          // servo speed
   c.yr = c.yr || 0;
-  const mu = (c.off ? TIRE.muOff : TIRE.mu) * (THEMES[TRACK.theme].mu || 1);
+  const mu = (c.off ? TIRE.muOff : TIRE.mu) * trackMu();
   let ax = 0;
   if (!air) {
     // motor: torque falls off toward top speed; brake; reverse after stopping
@@ -500,10 +500,10 @@ function lapLogic() {
   } else if (me.idx < 25) {
     me.laps++; me.nextCp = 1;
     const now = performance.now(), lapT = (now - lapStart)/1000; lapStart = now;
-    const delta = best ? lapT - best : 0, isBest = !best || lapT < best;
-    if (typeof Career !== "undefined" && Career.ev) { if (isBest) best = lapT; flash((isBest ? "BEST LAP " : "LAP ") + fmt(lapT), 1200); }          // upgraded cars never touch the normal records
-    else if (isBest) { best = lapT; localStorage.setItem("rc_best_" + TRACK.id, String(best)); saveGhost(); flash("BEST LAP " + fmt(lapT), 1200); submitLap(lapT); }
-    else flash("LAP " + fmt(lapT) + "  +" + delta.toFixed(2), 1100);
+    const inCareer = typeof Career !== "undefined" && !!Career.ev;                         // upgraded cars never touch the normal records
+    const delta = best ? lapT - best : 0, isBest = (inCareer || wxCounts()) && (!best || lapT < best);
+    if (isBest) { best = lapT; if (!inCareer) { localStorage.setItem("rc_best_" + TRACK.id, String(best)); saveGhost(); submitLap(lapT); } flash("BEST LAP " + fmt(lapT), 1200); }
+    else flash("LAP " + fmt(lapT) + (delta > 0 ? "  +" + delta.toFixed(2) : ""), 1100);
     emit("lap", { time: lapT, best: isBest, delta, left: LAPS - me.laps });
     ghostRec = []; ghostRecT = 0;
     if (me.laps >= LAPS) finishRace(); else { if (me.laps === LAPS-1) flash("FINAL LAP", 1000); }
