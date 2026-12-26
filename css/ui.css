@@ -32,20 +32,20 @@ input[type=text]:focus { border-color:var(--hot); outline:none; }
 
 /* buttons */
 .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:46px; padding:0 18px; border-radius:3px; background:var(--ink3); font:700 18px/1.1 var(--body); text-align:center; transition:background .12s, transform .12s var(--ease); }
-.btn:hover:not(:disabled) { background:#3b414a; }
+body:not(.touch) .btn:hover:not(:disabled) { background:#3b414a; }
 .btn:active:not(:disabled) { transform:scale(.975); }
 .btn.hot { background:var(--hot); color:var(--onhot); font:italic 900 28px/1 var(--display); text-transform:uppercase; min-height:54px; }
-.btn.hot:hover:not(:disabled) { background:var(--hot2); }
+body:not(.touch) .btn.hot:hover:not(:disabled) { background:var(--hot2); }
 .btn.quiet { background:none; color:var(--dim); }
-.btn.quiet:hover:not(:disabled) { background:var(--ink3); color:#fff; }
+body:not(.touch) .btn.quiet:hover:not(:disabled) { background:var(--ink3); color:#fff; }
 .btn.sm { min-height:40px; padding:0 14px; font-size:16px; } .btn.sm.hot { font-size:22px; min-height:40px; }
 .ib { width:44px; height:44px; display:grid; place-items:center; border-radius:3px; background:rgba(16,18,21,.82); transition:background .12s, color .12s; }
-.ib:hover { background:var(--hot); color:var(--onhot); }
+body:not(.touch) .ib:hover { background:var(--hot); color:var(--onhot); }
 .mode { display:flex; align-items:center; gap:14px; width:100%; min-height:58px; padding:7px 16px; background:var(--ink3); border-radius:3px; transition:background .12s, transform .14s var(--ease), color .12s; }
 .mode .ic { width:28px; height:28px; }
 .mode b { display:block; font:italic 900 29px/.95 var(--display); text-transform:uppercase; }
 .mode small { display:block; font-size:15px; line-height:1.2; color:var(--dim); }
-.mode:hover:not(:disabled) { background:#f5f3ef; color:var(--ink); transform:translateX(6px); } .mode:hover:not(:disabled) small { color:#474c53; }
+body:not(.touch) .mode:hover:not(:disabled) { background:#f5f3ef; color:var(--ink); transform:translateX(6px); } body:not(.touch) .mode:hover:not(:disabled) small { color:#474c53; }
 .mode:active:not(:disabled) { transform:translateX(2px); }
 .mode.hot { background:var(--hot); color:var(--onhot); min-height:78px; } .mode.hot b { font-size:42px; } .mode.hot small { color:#43200b; font-weight:600; } .mode.hot .ic { width:36px; height:36px; }
 
