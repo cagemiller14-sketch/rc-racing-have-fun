@@ -1,0 +1,11 @@
+/* player accounts: the button in the driver name box and the panel */
+.driver { position:relative; } .driver input { padding-right:112px; }
+#bAccount { position:absolute; right:3px; bottom:3px; height:calc(100% - 3px); max-height:44px; padding:0 10px; background:var(--ink3); color:var(--hot2); border:0; font:inherit; font-size:16px; line-height:1; cursor:pointer; pointer-events:auto; } #bAccount.on { color:var(--text); } #bAccount:hover { background:var(--hot); color:#111; }
+#menu.first #bAccount { font-size:19px; max-height:52px; } #menu.first .driver input { padding-right:130px; }
+#account [hidden] { display:none; } #acForm { display:grid; gap:12px; } #acForm label { display:grid; gap:4px; } #acForm label span { font-size:17px; }
+#acForm input { width:100%; min-height:48px; padding:0 14px; background:var(--ink); color:var(--text); border:2px solid var(--ink3); font:inherit; font-size:20px; user-select:text; -webkit-user-select:text; } #acForm input:focus { border-color:var(--hot); outline:none; }
+.acTabs { display:grid; grid-template-columns:1fr 1fr; gap:4px; } .acTabs button { min-height:46px; background:var(--ink3); color:var(--text); border:0; font:inherit; font-size:18px; cursor:pointer; } .acTabs button[aria-pressed=true] { background:#f4f4f1; color:#111; }
+#acGo { justify-self:start; } .acWho { font-size:22px; } #account .err { min-height:1.4em; } #account .err.busy { color:var(--text); }
+.acTabs button { text-align:center; } #bAccount svg { display:none; width:24px; height:24px; fill:currentColor; } #menu .driver #bAccount span { display:inline; margin:0; font:inherit; }
+@media (max-height:500px) and (orientation:landscape) { #acForm { gap:7px; grid-template-columns:1fr 1fr; align-items:end; } .acTabs, #acTip { grid-column:1/-1; } #acTip { order:9; } #acGo { justify-self:stretch; } #acForm input { min-height:42px; } .acTabs button { min-height:42px; } }
+@media (max-height:500px) and (orientation:landscape), (orientation:portrait) and (max-width:760px) { #menu .driver input { padding-right:48px; } #menu #bAccount { padding:0; width:40px; display:grid; place-items:center; } #menu #bAccount svg { display:block; } #menu .driver #bAccount span { display:none; } }
