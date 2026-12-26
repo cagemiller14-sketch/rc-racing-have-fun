@@ -20,7 +20,7 @@ function evAutoGoal(ev) { return evRefTime(ev.ref ?? Math.min(1, ev.cap ?? 1), L
 // ---------- how fast could this car go round? ----------
 // One lap of the Easy help holding only gas (kind "you"), or of a computer driver (kind "bot"), without driving it.
 function evLap(kind, p) {
-  const L = raceLine(), dt = 1/30, surf0 = THEMES[TRACK.theme].mu || 1; let s = 0, v = 350, t = 0, t0 = 0;
+  const L = raceLine(), dt = 1/30, surf0 = trackMu(); let s = 0, v = 350, t = 0, t0 = 0;
   while (s < LEN*1.5 && t < 400) {
     const hop = L.hop[Math.floor(((s % LEN)/L.st)) % L.n], fly = hop < 0.2 && v > 300, lane = lineAt(L.off, s), road = Math.max(0.45, 1 - lineAt(L.kc, s)*lane);
     if (!fly) {
@@ -133,7 +133,7 @@ registerEventType("jump", { name: "Big air", how: "Fly far and land clean. Clean
   result(ev) { const m = EV.pts >= ev.goal*1.3 ? 1 : EV.pts >= ev.goal*1.15 ? 2 : EV.pts >= ev.goal ? 3 : 0; return { won: m > 0, place: m || 4, of: 4, share: [0.25, 1, 0.8, 0.6][m], score: EV.pts }; } });
 // the points of somebody who only holds the gas (Easy) with the reference car: fly every jump in a quick calculation
 function evAirGuess(ev) {
-  const p = evRefCar(ev.ref ?? Math.min(1, ev.cap ?? 1)), L = raceLine(), dt = 1/120, grip = p.mu*(1 + ((THEMES[TRACK.theme].mu || 1) - 1)*0.7), top = p.vMax*HELP.easy.top; let s = 60, v = 300, z = 0, vz = 0, last = trackH(60), air = 0, sum = 0, combo = 0; const used = new Set();
+  const p = evRefCar(ev.ref ?? Math.min(1, ev.cap ?? 1)), L = raceLine(), dt = 1/120, grip = p.mu*(1 + (trackMu() - 1)*0.7), top = p.vMax*HELP.easy.top; let s = 60, v = 300, z = 0, vz = 0, last = trackH(60), air = 0, sum = 0, combo = 0; const used = new Set();
   for (let t = 0; s < LEN + 60 && t < 200; t += dt) {
     if (!air) { const vs = safeSpeed(s, grip*p.g*HELP.easy.grip*HELP.easy.safe, HELP.easy.ease, 1, lineAt(L.off, s), v), k = Math.max(0, Math.min(1, (v - vs)/30)); v += ((1 - k)*Math.min(p.drive*1.12, grip*2000)*(1 - v/top) - HELP.easy.ease*k - v*0.3 - 30)*dt; }
     s += v*dt/Math.max(0.45, 1 - lineAt(L.kc, s)*lineAt(L.off, s)); const h = trackH(s % LEN), g = Math.max(-30, Math.min(30, (h - last)/dt)); last = h; vz -= G*dt; z += vz*dt;

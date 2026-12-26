@@ -96,7 +96,8 @@ function render(dt) {
     camPos.set(0, 0, 0);
   } else if (camMode === 2) {
     const fx = Math.cos(me.a), fy = Math.sin(me.a);
-    camera.position.set(tx + fx*1.2, me.z + 1.55 + myMesh.sus, tz + fy*1.2);
+    const nose = myMesh.spec.wx[0] + 2.0;                      // just in front of the nose, never inside the body
+    camera.position.set(tx + fx*nose, me.z + 1.25 + Math.max(0, Math.tan(me.pitch))*nose, tz + fy*nose);
     camLook.set(tx + fx*14, me.z + 1.3 + Math.tan(me.pitch)*12, tz + fy*14); camera.lookAt(camLook);
     wantFov = (W < H ? 85 : 72) + sp*8;
     camPos.set(0, 0, 0);
