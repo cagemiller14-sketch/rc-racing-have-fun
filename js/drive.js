@@ -503,7 +503,7 @@ function lapLogic() {
     const now = performance.now(), lapT = (now - lapStart)/1000; lapStart = now;
     const inCareer = typeof Career !== "undefined" && !!Career.ev;                         // upgraded cars never touch the normal records
     const delta = best ? lapT - best : 0, isBest = (inCareer || wxCounts()) && (!best || lapT < best);
-    if (isBest) { best = lapT; if (!inCareer) { localStorage.setItem("rc_best_" + TRACK.id, String(best)); saveGhost(); submitLap(lapT); } flash("BEST LAP " + fmt(lapT), 1200); }
+    if (isBest) { best = lapT; if (!inCareer && !Career.quickOn()) { localStorage.setItem("rc_best_" + TRACK.id, String(best)); saveGhost(); submitLap(lapT); } flash("BEST LAP " + fmt(lapT), 1200); }
     else flash("LAP " + fmt(lapT) + (delta > 0 ? "  +" + delta.toFixed(2) : ""), 1100);
     emit("lap", { time: lapT, best: isBest, delta, left: LAPS - me.laps });
     ghostRec = []; ghostRecT = 0;

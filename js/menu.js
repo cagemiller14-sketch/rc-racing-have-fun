@@ -50,10 +50,11 @@ if (!COLORS.includes(me.color)) me.color = COLORS[0];
 function recolorMine() { if (myMesh) { myMesh.dispose(); myMesh = null; } if (ghostMesh) { ghostMesh.dispose(); ghostMesh = null; } }
 me.car = localStorage.getItem("rc_car") || "sct"; if (!CARS.some(c => c.id === me.car)) me.car = "sct";
 applyCarPhysics();
+const FULL = { parts: { motor: 3, battery: 3, gears: 3, shocks: 3, tires: 3, servo: 3 }, gear: 0.75, tire: "dirt" };      // a full bar = the best car with the best parts
 function carStats(id) {                                                 // 0..1 compared with the other cars, from the real physics numbers
   const P = c => ({ ...TIRE_BASE, ...c.phys }), get = { Speed: p => p.vMax, Grip: p => p.mu + p.muOff*0.35, Handling: p => (p.mu + (p.rearSteer || 0)*0.1)/(p.I*Math.sqrt(p.h)) };
-  const mine = P(carById(id)), out = {};
-  for (const k in get) { const all = CARS.map(c => get[k](P(c))), lo = Math.min(...all), hi = Math.max(...all); out[k] = 0.38 + 0.6*(hi > lo ? (get[k](mine) - lo)/(hi - lo) : 0.5); }
+  const own = typeof Career !== "undefined" && Career.quick(id) !== "basic" && Career.mine(id), mine = P(carById(id)), out = {}; if (own) Career.tune(mine, { ...own, parts: Career.worn(own) }, null);      // with the parts that are on
+  for (const k in get) { const all = CARS.map(c => get[k](P(c))), lo = Math.min(...all), hi = typeof Career === "undefined" ? Math.max(...all) : Math.max(...CARS.map(c => get[k](Career.tune(P(c), FULL, null)))); out[k] = Math.min(1, 0.3 + 0.7*(hi > lo ? (get[k](mine) - lo)/(hi - lo) : 0.5)); }
   return out;
 }
 $("cStats").innerHTML = ["Speed", "Grip", "Handling"].map(k => `<div><dt>${k}</dt><dd><i></i></dd></div>`).join("");
@@ -62,6 +63,19 @@ CARS.forEach(c => {
   b.onclick = () => { me.car = c.id; localStorage.setItem("rc_car", c.id); applyCarPhysics(); recolorMine(); renderCarPicker(); };
   $("carPick").appendChild(b);
 });
+// which parts are on: Basic, one of the three setups, or your own mix from the garage
+const PART_PICKS = { basic: "Basic", drift: "Drift", dirt: "Dirt", street: "Street", mine: "My mix" };
+function renderParts(msg) {
+  if (typeof Career === "undefined") return; const id = me.car, has = Career.has(id), now = Career.quick(id), box = $("mParts"), f = box.contains(document.activeElement) && document.activeElement.dataset.p;
+  box.innerHTML = "<b>Parts</b>" + Object.keys(PART_PICKS).filter(k => k === "mine" ? has && Career.kindOf(id) === "mine" : has || k === "basic").map(k => `<button type="button" data-p="${k}" class="${k === now ? "on" : ""}" aria-pressed="${k === now}">${PART_PICKS[k]}</button>`).join("");
+  box.parentElement.classList.toggle("say", !!msg); $("mPartsNote").textContent = msg || (!has ? "Buy this car in Career to change its parts." : now === "basic" ? "The parts every car starts with." : "For Career, Practice and Race bots. Records need Basic.");
+  if (f) { const b = box.querySelector(`[data-p="${f}"]`); if (b) b.focus({ preventScroll: true }); }
+}
+$("mParts").onclick = e => {
+  const k = e.target.dataset.p, id = me.car; if (!k) return; let msg = "";
+  if (SETUPS[k]) { const t = SETUPS[k].tire; if (!Career.mine(id).tires.includes(t)) return renderParts("You need " + TIRE_TYPES[t].name.toLowerCase() + ". " + money(TIRE_TYPES[t].price) + " in the Garage."); Career.setQuick(true); Career.setUp(id, k); } else Career.setQuick(k === "mine");
+  renderCarPicker();
+};
 // the first six cars are free for everyone; the cooler ones show up here once they are bought in the career
 const carOpen = c => !(c.tier > 1) || (typeof Career !== "undefined" && Career.has(c.id));
 function renderCarPicker() {
@@ -69,7 +83,7 @@ function renderCarPicker() {
   let shown = 0; CARS.forEach((c, i) => { const b = $("carPick").children[i], o = carOpen(c); b.hidden = !o; if (o) shown++; }); $("carPick").style.setProperty("--n", shown > 6 ? Math.min(10, Math.ceil(shown/Math.ceil(shown/10))) : 6);
   const c = carById(me.car), st = carStats(me.car);
   for (const b of $("carPick").children) { const on = b.dataset.id === me.car; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }
-  $("carPick").style.setProperty("--mine", me.color);
+  renderParts(); $("carPick").style.setProperty("--mine", me.color);
   $("cName").textContent = c.name; $("cDesc").textContent = c.desc;
   [...$("cStats").querySelectorAll("i")].forEach((e, i) => e.style.transform = "scaleX(" + Object.values(st)[i].toFixed(2) + ")");
 }

@@ -1,7 +1,7 @@
 "use strict";
 // Career core: money, cars, parts, saving, and running one career event. No screens in here:
 //   js/garage.js = shop and garage, js/story.js = story map, js/leagues.js = cups, js/events.js = race types and the pay-out screen.
-// Quick Race, practice and online never use upgraded parts. Everything is game money, saved in localStorage "rc_career".
+// Practice and bot races use your parts when you pick them on the main menu (those laps are not records). Online never uses upgraded parts. Everything is game money, saved in localStorage "rc_career".
 
 // ---------- the shop ----------
 // a car that isn't in SHOP (or whose model isn't in CARS yet) simply isn't sold
@@ -64,8 +64,9 @@ const Career = (() => {
     for (const k in d.stats) d.stats[k] = clampI(plain(r.stats)[k], 0, 9999999, 0);
     return d;
   }
+  let rev = 0;
   let s; try { s = clean(JSON.parse(localStorage.getItem(KEY) || "null")); } catch { s = fresh(); }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} emit("career", { why: "save" }); }
+  function save() { rev++; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} emit("career", { why: "save" }); }
   const exists = id => CARS.some(c => c.id === id), has = id => own(s.cars, id), mine = id => s.cars[id || s.car];
 
   // ---------- money ----------
@@ -91,7 +92,14 @@ const Career = (() => {
     t.h *= 1 - p.shocks*0.07; t.I *= 1 - p.servo*0.05; t.maxDelta *= 1 + p.servo*0.035; t.brake *= 1 + p.tires*0.03;
     return t;
   }
-  function phys(t) { if (!ev || !has(me.car)) return; const c = s.cars[me.car], cap = ev.cap ?? 3; tune(t, { ...c, parts: Object.fromEntries(Object.entries(worn(c)).map(([k, v]) => [k, Math.min(v, cap)])) }, ground(ev.track, ev.wx)); }      // ev.cap: a cup's parts limit
+  // parts outside the career: "basic", one of SETUPS, or "mine" for any other mix. Until the player picks something, a car that wears one of the setups uses it
+  const kindOf = id => Object.keys(SETUPS).find(k => setupIs(id, k)) || "mine";
+  function quick(id = me.car) { if (!has(id)) return "basic"; const f = localStorage.getItem("rc_parts"), k = kindOf(id); return f === "1" || f !== "0" && k !== "mine" ? k : "basic"; }
+  const setQuick = on2 => { try { localStorage.setItem("rc_parts", on2 ? "1" : "0"); } catch {} };
+  const quickOn = () => !ev && !channel && quick() !== "basic";
+  let qKey = "";
+  function quickTick() { const k = ev ? "ev" : quickOn() ? me.car + "|" + TRACK.id + "|" + WX + "|" + rev : ""; if (k === qKey) return; qKey = k; applyCarPhysics(); if (!ev) { best = parseFloat(localStorage.getItem("rc_best_" + TRACK.id)) || 0; ghost = ghostData(); } }      // every frame: the car always has the right parts for the mode, track and weather
+  function phys(t) { if (quickOn()) { const c = s.cars[me.car]; tune(t, { ...c, parts: worn(c) }, ground(TRACK.id, WX)); return; } if (!ev || !has(me.car)) return; const c = s.cars[me.car], cap = ev.cap ?? 3; tune(t, { ...c, parts: Object.fromEntries(Object.entries(worn(c)).map(([k, v]) => [k, Math.min(v, cap)])) }, ground(ev.track, ev.wx)); }      // ev.cap: a cup's parts limit
   // the bars in the garage. `change` tries something out before buying, e.g. { parts: { motor: 2 } } or { gear: 1 }
   function stats(id, change = {}) {
     const base = has(id) ? s.cars[id] : newCar(id), c = { ...base, ...change, parts: { ...worn(base), ...change.parts } }, t = tune({ ...TIRE_BASE, ...carById(id).phys }, c, null), f = (v, lo, hi) => Math.max(0.05, Math.min(1, (v - lo)/(hi - lo)));
@@ -147,7 +155,7 @@ const Career = (() => {
   // leave the event without a result and go back to the screen it came from
   function quit() { const e = ev; leaveAll(); if (e && e.back) e.back(); }
   function next() { const r = res, e = ev; leaveAll(); if (e && e.done) e.done(r); }
-  return { get s() { return s; }, get ev() { return ev; }, get res() { return res; }, get watch() { return watch; }, save, has, exists, mine, earn, pay, partPrice, buyCar, buyPart, fitPart, worn, setUp, setupIs, buyTire, buyLook, ground, tune, phys, stats, start, finish, retry, stop, quit, next, reset() { s = fresh(); save(); }, clean };
+  return { get s() { return s; }, get ev() { return ev; }, get res() { return res; }, get watch() { return watch; }, save, has, exists, mine, earn, pay, partPrice, buyCar, buyPart, fitPart, worn, setUp, setupIs, quick, setQuick, quickOn, quickTick, kindOf, buyTire, buyLook, ground, tune, phys, stats, start, finish, retry, stop, quit, next, reset() { s = fresh(); save(); }, clean };
 })();
 const money = n => "$" + Math.round(n).toLocaleString("en-US");
 function careerSummary(c) { c = Career.clean(typeof c === "string" ? JSON.parse(c) : c); return { money: c.money, cars: Object.keys(c.cars).length }; }      // js/save.js shows this before a save is replaced

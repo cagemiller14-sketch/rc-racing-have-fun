@@ -322,14 +322,14 @@ const openGarage = (() => {
     drawList(); drawAct(); drawInfo(); cash();
   }
   function fitPart(lv) {
-    const p = part, c = mine(); if (Career.worn(c)[p] === lv) return; const as = n => p === "tires" ? { type: c.tire, lv: n } : n; Garage.focus(p, as(lv)); if (!Career.fitPart(car, p, lv)) return draw(); rattle(0.3);
+    const p = part, c = mine(); if (Career.worn(c)[p] === lv) return; const as = n => p === "tires" ? { type: c.tire, lv: n } : n; Garage.focus(p, as(lv)); if (!Career.fitPart(car, p, lv)) return draw(); Career.setQuick(true); rattle(0.3);
     Garage.swap(p, as(lv), () => { if (Garage.on && tab === "parts" && part === p) sync(); }); drawList(); drawAct(); drawInfo(); cash();
   }
   function setUp(k) {
-    const got = Career.setUp(car, k); rattle(0.05); shown = "";      // builds the car again with the new parts
+    const got = Career.setUp(car, k); Career.setQuick(true); rattle(0.05); shown = "";      // builds the car again with the new parts
     if (!got) { part = "tires"; tire = SETUPS[k].tire; } else tire = null; draw(); if (got) { Garage.spin(); Garage.burst(); } else { const b = el.querySelector(`[data-k="tire-${tire}"]`); if (b) b.scrollIntoView({ block: "nearest" }); }
   }
-  function fitTire(t) { const had = mine().tires.includes(t); if (!Career.buyTire(car, t)) return draw(); if (!had) flashBuy(); rattle(0.3); tire = null; const lv = Career.worn(mine()).tires; Garage.focus("tires", { type: t, lv }); Garage.swap("tires", { type: t, lv }, () => { if (Garage.on && tab === "parts" && part === "tires") sync(); }); drawList(); drawAct(); drawInfo(); cash(); }
+  function fitTire(t) { const had = mine().tires.includes(t); if (!Career.buyTire(car, t)) return draw(); Career.setQuick(true); if (!had) flashBuy(); rattle(0.3); tire = null; const lv = Career.worn(mine()).tires; Garage.focus("tires", { type: t, lv }); Garage.swap("tires", { type: t, lv }, () => { if (Garage.on && tab === "parts" && part === "tires") sync(); }); drawList(); drawAct(); drawInfo(); cash(); }
   function buyLook() { const { k, v } = pick; if (!Career.buyLook(car, k, v)) return draw(); pick = null; flashBuy(); hiss(3500, 5200, 0.45, 0.2, 0.8, 0, "bandpass", 0.1); draw(); Garage.spin(); Garage.burst(); }
 
   // ---------- input ----------

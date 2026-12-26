@@ -36,6 +36,7 @@ function frame(now) {
     if (left !== lastCount && left > 0 && left <= 3) { lastCount = left; flash(String(left), 700); emit("count", left); beep(440); }
     if (now >= goAt) { state = "race"; raceStart = lapStart = goAt; flash("GO!", 700); emit("go"); beep(880, .35); }
   }
+  Career.quickTick();
   const playing = state !== "menu";
   const typing = document.activeElement && document.activeElement.tagName === "INPUT";
   const locked = state === "countdown" || state === "menu" || typing || $("lobby").classList.contains("show");
