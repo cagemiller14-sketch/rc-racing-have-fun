@@ -383,45 +383,6 @@ function buildSurface(landMat) {
 }
 const nearestIdx = s => { let lo = 0, hi = N; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (Ls[m] <= s) lo = m; else hi = m; } return lo; };
 
-// ---------- people ----------
-// one low-poly figure per pose; the colours of skin, clothes and hair come from the instance number in the shader
-let peopleJobs = {};
-function personGeo(pose, lod) {
-  const pos = [], nor = [], part = [], idx = [], add = (g, m, p) => { const b = pos.length/3, P = g.attributes.position, Nn = g.attributes.normal, nm = new THREE.Matrix3().getNormalMatrix(m); for (let k = 0; k < P.count; k++) { _v.fromBufferAttribute(P, k).applyMatrix4(m); pos.push(_v.x, _v.y, _v.z); _v.fromBufferAttribute(Nn, k).applyMatrix3(nm).normalize(); nor.push(_v.x, _v.y, _v.z); part.push(p); } for (const k of g.index.array) idx.push(b + k); };
-  const n = lod ? 4 : 7, limb = (a, b, r0, r1, p) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), l = d.length(); add(new THREE.CylinderGeometry(r1, r0, l, n, 1, true), new THREE.Matrix4().compose(A.add(B).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()), new THREE.Vector3(1, 1, 1)), p); };
-  const ball = (x, y, z, r, p, sy = 1) => (r < 0.6 && lod) || add(new THREE.SphereGeometry(r, lod ? 6 : r < 0.6 ? 6 : 10, lod ? 4 : r < 0.6 ? 4 : 7), mtx(x, y, z, 0, 0, 0, 1, sy, 1), p), sit = pose === "sit" || pose === "sitcheer", b = sit ? -2.9 : 0;
-  for (const s of [-1, 1]) {
-    if (sit) { limb([s*0.62, 2.5, 0], [s*0.72, 2.6, 2.5], 0.62, 0.52, 2); limb([s*0.72, 2.6, 2.4], [s*0.72, 0.2, 2.5], 0.5, 0.36, 2); if (!lod) ball(s*0.72, 0.2, 2.9, 0.5, 4, 0.6); }
-    else { limb([s*0.62, 0.35, 0], [s*0.55, 5.4, 0], 0.4, 0.66, 2); add(new THREE.BoxGeometry(0.75, 0.55, 1.5), mtx(s*0.64, 0.27, 0.3), 4); }
-    const up = pose === "cheer" || pose === "sitcheer", sh = [s*1.3, 8.45 + b, 0], el = up ? [s*2.15, 9.6 + b, 0.3] : pose === "radio" ? [s*1.55, 6.9 + b, 0.5] : [s*1.75, 6.8 + b, -0.05], ha = up ? [s*1.75, 11.5 + b, 0.5] : pose === "radio" ? [s*0.6, 6.9 + b, 1.9] : sit ? [s*0.9, 5.9 + b, 1.7] : [s*1.65, 5.2 + b, 0.45];
-    limb(sh, el, 0.46, 0.38, 1); limb(el, ha, 0.34, 0.26, up ? 0 : s > 0 ? 0 : 1); ball(...ha, 0.34, 0);
-  }
-  add(new THREE.CylinderGeometry(1.42, 1.02, 3.6, lod ? 6 : 10, 1, true), mtx(0, 7.05 + b, 0, 0, 0, 0, 1, 1, 0.66), 1); add(new THREE.SphereGeometry(1.4, lod ? 6 : 10, lod ? 2 : 4, 0, 6.2832, 0, 1.5708), mtx(0, 8.75 + b, 0, 0, 0, 0, 1, 0.42, 0.68), 1); limb([0, 8.9 + b, 0], [0, 9.6 + b, 0.05], 0.38, 0.38, 0);
-  ball(0, 10.25 + b, 0.08, 0.86, 0, 1.12); add(new THREE.SphereGeometry(0.95, lod ? 6 : 10, lod ? 2 : 4, 0, Math.PI*2, 0, Math.PI*0.52), mtx(0, 10.36 + b, -0.06, 0, -0.16, 0, 1, 1.1, 1), 3);
-  if (!lod) add(new THREE.BoxGeometry(1.15, 0.1, 0.9), mtx(0, 10.62 + b, 1.0, 0, 0.12), 6);     // cap peak (hidden on people without a cap)
-  if (pose === "radio") { add(new THREE.BoxGeometry(1.5, 1.0, 0.5), mtx(0, 6.95 + b, 2.0, 0, -0.5), 5); limb([0.45, 7.4 + b, 1.9], [0.55, 9.6 + b, 2.6], 0.05, 0.03, 5); }
-  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("aP", new THREE.Float32BufferAttribute(part, 1)); g.setIndex(idx); return g;
-}
-const SHIRTS = [0xd8261c, 0x1f5fd0, 0xf0bf1c, 0xf2f2ee, 0x1d2026, 0x239a55, 0xf07a1c, 0x7a3fc0, 0x39b6d8, 0x5a6470, 0xe85a92, 0x2b3a5c];
-function person(pose, x, y, z, ry, s = 1, shirt) { (peopleJobs[pose] ||= []).push([x, y, z, ry, s*(0.86 + rand()*0.24), shirt ?? SHIRTS[(rand()*SHIRTS.length) | 0]]); }
-const PEOPLE_GLSL = { vDecl: `attribute float aP; varying vec3 vPC; float ph(float n) { return fract(sin(n*12.9898 + 4.1)*43758.5453); }
-  vec3 pk(float h, vec3 a, vec3 b, vec3 c, vec3 d) { return h < .25 ? a : h < .5 ? b : h < .75 ? c : d; }`,
-  vMain: `{ float id = float(gl_InstanceID), h1 = ph(id), h2 = ph(id + 71.), h3 = ph(id + 133.), h4 = ph(id + 211.); vec3 hair = pk(h2, vec3(.02,.015,.01), vec3(.07,.035,.015), vec3(.25,.14,.05), vec3(.03,.02,.015)); bool cap = h3 > .55; vec3 shirt = vec3(1.);
-    #ifdef USE_INSTANCING_COLOR
-      shirt = instanceColor;
-    #endif
-    vec3 capC = pk(h4, shirt, vec3(.75,.05,.03), vec3(.02,.05,.16), vec3(.72,.72,.7));
-    vPC = aP < .5 ? pk(h1, vec3(.68,.42,.28), vec3(.50,.28,.16), vec3(.24,.12,.065), vec3(.76,.50,.36)) : aP < 1.5 ? shirt : aP < 2.5 ? pk(h4, vec3(.045,.075,.16), vec3(.20,.16,.10), vec3(.03,.03,.035), vec3(.11,.12,.14)) : aP < 3.5 ? (cap ? capC : hair) : aP < 4.5 ? vec3(h2 > .5 ? .5 : .04) : aP < 5.5 ? vec3(.02) : capC;
-    if (aP > 5.5 && !cap) transformed = vec3(0., 9.8, 0.);
-    float t = wTime*(3. + 3.*h1) + h2*40.; float up = step(.62, h3); transformed.y += up*abs(sin(t))*.45*smoothstep(-.2, .6, sin(wTime*.35 + h4*6.28)); transformed.x += sin(t*.7)*.018*transformed.y; transformed.z += cos(t*.5)*.01*transformed.y; }`,
-  fDecl: "varying vec3 vPC;", color: "diffuseColor.rgb = vPC*(.62 + .38*smoothstep(-.6, .6, normalize(vWN).y))*(.86 + .28*texture2D(uN, vec2(vWP.x + vWP.z, vWP.y)*.09).r);" };
-function flushPeople(crowdLod) {
-  for (const [pose, list] of Object.entries(peopleJobs)) {
-    tiledInst(personGeo(pose, crowdLod || Q < 2), wMat("people", { color: 0xffffff, roughness: 0.85 }, PEOPLE_GLSL), list.map(([x, y, z, ry, s, c]) => ({ x, z, put(m, i) { setInst(m, i, x, y, z, ry, s); m.setColorAt(i, col.set(c)); } })), Q === 2 && !pose.startsWith("sit"));
-  }
-  peopleJobs = {};
-}
-
 // ---------- trackside ----------
 let lampMesh = null, lampState = 0, lampOff = 0;
 function setLamps() {
@@ -718,7 +679,7 @@ function buildWorld(def) {
   world.traverse(o => { if (o.isInstancedMesh) o.dispose(); });
   disposeWorld();
   rnd = 7 + TRACKS.indexOf(def)*101;
-  TRACK = def; computeTrack(def); treeCols = []; keepOut = []; wPlaced = []; wSpin = []; peopleJobs = {}; tyreJobs = []; barrierJobs = []; baleJobs = []; lampMesh = null;
+  TRACK = def; computeTrack(def); treeCols = []; keepOut = []; wPlaced = []; wSpin = []; peopleJobs = []; tyreJobs = []; barrierJobs = []; baleJobs = []; lampMesh = null;
   const th = THEMES[def.theme], lk = LOOK[def.theme], ph = PHOTO[def.theme];
   CURV = T.map((_, i) => { let k = 0, w = 0; for (let o = -10; o <= 10; o += 2) { const a = (i + o - 2 + N)%N, b = (i + o + 2 + N)%N, d = (Ls[b] - Ls[a] + LEN)%LEN; k += angDiff(T[b].a, T[a].a); w += d; } return k/w; });
   // lighting & atmosphere
@@ -748,7 +709,7 @@ function buildWorld(def) {
   K.glow.mesh(wMat("glow", { vertexColors: true }, { basic: true }), false);
   K.glass.mesh(wMat("glass", { vertexColors: true, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.55 }, {}), false);
   K.rock.mesh(wMat("rock", { roughness: 0.92, metalness: 0 }, { color: "diffuseColor.rgb = wRock(vWP, normalize(vWN)); { float t = smoothstep(.72, .92, normalize(vWN).y); diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(uG, vWP.xz/uScale.x).rgb*uTA*1.05, t*.7); }" }));
-  K = {}; flushPeople(def.theme === "stadium");
+  K = {}; flushPeople();
   if (def.theme === "farm") buildFarm();
   if (def.theme === "desert") buildDesert();
   if (def.theme === "snow") buildSnow();
@@ -770,5 +731,6 @@ function buildWorld(def) {
 function updateWorld(dt) {
   WU.wTime.value = (WU.wTime.value + dt) % 3600;
   for (const [m, v] of wSpin) m.rotation.z += dt*v;
+  updatePeople();
   if (lampOff > 0 && (lampOff -= dt) <= 0) { lampState = 0; setLamps(); }
 }
