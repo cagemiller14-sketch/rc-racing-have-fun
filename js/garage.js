@@ -1,0 +1,366 @@
+"use strict";
+// The garage: your car on a pit bench, plus the shop for cars, parts and looks. openGarage(carId, onBack) opens it, both are optional.
+// The room is its own small scene. It is built when the garage opens, drawn instead of the track (see render() in render.js) and thrown away when it closes.
+
+// ---------- the 3D room ----------
+const Garage = (() => {
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), TOP = 0.22, LV = [0x8b9096, 0x2a7fff, 0x9a4dff, 0xffb01f];        // part colours for the four levels
+  const mat4 = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(sx, sy, sz));
+  const M = { rubber: [0.9, 0, 0], satin: [0.55, 0, 0], gloss: [0.22, 0.05, 0], alu: [0.3, 0.85, 0], steel: [0.32, 0.8, 0], glow: [0.3, 0, LOW ? 0.9 : 3.2], led: [0.3, 0, LOW ? 0.9 : 1.6] };
+  // merges coloured pieces into one mesh that uses the cars' own material
+  class Bits {
+    constructor() { this.p = []; this.n = []; this.c = []; this.r = []; this.i = []; }
+    add(g, m, c, k = "satin") {
+      const b = this.p.length/3, P = g.attributes.position, Nn = g.attributes.normal, nm = new THREE.Matrix3().getNormalMatrix(m), v = V(0, 0, 0), q = new THREE.Color(c), r = M[k];
+      for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m); this.p.push(v.x, v.y, v.z); v.fromBufferAttribute(Nn, i).applyMatrix3(nm).normalize(); this.n.push(v.x, v.y, v.z); this.c.push(q.r, q.g, q.b); this.r.push(r[0], LOW ? r[1]*0.6 : r[1], r[2]); }
+      const id = g.index, n = id ? id.count : P.count; for (let i = 0; i < n; i++) this.i.push(b + (id ? id.getX(i) : i)); g.dispose(); return this;
+    }
+    box(w, h, d, x, y, z, c, k, rx, ry, rz) { return this.add(new THREE.BoxGeometry(w, h, d), mat4(x, y, z, rx, ry, rz), c, k); }
+    cyl(r0, r1, h, x, y, z, c, k, rx, ry, rz, seg = 16) { return this.add(new THREE.CylinderGeometry(r1, r0, h, seg), mat4(x, y, z, rx, ry, rz), c, k); }
+    geo() {
+      const g = new THREE.BufferGeometry(), F = (a, n) => new THREE.Float32BufferAttribute(a, n), n = this.p.length/3, u = new Float32Array(n*2); for (let i = 0; i < n; i++) { u[i*2] = 0.5; u[i*2 + 1] = 0.114; }      // the white spot of the cars' picture
+      g.setAttribute("position", F(this.p, 3)); g.setAttribute("normal", F(this.n, 3)); g.setAttribute("uv", F(u, 2)); g.setAttribute("color", F(this.c, 3)); g.setAttribute("rme", F(this.r, 3)); g.setIndex(this.i); g.computeBoundingSphere(); return g;
+    }
+  }
+  const HP = Math.PI/2;
+
+  // ---------- the parts, one model for each level ----------
+  function gearGeo(b, r, teeth, w, x, y, z, c, k) {
+    b.cyl(r*0.93, r*0.93, w, x, y, z, c, k, HP, 0, 0, 28); for (let i = 0; i < teeth; i++) { const a = i/teeth*Math.PI*2; b.box(r*0.14, r*0.1 + 0.012, w, x + Math.cos(a)*r*0.97, y + Math.sin(a)*r*0.97, z, c, k, 0, 0, a); }
+    b.cyl(r*0.62, r*0.62, w + 0.02, x, y, z, 0x1b1d21, "satin", HP, 0, 0, 20); b.cyl(r*0.24, r*0.24, w + 0.07, x, y, z, 0xd9dee4, "steel", HP, 0, 0, 12);
+    if (r > 0.2) for (let i = 0; i < 5; i++) { const a = i/5*Math.PI*2; b.box(r*0.62, r*0.16, w + 0.03, x + Math.cos(a)*r*0.4, y + Math.sin(a)*r*0.4, z, c, k, 0, 0, a); }
+  }
+  function partGeo(id, lv, wide) {
+    const b = new Bits(), c = LV[lv];
+    if (id === "motor") {
+      b.cyl(0.262, 0.262, 0.5, 0, 0, 0, lv ? c : 0x7d8288, lv ? "alu" : "steel", HP, 0, 0, 26); b.cyl(0.268, 0.268, 0.1, 0, 0, 0.23, 0x15171a, "satin", HP, 0, 0, 26); b.cyl(0.268, 0.268, 0.06, 0, 0, -0.23, 0x15171a, "satin", HP, 0, 0, 26);
+      for (let i = 0; i < 2 + lv*2; i++) b.cyl(0.3, 0.3, 0.018, 0, 0, -0.17 + i*0.042, lv ? c : 0x9a9fa5, "alu", HP, 0, 0, 26);
+      b.cyl(0.035, 0.035, 0.24, 0, 0, -0.33, 0xe2e6ea, "steel", HP); for (let i = 0; i < 3; i++) b.box(0.07, 0.07, 0.1, -0.12 + i*0.12, 0.2, 0.26, 0xe8b84a, "steel");
+      if (lv === 3) { b.box(0.34, 0.1, 0.34, 0, 0.32, 0.02, 0x15171a); b.cyl(0.13, 0.13, 0.03, 0, 0.375, 0.02, c, "alu"); for (let i = 0; i < 5; i++) b.box(0.13, 0.012, 0.045, Math.cos(i*1.257)*0.07, 0.395, 0.02 + Math.sin(i*1.257)*0.07, 0xf2f2f2, "satin", 0.4, -i*1.257, 0); }
+    } else if (id === "battery") {
+      const h = lv > 1 ? 0.44 : 0.33; b.box(1.38, h, 0.47, 0, (h - 0.33)/2, 0, lv ? c : 0x3b4148, "gloss"); b.box(0.09, h + 0.02, 0.49, -0.58, (h - 0.33)/2, 0, 0x121417); b.box(0.09, h + 0.02, 0.49, 0.58, (h - 0.33)/2, 0, 0x121417);
+      b.cyl(0.03, 0.03, 0.3, 0.72, 0.1, 0.1, 0xd01c1c, "satin", 0, 0, 1.2); b.cyl(0.03, 0.03, 0.3, 0.72, 0.1, -0.06, 0x111111, "satin", 0, 0, 1.2); b.box(0.16, 0.12, 0.26, 0.86, 0.17, 0.02, 0xf2c418, "gloss");
+    } else if (id === "gears") {
+      const col = [0xe9e7e0, 0x2f7dff, 0xaab2ba, 0xffb01f][lv], k = lv > 1 ? "steel" : "gloss"; gearGeo(b, 0.31, 30, 0.08, 0.1, 0.4, 0, col, k); gearGeo(b, 0.12, 13, 0.1, 0, -0.01, 0, 0xc9ced4, "steel");
+    } else if (id === "servo") {
+      b.box(0.3, 0.34, 0.44, 0, 0, 0, lv ? 0x17191d : 0x3a3e44, "satin"); b.box(0.31, 0.2, 0.45, 0, -0.02, 0, c, lv ? "gloss" : "satin"); b.box(0.24, 0.03, 0.66, 0, 0.1, 0, 0x17191d); b.cyl(0.07, 0.07, 0.1, 0, 0.2, 0.11, 0xe8b84a, "steel"); b.box(0.09, 0.05, 0.36, 0, 0.25, 0.2, lv > 1 ? c : 0xf2f2f2, lv > 1 ? "alu" : "satin"); b.cyl(0.03, 0.03, 0.08, 0, 0.27, 0.34, 0xe2e6ea, "steel");
+    } else if (id === "shocks") {                        // one unit long along y, like the cars' own shocks
+      const f = (lv === 3 ? 1.22 : 1)*(wide || 1), body = lv > 1 ? c : lv ? 0xc8ced5 : 0x55595f;
+      b.cyl(0.085*f, 0.085*f, 0.46, 0, 0.2, 0, body, lv ? "alu" : "satin"); b.cyl(0.11*f, 0.11*f, 0.1, 0, 0.45, 0, lv ? c : 0x2a2d31, lv ? "alu" : "satin"); b.cyl(0.135*f, 0.135*f, 0.04, 0, 0.29, 0, lv ? c : 0x2a2d31, lv ? "alu" : "satin"); b.cyl(0.03*f, 0.03*f, 0.52, 0, -0.24, 0, 0xe6eaee, "steel", 0, 0, 0, 8); b.cyl(0.135*f, 0.135*f, 0.06, 0, -0.41, 0, 0x1b1c1f);
+      const p = [], n = 6, sg = 8; for (let i = 0; i <= n*sg; i++) { const a = i/sg*Math.PI*2; p.push(V(Math.cos(a)*0.125*f, -0.38 + 0.65*i/(n*sg), Math.sin(a)*0.125*f)); }
+      b.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), n*sg, 0.024*f, Q ? 5 : 3), mat4(0, 0, 0), lv ? c : 0x9a9fa5, "gloss"); if (lv === 3) b.cyl(0.06*f, 0.06*f, 0.34, 0.17*f, 0.28, 0, 0x1b1c1f, "gloss");
+    }
+    return b.geo();
+  }
+  // what lies over the tyre: a coloured ring for the rubber, and the pattern for the ground. Radius 1, width 1.
+  function treadGeo(type, lv) {
+    const b = new Bits(), hoop = (r, w, z, c, k) => b.add(new THREE.CylinderGeometry(r, r, w, 40, 1, true), mat4(0, 0, z, HP), c, k), ring = (r, t, z, c) => b.add(new THREE.RingGeometry(r - t, r + t, 40), mat4(0, 0, z), c, "satin");
+    if (lv) ring(0.79, 0.028, 0.512, [0, 0xffffff, 0xffd21f, 0xff3b2a][lv]);
+    if (type === "sand") for (let i = 0; i < 14; i++) { const a = i/14*Math.PI*2; b.box(0.09, 0.16, 0.92, Math.cos(a)*1.02, Math.sin(a)*1.02, 0, 0x4a4036, "rubber", 0, 0, a - HP); }
+    if (type === "snow") for (let i = 0; i < 60; i++) { const a = i/60*Math.PI*2; b.cyl(0.018, 0.012, 0.09, Math.cos(a)*1.02, Math.sin(a)*1.02, [-0.36, 0.02, 0.3][i % 3], 0xf2f6fa, "steel", 0, 0, a - HP, 6); }
+    if (type === "rain") { hoop(1.012, 0.98, 0, 0x16181b, "gloss"); for (const z of [-0.26, 0, 0.26]) hoop(1.02, 0.05, z, 0x2f8dff, "satin"); for (let i = 0; i < 24; i++) { const a = i/24*Math.PI*2; b.box(0.03, 0.02, 0.42, Math.cos(a)*1.013, Math.sin(a)*1.013, i & 1 ? 0.25 : -0.25, 0x050607, "rubber", 0, 0, a - HP); } }
+    if (type === "road") { hoop(1.015, 0.98, 0, 0x1d1e20, "satin"); ring(0.99, 0.024, 0.49, 0x1d1e20); ring(0.93, 0.012, 0.512, 0xf2f2f2); }
+    if (!b.p.length) ring(0.5, 0.0001, 0, 0);
+    return b.geo();
+  }
+
+  // ---------- the room ----------
+  let R = null;      // everything that exists only while the garage is open
+  function build() {
+    const sc = new THREE.Scene(), own = [], keep = o => { own.push(o); return o; }; sc.background = new THREE.Color(0x0b0c0f); sc.fog = new THREE.Fog(0x0b0c0f, 18, 46);
+    const cam = new THREE.PerspectiveCamera(30, 1, 0.2, 80), hem = new THREE.HemisphereLight(0xdfe8f5, 0x6b4a33, LOW ? 1.5 : 0.75), key = new THREE.DirectionalLight(0xfff0dc, LOW ? 2.6 : 2.9);
+    key.position.set(3.5, 11, 6.5); key.castShadow = true; key.shadow.mapSize.set(LOW ? 512 : 1024, LOW ? 512 : 1024); Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 2, far: 26 }); key.shadow.bias = -0.0008; key.shadow.normalBias = 0.03; sc.add(hem, key, key.target);
+    let env = null;
+    if (!LOW) {                                            // soft light boxes for the paint to mirror
+      const t = canvasTex(1024, 512, (c, w, h) => { let g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#5a626e"); g.addColorStop(0.45, "#2c3037"); g.addColorStop(0.55, "#2a211b"); g.addColorStop(1, "#15110e"); c.fillStyle = g; c.fillRect(0, 0, w, h); c.filter = "blur(5px)"; c.fillStyle = "#fff"; for (const [x, y, a, b] of [[60, 60, 300, 34], [420, 50, 300, 30], [760, 66, 220, 34], [200, 175, 40, 60], [640, 160, 50, 70]]) c.fillRect(x, y, a, b); c.fillStyle = "#ff7a2f"; c.fillRect(470, 200, 90, 18); c.fillRect(960, 205, 60, 16); c.filter = "none"; });
+      t.mapping = THREE.EquirectangularReflectionMapping; if (!pmrem) pmrem = new THREE.PMREMGenerator(renderer); env = pmrem.fromEquirectangular(t); t.dispose(); sc.environment = env.texture; keep(env);
+    }
+    const tex = (w, h, f) => keep(canvasTex(w, h, f)), mesh = (geo, mt, sh, rc) => { const m = new THREE.Mesh(keep(geo), mt); m.castShadow = !!sh; m.receiveShadow = !!rc; sc.add(m); return m; };
+    const std = (map, rough, o) => keep(new THREE.MeshStandardMaterial({ map, roughness: rough, ...o }));
+    // bench: wood with a rubber pit mat
+    const bench = tex(1024, 1024, (c, w) => {
+      c.fillStyle = "#5b4129"; c.fillRect(0, 0, w, w); for (let p = 0; p < 8; p++) { c.fillStyle = `rgba(${p*37 % 5 > 2 ? "20,10,4" : "255,200,140"},${0.05 + (p*53 % 7)*0.018})`; c.fillRect(0, p*128, w, 128); c.fillStyle = "rgba(0,0,0,.6)"; c.fillRect(0, p*128, w, 3); }
+      for (let i = 0; i < 700; i++) { const y = Math.random()*w; c.strokeStyle = `rgba(${Math.random() < 0.6 ? "25,14,6" : "225,170,110"},${0.05 + Math.random()*0.12})`; c.lineWidth = 0.6 + Math.random()*1.6; c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(w*0.3, y + Math.random()*7 - 3, w*0.7, y + Math.random()*7 - 3, w, y); c.stroke(); }
+      const x0 = 268, y0 = 330, ww = 488, hh = 470; c.fillStyle = "rgba(0,0,0,.5)"; c.fillRect(x0 - 5, y0 - 3, ww + 12, hh + 12); c.fillStyle = "#1d2025"; c.fillRect(x0, y0, ww, hh); c.strokeStyle = "rgba(255,255,255,.055)"; c.lineWidth = 1; for (let i = 0; i < 30; i++) { c.beginPath(); c.moveTo(x0 + i*17, y0); c.lineTo(x0 + i*17, y0 + hh); c.moveTo(x0, y0 + i*17); c.lineTo(x0 + ww, y0 + i*17); c.stroke(); }
+      c.strokeStyle = "#ff6a1f"; c.lineWidth = 4; c.strokeRect(x0 + 9, y0 + 9, ww - 18, hh - 18);
+      const g = c.createRadialGradient(w/2, 565, 90, w/2, 565, 600); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.72)"); c.fillStyle = g; c.fillRect(0, 0, w, w); });
+    const top = mesh(new THREE.PlaneGeometry(34, 34), std(bench, 0.62), false, true); top.rotation.x = -HP; top.position.z = -1.6;
+    // wall: tool board in a dark frame, lit from the lamps above
+    const wall = tex(1024, 512, (c, w, h) => {
+      c.fillStyle = "#23262c"; c.fillRect(0, 0, w, h); const x0 = 214, bw = 596, y0 = 96, bh = 330; c.fillStyle = "#a9835a"; c.fillRect(x0, y0, bw, bh); c.fillStyle = "rgba(46,28,14,.85)"; for (let y = y0 + 11; y < y0 + bh - 4; y += 15) for (let x = x0 + 11; x < x0 + bw - 4; x += 15) { c.beginPath(); c.arc(x, y, 2.1, 0, 7); c.fill(); }
+      c.strokeStyle = "#111317"; c.lineWidth = 9; c.strokeRect(x0, y0, bw, bh); for (const x of [0, 107, 850, 940]) { c.fillStyle = "rgba(0,0,0,.35)"; c.fillRect(x, 0, 3, h); } c.fillStyle = "#ff6a1f"; c.fillRect(0, 446, w, 9); c.fillStyle = "#17191d"; c.fillRect(0, 455, w, h);
+      for (const x of [330, 694]) { const g = c.createRadialGradient(x, 30, 20, x, 130, 420); g.addColorStop(0, "rgba(255,240,215,.38)"); g.addColorStop(0.5, "rgba(255,235,205,.08)"); g.addColorStop(1, "rgba(0,0,0,.25)"); c.fillStyle = g; c.fillRect(0, 0, w, h); }
+      let g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, "rgba(0,0,0,.75)"); g.addColorStop(0.24, "rgba(0,0,0,0)"); g.addColorStop(0.76, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.75)"); c.fillStyle = g; c.fillRect(0, 0, w, h); });
+    const wl = mesh(new THREE.PlaneGeometry(34, 17), std(wall, 0.85), false, true); wl.position.set(0, 6.4, -6.6);
+    // sign with the team name
+    const sign = tex(1024, 160, (c, w, h) => { c.fillStyle = "#101215"; c.fillRect(0, 0, w, h); c.fillStyle = "#ff6a1f"; c.beginPath(); c.moveTo(0, 0); c.lineTo(70, 0); c.lineTo(34, h); c.lineTo(0, h); c.fill(); c.beginPath(); c.moveTo(w, 0); c.lineTo(w - 34, 0); c.lineTo(w - 70, h); c.lineTo(w, h); c.fill(); c.fillStyle = "#f5f3ef"; let s = 142; const t = String(Career.s.team || "Team Rush").toUpperCase(); do { c.font = `italic 900 ${s}px "Sofia Sans Extra Condensed","Arial Narrow",Impact,sans-serif`; s -= 6; } while (c.measureText(t).width > w - 190 && s > 40); c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(t, w/2, h/2 + 8); });
+    const sg = mesh(new THREE.BoxGeometry(6.4, 1, 0.12), keep(new THREE.MeshStandardMaterial({ map: sign, roughness: 0.4, emissive: 0xffffff, emissiveMap: sign, emissiveIntensity: 0.35 }))); sg.position.set(0, 7.25, -6.5);
+    // everything else in the room is one mesh
+    const b = new Bits(), W0 = -6.5;
+    for (const x of [-4.6, 4.6]) { b.box(5.4, 0.14, 0.42, x, 9.0, W0 + 1.1, 0x2a2d33, "alu"); b.cyl(0.075, 0.075, 5.1, x, 8.87, W0 + 1.1, 0xfff3de, "glow", 0, 0, HP, 10); for (const q of [-2, 2]) b.box(0.05, 0.05, 1.1, x + q, 9.05, W0 + 0.55, 0x15171a); }
+    b.cyl(3.3, 3.25, TOP - 0.05, 0, (TOP - 0.05)/2, 0, 0x24272d, "satin", 0, 0, 0, 72); b.add(new THREE.TorusGeometry(3.26, 0.035, 6, 90), mat4(0, TOP - 0.05, 0, HP), 0xff6a1f, "led");
+    // tool board: drivers, wrenches, pliers
+    [0xff6a1f, 0x2a7fff, 0x2fbf6b, 0xf2c418, 0x9a4dff, 0xe8381f].forEach((c, i) => { const x = -5.6 + i*0.62; b.cyl(0.15, 0.13, 1.15, x, 5.45, W0 + 0.2, c, "alu", 0, 0, 0, 10); b.cyl(0.05, 0.05, 1.5 - i*0.08, x, 4.2 + i*0.04, W0 + 0.2, 0xd6dade, "steel", 0, 0, 0, 8); b.box(0.42, 0.06, 0.3, x, 4.9, W0 + 0.15, 0x1a1c20); });
+    [1.9, 1.6, 1.35, 1.1].forEach((l, i) => { const x = 2.4 + i*0.62; b.box(0.17, l, 0.07, x, 5, W0 + 0.15, 0xc3c9d0, "steel"); for (const s of [-1, 1]) b.add(new THREE.TorusGeometry(0.19, 0.075, 6, 14, s > 0 ? 5 : 6.3), mat4(x, 5 + s*l/2, W0 + 0.15, 0, 0, s > 0 ? 2.2 : 0), 0xc3c9d0, "steel"); });
+    for (const s of [-1, 1]) { b.box(0.14, 1.25, 0.12, 5.35 + s*0.16, 4.7, W0 + 0.2, 0xe8381f, "gloss", 0, 0, s*0.16); b.box(0.12, 0.6, 0.1, 5.35 + s*0.06, 5.55, W0 + 0.2, 0xb9bfc6, "steel", 0, 0, -s*0.1); }
+    // left: drawers full of small parts, spray cans
+    b.box(3.4, 2.7, 1.5, -7.6, 1.35, -4.6, 0x1c1f24); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const hot = (i*7 + j*5) % 6; b.box(0.74, 0.54, 0.1, -8.83 + i*0.82, 0.43 + j*0.63, -3.83, hot === 0 ? 0xff6a1f : hot === 3 ? 0x3d6fb0 : 0x4a5059, "gloss"); b.box(0.28, 0.07, 0.08, -8.83 + i*0.82, 0.38 + j*0.63, -3.76, 0xd9dde2, "satin"); }
+    [0xe8381f, 0x1f6fe8, 0xf2c418, 0x1fae5a].forEach((c, i) => { const x = -5.35 + i*0.56, z = -5.2 + (i & 1)*0.3; b.cyl(0.22, 0.22, 1.05, x, 0.53, z, c, "gloss"); b.cyl(0.22, 0.12, 0.13, x, 1.12, z, 0xd9dde2, "alu"); b.cyl(0.13, 0.13, 0.22, x, 1.28, z, 0xf2f2f2, "satin"); });
+    // right: charger with a battery on it, tool box
+    b.box(2.1, 0.85, 1.3, 4.7, 0.43, -4.5, 0x17191d); b.box(1.1, 0.46, 0.04, 4.4, 0.5, -3.84, 0x2fe07a, "led"); for (let i = 0; i < 3; i++) b.cyl(0.08, 0.08, 0.06, 5.2 + (i % 2)*0.26, 0.62 - (i >> 1)*0.26, -3.83, i ? 0x8b9096 : 0xff6a1f, i ? "alu" : "led", HP); b.box(1.38, 0.33, 0.5, 4.6, 1.02, -4.5, 0x1f6fe8, "gloss"); b.box(0.12, 0.35, 0.52, 4.05, 1.02, -4.5, 0xf2c418, "gloss");
+    b.box(3.2, 1.5, 1.6, 8.0, 0.75, -4.7, 0xb8311c, "gloss"); b.box(3.24, 0.08, 1.64, 8.0, 1.1, -4.7, 0x15171a); b.box(1.4, 0.12, 0.14, 8.0, 1.85, -4.7, 0xc3c9d0, "steel"); for (const s of [-1, 1]) { b.box(0.12, 0.36, 0.14, 8 + s*0.65, 1.66, -4.7, 0xc3c9d0, "steel"); b.box(0.3, 0.3, 0.06, 8 + s*0.9, 1.0, -3.88, 0xc3c9d0, "steel"); }
+    // on the mat: hex drivers and screws
+    b.cyl(0.11, 0.1, 0.8, -4.5, 0.11, 1.5, 0xff6a1f, "alu", HP, 0, 0.5, 10); b.cyl(0.035, 0.035, 1.1, -4.05, 0.11, 0.72, 0xd6dade, "steel", HP, 0, 0.5, 8); for (let i = 0; i < 7; i++) b.cyl(0.05, 0.05, 0.05, 4.1 + (i*0.37 % 0.9), 0.03, 1.3 + (i*0.53 % 0.8), 0xc3c9d0, "steel", 0, 0, 0, 8);
+    const room = new THREE.Mesh(keep(b.geo()), CarKit.partMat); room.castShadow = room.receiveShadow = Q > 0; room.frustumCulled = false; sc.add(room);
+    // stacks of tyres
+    const sp = carById("sct"), wg = keep(CarKit.wheelGeo(sp, true, Q ? 1 : 0)), ty = keep(new THREE.InstancedMesh(wg, CarKit.partMat, 7)); [[-3.0, 0], [-3.0, 1], [-3.0, 2], [2.3, 0], [2.3, 1], [-4.15, 0], [6.35, 0]].forEach(([x, j], i) => ty.setMatrixAt(i, i > 4 ? mat4(x, 0.78, -4.6, 0.12, i*0.3, 0) : mat4(x + (j & 1)*0.06, 0.34 + j*0.67, -4.9, -HP, 0, i))); ty.castShadow = Q > 0; ty.frustumCulled = false; sc.add(ty);
+    // sparks
+    const N0 = 46, pg = keep(new THREE.BufferGeometry()); pg.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(N0*3), 3)); const pm = keep(new THREE.PointsMaterial({ color: new THREE.Color(LOW ? 0xffc266 : 0xffb04d).multiplyScalar(LOW ? 1 : 4), size: 0.075, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })), pts = new THREE.Points(pg, pm); pts.frustumCulled = false; pts.visible = false; sc.add(pts);
+    const lab = tex(256, 512, (c, w, h) => { [["2S", "BASIC"], ["2S", "RACE"], ["3S", "SPORT"], ["3S", "RACE"]].forEach(([a, t], i) => { c.fillStyle = ["#565c64", "#1c62d0", "#7a35d8", "#ff9d12"][i]; c.fillRect(0, i*128, w, 128); c.fillStyle = i === 3 ? "#1c0c03" : "#fff"; c.textBaseline = "middle"; c.font = '900 italic 118px "Sofia Sans Extra Condensed",Impact,sans-serif'; c.fillText(a, 14, i*128 + 70); c.font = '900 italic 54px "Sofia Sans Extra Condensed",Impact,sans-serif'; c.fillText(t, 118, i*128 + 72); }); });
+    return { sc, cam, key, own, env, pts, vel: new Float32Array(N0*3), life: 0, labMat: std(lab, 0.35), dark: keep(new THREE.MeshBasicMaterial({ color: 0x08090b })), hem, parts: new Map(), car: null, yaw: 0.7, turn: 0.22, pitch: 0.2, dist: 13, look: V(0, 1.1, 0), lift: 0, up: 0, drop: 0, exp: 1, wantExp: 1, focus: null, swap: null, t: 0, rev: 0, spinGo: 0, idle: 9, ux: 0, off: { x: 0, y: 0 } };
+  }
+  const geoOf = (id, lv, w) => { const k = id + lv + (w || ""); if (!R.parts.has(k)) { const g = partGeo(id, lv, w); R.parts.set(k, g); R.own.push(g); } return R.parts.get(k); };
+  const treadOf = (type, lv) => { const k = "t" + type + lv; if (!R.parts.has(k)) { const g = treadGeo(type, lv); R.parts.set(k, g); R.own.push(g); } return R.parts.get(k); };
+
+  // ---------- the car ----------
+  const cuts = new WeakMap();                              // body and chassis halves of a car's detail mesh. They share the car's own buffers, so they stay with it
+  function halves(g) { if (!cuts.has(g)) cuts.set(g, [[0, g.cut], [g.cut, Infinity]].map(([a, n]) => { const h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(g.index); h.boundingSphere = g.boundingSphere; h.setDrawRange(a, n); return h; })); return cuts.get(g); }
+  function dropCar() { const c = R.car; if (!c) return; c.m.g.removeFromParent(); c.m.blob.removeFromParent(); for (const o of c.mine) if (o.isInstancedMesh) o.dispose(); c.m.dispose(); R.car = null; }
+  function setCar(id, color, look, parts, tire, how) {      // how: "drop" lands on the table, "keep" stays put (new paint)
+    const old = R.car; if (old && old.id !== id) clearSwap(); dropCar();
+    const m = makeCar(color, null, id, look), s = m.spec, c = R.car = { id, m, mine: [], slot: {}, on: {}, parts: { ...parts }, tire }; R.sc.add(m.g, m.blob); m.blob.renderOrder = 1;
+    // the shell comes off like on a real RC car
+    const trim = m.body.children.find(o => o.isMesh && o.geometry.cut > 0); c.shell = new THREE.Group();
+    if (trim) { const [hi, lo] = halves(trim.geometry), a = new THREE.Mesh(hi, trim.material), d = new THREE.Mesh(lo, trim.material); for (const o of [a, d]) { o.castShadow = true; o.receiveShadow = Q > 0; } for (const o of [...m.body.children]) if (o !== trim) c.shell.add(o); trim.removeFromParent(); c.shell.add(a); m.body.add(d, c.shell); }
+    const f = s.wx[0], r = s.wx[1], cy = m.cy; c.slot = { motor: V(r + 0.72, cy + 0.26, 0.31), battery: V(0.12, cy + 0.215, -0.275), gears: V(r + 0.72, cy + 0.26, -0.04), servo: V(f - 0.47, cy + 0.2, 0.0) }; for (const p in s.slots) c.slot[p] = V(...s.slots[p]);      // a car may say where its parts sit: slots: { motor: [x, y, z], ... }
+    for (const p of ["motor", "battery", "gears", "servo"]) seat(p, c.parts[p]);
+    const lay = new THREE.InstancedMesh(treadOf(tire, c.parts.tires), CarKit.partMat, m.wheels.length); lay.frustumCulled = false; m.g.add(lay); c.mine.push(lay); c.tread = lay; seat("shocks", c.parts.shocks);
+    if (how === "drop") { R.drop = 1.5; R.up = 0; } if (how === "drop" && old) m.lastAir = true;
+  }
+  function solid(id, lv) {                                 // a loose part
+    const g = new THREE.Group(), c = R.car, s = c.m.spec, me2 = (geo, mt = CarKit.partMat) => { const m = new THREE.Mesh(geo, mt); m.castShadow = Q > 0; g.add(m); return m; };
+    if (id === "tires") { const w = c.m.wheels[0]; me2(w.mesh.geometry); me2(treadOf(lv.type || c.tire, lv.lv ?? lv)).scale.set(w.wr, w.wr, w.tw); return g; }
+    if (id === "shocks") { me2(geoOf(id, lv, s.wrR > 1 ? 1.45 : 1)); return g; }
+    me2(geoOf(id, lv));
+    if (id === "battery") { const k = "label" + lv; if (!R.parts.has(k)) { const p = new THREE.PlaneGeometry(0.84, 0.42), u = p.attributes.uv; for (let i = 0; i < 4; i++) u.setY(i, 1 - (lv + 1 - u.getY(i))/4); R.parts.set(k, p); R.own.push(p); } const h = lv > 1 ? 0.277 : 0.167, a = me2(R.parts.get(k), R.labMat); a.rotation.set(-HP, 0, Math.PI); a.position.y = h; a.castShadow = false; }
+    return g;
+  }
+  function seat(id, lv) {                                  // put a part on the car
+    const c = R.car; c.parts[id] = lv; if (id === "tires") { if (c.tread) c.tread.geometry = treadOf(c.tire, lv); return; } if (id === "shocks") { if (c.m.shocks) c.m.shocks.geometry = geoOf(id, lv, c.m.spec.wrR > 1 ? 1.45 : 1); return; }
+    if (c.on[id]) c.on[id].removeFromParent(); const o = c.on[id] = solid(id, lv); o.position.copy(c.slot[id]); c.m.body.add(o);
+  }
+  // where a part sits, in the car's own space
+  const q0 = new THREE.Quaternion(), p0 = V(0, 0, 0), s0 = V(0, 0, 0), p1 = V(0, 0, 0), m0 = new THREE.Matrix4(), m1 = new THREE.Matrix4();
+  function place(id, o) {
+    const c = R.car; o.quaternion.identity(); o.scale.set(1, 1, 1);
+    if (id === "tires") { const w = c.m.wheels[0]; w.mesh.getMatrixAt(w.i, m0); m0.decompose(o.position, o.quaternion, s0); }
+    else if (id === "shocks" && c.m.shocks) { c.m.shocks.getMatrixAt(0, m0); m0.decompose(o.position, o.quaternion, o.scale); }
+    else o.position.copy(c.slot[id] || p1.set(c.m.wheels[0].x, c.m.wheels[0].wr*1.6, c.m.wheels[0].z*0.6)).add(c.m.body.position);
+  }
+  // how to look at each part: car angle, camera height angle, distance, where the loose part floats, shell off
+  const VIEW = { motor: [0.35, 0.62, 5.2, 0, 1.0, 0, 1], battery: [2.75, 0.68, 5.6, 0, 0.95, 0, 1], gears: [3.45, 0.55, 5.6, 0, 0.85, 0, 1], servo: [2.55, 0.85, 5.2, 0, 0.95, 0, 1], shocks: [0.75, 0.34, 6.4, 0.75, 0.3, 1.25, 1], tires: [0.32, 0.2, 7.2, 0.35, 0.75, 1.35, 0] };
+  function focus(id, next) {                               // next = the level (or { type, lv }) that floats beside the car
+    const same = R.focus && R.focus.id === id; if (R.focus && R.focus.o) R.focus.o.removeFromParent(); R.focus = null; R.idle = same ? R.idle : 9; if (!same) R.ux = 0; if (!id || !R.car) return;
+    let o = null; if (next != null) { o = solid(id, next); R.car.m.g.add(o); o.scale.setScalar(0.001); } R.focus = { id, o, t: 0 };
+  }
+  function clearSwap() { if (!R.swap) return; for (const o of [R.swap.a, R.swap.b]) if (o) o.removeFromParent(); R.swap = null; }
+  function swap(id, lv, then) { finishSwap(); const F = R.focus, c = R.car, a = solid(id, id === "tires" ? { type: c.tire, lv: c.parts.tires } : c.parts[id]); let b = F && F.id === id && F.o; if (b) F.o = null; else { b = solid(id, lv); b.position.set(0, 3, 0); c.m.g.add(b); } c.m.g.add(a); place(id, a); const from = b.position.clone(); if (c.on[id]) c.on[id].traverse(o => { if (o.isMesh) o.material = R.dark; }); R.swap = { id, lv, a, b, from, t: 0, then, q: b.quaternion.clone(), k: b.scale.x }; }
+  function finishSwap() { const w = R.swap; if (!w) return; clearSwap(); if (w.lv.type) { R.car.tire = w.lv.type; seat("tires", w.lv.lv); } else seat(w.id, w.lv); if (w.then) w.then(); }
+  function sparks(p, power) { const a = R.pts.geometry.attributes.position; for (let i = 0; i < a.count; i++) { a.setXYZ(i, p.x, p.y, p.z); const t = Math.random()*6.283, u = Math.random(), v = (1.5 + Math.random()*4)*power; R.vel.set([Math.cos(t)*v*Math.sqrt(1 - u*u), u*v + 1, Math.sin(t)*v*Math.sqrt(1 - u*u)], i*3); } R.life = 1; R.pts.visible = true; }
+
+  // ---------- every frame ----------
+  let boxAt = -1e9;
+  function fit() {                                         // the part of the screen that is free for the car
+    const s = $("gSheet").getBoundingClientRect(), i = $("gInfo").getBoundingClientRect(), tall = s.width > W*0.9, x0 = tall ? 0 : s.right - 20, y0 = tall ? $("gHead").getBoundingClientRect().bottom : 10, y1 = Math.max(y0 + 60, i.top);
+    R.off.x = (x0 + W)/2/W - 0.5; R.off.y = (y0 + y1)/2/H - 0.5; R.fw = (W - x0)/H; R.fh = (y1 - y0)/H;
+  }
+  const ease = (a, b, k, dt) => a + (b - a)*(1 - Math.exp(-k*dt)), st = t => t*t*(3 - 2*t);
+  function frame(dt) {
+    if (!R) return false; if (!$("garageScreen").classList.contains("show")) { close(); return false; }      // something else closed the panel
+    if (performance.now() - boxAt > 400) { boxAt = performance.now(); fit(); }
+    const c = R.car, F = R.focus, v = F && VIEW[F.id], s = c.m.spec; R.t += dt; R.idle += dt;
+    // turning: slow by itself, by hand when you drag, and to the right side when you look at a part
+    if (v) { const w = v[0] + Math.sin(R.t*0.55)*0.13 + R.ux; R.turn = 0; R.yaw += angDiff(w, R.yaw)*(1 - Math.exp(-dt*(R.drag ? 18 : 5))); if (!R.drag && R.idle > 2.5) R.ux = ease(R.ux, 0, 2, dt); }
+    else { R.turn = ease(R.turn, R.drag ? 0 : R.idle > 1.6 ? 0.26 : R.turn*0.98, 2.2, dt); R.yaw += R.turn*dt; }
+    if (R.spinGo > 0) { const k = Math.min(1, dt/0.9); R.yaw += Math.PI*2*(st(1 - Math.max(0, R.spinGo - k)) - st(1 - R.spinGo)); R.spinGo = Math.max(0, R.spinGo - k); }
+    // a new car drops onto the table, its own springs catch it
+    let air = false; if (R.drop > 0) { R.up += 26*dt; R.drop = Math.max(0, R.drop - R.up*dt); air = R.drop > 0; if (!air) { thud(9); clack(0.7, 0.03); } }
+    if (R.rev > 0) { R.rev -= dt; c.m.spin -= Math.min(1, R.rev)*46*dt; }
+    if (F && F.id === "shocks" && !R.swap && (R.t % 1.9) < dt) c.m.susV -= 2.6;
+    const steer = F && F.id === "servo" ? Math.sin(R.t*2.2)*0.75 : F && F.id === "tires" ? -0.35 : 0.28; R.st = ease(R.st ?? 0, steer, 6, dt);
+    c.m.brake = 0; poseCar(c.m, 0, 0, TOP + R.drop, R.yaw, 0, R.st, 0, air, TOP, dt, 0); c.m.blob.position.y = TOP + 0.012;
+    R.lift = ease(R.lift, v && v[6] && !air ? 1 : 0, 6, dt); c.shell.position.set(-0.25*R.lift, R.lift*2.7, 0); c.shell.rotation.z = R.lift*0.16; const off = R.lift > 0.4; if (off !== c.off) { c.off = off; c.shell.traverse(o => { if (o.isMesh) o.castShadow = !off; }); } R.hem.intensity = (LOW ? 1.5 : 0.75) + R.lift*(LOW ? 0.4 : 1.7); if (c.on.gears) c.on.gears.visible = R.lift > 0.25;
+    c.m.wheels.forEach((w, i) => { w.mesh.getMatrixAt(w.i, m0); c.tread.setMatrixAt(i, m0.multiply(m1.makeScale(w.wr, w.wr, w.tw))); }); c.tread.instanceMatrix.needsUpdate = true;
+    // the part you look at
+    if (F && F.o) { F.t = Math.min(1, F.t + dt*3); place(F.id, F.o); const k = st(F.t), z0 = F.o.scale.x, y0 = F.id === "shocks" ? Math.max(0.95, F.o.scale.y) : F.o.scale.y; F.o.scale.set(z0*k, y0*k, z0*k); F.o.position.x += v[3]; F.o.position.y += v[4]*(0.4 + 0.6*k) + Math.sin(R.t*2)*0.04; F.o.position.z += v[5]; if (F.id === "shocks") F.o.quaternion.identity(); F.o.quaternion.premultiply(q0.setFromAxisAngle(s0.set(0, 1, 0), Math.sin(R.t*0.9)*0.5)); }
+    if (R.swap) {                                          // old part out, new part in
+      const w = R.swap; w.t += dt/0.75; const o = Math.min(1, w.t/0.5), n = Math.max(0, Math.min(1, (w.t - 0.35)/0.45)), e = n*n; place(w.id, w.a); const side = w.id === "tires" ? 1 : 0; w.a.position.x -= o*o*1.6; w.a.position.y += Math.sin(o*2.2)*1.3; w.a.position.z += side*o*1.8; w.a.rotation.z += o*3; w.a.scale.multiplyScalar(Math.max(0.001, 1 - o*o*o));
+      place(w.id, w.b); p0.copy(w.b.position); q0.copy(w.b.quaternion); w.b.position.lerpVectors(w.from, p0, e); w.b.quaternion.slerpQuaternions(w.q, q0, e);
+      if (n >= 1) { const p = p0.clone(); c.m.g.updateMatrixWorld(); c.m.g.localToWorld(p); finishSwap(); sparks(p, 1); c.m.susV -= 1.6; clack(1); }
+    }
+    if (R.life > 0) { R.life -= dt*1.5; const a = R.pts.geometry.attributes.position; for (let i = 0; i < a.count; i++) { R.vel[i*3+1] -= 11*dt; a.setXYZ(i, a.getX(i) + R.vel[i*3]*dt, Math.max(0.03, a.getY(i) + R.vel[i*3+1]*dt), a.getZ(i) + R.vel[i*3+2]*dt); } a.needsUpdate = true; R.pts.material.opacity = Math.max(0, R.life); R.pts.visible = R.life > 0; }
+    // camera: straight at the bench, close to a part or far enough for the whole car
+    const cam = R.cam, half = Math.tan(cam.fov*Math.PI/360), len = (s.wx[0] - s.wx[1])/2 + 1.75; let d, px = 0, py, pz = 0, pitch;
+    if (v) { if (F.o) p0.copy(F.o.position); else place(F.id, { position: p0, quaternion: q0, scale: s0 }); if (R.swap) p0.copy(R.swap.from); s0.copy(F.id in c.slot ? c.slot[F.id] : p0); if (!(F.id in c.slot)) { const w = c.m.wheels[0]; s0.set(w.x, w.wr, w.z); } p0.lerp(s0, 0.55); const ca = Math.cos(R.yaw), sa = Math.sin(R.yaw); px = ca*p0.x - sa*p0.z; pz = sa*p0.x + ca*p0.z; py = p0.y + TOP; d = v[2]*Math.max(0.95, Math.min(1.9, 0.62/Math.min(R.fh, R.fw))); pitch = v[1]; }
+    else { const hh = (s.labelY || 3.5) - 0.6; d = Math.max(len/(half*R.fw), (hh*0.62)/(half*R.fh))*1.2 + 0.8; d = Math.min(24, d); py = hh*0.42 + TOP; pitch = 0.2; }
+    pitch = Math.max(0.06, Math.min(1.1, pitch + (R.uy || 0))); if (!R.drag && R.idle > 2.5) R.uy = ease(R.uy || 0, 0, 1.5, dt);
+    const k = R.first ? 1e3 : 4.2; R.first = false; R.look.set(ease(R.look.x, px, k, dt), ease(R.look.y, py, k, dt), ease(R.look.z, pz, k, dt)); R.dist = ease(R.dist, d, k, dt); R.pitch = ease(R.pitch, pitch, k, dt);
+    cam.position.set(R.look.x, R.look.y + Math.sin(R.pitch)*R.dist, R.look.z + Math.cos(R.pitch)*R.dist); cam.lookAt(R.look); cam.aspect = W/H; cam.setViewOffset(W, H, -R.off.x*W, -R.off.y*H, W, H);
+    R.exp = ease(R.exp, R.wantExp, 4, dt); const ex = renderer.toneMappingExposure; renderer.toneMappingExposure = R.exp; autoResolution();
+    if (Post) Post(0, R.sc, cam); else renderer.render(R.sc, cam);
+    renderer.toneMappingExposure = ex; return true;
+  }
+  function open() { if (!R) { R = build(); R.first = true; boxAt = -1e9; } }
+  function close() { if (!R) return; const r = R; document.body.classList.remove("in-garage"); clearSwap(); focus(null); dropCar(); r.key.shadow.map && r.key.shadow.map.dispose(); r.key.dispose(); r.sc.clear(); for (const o of r.own) o.dispose(); R = null; }
+  on("resize", () => { boxAt = -1e9; });
+  return { frame, open, close, setCar, focus, swap, finishSwap, get on() { return !!R; }, get R() { return R; }, spin() { R.spinGo = 1; }, rev() { R.rev = 1.5; }, refit() { boxAt = -1e9; },
+    dim(on2) { R.wantExp = on2 ? 0.3 : 1; }, burst() { sparks(V(0, 1.6, 0), 1.7); }, drag(dx, dy, down) { if (!R) return; R.drag = down; R.idle = 0; if (R.focus) R.ux = Math.max(-1.6, Math.min(1.6, R.ux - dx*0.008)); else { R.yaw -= dx*0.009; if (down && dx) R.turn = Math.max(-6, Math.min(6, -dx*0.4)); } R.uy = Math.max(-0.2, Math.min(0.75, (R.uy || 0) + dy*0.005)); } };
+})();
+
+// ---------- the shop on top of it ----------
+const openGarage = (() => {
+  const TABS = [["cars", "Cars"], ["parts", "Parts"], ["looks", "Looks"]], CLS = { dirt: ["Dirt", "Jumps and bumps"], super: ["Super", "The fastest cars"], drift: ["Drift", "Made to go sideways"] };
+  const PIC = { motor: '<path d="M4 8h12v9H4zM16 10.5h3v4h-3M19 12.5h3M7 8v9M10 8v9M13 8v9"/>', battery: '<path d="M2.5 8h17v9h-17zM19.5 11H22v3h-2.5M12 9.5l-3 3.5h4l-3 3"/>', gears: '<circle cx="9.5" cy="13.5" r="5"/><circle cx="9.5" cy="13.5" r="1.5"/><path d="M9.5 6v2.5M9.5 18.5V21M2 13.5h2.500M14.500 13.500H17M4.200 8.200L6 10M13 17l1.800 1.800M4.200 18.800L6 17M13 10l1.800-1.800"/><circle cx="18.500" cy="6.500" r="2.500"/>', shocks: '<path d="M12 2v4M8 6h8M8 6l8 3-8 3 8 3-8 3h8M12 18v4"/>', tires: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>', servo: '<path d="M4 9h12v10H4zM2 12h2M16 12h2M10 9V6M10 6h9M19 4.500v3"/>' };
+  const MORE = { motor: "The lower the number, the stronger the motor.", battery: "3S packs have more volts, so the wheels spin faster.", gears: "", shocks: "The springs soak up big jumps.", tires: "Soft rubber sticks to the ground.", servo: "This little motor turns the front wheels." };
+  const GROUND = { dirt: "dirt", sand: "sand", snow: "snow", wet: "rain", road: "pavement" }, STATS = [["speed", "Top speed"], ["power", "Power"], ["grip", "Grip"], ["handling", "Turning"]];
+  const SAY = { wheels: ["Wheels", "Stock", "Black", "Fan", "Gold"], body: ["Paint", "Gloss", "Satin", "Metallic", "Carbon"], wing: ["Wing", "Stock", "Sport", "Big"], stripe: ["Stripes", "Factory", "Twin", "Checkers", "Lightning"] };      // what makeCar's look numbers really show
+  const kindName = k => SAY[k] ? SAY[k][0] : LOOKS[k].name, lookName = (k, i) => SAY[k] && SAY[k][i + 1] || LOOKS[k].lv[i];
+  const nameOf = id => carById(id).name, pic = id => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + PIC[id] + "</svg>";
+  let el = null, tab = "cars", car = "sct", part = "motor", look = "color", pick = null, tire = null, back = null, from = null, armed = "", armT = 0, armAt = 0, act = null, shown = "";
+
+  function build() {
+    el = document.createElement("div"); el.className = "overlay panel"; el.id = "garageScreen"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Garage");
+    el.innerHTML = `<div class="g-stage" id="gStage"></div>
+      <div class="sheet" id="gSheet"><div class="g-tabs" role="tablist">${TABS.map(([k, t]) => `<button type="button" role="tab" data-k="tab-${k}">${t}</button>`).join("")}</div><div class="g-list" id="gList"></div><div class="g-act" id="gAct"></div></div>
+      <div class="g-head" id="gHead"><button type="button" class="ib" data-k="back" aria-label="Back" title="Back (Esc)">${icon("back")}</button><h2>Garage</h2></div>
+      <span class="cash" id="gCash" aria-live="polite"></span>
+      <div class="g-info" id="gInfo"></div>`;
+    document.body.appendChild(el); PANELS.push("garageScreen");
+    el.addEventListener("click", click); el.addEventListener("input", slide); el.addEventListener("change", e => { if (e.target.id === "gGear") Career.save(); });
+    const s = $("gStage"); let p = null; s.addEventListener("pointerdown", e => { if (p) return; p = { id: e.pointerId, x: e.clientX, y: e.clientY }; s.setPointerCapture(e.pointerId); Garage.drag(0, 0, true); });
+    s.addEventListener("pointermove", e => { if (!p || e.pointerId !== p.id) return; Garage.drag(e.clientX - p.x, e.clientY - p.y, true); p.x = e.clientX; p.y = e.clientY; });
+    const up = e => { if (p && e.pointerId === p.id) { p = null; Garage.drag(0, 0, false); } }; s.addEventListener("pointerup", up); s.addEventListener("pointercancel", up); s.addEventListener("lostpointercapture", up);
+    s.addEventListener("touchstart", e => e.preventDefault(), { passive: false });      // or the browser swallows a tap right after a swipe
+    addEventListener("keydown", keys, true); on("career", () => { if (!Garage.on) return; cash(); queueMicrotask(() => { if (Garage.on) { drawList(); drawAct(); drawInfo(); } }); });
+  }
+  const mine = () => Career.has(car) ? Career.mine(car) : null, setText2 = (e, v) => { if (e.textContent !== v) e.textContent = v; };
+  function cash() { const e = $("gCash"), v = money(Career.s.money); if (e.textContent !== v) { const was = e.textContent; e.textContent = v; if (was) { e.classList.remove("pop"); void e.offsetWidth; e.classList.add("pop"); } } }
+
+  // ---------- what the player sees on the car ----------
+  function wear() { const c = mine(); return { color: c ? pick && pick.k === "color" ? pick.v : c.color : COLORS[(Object.keys(SHOP).indexOf(car)*3 + 1) % COLORS.length], look: { ...(c ? c.look : { wheels: 0, body: 0, wing: 0, stripe: 0 }), ...(pick && pick.k !== "color" ? { [pick.k]: pick.v } : {}) } }; }
+  function sync(how) {                                       // rebuild the 3D car only when something on it changed
+    const w = wear(), c = mine(), key = JSON.stringify([car, w]); if (key !== shown || !Garage.R.car) { const swapCar = !Garage.R.car || Garage.R.car.id !== car; shown = key; Garage.setCar(car, w.color, w.look, c ? c.parts : Object.fromEntries(PARTS.map(p => [p.id, 0])), c ? c.tire : "dirt", swapCar ? "drop" : how || "keep"); }
+    Garage.dim(!c && Career.s.money < SHOP[car].price);
+    if (tab === "parts" && c) { const lv = c.parts[part]; Garage.focus(part, part === "tires" && tire ? { type: tire, lv } : lv < 3 ? (part === "tires" ? { type: c.tire, lv: lv + 1 } : lv + 1) : null); } else Garage.focus(null);
+  }
+
+  // ---------- drawing the panel ----------
+  const need = n => "You need " + money(n - Career.s.money) + " more";
+  function action() {                                       // the one big button at the bottom
+    const c = mine(), M = Career.s.money, buy = (key, what, price, run, note) => M < price ? { key, no: need(price), note: "Win races to earn money." } : { key, buy: true, text: what, price, run, note };
+    if (tab === "cars") return !c ? buy("car-" + car, "Buy", SHOP[car].price, buyCar) : Career.s.car === car ? { key: "drive", done: "You drive this one" } : { key: "drive", text: "Drive this one", run: () => { Career.s.car = car; Career.save(); Garage.spin(); uiSound("start"); draw(); } };
+    if (!c) return { key: "goto", text: "Buy this car first", run: () => go("cars") };
+    if (tab === "parts") {
+      if (part === "tires" && tire && tire !== c.tire) { const t = TIRE_TYPES[tire]; return buy("tire-" + tire, "Buy " + t.name, t.price, () => fitTire(tire)); }
+      const lv = c.parts[part]; return lv > 2 ? { key: "max", done: "Best part fitted" } : buy(part + lv, "Buy " + partById(part).lv[lv + 1] + " " + (part === "servo" ? "servo" : partById(part).name.toLowerCase()), Career.partPrice(car, part, lv + 1), buyPart);
+    }
+    if (pick && pick.k !== "color") { const L = LOOKS[pick.k]; return buy("look-" + pick.k + pick.v, "Buy " + lookName(pick.k, pick.v) + " " + kindName(pick.k).toLowerCase(), L.price[pick.v], buyLook, "You are trying it on now."); }
+    return { key: "look", done: look === "color" ? "All colors are free" : "This is on your car" };
+  }
+  function drawAct() {
+    act = action(); if (armed && armed !== act.key) disarm(); const a = armed === act.key, h = act.done ? `<p class="g-done">${icon("check")}${esc(act.done)}</p>` : act.no ? `<p class="g-no"><b>${esc(act.no)}</b><small>${esc(act.note)}</small></p>`
+      : `<button type="button" class="btn hot${a ? " armed" : ""}" data-k="act"><span>${a ? (isTouch ? "Tap again to buy" : "Press again to buy") : esc(act.text)}</span>${act.price ? `<b>${money(act.price)}</b>` : ""}</button>${act.note ? `<small class="g-note">${esc(act.note)}</small>` : ""}`;
+    put($("gAct"), h);
+  }
+  // write new HTML but keep the keyboard on the same button
+  function put(box, h) { if (box._h === h) return; box._h = h; const f = box.contains(document.activeElement) && document.activeElement.dataset.k; box.innerHTML = h; if (f) { const n = box.querySelector(`[data-k="${f}"]`) || el.querySelector('[data-k="act"]') || el.querySelector(".g-list .on"); if (n) n.focus({ preventScroll: true }); } }
+  function drawList() {
+    const c = mine(), P = Career.s.money; let h = "";
+    if (tab === "cars") for (const k in CLS) {
+      const ids = Object.keys(SHOP).filter(i => SHOP[i].cls === k && Career.exists(i)).sort((a, b) => SHOP[a].price - SHOP[b].price); if (!ids.length) continue;
+      h += `<h3>${CLS[k][0]}<small>${CLS[k][1]}</small></h3><div class="g-cars">` + ids.map(i => { const own = Career.has(i), can = P >= SHOP[i].price; return `<button type="button" data-k="car-${i}" class="g-car${i === car ? " on" : ""}${own ? " own" : can ? "" : " lock"}" aria-pressed="${i === car}" ${own ? `style="--c:${Career.mine(i).color}"` : ""}>${CAR_SVG(i)}<b>${esc(nameOf(i))}</b><span>${own ? i === Career.s.car ? icon("check") + "Driving" : "Yours" : money(SHOP[i].price)}</span></button>`; }).join("") + "</div>";
+    }
+    else if (!c) h = `<p class="hint g-empty">The ${esc(nameOf(car))} is not yours yet. Buy it, then you can change its ${tab === "parts" ? "parts" : "looks"}.</p>`;
+    else if (tab === "parts") {
+      h = `<div class="g-parts">` + PARTS.map(p => { const lv = c.parts[p.id]; return `<button type="button" data-k="part-${p.id}" class="g-part${p.id === part ? " on" : ""}" aria-pressed="${p.id === part}">${pic(p.id)}<span><b>${esc(p.name)}</b><small>${esc(p.lv[lv])}</small></span><i class="pips" aria-label="Level ${lv + 1} of 4">${[0, 1, 2, 3].map(i => `<s class="${i <= lv ? "f" : ""}"></s>`).join("")}</i></button>`; }).join("") + "</div>";
+      const p = partById(part), lv = c.parts[part]; h += `<div class="g-det"><p class="g-does"><b>${esc(p.does)}.</b> ${esc(MORE[part])}</p><ol class="g-steps">` + p.lv.map((n, i) => `<li class="${i < lv ? "past" : i === lv ? "now" : i === lv + 1 ? "next" : ""}"><b>${esc(n)}</b><small>${i < lv ? "Done" : i === lv ? "On the car" : money(Career.partPrice(car, part, i))}</small></li>`).join("") + "</ol>";
+      if (part === "gears") h += `<div class="g-gear"><span>Quick start</span><input type="range" id="gGear" data-k="gear" min="0" max="100" step="5" value="${Math.round(c.gear*100)}" style="--v:${Math.round(c.gear*100)}%" aria-label="Gearing, from quick start to top speed"><span>Top speed</span></div><p class="hint">Free to change. Quick start is good for tight tracks, top speed for long straights.</p>`;
+      if (part === "tires") h += `<h3>Kind of tire<small>Swap for free once you own it</small></h3><div class="g-tires">` + Object.keys(TIRE_TYPES).map(t => { const q = TIRE_TYPES[t], own = c.tires.includes(t), good = Object.keys(q.on).filter(g => q.on[g] > 1).map(g => GROUND[g]), on2 = t === (tire || c.tire); return `<button type="button" data-k="tire-${t}" class="g-tire${on2 ? " on" : ""}" aria-pressed="${on2}"><b>${esc(q.name)}</b><small>Best on ${good.join(" and ")}</small><span>${t === c.tire ? icon("check") + "On" : own ? "Yours" : money(q.price)}</span></button>`; }).join("") + "</div>";
+      h += "</div>";
+    } else {
+      h = `<div class="g-kinds">` + [["color", "Color"], ...Object.keys(LOOKS).map(k => [k, kindName(k)])].map(([k, n]) => `<button type="button" data-k="kind-${k}" class="${k === look ? "on" : ""}" aria-pressed="${k === look}">${esc(n)}</button>`).join("") + "</div>";
+      if (look === "color") h += `<div class="g-colors">` + COLORS.map((q, i) => `<button type="button" data-k="color-${i}" class="sw${q === c.color ? " on" : ""}" style="background:${q}" aria-label="${COLOR_NAMES[i] || "Color"}" title="${COLOR_NAMES[i] || "Color"}" aria-pressed="${q === c.color}"></button>`).join("") + `</div><p class="hint">Pick any color. You can change it whenever you like.</p>`;
+      else { const L = LOOKS[look], cur = pick && pick.k === look ? pick.v : c.look[look]; h += `<div class="g-opts">` + L.lv.map((_, i) => { const n = lookName(look, i), own = c.looks[look].includes(i); return `<button type="button" data-k="opt-${i}" class="g-opt${i === cur ? " on" : ""}" aria-pressed="${i === cur}"><b>${esc(n)}</b><span>${c.look[look] === i ? icon("check") + "On" : own ? "Yours" : money(L.price[i])}</span></button>`; }).join("") + `</div><p class="hint">Tap one to try it on. Looks never change how the car drives.</p>`; }
+    }
+    put($("gList"), h);
+  }
+  function drawInfo() {
+    const c = mine(), a = Career.stats(car); let b = null; if (tab === "parts" && c && !(part === "tires" && tire && tire !== c.tire) && c.parts[part] < 3) b = Career.stats(car, { parts: { [part]: c.parts[part] + 1 } });
+    if (!$("gInfo").children.length) $("gInfo").innerHTML = `<div class="g-name"><b></b><small></small></div><div class="g-rate"><small>Rating</small><b></b><em></em></div><dl class="g-stats">${STATS.map(s => `<div><dt>${s[1]}</dt><dd><i></i><u></u></dd></div>`).join("")}</dl>`;
+    const I = $("gInfo"), [n, r] = I.children; setText2(n.children[0], nameOf(car)); setText2(n.children[1], c ? carById(car).desc : carById(car).desc); setText2(r.children[1], String(a.rating)); setText2(r.children[2], b && b.rating > a.rating ? "+" + (b.rating - a.rating) : "");
+    I.querySelectorAll("dd").forEach((d, i) => { const k = STATS[i][0], v = a[k], w = b ? Math.max(0, b[k] - v) : 0; d.children[0].style.width = v*100 + "%"; d.children[1].style.cssText = `left:${v*100}%;width:${w*100}%`; d.parentElement.classList.toggle("gain", w > 0.002); });
+  }
+  function draw(how) {
+    el.querySelectorAll(".g-tabs button").forEach(b => { const o = b.dataset.k === "tab-" + tab; b.classList.toggle("on", o); b.setAttribute("aria-selected", o); });
+    el.dataset.tab = tab; el.classList.toggle("locked", !Career.has(car)); drawList(); drawAct(); drawInfo(); cash(); sync(how);
+  }
+
+  // ---------- buying ----------
+  function disarm() { armed = ""; clearTimeout(armT); }
+  function press() {                                         // buying asks for a second press, everything else is done at once
+    if (!act || !act.run) return; if (!act.buy) { act.run(); return; }
+    if (armed !== act.key) { armed = act.key; armAt = performance.now(); clearTimeout(armT); armT = setTimeout(() => { armed = ""; if (Garage.on) drawAct(); }, 3500); tone(520, 780, 0.09, 0.08, "triangle"); drawAct(); return; }
+    if (performance.now() - armAt < 180) return; const run = act.run; disarm(); run();
+  }
+  const cashSound = () => { [1318.5, 1760].forEach((f, i) => bell(f, i*0.07, 0.35, 0.09)); hiss(5200, 3800, 0.12, 0.16, 2, 0.02); }, rattle = at => { for (let i = 0; i < 9; i++) tone(170 + i*6, 120, 0.035, 0.11, "square", at + i*0.032); hiss(2400, 1700, 0.3, 0.14, 1.5, at); };
+  function flashBuy() { cashSound(); el.classList.remove("bought"); void el.offsetWidth; el.classList.add("bought"); }
+  function buyCar() { if (!Career.buyCar(car)) return draw(); flashBuy(); draw(); Garage.spin(); Garage.burst(); [523.3, 659.3, 784, 1046.5].forEach((f, i) => bell(f, 0.12 + i*0.1, 0.5, 0.1)); }
+  function buyPart() {
+    const p = part, lv = mine().parts[p] + 1; if (!Career.buyPart(car, p)) return draw(); flashBuy(); rattle(0.3);
+    Garage.swap(p, p === "tires" ? { type: mine().tire, lv } : lv, () => { if (Garage.on && tab === "parts" && part === p) sync(); }); if (["motor", "battery", "gears"].includes(p)) { Garage.rev(); tone(90, 520, 0.7, 0.1, "sawtooth", 0.75); tone(520, 110, 0.6, 0.08, "sawtooth", 1.4); }
+    drawList(); drawAct(); drawInfo(); cash();
+  }
+  function fitTire(t) { const had = mine().tires.includes(t); if (!Career.buyTire(car, t)) return draw(); if (!had) flashBuy(); rattle(0.3); tire = null; Garage.focus("tires", { type: t, lv: mine().parts.tires }); Garage.swap("tires", { type: t, lv: mine().parts.tires }, () => { if (Garage.on && tab === "parts" && part === "tires") sync(); }); drawList(); drawAct(); drawInfo(); cash(); }
+  function buyLook() { const { k, v } = pick; if (!Career.buyLook(car, k, v)) return draw(); pick = null; flashBuy(); hiss(3500, 5200, 0.45, 0.2, 0.8, 0, "bandpass", 0.1); draw(); Garage.spin(); Garage.burst(); }
+
+  // ---------- input ----------
+  function go(t) { Garage.finishSwap(); disarm(); pick = null; tire = null; if (t !== tab) { tab = t; $("gList").scrollTop = 0; } draw(); const s = el.querySelector(".g-list .on"); if (s) s.scrollIntoView({ block: "nearest" }); Garage.refit(); }
+  function click(e) {
+    const b = e.target.closest("button"); if (!b || !Garage.on) return; const [k, ...r] = (b.dataset.k || "").split("-"), v = r.join("-"), again = e.detail === 0 && b.classList.contains("on");      // Enter on something already picked = the big button
+    if (k === "back") return leave(); if (k === "act") return press(); if (k === "tab") return go(v);
+    if (again && act && act.run && ((k === "car") || (k === "part" && !tire) || k === "tire" || k === "opt")) return press();
+    if (k === "car") { disarm(); car = v; pick = null; tire = null; draw(); }
+    else if (k === "part") { Garage.finishSwap(); disarm(); part = v; tire = null; draw(); }
+    else if (k === "kind") { disarm(); pick = null; look = v; draw(); }
+    else if (k === "color") { mine().color = COLORS[+v]; Career.save(); hiss(3500, 5200, 0.3, 0.14, 0.8, 0, "bandpass", 0.08); draw(); }
+    else if (k === "opt") { disarm(); const c = mine(), i = +v; if (c.looks[look].includes(i)) { pick = null; if (c.look[look] !== i) Career.buyLook(car, look, i); } else pick = { k: look, v: i }; draw(); }
+    else if (k === "tire") { Garage.finishSwap(); disarm(); const c = mine(); if (c.tires.includes(v)) { if (c.tire !== v) fitTire(v); else { tire = null; draw(); } } else { tire = v; draw(); } }
+  }
+  function slide(e) { if (e.target.id !== "gGear") return; const v = e.target.value/100; e.target.style.setProperty("--v", e.target.value + "%"); mine().gear = v; drawInfo(); }
+  function keys(e) {
+    if (!Garage.on || !el.classList.contains("show") || e.ctrlKey || e.metaKey || e.altKey) return; const f = document.activeElement, range = f && f.id === "gGear"; initAudio();
+    const D = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] }[e.code];
+    if (e.code === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); leave(); return; }
+    if ((e.code === "Enter" || e.code === "Space") && e.repeat) { e.preventDefault(); e.stopPropagation(); return; }      // holding the key is not a second press
+    if (e.code === "KeyQ" || e.code === "KeyE") { const i = TABS.findIndex(t => t[0] === tab), n = (i + (e.code === "KeyE" ? 1 : 2)) % 3; uiSound("click"); go(TABS[n][0]); focusPicked(); e.stopPropagation(); return; }
+    if (D && !(range && D[0] && e.code.startsWith("Arrow"))) { e.preventDefault(); e.stopPropagation(); step(D[0], D[1]); return; }
+    if (D || e.code === "KeyC" || e.code === "KeyR") e.stopPropagation();
+  }
+  function step(dx, dy) {                                    // the closest button in that direction
+    const f = el.contains(document.activeElement) && document.activeElement !== el ? document.activeElement : null; if (!f) return focusPicked(); const a = f.getBoundingClientRect(), ax = a.left + a.width/2, ay = a.top + a.height/2; let best = null, bd = Infinity;
+    for (const b of el.querySelectorAll("button,input")) { if (b === f || !b.offsetParent) continue; const r = b.getBoundingClientRect(), x = r.left + r.width/2 - ax, y = r.top + r.height/2 - ay, al = x*dx + y*dy, gap = dx ? Math.max(0, Math.max(r.top, a.top) - Math.min(r.bottom, a.bottom)) : Math.max(0, Math.max(r.left, a.left) - Math.min(r.right, a.right)); if (al < 6 || (dx ? r.height + a.height : r.width + a.width) === 0) continue; const d = al + gap*4 + Math.abs(dx ? y : x)*0.35; if (d < bd) { bd = d; best = b; } }
+    if (best) { best.focus(); best.scrollIntoView({ block: "nearest" }); uiSound("hover"); }
+  }
+  function focusPicked() { const b = el.querySelector(".g-list .on") || el.querySelector('[data-k="act"]') || el.querySelector(".g-tabs .on"); if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: "nearest" }); } }
+  function leave() {
+    const cb = back, m = from; back = null; disarm(); Garage.finishSwap(); uiSound("back"); show("garageScreen", false); Garage.close(); shown = ""; camPos.set(0, 0, 0);
+    if (cb) cb(); else if (typeof openCareer === "function") openCareer(); else if (m) show("menu", true);
+  }
+  // openGarage("buggy") shows that car. onBack is called instead of the career home when the player goes back.
+  return function openGarage(id, onBack) {
+    if (!el) build(); if (Garage.on && !el.classList.contains("show")) Garage.close();
+    back = typeof onBack === "function" ? onBack : null; from = $("menu").classList.contains("show"); pick = null; tire = null; shown = ""; disarm();
+    const ok = typeof id === "string" && Object.prototype.hasOwnProperty.call(SHOP, id) && Career.exists(id); car = ok ? id : Career.exists(Career.s.car) ? Career.s.car : "sct"; if (ok) tab = Career.has(id) ? "parts" : "cars"; else tab = "cars"; $("gCash").textContent = "";
+    for (const p of PANELS) if (p !== "garageScreen") show(p, false); show("menu", false); document.body.classList.add("in-garage"); show("garageScreen", true); Garage.open(); draw(); setTimeout(() => { if (Garage.on) focusPicked(); }, 45);
+  };
+})();
