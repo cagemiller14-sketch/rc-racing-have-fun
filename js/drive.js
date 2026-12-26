@@ -368,10 +368,10 @@ function physics(c, keys, dt, locked) {
     if (c.crash <= 0) { c.tumble = 0; resetToTrack(c); }
     return;
   }
-  const inp = readInput(keys), pro = assist === "pro", gas = !locked && inp.gas > 0, brk = !locked && inp.brk > 0;
+  const inp = readInput(keys), pro = assist === "pro", dk = typeof Drift !== "undefined" && Drift.on(c), hb = dk && Drift.input(inp), gas = !locked && inp.gas > 0, brk = !locked && inp.brk > 0;
   const n = nearest(c.x, c.y, c.idx); c.idx = n.i;
   c.off = n.d > TW/2 - 6 || n.dist > TW; if (!c.off && !c.air) c.goodI = n.i;
-  const [fwd, lat] = pro ? simStep(c, inp, dt, locked) : arcadeStep(c, inp, dt, locked, n);
+  const [fwd, lat] = dk && Drift.step(c, inp, dt, locked, n, hb) || (pro ? simStep(c, inp, dt, locked) : arcadeStep(c, inp, dt, locked, n));          // drift cars have their own slide (js/drift.js), everything else is unchanged
   const fx = Math.cos(c.a), fy = Math.sin(c.a);
   c.vx = fwd*fx - lat*fy; c.vy = fwd*fy + lat*fx;
   c.x += c.vx*dt; c.y += c.vy*dt;
@@ -415,7 +415,7 @@ function physics(c, keys, dt, locked) {
 }
 // nobody stays stuck: put the car back on the track by itself
 function rescue(c, n, dt, trying) {
-  const slow = Math.hypot(c.vx, c.vy) < 28 && trying && !c.air;
+  const slow = Math.hypot(c.vx, c.vy) < 28 && trying && !c.air && !(c.burn > 0);
   c.stuckT = slow ? c.stuckT + dt : Math.max(0, c.stuckT - dt*2);
   c.farT = state === "race" && n.dist > (assist === "easy" ? TW*1.7 : TW*2.3) || n.dist > 1500 ? c.farT + dt : 0;
   c.flipT = !c.air && (Math.abs(c.pitch) > 1.2 || Math.abs(c.rollG) > 1.2) ? c.flipT + dt : 0;
@@ -450,6 +450,7 @@ function hitSolids(c, pro) {
     const dx = c.x - o.x, dy = c.y - o.y, d = Math.hypot(dx, dy) || 1e-3, R = o.r + CAR_R; if (d >= R) continue;
     const nx = dx/d, ny = dy/d; c.x = o.x + nx*R; c.y = o.y + ny*R;
     const vn = c.vx*nx + c.vy*ny; if (vn >= 0) continue;
+    c.scrape = 0.1; c.scrX = o.x + nx*o.r; c.scrY = o.y + ny*o.r;          // for the sparks
     c.vx -= vn*nx*1.3; c.vy -= vn*ny*1.3;                                      // glance off, never stick
     const side = Math.sign(-Math.sin(c.a)*nx + Math.cos(c.a)*ny) || 1;
     if (!pro && Math.hypot(c.vx, c.vy) > 20) c.a += side*Math.min(0.12, -vn/2200);   // nose turns away from the tree so you slide past it
