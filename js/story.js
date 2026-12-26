@@ -91,7 +91,7 @@ const Story = (() => {
 
   // ---------- the chapters ----------
   // event: [name, type, weather, laps, how good the rivals are on Easy help, prize share, goal]
-  const DRIFT_TRACKS = ["docks", "touge", "airfield"];
+  const DRIFT_TRACKS = ["docks", "touge"];
   const CH = [
     { id: "c1", name: "Farm Field", title: "Backyard beginnings", track: "farm", art: "farm", boss: "clover", bossCar: "monster", pay: 420, rec: [390, 400, 420, 440, 450, 470], names: ["Muddy Pete", "Daisy", "Turnip", "Haystack"],
       ev: [["First Drive", "race", "", 2, 0.5, 1], ["The Barn Duel", "duel", "", 2, 0.9, 1], ["Puddle Party", "race", "rain", 3, 0.9, 1], ["Beat the Rooster", "clock", "", 3, 1.1, 1], ["Last One Out", "knock", "", 4, 1.1, 1.1], ["Clover and Big Bessie", "race", "", 3, 1.3, 1.6]] },
@@ -105,7 +105,7 @@ const Story = (() => {
       ev: [["Low Tide", "race", "", 3, 1.75, 1], ["Treasure Timer", "clock", "", 3, 1.75, 1], ["Storm's Coming", "race", "rain", 3, 1.85, 1], ["Walk the Plank", "jump", "", 3, 1.9, 1], ["Man Overboard", "knock", "", 4, 1.95, 1.1], ["Captain Coral", "race", "", 4, 2.05, 1.6]] },
     { id: "c6", name: "Night Construction", title: "Hard hats on", track: "city", art: "city", boss: "rivet", bossCar: "muscle", pay: 3200, rec: [640, 650, 660, 670, 680, 700], names: ["Bulldozer Beth", "Washer", "Conetta", "Nuts"],
       ev: [["Night Shift", "race", "night", 3, 1.9, 1], ["Crane Duel", "duel", "night", 3, 1.9, 1], ["Lunch Break Leap", "jump", "", 3, 1.95, 1], ["Wet Cement", "knock", "rain", 4, 2, 1], ["Overtime", "clock", "night", 3, 2.05, 1.1], ["Rivet the Builder", "race", "night", 4, 2.15, 1.6]] },
-    { id: "c7", name: "Slide Street", title: "Sideways is the new forward", track: "touge", tracks: ["docks", "touge", "docks", "airfield", "touge", "airfield"], art: "drift", boss: "nova", bossCar: "slide", pay: 3200, rec: [480, 490, 500, 510, 520, 540], names: ["Skid", "Turbo Tess", "Smokey", "Zigzag"],
+    { id: "c7", name: "Slide Street", title: "Sideways is the new forward", track: "touge", tracks: ["docks", "touge", "docks", "airfield", "touge", "docks"], art: "drift", boss: "nova", bossCar: "slide", pay: 3200, rec: [480, 490, 500, 510, 520, 540], names: ["Skid", "Turbo Tess", "Smokey", "Zigzag"],
       ev: [["Dock Slides", "drift", "", 2, 1.2, 1], ["Mountain Duel", "duel", "", 2, 1.3, 1], ["Forklift Shuffle", "drift", "night", 2, 1.3, 1], ["Runway Race", "race", "", 3, 1.4, 1], ["Rain on the Pass", "drift", "rain", 2, 1.4, 1.1], ["Neon Nova", "race", "night", 3, 1.5, 1.6]] },
     { id: "c8", name: "The Grand Final", title: "Everybody is here", track: "stadium", art: "final", boss: "comet", bossCar: "volt", final: true, pay: 12000, rec: [720], names: [], ev: [["The Grand Final", "race", "night", 5, 2.2, 1]] },
   ];

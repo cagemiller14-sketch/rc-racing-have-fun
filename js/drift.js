@@ -12,8 +12,8 @@ const DRIFT = {      // `car` = a real drift car, `any` = another car on drift t
   turnR: 145, donutR: 54, donutV: 168,
 };
 const SMOKES = [      // earned with medals
-  { id: "white", name: "White", c: null, need: 0 }, { id: "orange", name: "Orange", c: [1.0, 0.36, 0.07], need: 1 }, { id: "blue", name: "Blue", c: [0.10, 0.36, 1.0], need: 3 },
-  { id: "pink", name: "Pink", c: [1.0, 0.16, 0.48], need: 5 }, { id: "green", name: "Green", c: [0.14, 0.82, 0.24], need: 7 }, { id: "gold", name: "Gold", c: [1.0, 0.66, 0.08], need: 9 },
+  { id: "white", name: "White", c: null, need: 0 }, { id: "orange", name: "Orange", c: [1.0, 0.36, 0.07], need: 1 }, { id: "blue", name: "Blue", c: [0.10, 0.36, 1.0], need: 2 },
+  { id: "pink", name: "Pink", c: [1.0, 0.16, 0.48], need: 3 }, { id: "green", name: "Green", c: [0.14, 0.82, 0.24], need: 4 }, { id: "gold", name: "Gold", c: [1.0, 0.66, 0.08], need: 6 },
 ];
 const Drift = (() => {
   const isEvent = () => typeof Career !== "undefined" && !!Career.ev && Career.ev.type === "drift";
@@ -301,7 +301,7 @@ const Drift = (() => {
   let smokeId = "white"; try { smokeId = localStorage.getItem("rc_smoke") || "white"; } catch {}
   const runId = id => "drift_" + id, list = () => { const d = TRACKS.filter(t => t.kind === "drift"); return d.length ? d : TRACKS; };
   const medals = id => medalOf((Career.s.done[runId(id)] || {}).score || 0, [0, 1, 2].map(l => goal(id, 2, l)));
-  const allMedals = () => list().reduce((a, t) => a + medals(t.id), 0);
+  const allMedals = () => TRACKS.reduce((a, t) => a + medals(t.id), 0);
   const smokeNow = () => { const q = SMOKES.find(x => x.id === smokeId); return q && allMedals() >= q.need ? q : SMOKES[0]; };
   let smokeC = null; const setSmoke = id => { smokeId = id; try { localStorage.setItem("rc_smoke", id); } catch {} smokeC = smokeNow().c; };
   if (typeof Career !== "undefined") { smokeC = smokeNow().c; on("career", d => { if (d.why === "start") smokeC = smokeNow().c; }); }

@@ -94,13 +94,14 @@ COLORS.forEach((c, i) => {
   sw.appendChild(d);
 });
 renderCarPicker();
+const trackKind = t => t.kind === "drift" ? "Drift" : t.theme === "snow" ? "Snow race" : THEMES[t.theme].paved ? "Street race" : "Dirt race";      // what it says under each track name
 function renderTrackPickers() {
   const canPick = !channel || solo || (isHost() && !isPublic);
   for (const id of ["trackPick", "lTrackPick"]) {
     const box = $(id); if (!box) continue;
     if (box.children.length !== TRACKS.length) {
       box.innerHTML = "";
-      TRACKS.forEach((t, k) => { const b = document.createElement("button"); b.type = "button"; b.className = "trk"; b.innerHTML = trackSvg(t) + "<span>" + esc(t.name) + "</span>"; b.onclick = () => pickTrack(k); box.appendChild(b); });
+      TRACKS.forEach((t, k) => { const b = document.createElement("button"); b.type = "button"; b.className = "trk"; b.innerHTML = trackSvg(t) + "<span>" + esc(t.name) + "<em>" + trackKind(t) + "</em></span>"; b.onclick = () => pickTrack(k); box.appendChild(b); });
     }
     [...box.children].forEach((b, k) => { b.classList.toggle("on", k === curTrack); b.setAttribute("aria-pressed", k === curTrack); b.disabled = !canPick && k !== curTrack; });
   }
