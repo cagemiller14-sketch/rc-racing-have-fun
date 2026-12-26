@@ -958,7 +958,7 @@ const CarKit = (() => {
   // ---------- livery ----------
   // look: { wheels 0-3, body 0-3 (factory gloss, satin, metallic, carbon), wing 0-2, stripe 0-3 (factory, twin stripes, checker fade, lightning) }
   const rnd = i => { const v = Math.sin(i*127.1 + 11.7)*43758.5453; return v - Math.floor(v); }, NOLOOK = { wheels: 0, body: 0, wing: 0, stripe: 0 }, cleanLook = l => { const g = (n, m) => { const v = l && l[n] | 0; return v > 0 && v <= m ? v : 0; }; return l ? { wheels: g("wheels", 3), body: g("body", 3), wing: g("wing", 2), stripe: g("stripe", 3) } : NOLOOK; };
-  function drawLivery(c, W, H, id, color, num, look = NOLOOK) {
+  function drawLivery(c, W, H, id, color, num, look = NOLOOK, plate) {
     const A = LAY[id], hsl = new THREE.Color(color).getHSL({}, THREE.SRGBColorSpace), white = hsl.s < 0.15, light = white || (hsl.h > 0.1 && hsl.h < 0.2 && hsl.l > 0.45);
     const base = color, shade = (l, s = 1) => "#" + new THREE.Color().setHSL(hsl.h, cl(hsl.s*s), cl(hsl.l*l), THREE.SRGBColorSpace).getHexString(), dark = "#15171c", deep = white ? "#b9bec6" : shade(0.62);
     const sec = light ? dark : "#f7f7f4", acc = white ? "#e02d1b" : light ? "#e8381f" : hsl.h > 0.5 && hsl.h < 0.7 ? "#ff8a1f" : hsl.h > 0.3 && hsl.h < 0.5 ? "#f5e11c" : hsl.h > 0.7 && hsl.h < 0.85 ? "#33e0c8" : hsl.h > 0.85 ? "#35256b" : "#15171c";
@@ -1012,7 +1012,7 @@ const CarKit = (() => {
       const g = c.createLinearGradient(0, -A.zm, 0, A.zm); g.addColorStop(0, "rgba(0,0,0,.16)"); g.addColorStop(.3, "rgba(255,255,255,.05)"); g.addColorStop(.5, "rgba(255,255,255,.1)"); g.addColorStop(.7, "rgba(255,255,255,.05)"); g.addColorStop(1, "rgba(0,0,0,.16)"); c.fillStyle = g; c.fillRect(-9, -9, 18, 18);
       if (A.roof[1]) plateNum(A.roof[0], 0, A.roof[1], { rot: Math.PI/2 });
       if (A.hood[1]) text(A.hood[0], 0, A.hood[1], A.hood[2], lh, { rot: -Math.PI/2, st: lo });
-      if (A.tail[1]) text(A.tail[0], 0, A.tail[1], A.tail[2] || "RC RUSH", light ? dark : "#ffffff", { rot: Math.PI/2, st: light ? "#ffffff" : dark });
+      if (A.tail[1] && !(plate && id === "stadium")) text(A.tail[0], 0, A.tail[1], plate || A.tail[2] || "RC RUSH", light ? dark : "#ffffff", { rot: Math.PI/2, st: light ? "#ffffff" : dark });
       if (A.hoodL) { const [a, b, z] = A.hoodL; for (const q of [-1, 1]) line([[a, q*z*0.98], [b, q*z*0.86]]); line([[a, -z*0.98], [a, z*0.98]], 0.9, 0.022); line([[b, -z*0.86], [b + 0.05, 0], [b, z*0.86]]); }
       if (id === "sct" || id === "monster" || id === "stadium") { const x = id === "sct" ? -2.48 : id === "monster" ? -2.4 : -2.25; line([[x, -A.zE], [x, A.zE]]); const zz = A.zE*0.94; line([[x - 0.35, -zz], [x, -zz]]); }
       for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(120,88,58,${0.1 + rr()*0.25})`; const r = 0.004 + rr()*0.011; c.fillRect(A.x0 + rr()*(A.x1 - A.x0), (rr() - .5)*2*A.zm, r, r); }
@@ -1059,12 +1059,25 @@ const CarKit = (() => {
   function shadowBlob() { return memo("blob", () => canvasTex(128, 128, (c, w) => { const im = c.createImageData(w, w); for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const x = Math.abs(i/63.5 - 1), y = Math.abs(j/63.5 - 1), a = Math.pow(cl(1 - Math.pow(x, 3) - Math.pow(y, 3)), 1.3)*(1 - sstep(0.72, 1, Math.max(x, y))); im.data[(j*w + i)*4 + 3] = 215*a; } c.putImageData(im, 0, 0); })); }
   const numOf = s => { let h = 7; for (const ch of s) h = (h*31 + ch.charCodeAt(0)) % 9973; return 1 + h % 99; };
 
-  function make(color, label, carId, look) {
+  // cars whose stock plate is missing or hidden: how high the plate goes, in the middle of the back (or how far from the middle)
+  const PLATE_Y = { buggy: 0.92, truggy: 0.98, rail: 1.0, hyper: 1.2, formula: 0.86, volt: 1.12, burnout: 0.66, hauler: 0.94, slayer: 1.3, viking: 1.2, baja: 0.86 };
+  // where the license plate sits: found from the little stock plate in the detailed model
+  const plateSpot = (s, look) => memo("plateAt" + s.id, () => {
+    if (PLATE_Y[s.id]) { const y = PLATE_Y[s.id], md = model(s, 1, look), mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), ms = [md.paint, md.trim, md.tail].map(q => new THREE.Mesh(q, mat)), ray = new THREE.Raycaster(), hit = Y => { let x = 9; for (const z of [-0.28, -0.14, 0, 0.14, 0.28]) { ray.set(V(-9, Y, z), V(1, 0, 0)); const h = ray.intersectObjects(ms, false)[0]; if (h) x = Math.min(x, h.point.x); } return x; };
+      const x = Math.min(hit(y - 0.13), hit(y), hit(y + 0.13)); mat.dispose(); return x > 8 ? null : { x, y, z: 0, w: 0.5, h: 0.16, tilt: 0 }; }
+    const G = model(s, 1, look).trim, P = G.attributes.position, U = G.attributes.uv, r = uvr("plate", 0), e = 1e-3, v = [];
+    for (let i = 0; i < P.count; i++) { const a = U.getX(i), b = U.getY(i); if (a > r[0] - e && a < r[2] + e && b > r[1] - e && b < r[3] + e) v.push([P.getX(i), P.getY(i), P.getZ(i)]); }
+    if (!v.length) return null; const ax = k => [Math.min(...v.map(p => p[k])), Math.max(...v.map(p => p[k]))], [y0, y1] = ax(1), [z0, z1] = ax(2), ym = (y0 + y1)/2, back = f => Math.min(...v.filter(f).map(p => p[0])), lo = back(p => p[1] < ym), hi = back(p => p[1] >= ym);
+    return { x: (lo + hi)/2, y: ym, z: (z0 + z1)/2, w: z1 - z0, h: y1 - y0, tilt: Math.atan2(hi - lo, y1 - y0) };
+  });
+  const drawPlate = (c, w, h, t) => { c.fillStyle = "#15171b"; c.fillRect(0, 0, w, h); c.fillStyle = "#f6f5ef"; c.beginPath(); c.roundRect(6, 6, w - 12, h - 12, 18); c.fill(); c.strokeStyle = "#1c3f94"; c.lineWidth = 5; c.beginPath(); c.roundRect(14, 14, w - 28, h - 28, 12); c.stroke(); c.fillStyle = "#1c3f94"; c.textAlign = "center"; c.textBaseline = "middle"; let q = 92; do { c.font = `${q}px ${FONT}`; q -= 3; } while (c.measureText(t).width > w - 48 && q > 30); c.fillText(t, w/2, h/2 + 4); };
+  function make(color, label, carId, look, plate) {
+    plate = plate || "";
     look = cleanLook(look); const rs = look.wheels, s = carById(carId), D = Q === 0 ? 0 : Q === 2 && label == null ? 2 : 1, md = model(s, D, look), g = new THREE.Group(); g.rotation.order = "YZX";
     const num = numOf(label || (typeof me !== "undefined" && me.name) || "RUSH"), SZ = Q === 2 && label == null ? 2048 : Q === 0 && label != null ? 512 : 1024;
-    let dead = false; const liv = canvasTex(SZ, SZ, (c, w, h) => drawLivery(c, w, h, s.id, color, num, look)); liv.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    let dead = false; const liv = canvasTex(SZ, SZ, (c, w, h) => drawLivery(c, w, h, s.id, color, num, look, plate)); liv.anisotropy = renderer.capabilities.getMaxAnisotropy();
     const redo = f => { if (document.fonts && !document.fonts.check("20px 'Russo One'")) document.fonts.load("20px 'Russo One'").then(() => { if (!dead) f(); }).catch(() => {}); };
-    redo(() => { drawLivery(liv.image.getContext("2d"), SZ, SZ, s.id, color, num, look); liv.needsUpdate = true; });
+    redo(() => { drawLivery(liv.image.getContext("2d"), SZ, SZ, s.id, color, num, look, plate); liv.needsUpdate = true; });
     const pc = new THREE.Color(1, 1, 1), paint = Q === 2 ? new THREE.MeshPhysicalMaterial({ map: liv, color: pc, roughness: 0.5, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ map: liv, color: pc, roughness: 0.24, metalness: 0.08, side: THREE.DoubleSide });
     if (look.body === 1) { paint.roughness = Q === 2 ? 0.62 : 0.6; if (Q === 2) { paint.clearcoat = 0.25; paint.clearcoatRoughness = 0.55; } else paint.metalness = 0; } else if (look.body === 2) { paint.metalness = Q === 0 ? 0.35 : 0.6; paint.roughness = 0.3; }
     paint.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n{ float l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb = max(vec3(0.0), mix(vec3(l), diffuseColor.rgb, 1.28)); }\nif (!gl_FrontFacing) diffuseColor.rgb = vec3(0.012);"); }; paint.customProgramCacheKey = () => "rcpaint";
@@ -1073,6 +1086,9 @@ const CarKit = (() => {
     const body = new THREE.Group(); g.add(body);
     const mesh = (geo, mat, par, sh = true) => { const m = new THREE.Mesh(geo, mat); m.castShadow = sh; m.receiveShadow = Q > 0; par.add(m); return m; };
     const M1 = mesh(md.paint, paint, body), M2 = mesh(md.trim, partMat, body), M3 = mesh(md.tail, tailMat, body, false);
+    let pTex = null, pMat = null, pGeo = null; const spot = plate ? plateSpot(s, look) : null;
+    if (spot) { const ph = Math.max(0.31, spot.h*1.6), pw = ph*2; pTex = canvasTex(256, 128, (c, w, h) => drawPlate(c, w, h, plate)); pTex.anisotropy = 4; redo(() => { drawPlate(pTex.image.getContext("2d"), 256, 128, plate); pTex.needsUpdate = true; });
+      pMat = new THREE.MeshStandardMaterial({ map: pTex, roughness: 0.45, metalness: 0 }); pGeo = new THREE.PlaneGeometry(pw, ph); const m = mesh(pGeo, pMat, body, false); m.rotation.order = "YXZ"; m.rotation.set(-spot.tilt, -Math.PI/2, 0); m.position.set(spot.x - 0.03, spot.y, spot.z); }
     // antenna with a flag tip that whips
     const antG = memo("ant" + (D > 0), () => { const A2 = new Soup(); A2.add(cyl([0, 0, 0], [0, 1.25, 0], 0.017, 5, 0.01), { c: 0x141518 }); A2.add(new THREE.SphereGeometry(0.045, 8, 6), { m: T(0, 1.26, 0), c: 0xff5a1f, k: "gloss" }); A2.add(cyl([0, 0, 0], [0, 0.07, 0], 0.045, 8), { c: 0x141518 }); return A2.geo(); });
     const ant = mesh(antG, partMat, body, false), AP = { sct: [-1.0, 2.55, 0.72], rally: [-0.95, 2.08, 0.55], monster: [-0.5, 3.66, 0.7], stadium: [-0.62, 2.06, 0.48], buggy: [-0.75, 1.42, 0.2], truggy: [-1.25, 1.62, 0.26], baja: [-0.62, 2.76, 0.74], rail: [-0.62, 2.44, -0.42], muscle: [-0.9, 2.1, 0.6], hyper: [-0.7, 1.78, 0.42], formula: [-1.5, 1.24, 0.0], volt: [-1.3, 1.48, 0.0], slide: [-0.95, 1.99, 0.55], burnout: [-0.95, 1.91, 0.55], hauler: [-0.5, 2.1, 0.5], wagon: [-2.0, 2.0, 0.6], slayer: [-0.85, 1.99, 0.55], roadster: [-1.6, 1.28, -0.45], bigrig: [-0.55, 2.98, 0.6], ratrod: [-0.9, 2.0, 0.45], midnight: [-1.0, 2.03, 0.58], viking: [-0.75, 1.74, 0.3], turbo: [-0.95, 1.86, 0.5], copper: [-1.0, 1.9, 0.5] }[s.id]; ant.position.set(...AP); ant.rotation.z = 0.25;
@@ -1093,13 +1109,13 @@ const CarKit = (() => {
     // other racers switch to the light model when they are far away
     let far = false; const lod = d => { const f = d > (far ? 0.9 : 1)*(Q === 2 ? 48 : 24); if (f === far || D === 0 || label == null) return; far = f; const e = f ? 0 : D, k = model(s, e, look); M1.geometry = k.paint; M2.geometry = k.trim; M3.geometry = k.tail; wmA.geometry = wg(true, e); if (!same) wmB.geometry = wg(false, e); arms.geometry = ag(e); shocks.geometry = kg(e); if (rods) rods.visible = !f; };
     if (label != null && D > 0) { model(s, 0, look); wg(true, 0); wg(false, 0); ag(0); kg(0); }
-    return { g, lod, lm, body, blob, wheels, cy: md.cy, rearSteer: s.rearSteer || 0, shockH: s.shockH ?? 0.95, spin: 0, sus: 0, susV: 0, pitchA: 0, roll: 0, lastZ: null, lastVz: 0, lastAir: false, lastSpeed: 0,
+    return { plate, g, lod, lm, body, blob, wheels, cy: md.cy, rearSteer: s.rearSteer || 0, shockH: s.shockH ?? 0.95, spin: 0, sus: 0, susV: 0, pitchA: 0, roll: 0, lastZ: null, lastVz: 0, lastAir: false, lastSpeed: 0,
       spec: s, arms, shocks, rods, ant, tailMat, blobL: [len + 2.9, s.wz[0]*2 + 1.6], ax: 0, az: 0, avx: 0, avz: 0, brk: 0, rough: 0,
-      dispose() { if (dead) return; dead = true; scene.remove(g); scene.remove(blob); blob.material.dispose(); liv.dispose(); paint.dispose(); tailMat.dispose(); if (lt) { lt.dispose(); lm.dispose(); } for (const m of [wmA, wmB, arms, shocks, rods]) if (m) m.dispose(); } };
+      dispose() { if (dead) return; dead = true; scene.remove(g); scene.remove(blob); blob.material.dispose(); liv.dispose(); paint.dispose(); if (pMat) { pTex.dispose(); pMat.dispose(); pGeo.dispose(); } tailMat.dispose(); if (lt) { lt.dispose(); lm.dispose(); } for (const m of [wmA, wmB, arms, shocks, rods]) if (m) m.dispose(); } };
   }
   return { make, model, wheelGeo, partMat, cache, cleanLook };
 })();
-function makeCar(color, label, carId, look) { return CarKit.make(color, label, carId, look); }
+function makeCar(color, label, carId, look, plate) { return CarKit.make(color, label, carId, look, plate); }
 
 const poseTmp = (() => { const v = () => new THREE.Vector3(); return { a: v(), b: v(), c: v(), s: v(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), m: new THREE.Matrix4(), up: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }; })();
 // x,y in world px; z = height (units); pitch = slope angle; air = airborne

@@ -88,3 +88,7 @@ body:not(.touch) .g-car:hover, body:not(.touch) .g-part:hover, body:not(.touch) 
   .g-part { min-height:62px; } .g-steps b { font-size:14px; } .g-steps > * { padding:7px 4px 6px 7px; } .g-no small { text-align:right; }
 }
 @media (max-width:380px) and (orientation:portrait) { .g-kinds button { font-size:14px; padding:0 2px; } .g-steps b { font-size:13px; } }
+/* license plate */
+.g-kinds { grid-template-columns:repeat(3,1fr); }
+.g-plate { display:grid; gap:10px; } .g-plate label { font-weight:700; font-size:18px; } .g-plate input { width:100%; max-width:340px; height:92px; padding:0 14px; box-sizing:border-box; text-align:center; text-transform:uppercase; font-weight:800; font-size:48px; letter-spacing:.06em; color:#1c3f94; background:#f6f5ef; border:4px solid #1c3f94; border-radius:10px; } .g-plate input::placeholder { color:#5f6b8c; } .g-plate input.bad { border-color:#d8261c; color:#b01a12; } .g-plate .hint.bad { color:#ff8a7a; font-weight:700; }
+@media (max-height:480px) { .g-plate { gap:6px; } .g-plate input { height:58px; font-size:32px; } .g-kinds button { min-height:40px; } }

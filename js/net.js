@@ -20,6 +20,19 @@ const roomMax = () => isPublic ? PUBLIC_MAX : MAX_PLAYERS;
 function myPhase() { return state === "countdown" || (state === "race" && !me.finished) ? 1 : state === "race" ? 2 : 0; }
 // Never trust what other computers send: only known colors and cars, short names, real numbers.
 const RUDE = /f+u+c+k|sh[i1]t|b[i1]tch|cunt|d[i1]ck|cock|puss[yi]|n[i1]gg|f[a@]g|wh[o0]re|slut|r[a@]pe|porn|penis|vagina|nazi|hitler/i;
+// License plates: up to 7 letters, numbers and spaces. Checked when you type one, when it is loaded and when it arrives from another player.
+const PLATE_SAFE = /GRAPE|DRAPE|SCRAPE|PEACOCK|COCKPIT|ESSEX|SUSSEX/g, PLATE_BAD = /fuk|fuc|fck|fuq|fux|phuk|phuck|shit|shyt|bitch|biatch|btch|kunt|pusy|niger|nigr|negro|retard|whor|jizz|boob|penis|pnis|porn|sexy|seks|rapist|milf|dildo|horny|nude|naked|asshol|ashol|badas|dumbas|jackas|fatas|bastard|bastrd|damn|dammit|piss|nazi|hitl|heil|kkk|suicid|murder|cocain|heroin|wtf|stfu|omfg|lmfao|hentai|chink|gook|kike|trany|prick|twat|bollok|mierda|pendej|verga|ching/,
+  PLATE_WORD = /^(ass|as+hat|asses|arse|azz|cum|cums|tit|tits|titty|anal|anus|sex|hell|crap|crappy|cnt|cunts?|dik|dick|dck|cok|kok|fag|fags|fgt|gays?|hoe|hoes|vag|isis|kys|meth|weed|coon|spic|spick|dyke|thot|puta|puto|culo|joto|sht|shat|prn|wank|wanker|orgy|nig|pedo|idiot|stupid|die|kill|killu|poo+p?y?)$/;
+function plateOk(v) {
+  const raw = String(v).toUpperCase().replace(/[^A-Z0-9]/g, "").replace(PLATE_SAFE, ""); if (/\d{5}|420|8008|1488|^69$|^88$|^666$|^911$/.test(raw)) return false;      // five numbers in a row could be a phone number
+  if (!/[A-Z]/.test(raw)) return true;
+  const L = { 0: "o", 1: "i", 3: "e", 4: "a", 5: "s", 6: "g", 7: "t", 8: "b", 9: "g" }, low = raw.toLowerCase(), S = new Set([low]);
+  for (const one of ["i", "l"]) { const a = low.replace(/\d/g, d => d === "1" ? one : L[d] || d); S.add(a); S.add(a.replace(/v/g, "u")); }
+  for (const a of [...S]) { S.add(a.replace(/(.)\1+/g, "$1")); S.add(a.replace(/(.)\1{2,}/g, "$1$1")); }
+  return ![...S].some(a => RUDE.test(a) || PLATE_BAD.test(a) || PLATE_WORD.test(a));
+}
+const plateText = v => String(v ?? "").toUpperCase().replace(/[^A-Z0-9 ]/g, "").replace(/\s+/g, " ").replace(/^ /, "").slice(0, 7), cleanPlate = v => { const t = plateText(v).trim(); return t && plateOk(t) ? t : ""; };
+let plateRaw = null, plateNow = ""; function myPlate() { let r = ""; try { r = localStorage.getItem("rc_plate") || ""; } catch {} if (r !== plateRaw) { plateRaw = r; plateNow = cleanPlate(r); } return plateNow; }
 const cleanName = n => { n = String(n ?? "").trim().slice(0, 12); return !n || (isPublic && RUDE.test(n.replace(/[\s._\-*]/g, ""))) ? "Racer" : n; };
 const cleanColor = c => COLORS.includes(c) ? c : COLORS[0];
 const cleanCar = c => CARS.some(k => k.id === c) ? c : "sct";
@@ -46,7 +59,7 @@ async function joinRoom(code, pub) {
     const o = others.get(p.id), s = seen.get(p.id); if (s) s.at = performance.now();
     if (!o) { if (joinedAt && performance.now() - lastAsk > 1000) hello(true); return; }     // we missed them checking in: ask again
     if (![p.x, p.y, p.a].every(Number.isFinite)) return;
-    Object.assign(o, { name: cleanName(p.n), color: cleanColor(p.c), car: cleanCar(p.cr), ph: p.ph || 0, t: performance.now() });
+    Object.assign(o, { name: cleanName(p.n), color: cleanColor(p.c), car: cleanCar(p.cr), plate: p.pl ? cleanPlate(p.pl) : "", ph: p.ph || 0, t: performance.now() });
     if (raceId && p.r === raceId) { o.prog = num(p.pr, -1e9); o.laps = num(p.l); if (p.ft) markFinished(o, p.ft); }
     if (p.tk != null && p.tk !== curTrack) { o.x = o.dx = null; return; }   // they're on a different track right now
     Object.assign(o, { x: p.x, y: p.y, z: num(p.z), vz: num(p.vz), p: num(p.p), a: p.a, vx: num(p.vx), vy: num(p.vy), steer: num(p.s), k: num(p.k) });
@@ -212,6 +225,7 @@ function netTick(now) {
   const gap = now - lastSend;
   if (gap < (members.length <= 3 ? 66 : members.length <= 5 ? 100 : 140)) return;      // slower in big rooms so the server keeps up
   const p = { n: me.name, c: me.color, cr: me.car, tk: curTrack, r: raceId, ph: myPhase(), ft: me.finished ? me.time : 0, x: Math.round(me.x), y: Math.round(me.y), z: +me.z.toFixed(2), vz: +me.vz.toFixed(1), p: +me.pitch.toFixed(2), a: +me.a.toFixed(3), vx: Math.round(me.vx), vy: Math.round(me.vy), s: +me.steer.toFixed(2), k: +(me.tumble || 0).toFixed(2), l: me.laps, pr: progressScore(me.laps, me.idx, me.nextCp) };
+  const pl = myPlate(); if (pl) p.pl = pl;
   const js = JSON.stringify(p);
   if (js === lastSent && gap < 1000) return;                                            // parked: once a second is enough
   lastSend = now; lastSent = js; send("st", p);

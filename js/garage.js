@@ -129,7 +129,7 @@ const Garage = (() => {
   function dropCar() { const c = R.car; if (!c) return; c.m.g.removeFromParent(); c.m.blob.removeFromParent(); for (const o of c.mine) if (o.isInstancedMesh) o.dispose(); c.m.dispose(); R.car = null; }
   function setCar(id, color, look, parts, tire, how) {      // how: "drop" lands on the table, "keep" stays put (new paint)
     const old = R.car; if (old && old.id !== id) clearSwap(); dropCar();
-    const m = makeCar(color, null, id, look), s = m.spec, c = R.car = { id, m, mine: [], slot: {}, on: {}, parts: { ...parts }, tire }; R.sc.add(m.g, m.blob); m.blob.renderOrder = 1;
+    const m = makeCar(color, null, id, look, myPlate()), s = m.spec, c = R.car = { id, m, mine: [], slot: {}, on: {}, parts: { ...parts }, tire }; R.sc.add(m.g, m.blob); m.blob.renderOrder = 1;
     // the shell comes off like on a real RC car
     const trim = m.body.children.find(o => o.isMesh && o.geometry.cut > 0); c.shell = new THREE.Group();
     if (trim) { const [hi, lo] = halves(trim.geometry), a = new THREE.Mesh(hi, trim.material), d = new THREE.Mesh(lo, trim.material); for (const o of [a, d]) { o.castShadow = true; o.receiveShadow = Q > 0; } for (const o of [...m.body.children]) if (o !== trim) c.shell.add(o); trim.removeFromParent(); c.shell.add(a); m.body.add(d, c.shell); }
@@ -182,6 +182,7 @@ const Garage = (() => {
     const c = R.car, F = R.focus, v = F && VIEW[F.id], s = c.m.spec; R.t += dt; R.idle += dt;
     // turning: slow by itself, by hand when you drag, and to the right side when you look at a part
     if (v) { const w = v[0] + Math.sin(R.t*0.55)*0.13 + R.ux; R.turn = 0; R.yaw += angDiff(w, R.yaw)*(1 - Math.exp(-dt*(R.drag ? 18 : 5))); if (!R.drag && R.idle > 2.5) R.ux = ease(R.ux, 0, 2, dt); }
+    else if (R.back && !R.drag && R.idle > 1.2) { R.turn = 0; R.yaw += angDiff(4.35 + Math.sin(R.t*0.55)*0.1, R.yaw)*(1 - Math.exp(-dt*5)); }      // the plate is on the back
     else { R.turn = ease(R.turn, R.drag ? 0 : R.idle > 1.6 ? 0.26 : R.turn*0.98, 2.2, dt); R.yaw += R.turn*dt; }
     if (R.spinGo > 0) { const k = Math.min(1, dt/0.9); R.yaw += Math.PI*2*(st(1 - Math.max(0, R.spinGo - k)) - st(1 - R.spinGo)); R.spinGo = Math.max(0, R.spinGo - k); }
     // a new car drops onto the table, its own springs catch it
@@ -227,6 +228,7 @@ const openGarage = (() => {
   const SAY = { wheels: ["Wheels", "Stock", "Black", "Fan", "Gold"], body: ["Paint", "Gloss", "Satin", "Metallic", "Carbon"], wing: ["Wing", "Stock", "Sport", "Big"], stripe: ["Stripes", "Factory", "Twin", "Checkers", "Lightning"] };      // what makeCar's look numbers really show
   const kindName = k => SAY[k] ? SAY[k][0] : LOOKS[k].name, lookName = (k, i) => SAY[k] && SAY[k][i + 1] || LOOKS[k].lv[i];
   const nameOf = id => carById(id).name, pic = id => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + PIC[id] + "</svg>";
+  const PLATE_SAY = "Up to 7 letters and numbers. Friends see it online, so no real names or phone numbers."; let plateT = 0;
   let el = null, tab = "cars", car = "sct", part = "motor", look = "color", pick = null, tire = null, back = null, from = null, armed = "", armT = 0, armAt = 0, act = null, shown = "";
 
   function build() {
@@ -242,7 +244,7 @@ const openGarage = (() => {
     s.addEventListener("pointermove", e => { if (!p || e.pointerId !== p.id) return; Garage.drag(e.clientX - p.x, e.clientY - p.y, true); p.x = e.clientX; p.y = e.clientY; });
     const up = e => { if (p && e.pointerId === p.id) { p = null; Garage.drag(0, 0, false); } }; s.addEventListener("pointerup", up); s.addEventListener("pointercancel", up); s.addEventListener("lostpointercapture", up);
     s.addEventListener("touchstart", e => e.preventDefault(), { passive: false });      // or the browser swallows a tap right after a swipe
-    addEventListener("keydown", keys, true); on("career", () => { if (!Garage.on) return; cash(); queueMicrotask(() => { if (Garage.on) { drawList(); drawAct(); drawInfo(); } }); });
+    addEventListener("keydown", keys, true); on("career", () => { if (!Garage.on) return; cash(); queueMicrotask(() => { if (Garage.on && !(document.activeElement && document.activeElement.id === "gPlate")) { drawList(); drawAct(); drawInfo(); } }); });
   }
   const mine = () => Career.has(car) ? Career.mine(car) : null, setText2 = (e, v) => { if (e.textContent !== v) e.textContent = v; };
   function cash() { const e = $("gCash"), v = money(Career.s.money); if (e.textContent !== v) { const was = e.textContent; e.textContent = v; if (was) { e.classList.remove("pop"); void e.offsetWidth; e.classList.add("pop"); } } }
@@ -250,8 +252,9 @@ const openGarage = (() => {
   // ---------- what the player sees on the car ----------
   function wear() { const c = mine(); return { color: c ? pick && pick.k === "color" ? pick.v : c.color : COLORS[(Object.keys(SHOP).indexOf(car)*3 + 1) % COLORS.length], look: { ...(c ? c.look : { wheels: 0, body: 0, wing: 0, stripe: 0 }), ...(pick && pick.k !== "color" ? { [pick.k]: pick.v } : {}) } }; }
   function sync(how) {                                       // rebuild the 3D car only when something on it changed
-    const w = wear(), c = mine(), key = JSON.stringify([car, w]); if (key !== shown || !Garage.R.car) { const swapCar = !Garage.R.car || Garage.R.car.id !== car; shown = key; Garage.setCar(car, w.color, w.look, c ? Career.worn(c) : Object.fromEntries(PARTS.map(p => [p.id, 0])), c ? c.tire : "dirt", swapCar ? "drop" : how || "keep"); }
+    const w = wear(), c = mine(), key = JSON.stringify([car, w, myPlate()]); if (key !== shown || !Garage.R.car) { const swapCar = !Garage.R.car || Garage.R.car.id !== car; shown = key; Garage.setCar(car, w.color, w.look, c ? Career.worn(c) : Object.fromEntries(PARTS.map(p => [p.id, 0])), c ? c.tire : "dirt", swapCar ? "drop" : how || "keep"); }
     Garage.dim(!c && Career.s.money < SHOP[car].price);
+    Garage.R.back = tab === "looks" && look === "plate";
     if (tab === "parts" && c) { const lv = c.parts[part]; Garage.focus(part, part === "tires" && tire ? { type: tire, lv: Career.worn(c).tires } : lv < 3 ? (part === "tires" ? { type: c.tire, lv: lv + 1 } : lv + 1) : null); } else Garage.focus(null);
   }
 
@@ -266,6 +269,7 @@ const openGarage = (() => {
       const lv = c.parts[part]; return lv > 2 ? { key: "max", done: Career.worn(c)[part] > 2 ? "Best part is on" : "You own them all" } : buy(part + lv, "Buy " + partById(part).lv[lv + 1] + " " + (part === "servo" ? "servo" : partById(part).name.toLowerCase()), Career.partPrice(car, part, lv + 1), buyPart);
     }
     if (pick && pick.k !== "color") { const L = LOOKS[pick.k]; return buy("look-" + pick.k + pick.v, "Buy " + lookName(pick.k, pick.v) + " " + kindName(pick.k).toLowerCase(), L.price[pick.v], buyLook, "You are trying it on now."); }
+    if (look === "plate") return { key: "look", done: "It goes on all your cars" };
     return { key: "look", done: look === "color" ? "All colors are free" : "This is on your car" };
   }
   function drawAct() {
@@ -289,8 +293,9 @@ const openGarage = (() => {
       if (part === "tires") h += `<h3>Kind of tire<small>Swap for free once you own it</small></h3><div class="g-tires">` + Object.keys(TIRE_TYPES).map(t => { const q = TIRE_TYPES[t], own = c.tires.includes(t), on2 = t === (tire || c.tire); return `<button type="button" data-k="tire-${t}" class="g-tire${on2 ? " on" : ""}" aria-pressed="${on2}"><b>${esc(q.name)}</b><small>${q.best}</small><span>${t === c.tire ? icon("check") + "On" : own ? "Yours" : money(q.price)}</span></button>`; }).join("") + "</div>";
       h += "</div>";
     } else {
-      h = `<div class="g-kinds">` + [["color", "Color"], ...Object.keys(LOOKS).map(k => [k, kindName(k)])].map(([k, n]) => `<button type="button" data-k="kind-${k}" class="${k === look ? "on" : ""}" aria-pressed="${k === look}">${esc(n)}</button>`).join("") + "</div>";
+      h = `<div class="g-kinds">` + [["color", "Color"], ...Object.keys(LOOKS).map(k => [k, kindName(k)]), ["plate", "Plate"]].map(([k, n]) => `<button type="button" data-k="kind-${k}" class="${k === look ? "on" : ""}" aria-pressed="${k === look}">${esc(n)}</button>`).join("") + "</div>";
       if (look === "color") h += `<div class="g-colors">` + COLORS.map((q, i) => `<button type="button" data-k="color-${i}" class="sw${q === c.color ? " on" : ""}" style="background:${q}" aria-label="${COLOR_NAMES[i] || "Color"}" title="${COLOR_NAMES[i] || "Color"}" aria-pressed="${q === c.color}"></button>`).join("") + `</div><p class="hint">Pick any color. You can change it whenever you like.</p>`;
+      else if (look === "plate") h += `<div class="g-plate"><label for="gPlate">Your license plate</label><input type="text" id="gPlate" maxlength="7" value="${esc(myPlate())}" placeholder="RUSH" autocomplete="off" spellcheck="false" autocapitalize="characters" enterkeyhint="done" aria-describedby="gPlateNote"><p class="hint" id="gPlateNote" role="status">${PLATE_SAY}</p></div>`;
       else { const L = LOOKS[look], cur = pick && pick.k === look ? pick.v : c.look[look]; h += `<div class="g-opts">` + L.lv.map((_, i) => { const n = lookName(look, i), own = c.looks[look].includes(i); return `<button type="button" data-k="opt-${i}" class="g-opt${i === cur ? " on" : ""}" aria-pressed="${i === cur}"><b>${esc(n)}</b><span>${c.look[look] === i ? icon("check") + "On" : own ? "Yours" : money(L.price[i])}</span></button>`; }).join("") + `</div><p class="hint">Tap one to try it on. Looks never change how the car drives.</p>`; }
     }
     put($("gList"), h);
@@ -347,9 +352,16 @@ const openGarage = (() => {
     else if (k === "opt") { disarm(); const c = mine(), i = +v; if (c.looks[look].includes(i)) { pick = null; if (c.look[look] !== i) Career.buyLook(car, look, i); } else pick = { k: look, v: i }; draw(); }
     else if (k === "tire") { Garage.finishSwap(); disarm(); const c = mine(); if (c.tires.includes(v)) { if (c.tire !== v) fitTire(v); else { tire = null; draw(); } } else { tire = v; draw(); } }
   }
-  function slide(e) { if (e.target.id !== "gGear") return; const v = e.target.value/100; e.target.style.setProperty("--v", e.target.value + "%"); mine().gear = v; drawInfo(); for (const k in SETUPS) { const b = el.querySelector(`[data-k="set-${k}"]`), o = Career.setupIs(car, k); if (b) { b.classList.toggle("on", o); b.setAttribute("aria-pressed", o); } } }
+  function plateTyped(e) {                                  // letters show up on the car while you type; a bad word never does
+    const i = e.target, t = plateText(i.value), n = $("gPlateNote"), good = !t.trim() || plateOk(t); if (i.value !== t) i.value = t;
+    i.classList.toggle("bad", !good); i.setAttribute("aria-invalid", !good); n.classList.toggle("bad", !good); n.textContent = good ? PLATE_SAY : "You can't use that one. Try something else.";
+    if (!good) return; const v = t.trim(); if (v === myPlate()) return; try { if (v) localStorage.setItem("rc_plate", v); else localStorage.removeItem("rc_plate"); } catch {}
+    clearTimeout(plateT); plateT = setTimeout(() => { if (Garage.on) sync(); }, 180);
+  }
+  function slide(e) { if (e.target.id === "gPlate") return plateTyped(e); if (e.target.id !== "gGear") return; const v = e.target.value/100; e.target.style.setProperty("--v", e.target.value + "%"); mine().gear = v; drawInfo(); for (const k in SETUPS) { const b = el.querySelector(`[data-k="set-${k}"]`), o = Career.setupIs(car, k); if (b) { b.classList.toggle("on", o); b.setAttribute("aria-pressed", o); } } }
   function keys(e) {
     if (!Garage.on || !el.classList.contains("show") || e.ctrlKey || e.metaKey || e.altKey) return; const f = document.activeElement, range = f && f.id === "gGear"; initAudio();
+    if (f && f.id === "gPlate" && e.code !== "Escape") { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); f.blur(); } return; }
     const D = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] }[e.code];
     if (e.code === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); leave(); return; }
     if ((e.code === "Enter" || e.code === "Space") && e.repeat) { e.preventDefault(); e.stopPropagation(); return; }      // holding the key is not a second press

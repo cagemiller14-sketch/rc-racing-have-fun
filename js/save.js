@@ -1,6 +1,6 @@
 "use strict";
 // Move my save: a player's progress goes to another device with an 8 letter code (database functions rc_save_put and rc_save_get).
-const SAVE_MAX = 60000, SAVE_KEYS = ["rc_name", "rc_color", "rc_car", "rc_assist", "rc_setup"], BEST_KEY = /^rc_best_[A-Za-z0-9_-]{1,24}$/;
+const SAVE_MAX = 60000, SAVE_KEYS = ["rc_name", "rc_color", "rc_car", "rc_assist", "rc_setup", "rc_plate"], BEST_KEY = /^rc_best_[A-Za-z0-9_-]{1,24}$/;
 const plainObj = o => !!o && typeof o === "object" && !Array.isArray(o);
 function careerOk(s) {                                                  // text that holds one JSON object, with no odd keys and only normal numbers
   if (typeof s !== "string" || s.length > SAVE_MAX - 4000) return false;
@@ -12,6 +12,7 @@ function prefOk(k, v) {
   if (k === "rc_name") return v.length > 0 && v.length <= 12 && v === v.trim() && !/[\u0000-\u001f\u007f]/.test(v);
   if (k === "rc_color") return /^#[0-9a-f]{6}$/i.test(v);
   if (k === "rc_car") return /^[A-Za-z0-9_-]{1,24}$/.test(v);
+  if (k === "rc_plate") return /^[A-Z0-9 ]{1,7}$/.test(v) && v === cleanPlate(v);
   if (k === "rc_assist") return ["easy", "normal", "pro"].includes(v);
   if (k === "rc_setup") { if (v.length > 500) return false; try { const o = JSON.parse(v); return plainObj(o) && Object.entries(o).every(([n, x]) => n in SETUP_DEF && typeof x === "number" && x >= 0 && x <= 1); } catch { return false; } }
   return BEST_KEY.test(k) && /^\d{1,4}(\.\d{1,20})?$/.test(v) && +v >= 5;
