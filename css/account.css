@@ -1,6 +1,6 @@
 /* player accounts: the button in the driver name box and the panel */
 .driver { position:relative; } .driver input { padding-right:112px; }
-#bAccount { position:absolute; right:3px; bottom:3px; height:calc(100% - 3px); max-height:44px; padding:0 10px; background:var(--ink3); color:var(--hot2); border:0; font:inherit; font-size:16px; line-height:1; cursor:pointer; pointer-events:auto; } #bAccount.on { color:var(--text); } #bAccount:hover { background:var(--hot); color:#111; }
+#bAccount { position:absolute; right:3px; bottom:3px; height:42px; padding:0 10px; background:var(--ink3); color:var(--hot2); border:0; font:inherit; font-size:16px; line-height:1; cursor:pointer; pointer-events:auto; } #bAccount.on { color:var(--text); } #bAccount:hover { background:var(--hot); color:#111; }
 #menu.first #bAccount { font-size:19px; max-height:52px; } #menu.first .driver input { padding-right:130px; }
 #account [hidden] { display:none; } #acForm { display:grid; gap:12px; } #acForm label { display:grid; gap:4px; } #acForm label span { font-size:17px; }
 #acForm input { width:100%; min-height:48px; padding:0 14px; background:var(--ink); color:var(--text); border:2px solid var(--ink3); font:inherit; font-size:20px; user-select:text; -webkit-user-select:text; } #acForm input:focus { border-color:var(--hot); outline:none; }

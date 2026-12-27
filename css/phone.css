@@ -102,20 +102,16 @@ body.bigbtn { --tb:min(132px,23vw,30vh); }
   body.touch #warn { top:calc(210px + var(--st)); font-size:22px; }
   body.touch #lights { top:calc(164px + var(--st)); }
 
-  /* Portrait Menu: horizontal swipe rails for tracks & cars so "Race now" stays immediately reachable */
-  #menu { grid-template:"brand" auto "gap" minmax(140px,1fr) "garage" auto "tracks" auto "modes" auto "foot" auto / 100%; }
-  #menu .tracksel .trow {
-    flex-wrap:nowrap; overflow-x:auto; scroll-snap-type:x proximity;
-    gap:6px; padding-bottom:6px; scrollbar-width:none;
-  }
-  #menu .tracksel .trow::-webkit-scrollbar { display:none; }
-  #menu .tracksel .trow > * { flex:0 0 auto; min-width:128px; scroll-snap-align:start; }
+  /* Portrait Menu: clean showroom gap, compact track pill, swipeable car rail */
+  #menu { grid-template:"brand" auto "gap" minmax(160px,1fr) "tracks" auto "garage" auto "modes" auto "foot" auto / 100%; }
+  #menu .tracksel { justify-self:stretch; align-items:stretch; padding:0 12px 6px; }
+  #menu .tbar { width:100%; } #menu .tpill { flex:1; }
   #menu .garage .crow {
-    flex-wrap:nowrap; overflow-x:auto; scroll-snap-type:x proximity;
-    gap:6px; padding-bottom:4px; scrollbar-width:none;
+    display:flex; flex-wrap:nowrap; overflow-x:auto; scroll-snap-type:x proximity;
+    gap:4px; padding-bottom:4px; scrollbar-width:none;
   }
   #menu .garage .crow::-webkit-scrollbar { display:none; }
-  #menu .garage .crow > * { flex:0 0 92px; scroll-snap-align:start; }
+  #menu .garage .crow > * { flex:0 0 76px; height:48px; scroll-snap-align:start; }
   #menu .sw { height:38px; }
   #menu .modes { padding-bottom:6px; }
   #menu .mode, #menu .btn { min-height:48px; }

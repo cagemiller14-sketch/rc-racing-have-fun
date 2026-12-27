@@ -16,9 +16,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:ital,wght@1,800;1,900&family=Sofia+Sans+Semi+Condensed:wght@500..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/ui.css?v=57">
-<link rel="stylesheet" href="css/phone.css?v=57">
-<link rel="stylesheet" href="css/account.css?v=57">
+<link rel="stylesheet" href="css/ui.css?v=59">
+<link rel="stylesheet" href="css/phone.css?v=59">
+<link rel="stylesheet" href="css/account.css?v=59">
 <link rel="stylesheet" href="css/leagues.css?v=57">
 <link rel="stylesheet" href="css/weather.css?v=57">
 <link rel="stylesheet" href="css/garage.css?v=57">
@@ -110,7 +110,14 @@
       <button id="bHelp"><svg class="ic" aria-hidden="true"><use href="#i-keys"/></svg><span>Controls</span></button>
     </nav>
   </div>
-  <section class="tracksel" aria-label="Track"><div class="trow" id="trackPick"></div><div class="wxPick"></div></section>
+  <section class="tracksel" id="trackSel" aria-label="Track">
+    <div class="tbar">
+      <button type="button" class="tb-arr" id="tPrev" aria-label="Previous track">‹</button>
+      <button type="button" class="tpill" id="tToggle" aria-expanded="false"></button>
+      <button type="button" class="tb-arr" id="tNext" aria-label="Next track">›</button>
+    </div>
+    <div class="tdrawer" id="tDrawer" hidden><div class="trow" id="trackPick"></div><div class="wxPick"></div></div>
+  </section>
   <section class="garage" aria-label="Car">
     <div class="crow" id="carPick"></div>
     <div class="mparts"><div id="mParts" role="group" aria-label="Parts"></div><small id="mPartsNote" aria-live="polite"></small></div>
@@ -217,7 +224,7 @@
 <script src="js/render.js?v=57"></script>
 <script src="js/net.js?v=57"></script>
 <script src="js/bots.js?v=57"></script>
-<script src="js/menu.js?v=58"></script>
+<script src="js/menu.js?v=59"></script>
 <script src="js/career.js?v=58"></script>
 <script src="js/phone.js?v=57"></script>
 <script src="js/save.js?v=57"></script>
