@@ -301,7 +301,10 @@ const openGarage = (() => {
     const w = wear(), c = mine(), key = JSON.stringify([car, w, myPlate()]); if (key !== shown || !Garage.R.car) { const swapCar = !Garage.R.car || Garage.R.car.id !== car; shown = key; Garage.setCar(car, w.color, w.look, c ? Career.worn(c) : Object.fromEntries(PARTS.map(p => [p.id, 0])), c ? c.tire : "dirt", swapCar ? "drop" : how || "keep"); }
     Garage.dim(!c && Career.s.money < SHOP[car].price);
     Garage.R.back = tab === "looks" && look === "plate";
-    if (tab === "parts" && c) { const lv = c.parts[part]; Garage.focus(part, part === "tires" && tire ? { type: tire, lv: Career.worn(c).tires } : lv < PART_MAX ? (part === "tires" ? { type: c.tire, lv: lv + 1 } : lv + 1) : null); } else Garage.focus(null);
+    if (tab === "parts" && c) {
+      const lv = c.parts[part], showLv = lv < PART_MAX ? lv + 1 : Career.worn(c)[part];
+      Garage.focus(part, part === "tires" ? { type: tire || c.tire, lv: tire ? Career.worn(c).tires : showLv } : showLv);
+    } else Garage.focus(null);
   }
 
   // ---------- drawing the panel ----------
