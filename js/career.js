@@ -21,6 +21,7 @@ const PARTS = [      // six steps each: 0 = the part the car comes with. Every s
   { id: "diff", name: "Differential", short: "Diff", does: "Pulls out of turns without spinning", lv: ["Open", "Oil", "Ball", "Limited", "Active", "Factory"], base: 300 },
   { id: "esc", name: "Speed control", short: "Control", does: "Sends more power to the motor", lv: ["Basic", "Sport", "Turbo", "Race", "Pro", "Factory"], base: 350 },
   { id: "shell", name: "Light body", does: "Less weight, so everything gets better", lv: ["Thick", "Slim", "Thin", "Kevlar", "Carbon", "Factory"], base: 450 },
+  { id: "charger", name: "Charger", does: "Faster drift boost and more punch", lv: ["Wall plug", "Fast 4A", "Dual balance", "Pro turbo", "Mega", "Factory"], base: 250 },
 ];
 const PART_MAX = 5, PART_COST = [0, 1, 2.6, 6.4, 14, 31], PART_FX = [0, 1, 2, 3, 3.5, 4];      // PART_FX: how much each step does. The last two do half as much each, so a full car can still be driven
 const partById = id => PARTS.find(p => p.id === id);
@@ -118,9 +119,9 @@ const Career = (() => {
   function ground(trackId, wx) { const d = TRACKS.find(t => t.id === trackId) || TRACK, th = THEMES[d.theme]; return wx === "snow" || d.theme === "snow" ? "snow" : wx === "rain" ? "wet" : th.paved || d.kind === "drift" ? "road" : d.theme === "desert" || d.theme === "beach" ? "sand" : "dirt"; }
   function tune(t, c, gnd) {
     const p = {}, g = gnd ? TIRE_TYPES[c.tire].on[gnd] : 1; for (const q of PARTS) p[q.id] = (PART_FX[c.parts[q.id]] || 0) + (c.extra && special(q.id) ? SPECIAL_FX : 0);
-    t.drive *= (1 + p.motor*0.075 + p.gears*0.02)*(1 + p.esc*0.025)*(1 + p.shell*0.012); t.vMax *= (1 + p.battery*0.045 + p.gears*0.012)*(1 + p.shell*0.008);
+    t.drive *= (1 + p.motor*0.075 + p.gears*0.02)*(1 + p.esc*0.025)*(1 + p.shell*0.012)*(1 + p.charger*0.012); t.vMax *= (1 + p.battery*0.045 + p.gears*0.012)*(1 + p.shell*0.008)*(1 + p.charger*0.005); 
     t.vMax *= 0.93 + 0.14*c.gear; t.drive *= 1.1 - 0.2*c.gear;
-    const m = (1 + p.tires*0.04 + p.shocks*0.012)*(1 + p.diff*0.013)*g; t.mu *= m; t.muOff *= m; t.slide = TIRE_TYPES[c.tire].slide || 1;
+    const m = (1 + p.tires*0.04 + p.shocks*0.012)*(1 + p.diff*0.013)*g; t.mu *= m; t.muOff *= m; t.slide = TIRE_TYPES[c.tire].slide || 1; t.boostMul = 1 + p.charger*0.12;
     t.h *= (1 - p.shocks*0.07)*(1 - p.shell*0.02); t.I *= (1 - p.servo*0.05)*(1 - p.diff*0.015); t.maxDelta *= 1 + p.servo*0.035; t.brake *= (1 + p.tires*0.03)*(1 + p.brakes*0.05);
     t.stop = p.brakes; return t;
   }

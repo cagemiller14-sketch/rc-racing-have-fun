@@ -206,7 +206,7 @@ function arcadeStep(c, inp, dt, locked, n) {
     else if (V < 150 || fwd < 0) endDrift(c, false);
     else if ((c.outT = si*c.dr < -0.35 || aid && hs*c.dr < -0.35 && si*c.dr < 0.3 ? (c.outT || 0) + dt : 0) > 0.22) { endDrift(c, true); c.noDr = 0.25; }   // steering the other way (or the road does) finishes the drift
     else if (!air && !c.off) {
-      c.drT += dt*(0.75 + 0.35*Math.max(0, si*c.dr));
+      c.drT += dt*(0.75 + 0.35*Math.max(0, si*c.dr))*(TIRE.boostMul || 1);
       const lv = c.drT > 1.75 ? 2 : c.drT > 0.75 ? 1 : 0;
       if (lv > c.charge) { c.charge = lv; if (c === me) emit("charge", { level: lv }); }
     }
@@ -225,7 +225,7 @@ function arcadeStep(c, inp, dt, locked, n) {
     }
     if (thr > 0) ax = thr*Math.min(TIRE.drive*1.12, grip*2000)*(1 - Math.max(0, fwd)/top);
     else if (thr < 0) ax = fwd > 15 ? thr*Math.min(TIRE.brake, grip*2000) : fwd > -TIRE.vRev ? thr*TIRE.drive*0.6 : 0;
-    if (c.boost > 0 && !c.off) ax += 1000*c.boost*(slow > 0 ? 0 : 1);
+    if (c.boost > 0 && !c.off) ax += 1000*c.boost*(TIRE.boostMul || 1)*(slow > 0 ? 0 : 1);
     if (thr < 0) slow = 0;                                                             // your own brake is enough
     ax -= slow + fwd*(c.off ? 0.55 : 0.3) + Math.sign(fwd)*Math.min(Math.abs(fwd)*4, c.off ? 70 : 30);
     if (gas <= 0 && brk <= 0) ax -= Math.sign(fwd)*Math.min(Math.abs(fwd)*5, locked ? 1500 : 260);        // letting go of the gas slows you gently

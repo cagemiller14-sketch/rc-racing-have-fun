@@ -814,25 +814,26 @@ const CarKit = (() => {
       loft(pa, tr, A, cab, D);
       winTop(tr, cab, P[0], P[1], 0.1, 0.92, 0.94, 0.92, D);
       winSide(tr, cab, 1.24, 1.62, -0.66, 0.64, -0.34, 0.22, D);
-      // iconic Bugatti horseshoe grille with glowing coral-orange rim + quad-LED slim headlights + side front intakes
+      // iconic Bugatti horseshoe grille with slim coral-orange rim + quad-LED slim headlights + side front intakes
       tr.add(skin(k, "X", rect(-0.24, 0.24, 0.36, 0.74), 6, 4, 0.016), { c: 0xffffff, uv: "mesh", k: "gloss" });
-      flat(k, bar(k, [[2.81, 0.36, -0.22], [2.82, 0.66, -0.22], [2.8, 0.76, -0.1], [2.79, 0.78, 0], [2.8, 0.76, 0.1], [2.82, 0.66, 0.22], [2.81, 0.36, 0.22]], 0.036, 16), 2);
+      flat(k, bar(k, [[2.8, 0.37, -0.22], [2.81, 0.65, -0.22], [2.79, 0.75, -0.1], [2.78, 0.77, 0], [2.79, 0.75, 0.1], [2.81, 0.65, 0.22], [2.8, 0.37, 0.22]], 0.024, 16), 2);
       tr.add(skin(k, "X", [[0.32, 0.38], [0.96, 0.38], [0.92, 0.58], [0.34, 0.58]], 5, 2, 0.015), { c: 0xffffff, uv: "mesh", k: "gloss", mir: true });
       tr.add(skin(k, "X", [[0.42, 0.68], [0.98, 0.68], [0.96, 0.8], [0.44, 0.78]], 5, 2, 0.018), { ...BLK, mir: true });
       for (let i = 0; i < 4; i++) tr.add(skin(k, "X", rect(0.48 + i*0.11, 0.56 + i*0.11, 0.71, 0.77), 1, 1, 0.03), { c: 0xf4f9ff, k: "lamp", mir: true });
-      // iconic Bugatti C-line signature arch sweeping behind the door in coral-orange!
-      flat(k, bar(k, [[0.58, 1.64, 0.94], [-0.45, 1.72, 1.0], [-0.95, 1.38, 1.24], [-0.92, 0.72, 1.26], [-0.28, 0.38, 1.24]], 0.045, 20), 2, null, true);
-      tr.add(skin(k, "z", [[-0.92, 0.58], [-0.42, 0.56], [-0.52, 1.2], [-0.92, 1.26]], 4, 4, 0.014), { ...BLK, mir: true });
-      // coral-orange front splitter lip & side skirts + dark diffuser & quad exhausts + full-width LED tailbar
-      flat(k, cbox(0.56, 0.05, 2.48, 0.015, v => { v.x -= v.z*v.z*0.18; }, D ? 1 : 0), 2, T(2.68, 0.28, 0));
-      flat(k, cbox(1.76, 0.06, 0.16, 0.015, null, D), 2, T(0.08, 0.28, 1.24), true);
+      // sculpted side intake behind door (clean flush skin, no floating tubes!)
+      tr.add(skin(k, "z", [[-0.94, 0.56], [-0.54, 0.56], [-0.62, 1.18], [-0.94, 1.24]], 4, 4, 0.014), { ...BLK, mir: true });
+      // sleek flush carbon splitter & side skirts with thin coral edge trim + dark diffuser & quad exhausts + full-width LED tailbar
+      tr.add(cbox(0.36, 0.035, 2.34, 0.012, v => { v.x -= v.z*v.z*0.16; }, D ? 1 : 0), { m: T(2.68, 0.285, 0), ...cb });
+      flat(k, cbox(0.06, 0.025, 2.32, 0.008, v => { v.x -= v.z*v.z*0.16; }, 0), 2, T(2.85, 0.285, 0));
+      tr.add(cbox(1.66, 0.04, 0.14, 0.012, null, D), { m: T(0.1, 0.285, 1.18), ...cb, mir: true });
+      flat(k, cbox(1.64, 0.025, 0.04, 0.008, null, 0), 2, T(0.1, 0.285, 1.24), true);
       tr.add(skin(k, "N", rect(-1.14, 1.14, 0.74, 1.14), 12, 4, 0.016), { c: 0xffffff, uv: "mesh", k: "gloss" });
       k.tail.add(skin(k, "N", rect(-1.1, 1.1, 0.96, 1.03), 12, 1, 0.032));
       tr.add(cbox(0.58, 0.06, 1.76, 0.02, v => { if (v.x < 0) v.y += 0.22; }, D), { m: T(-2.42, 0.34, 0), ...cb });
       for (const z of [0.16, 0.38]) tr.add(cyl([-2.72, 0.56, z], [-2.42, 0.54, z], 0.072, D ? 12 : 6, 0.072, true), { ...CHR, mir: true });
       addPaint(pa, A, cbox(0.22, 0.1, 0.2, 0.04, null, D), T(0.84, 1.4, 1.16), true);
-      // sleek active rear wing
-      carWing(k, { x: -2.28, y: 1.74, len: 0.52, w: 2.26, h: 0.42, post: [0.64], px: 0.18 });
+      // sleek low Bugatti active rear wing
+      carWing(k, { x: -2.26, y: 1.62, len: 0.44, w: 2.1, h: 0.3, post: [0.6], px: 0.14 });
     },
     // shared parts of the street cars: shell, cabin, glass, front, tail, wing. The numbers make the car
     street(k, o) {
@@ -1111,7 +1112,7 @@ const CarKit = (() => {
     layerup: { sw: 1, x0: -2.9, x1: 3.6, zm: 1.14, y0: 0.26, y1: 1.76, yref: 1.05, zE: 0.6, style: "xlayerup", num: [1.35, 0.64, 0.28], roof: [1.48, 0.3], hood: [2.3, 0, ""], tail: [-2.0, 0], sides: [[-0.12, 0.68, 0.105, "LAYERUPPRINTS.COM"]] },
     supra: { sw: 1, x0: -3.8, x1: 3.7, zm: 1.6, y0: 0.24, y1: 1.8, yref: 1.32, zE: 1.16, style: "xsupra", num: [1.65, 0.92, 0.28], roof: [-1.4, 0], hood: [2.1, 0, ""], tail: [-2.3, 0], sides: [[-0.08, 0.68, 0.115, "LAYERUPPRINTS.COM"]], doors: [-0.55, 0.66, 0.42], arches: [[1.72, 0.6, 0.80, 0.70], [-1.5, 0.63, 0.82, 0.73]] },
     jesko: { sw: 1, x0: -3.8, x1: 3.7, zm: 1.66, y0: 0.24, y1: 1.98, yref: 1.35, zE: 1.2, style: "xjesko", num: [1.45, 0.88, 0.26], roof: [-0.2, 0.0], hood: [2.2, 0, ""], tail: [-2.3, 0], sides: [[0.06, 0.68, 0.11, "LAYERUPPRINTS.COM"]], doors: [-0.3, 0.92, 0.36], arches: [[1.72, 0.6, 0.78, 0.68], [-1.52, 0.67, 0.84, 0.75]] },
-    chiron: { sw: 1, x0: -3.8, x1: 3.7, zm: 1.64, y0: 0.24, y1: 1.98, yref: 1.35, zE: 1.22, style: "xchiron", num: [1.45, 0.88, 0.26], roof: [-0.2, 0.0], hood: [2.2, 0, ""], tail: [-2.3, 0], sides: [[0.04, 0.68, 0.11, "LAYERUPPRINTS.COM"]], doors: [-0.36, 0.74, 0.38], arches: [[1.7, 0.61, 0.8, 0.7], [-1.52, 0.67, 0.85, 0.76]] },
+    chiron: { sw: 1, x0: -3.8, x1: 3.7, zm: 1.64, y0: 0.24, y1: 1.98, yref: 1.35, zE: 1.22, style: "xchiron", num: [1.45, 0.88, 0.26], roof: [-0.2, 0.0], hood: [2.2, 0, ""], tail: [-2.3, 0], sides: [[0.24, 0.68, 0.088, "LAYERUPPRINTS.COM"]], doors: [-0.36, 0.74, 0.38], arches: [[1.7, 0.61, 0.8, 0.7], [-1.52, 0.67, 0.85, 0.76]] },
     volt: { sw: 1, x0: -3.7, x1: 3.6, zm: 1.6, y0: 0.22, y1: 1.98, yref: 1.3, zE: 1.2, style: "pulse", num: [0.24, 0.8, 0.46], roof: [-0.2, 0.0], hood: [1.75, 0, ""], tail: [-2.3, 0], sides: [[-1.7, 1.08, 0.15, "VOLTIK"]], arches: [[1.7, 0.62, 0.78, 0.7], [-1.6, 0.36, 0.72, 0.4]] },
     night: { sw: 1, x0: -4, x1: 3.9, zm: 1.7, y0: 0.24, y1: 1.9, yref: 1.3, zE: 1.2, style: "halftone", kx: -0.45, num: [-0.1, 0.78, 0.44], roof: [2.35, 0.5], hood: [2.2, 0, ""], tail: [-2.3, 0], sides: [[-0.5, 0.42, 0.0, ""]], doors: [-0.3, 0.7, 0.4], arches: [[1.78, 0.58, 0.78, 0.6799999999999999], [-1.62, 0.64, 0.8300000000000001, 0.74]] },
     slide: { sw: 1, x0: -3.8, x1: 3.6, zm: 1.5, y0: 0.28, y1: 2.12, yref: 1.42, zE: 1.12, style: "halftone", num: [0.06, 0.88, 0.5], roof: [-0.48, 0.74], hood: [2.02, 0.17, "SIDEWAYS"], tail: [-2.2, 0], sides: [[-0.62, 0.5, 0.1, "VOLTIK"], [2.36, 0.98, 0.09, "TORQ"]], doors: [-0.52, 0.66, 0.44], arches: [[1.62, 0.58, 0.8, 0.68], [-1.5, 0.61, 0.78, 0.7]], hoodL: [0.8, 2.62, 0.96] },
