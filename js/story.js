@@ -135,7 +135,8 @@ const Story = (() => {
   const TOUR_HELP = { easy: 1, normal: 1.1, pro: 1.12 };          // how much slower a child drives than the Easy help with only the gas pressed
   function tourRef(c, i, car) {
     const s = S(), h = getAssist(), d = Career.stats(car).rating - c.rec[i], adv = d < 40 ? Math.max(-60, d) : 40 + 0.25*(d - 40), adj = Number.isFinite(+s.adj[h]) ? +s.adj[h] : 0, lost = +s.tries[eid(c, i)] || 0;
-    return Math.exp(0.00045*adv)*TOUR_HELP[h]*(1 - 0.02*adj)*(1 + Math.min(0.04, 0.01*Math.max(0, lost - 2)));
+    const tr = c.tracks ? c.tracks[i] : c.track, slide = h !== "pro" && (TRACKS.find(t => t.id === tr) || {}).kind === "drift" ? (h === "easy" ? 1.18 : 1.13) : 1;      // on drift tracks the car slides by itself, and a fast car loses more time to that
+    return Math.exp(0.00045*adv)*TOUR_HELP[h]*slide*(1 - 0.02*adj)*(1 + Math.min(0.04, 0.01*Math.max(0, lost - 2)));
   }
   const tourRatio = (c, i) => Math.max(0.955, 1.025 - 0.006*part(2).indexOf(c) - 0.003*i - (i === c.ev.length - 1 ? 0.006 : 0));
   function level(c, i) {                                           // rival skill for this player: driving help, their car, how it has been going, and tries at this event
@@ -151,7 +152,7 @@ const Story = (() => {
     const rivals = [], n = type === "duel" ? 1 : type === "knock" ? 5 : boss ? 5 : 4, twin = c.mirror && Career.s.cars[car];
     if (!/clock|jump|drift/.test(type)) for (let q = 0; q < n; q++) { const b = boss && !q, list = c.cars.filter(Career.exists); rivals.push({ name: b ? CAST[c.boss].name : c.names[(q + i) % c.names.length], who: b ? c.boss : undefined, boss: b, color: twin ? twin.color : b ? CAST[c.boss].col : BOT_COLORS[(q*2 + i) % BOT_COLORS.length], car: twin ? car : b ? Career.exists(c.bossCar) ? c.bossCar : "rally" : list[(q + i) % list.length], look: twin ? { ...twin.look } : b ? { paint: k + 9, kit: k + 9 } : undefined, skill: Math.min(2.4, 1.7 + 0.07*k), ratio: r0 + q*0.025 }); }
     const help = TOUR_HELP[getAssist()], ease = help*(1 + Math.min(0.06, 0.015*Math.max(0, (+S().tries[id] || 0) - 2))), g = TOUR_GOAL[id];
-    const goal = type === "clock" && g ? Math.round(g*r0*ease*2)/2 : type === "jump" && g ? Math.round(g*(0.84 + 0.012*k)/ease/50)*50 : type === "drift" && typeof driftGoal === "function" ? driftGoal(track, e[3], 0.3 + 0.05*i - (ease - 1)*0.9) : 0;
+    const goal = type === "clock" && g ? Math.round(g*r0*ease*2)/2 : type === "jump" && g ? Math.round(g*(0.84 + 0.012*k)/ease/50)*50 : type === "drift" && typeof driftGoal === "function" ? driftGoal(track, e[3], 0.5 + 0.05*i - (ease - 1)*0.9) : 0;
     return { id, name: e[0], track, rev: !!c.rev, storm: !!x.storm, laps: e[3], type, wx, prize: Math.round(c.pay*e[5]/10)*10, first: boss ? c.bonus || Math.round(c.pay*1.2/50)*50 : 0, car, rivals, goal, adv: ref, min: type === "drift" ? 0 : c.min, boss, story: true, chap: c, idx: i, rec: c.rec[i], done: r => finished(c, i, r), back: () => openStory(c, i) };
   }
   function build(c, i) {
