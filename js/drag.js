@@ -4,8 +4,8 @@
 
 const Drag = (() => {
   const DIST = {
-    quarter: { id: "quarter", name: "1/4 Mile", tag: "1/4 MILE", sub: "Quick sprint, about 8 seconds", dist: 7000, prize: 400, first: 200, skill: 1.8 },
-    mile:    { id: "mile",    name: "1 Mile",   tag: "1 MILE",   sub: "Full top-speed run, about 30 seconds", dist: 28000, prize: 700, first: 350, skill: 2.1 },
+    quarter: { id: "quarter", name: "1/4 Mile", tag: "1/4 MILE", sub: "Quick sprint, about 9 seconds", dist: 7000, prize: 400, first: 200, skill: 1.8 },
+    mile:    { id: "mile",    name: "1 Mile",   tag: "1 MILE",   sub: "Full top-speed run, 30 to 45 seconds", dist: 28000, prize: 700, first: 350, skill: 2.1 },
   };
   const RIVAL = { top: 0.835, accel: 0.86 };      // a real car never quite reaches its top number because of the air
   let pick = "quarter", fromCareer = false, gate = null;
@@ -104,6 +104,9 @@ const Drag = (() => {
           rec: null,
         };
         buildGate(cfg.dist, cfg.tag);
+        // the rival drives a car as fast as yours (never faster), so a drag race stays close. It keeps to its own lane
+        const pace = (0.975 + Math.random()*0.03)*(assist === "easy" ? 0.92 : 1);
+        for (const o of others.values()) if (o.bot && o.lvl) { o.hold = 0.03; o.keep = o.lane; o.lvl = { ...o.lvl, top: TIRE.vMax*RIVAL.top*pace, accel: TIRE.drive/(TIRE.slick || 1)*RIVAL.accel*pace, ceil: TIRE.vMax*1.17, wobble: 2, mistakes: 0, band: 0 }; }
       },
       tick(dt, ev) {
         const d = EV.drag;

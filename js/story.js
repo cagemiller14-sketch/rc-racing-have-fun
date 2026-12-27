@@ -146,7 +146,7 @@ const Story = (() => {
     return base + HELP[h] - slow + Math.max(-0.9, Math.min(0.8, n(s.adj[h]))) - Math.min(1, 0.2*n(s.tries[eid(c, i)]));
   }
   // [seconds or points on Easy with only the gas pressed, with a car just good enough for the stop]. Measured with t/goals.py: measure again when a stop, a track or the cars change
-  const TOUR_GOAL = { "c9-3": 48.6, "c10-2": 1592, "c10-4": 37.3, "c11-2": 35.3, "c11-4": 837, "c12-2": 1689, "c12-4": 51.6, "c13-2": 2282, "c13-3": 50.8, "c14-3": 831, "c15-2": 54.1, "c17-2": 1756, "c17-3": 52.9, "c18-4": 65.4 };
+  const TOUR_GOAL = { "c9-3": 48.6, "c10-2": 1592, "c10-4": 37.3, "c11-2": 35.3, "c11-4": 837, "c12-2": 1689, "c12-4": 51.6, "c13-2": 1380, "c13-3": 50.8, "c14-3": 831, "c15-2": 54.1, "c17-2": 1560, "c17-3": 52.9, "c18-4": 65.4 };
   function buildTour(c, i) {
     const e = c.ev[i], id = eid(c, i), boss = i === c.ev.length - 1, x = e[6] || {}, type = HAS(e[1]) ? e[1] : "race", track = c.tracks ? c.tracks[i] : c.track, car = carFor(c, i), ref = tourRef(c, i, car), r0 = tourRatio(c, i), k = part(2).indexOf(c), wx = typeof setWeather === "function" && e[2] || "clear";
     const rivals = [], n = type === "duel" ? 1 : type === "knock" ? 5 : boss ? 5 : 4, twin = c.mirror && Career.s.cars[car];
@@ -171,7 +171,7 @@ const Story = (() => {
     return { id, name: e[0], track, laps, type, wx, prize, first: boss ? Math.round(c.pay*(c.final ? 0.5 : 1.2)/50)*50 : 0, car: carFor(c, i), rivals, goal, boss, story: true, chap: c, idx: i, rec: c.rec[i] || c.rec[0], done: r => finished(c, i, r), back: () => openStory(c, i) };
   }
   // seconds for "clock" (gold; bronze is 12% slower), points for "jump" and "drift". Measured: 3 laps with a car of rating 393 on Easy, only holding gas
-  const T0 = { farm: 48, desert: 37.8, snow: 36, stadium: 42.4, beach: 55, city: 43.7 }, J0 = { farm: 1065, desert: 1370, snow: 795, stadium: 1425, beach: 1900, city: 830 };
+  const T0 = { farm: 48, desert: 37.8, snow: 36, stadium: 42.4, beach: 55, city: 43.7 }, J0 = { farm: 1065, desert: 1370, snow: 795, stadium: 1350, beach: 1300, city: 830 };
   function goalFor(type, c, i, track) {
     const laps = c.ev[i][3]/3, r = (c.rec[i] || 400) - 393, off = level(c, i) - c.ev[i][4], easy = 1 - off*(off < 0 ? 0.17 : 0.05);      // off: 0 on Easy, about -1 on Normal
     if (type === "clock") return T0[track] ? Math.round(T0[track]*laps*Math.exp(-0.00052*r)*easy*2)/2 : 0;

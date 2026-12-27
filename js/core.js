@@ -48,7 +48,7 @@ const TRACKS = [
     feat: [], theme: "airfield" },
   // drag strip: 28,000 long, so a mile takes the fastest cars about 25 s, like the real ones. js/drag.js stops the clock at the arch; the return lane is only for normal laps
   { id: "drag", name: "1 Mile Drag Strip", emoji: "🚦", kind: "drag",
-    ctrl: [...Array.from({ length: 28 }, (_, i) => [900 + i*910, 1200]), [25700,1040], [25700,720], ...Array.from({ length: 28 }, (_, i) => [25470 - i*921, 560]), [320,720], [320,1040], [560,1200]],
+    ctrl: [...Array.from({ length: 28 }, (_, i) => [900 + i*910, 1200]), [25700,1040], [25700,720], ...Array.from({ length: 28 }, (_, i) => [25470 - i*921, 560]), [320,720], [320,1040], [530,1194], [740,1200]],
     feat: [], theme: "airfield" },
 ];
 // every track is this much longer than the points above (and TW below made the road wider). Lap times only count on one size: change SIZE_TAG when this changes

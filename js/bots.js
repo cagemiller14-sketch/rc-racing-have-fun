@@ -59,7 +59,7 @@ function updateBots(dt) {
       if (o.slow > 0) { o.slow -= dt; want *= 0.6; }
       else if (L.mistakes && Math.random() < L.mistakes*dt) o.slow = 0.5 + Math.random()*0.7;   // easy bots make mistakes
       const air = o.dz > o.gh + 0.08;
-      if (!air && o.hold <= 0) o.v += Math.max(-Math.max(L.brake, 900)*1.3*dt, Math.min(L.accel*dt*(1 - o.v/900), want - o.v));
+      if (!air && o.hold <= 0) o.v += Math.max(-Math.max(L.brake, 900)*1.3*dt, Math.min(L.accel*dt*(1 - o.v/(L.ceil || 900)), want - o.v));
       o.v = Math.max(0, o.v);
       // its own favourite line, and room for other cars
       if (Math.random() < dt*0.3) o.own = (Math.random() - 0.5)*50;
@@ -71,7 +71,7 @@ function updateBots(dt) {
         if (d < 150 && ahead > -35 && Math.abs(side) < 48) { const dir = side > 4 ? -1 : side < -4 ? 1 : o.lane > 0 ? -1 : 1, room = 1 - Math.max(0, ahead)/150; dodge += dir*(50 - Math.abs(side))*(0.5 + room); }
       }
       const lim = TW/2 - 28;
-      o.laneWant = Math.max(-lim, Math.min(lim, lineAt(line.off, o.s + o.v*0.3) + o.own*(L.wobble/22) + Math.sin(o.wt*1.3)*L.wobble + dodge));
+      o.laneWant = o.keep != null ? o.keep : Math.max(-lim, Math.min(lim, lineAt(line.off, o.s + o.v*0.3) + o.own*(L.wobble/22) + Math.sin(o.wt*1.3)*L.wobble + dodge));
       const moving = Math.min(1, o.v/250), acc = ((o.laneWant - o.lane)*14 - (o.lv || 0)*7)*moving;                       // a soft spring, so lane changes look steered
       o.lv = Math.max(-0.35*o.v - 40, Math.min(0.35*o.v + 40, (o.lv || 0) + acc*dt)); if (o.v < 20) o.lv *= Math.exp(-8*dt);
       o.lane = Math.max(-TW*0.45, Math.min(TW*0.45, o.lane + o.lv*dt));

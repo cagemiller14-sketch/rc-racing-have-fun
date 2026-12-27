@@ -152,6 +152,8 @@ function applyCarPhysics() {
     const sh = (setup.bal - 0.5)*4; t.a += sh; t.b -= sh;                       // battery position: front or rear weight
   }
   if (typeof Career !== "undefined") Career.phys(t);                                  // upgraded parts, only during a career event
+  // Drag Slicks do their job on the drag strip: a harder launch, the same top speed
+  if (TRACK && TRACK.kind === "drag" && typeof Career !== "undefined" && (Career.ev || Career.quickOn()) && Career.has(me.car) && Career.s.cars[me.car].tire === "drag") { t.slick = 1.1; t.drive *= t.slick; }
   TIRE = t;
 }
 // ---------- racing line ----------
