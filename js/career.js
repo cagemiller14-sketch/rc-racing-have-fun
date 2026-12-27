@@ -22,10 +22,10 @@ const partById = id => PARTS.find(p => p.id === id);
 const TIRE_TYPES = {      // bought once per car, swapped for free. grip on each kind of ground
   dirt: { name: "Dirt pins", best: "Best for dirt racing", price: 0, on: { dirt: 1.02, sand: 0.97, snow: 0.95, wet: 0.95, road: 0.96 } },
   sand: { name: "Sand paddles", best: "Best on sand", price: 400, on: { dirt: 0.97, sand: 1.09, snow: 0.98, wet: 0.93, road: 0.93 } },
-  snow: { name: "Snow studs", best: "Best on snow", price: 500, on: { dirt: 0.96, sand: 0.96, snow: 1.14, wet: 1.0, road: 0.94 } },
-  rain: { name: "Rain tires", best: "Best in the rain", price: 500, on: { dirt: 0.97, sand: 0.95, snow: 1.0, wet: 1.11, road: 0.98 } },
+  snow: { name: "Snow King", best: "Best on snow", price: 500, on: { dirt: 0.96, sand: 0.96, snow: 1.14, wet: 1.0, road: 0.94 } },
+  rain: { name: "Rain King", best: "Best in the rain", price: 500, on: { dirt: 0.97, sand: 0.95, snow: 1.0, wet: 1.11, road: 0.98 } },
   road: { name: "Road slicks", best: "Best for street racing", price: 500, on: { dirt: 0.93, sand: 0.9, snow: 0.88, wet: 0.9, road: 1.07 } },
-  drift: { name: "Drift tires", best: "Best for drifting", price: 500, slide: 1.16, on: { dirt: 0.93, sand: 0.9, snow: 0.88, wet: 0.92, road: 0.97 } },      // slide: bigger angle for the same speed. Drift cars come with them
+  drift: { name: "Drift King", best: "Best for drifting", price: 500, slide: 1.16, on: { dirt: 0.93, sand: 0.9, snow: 0.88, wet: 0.92, road: 0.97 } },      // slide: bigger angle for the same speed. Drift cars come with them
 };
 const SETUPS = {      // one press in the garage: the tires and gearing that suit it, and the best parts you own
   drift: { name: "Drifting", tire: "drift", gear: 0.75 }, dirt: { name: "Dirt racing", tire: "dirt", gear: 0.75 }, street: { name: "Street racing", tire: "road", gear: 1 },
