@@ -30,6 +30,7 @@ const CARS = [
   { id: "viking", tier: 3, kind: "drift", name: "Viking One", emoji: "⚡", desc: "A rocket with a giant wing", wrF: 0.6, wrR: 0.67, twF: 0.52, twR: 0.78, trF: "road", trR: "road", lp: 1, wx: [1.72, -1.52], wz: [1.12, 1.08], shockH: 0.2, shockZ: 0.42, visSteer: 0.6, drop: 0.13, labelY: 3.4, phys: { mu: 1.02, muOff: 0.58, drive: 1860, vMax: 860, I: 188, h: 3.2 } },
   { id: "turbo", tier: 3, kind: "drift", name: "Turbo 94", emoji: "🏁", desc: "Smooth 90s shape, big turbo, tall hoop wing", wrF: 0.6, wrR: 0.63, twF: 0.48, twR: 0.64, trF: "road", trR: "road", lp: 1, wx: [1.72, -1.5], wz: [1.14, 1.1], shockH: 0.38, visSteer: 0.7, drop: 0.12, labelY: 3.4, phys: { mu: 1.01, muOff: 0.59, drive: 1810, vMax: 830, I: 184, h: 3.4 } },
   { id: "copper", tier: 3, kind: "drift", name: "Copper", emoji: "💪", desc: "Heavy muscle car with side pipes", wrF: 0.64, wrR: 0.7, twF: 0.5, twR: 0.76, trF: "road", trR: "road", lp: 1, wx: [1.86, -1.6], wz: [1.14, 1.08], shockH: 0.38, visSteer: 0.7, drop: 0.1, labelY: 3.4, phys: { mu: 0.98, muOff: 0.6, drive: 1840, vMax: 815, I: 200, h: 3.7 } },
+  { id: "wedge", tier: 3, kind: "drift", name: "Retro Wedge", emoji: "📐", desc: "Razor-sharp 80s wedge supercar", wrF: 0.58, wrR: 0.66, twF: 0.46, twR: 0.72, trF: "road", trR: "road", lp: 1, wx: [1.7, -1.52], wz: [1.14, 1.12], shockH: 0.22, shockZ: 0.42, visSteer: 0.72, drop: 0.11, labelY: 3.2, phys: { mu: 1.0, muOff: 0.58, drive: 1830, vMax: 840, I: 182, h: 3.1 } },
 ];
 const carById = (id) => CARS.find(c => c.id === id) || CARS[0];
 
@@ -250,7 +251,7 @@ const CarKit = (() => {
   }
 
   // ---------- running gear ----------
-  const ANO = { sct: 0x1f6fe8, buggy: 0x7d3cf0, truggy: 0xe23b2e, monster: 0x57c61c, rally: 0xd79a1e, stadium: 0xff7a1a, layerup: 0x19d3f3, supra: 0x19d3f3, baja: 0xff7a1a, rail: 0xe23b2e, muscle: 0xd0a02a, hyper: 0xe0b040, formula: 0xe23b2e, volt: 0x38c6ff, slide: 0xff3d7f, burnout: 0xd8231a, hauler: 0xd8231a, wagon: 0x27b8a4, slayer: 0xff5a1f, roadster: 0x7d3cf0, bigrig: 0xe23b2e, ratrod: 0xd8231a, midnight: 0xe0b040, viking: 0xff7a1a, turbo: 0xe0b040, copper: 0xd79a1e };
+  const ANO = { sct: 0x1f6fe8, buggy: 0x7d3cf0, truggy: 0xe23b2e, monster: 0x57c61c, rally: 0xd79a1e, stadium: 0xff7a1a, layerup: 0x19d3f3, supra: 0x19d3f3, baja: 0xff7a1a, rail: 0xe23b2e, muscle: 0xd0a02a, hyper: 0xe0b040, formula: 0xe23b2e, volt: 0x38c6ff, slide: 0xff3d7f, burnout: 0xd8231a, hauler: 0xd8231a, wagon: 0x27b8a4, slayer: 0xff5a1f, roadster: 0x7d3cf0, bigrig: 0xe23b2e, ratrod: 0xd8231a, midnight: 0xe0b040, viking: 0xff7a1a, turbo: 0xe0b040, copper: 0xd79a1e, wedge: 0xe2ab2e };
   function lamp(tr, x, y, z, r, D, ry = 0, mir = true, pod) {
     const m = T(x, y, z, 0, -ry, 0);
     if (pod) tr.add(cyl([-0.16, 0, 0], [0.02, 0, 0], r*0.8, D ? 14 : 8, r*1.12), { m, c: 0x1a1b1e, k: "satin", mir });
@@ -284,7 +285,7 @@ const CarKit = (() => {
   const RIMS = { sct: { n: 6, twin: 1, c: 0x23262b, ring: 0xd9dde2, k: "gloss" }, buggy: { n: 0, c: 0xf6f6f2, ring: 0xf6f6f2, k: "gloss" }, truggy: { n: 0, c: 0xffcf1a, ring: 0x1d1f23, k: "gloss" }, monster: { n: 5, c: 0xdfe3e8, ring: 0x57c61c, k: "chrome", fat: 1 }, rally: { n: 5, twin: 1, c: 0xd2a23a, ring: 0xd2a23a, k: "ano", thin: 1 }, stadium: { n: 5, c: 0xe9ecef, ring: 0xff7a1a, k: "chrome" }, layerup: { n: 9, c: 0x161920, ring: 0x19d3f3, k: "gloss", thin: 1 }, supra: { n: 7, c: 0x161920, ring: 0x19d3f3, k: "gloss", thin: 1 },
     baja: { n: 8, c: 0x24272c, ring: 0xc9ced4, k: "gloss" }, rail: { n: 0, c: 0xe9ebec, ring: 0xe9ebec, k: "gloss" }, muscle: { n: 5, c: 0xdfe3e8, ring: 0xdfe3e8, k: "bright", dish: 1 }, hyper: { n: 5, twin: 1, c: 0x33373d, ring: 0xb9bec4, k: "ano", thin: 1 }, formula: { n: 9, c: 0x1a1c20, ring: 0xf2c418, k: "gloss", thin: 1 }, volt: { n: 0, c: 0x1b1f25, ring: 0x9aa4ae, k: "gloss", glow: 0x49cfff },
     slide: { n: 5, twin: 1, c: 0xf4f4f1, ring: 0xdfe3e8, k: "gloss", dish: 1 }, burnout: { n: 5, fat: 1, c: 0xb4bac1, ring: 0xdfe3e8, k: "gloss", dish: 1 }, hauler: { n: 0, c: 0xdfe3e8, ring: 0xdfe3e8, k: "bright" }, wagon: { n: 8, c: 0xe2ab2e, ring: 0xdfe3e8, k: "ano", dish: 1, thin: 1 },
-    slayer: { n: 6, c: 0xff5a14, ring: 0xff5a14, k: "gloss", dish: 1, lip: 0x2a2c30 }, roadster: { n: 4, fat: 1, c: 0xf4f4f1, ring: 0xf4f4f1, k: "gloss", dish: 1 }, bigrig: { n: 10, c: 0xdfe3e8, ring: 0xdfe3e8, k: "bright" }, ratrod: { n: 0, c: 0xc62a1e, ring: 0xdfe3e8, k: "gloss" }, midnight: { n: 6, c: 0xb98a4a, ring: 0xc79a58, k: "ano" }, viking: { n: 7, c: 0x1c1f24, ring: 0x2b2f36, k: "gloss", thin: 1 }, turbo: { n: 5, c: 0xdfe3e8, ring: 0xdfe3e8, k: "bright", dish: 1 }, copper: { n: 5, fat: 1, c: 0x4a4e55, ring: 0xdfe3e8, k: "bright", dish: 1 } };
+    slayer: { n: 6, c: 0xff5a14, ring: 0xff5a14, k: "gloss", dish: 1, lip: 0x2a2c30 }, roadster: { n: 4, fat: 1, c: 0xf4f4f1, ring: 0xf4f4f1, k: "gloss", dish: 1 }, bigrig: { n: 10, c: 0xdfe3e8, ring: 0xdfe3e8, k: "bright" }, ratrod: { n: 0, c: 0xc62a1e, ring: 0xdfe3e8, k: "gloss" }, midnight: { n: 6, c: 0xb98a4a, ring: 0xc79a58, k: "ano" }, viking: { n: 7, c: 0x1c1f24, ring: 0x2b2f36, k: "gloss", thin: 1 }, turbo: { n: 5, c: 0xdfe3e8, ring: 0xdfe3e8, k: "bright", dish: 1 }, copper: { n: 5, fat: 1, c: 0x4a4e55, ring: 0xdfe3e8, k: "bright", dish: 1 }, wedge: { n: 5, fat: 1, c: 0xd9a832, ring: 0xf2d06b, k: "ano", dish: 1 } };
   // wheel choices 1-3: black split spokes with an orange lip, polished turbine covers, gold six-spokes
   const RIMX = [null, { n: 5, twin: 1, c: 0x17191d, ring: 0xff6a14, k: "gloss" }, { n: 0, fan: 1, c: 0xd3d9e0, ring: 0xd3d9e0, k: "gloss" }, { n: 6, c: 0xe2ab2e, ring: 0xe2ab2e, k: "ano" }];
   function wheelGeo(s, front, D, rs = 0) {
@@ -866,6 +867,40 @@ const CarKit = (() => {
       tr.add(skin(k, "X", rect(-0.98, 0.98, 0.76, 1.12), 10, 4, 0.012), BLK); tr.add(skin(k, "X", rect(-0.07, 0.07, 0.74, 1.14), 2, 4, 0.04), { c: 0xd79a1e, k: "gloss" }); for (const z of [0.58, 0.83]) lamp(tr, noseX(k, z, 0.95) + 0.03, 0.95, z, 0.105, D, 0.05); tr.add(bar(k, [[2.7, 0.6, -1.08], [3.04, 0.6, -0.8], [3.06, 0.6, 0.8], [2.7, 0.6, 1.08]], 0.055, 12), CHR); tr.add(cbox(0.66, 0.42, 1.0, 0.04, null, D), { m: T(2.5, 0.5, 0), c: 0x24272c });
       if (!k.look.wing) foil(k, { x: -2.62, y: 1.52, len: 0.46, w: 2.2, kick: 0.7, th: 0.06 }, 0); else carWing(k, null); tr.add(skin(k, "N", rect(-1.04, 1.04, 0.96, 1.24), 8, 3, 0.012), BLK); for (const z of [0.36, 0.62, 0.88]) k.tail.add(skin(k, "N", rect(z - 0.1, z + 0.1, 1.0, 1.2), 2, 2, 0.024), { mir: true });
     },
+    wedge(k) {         // 80s Countach-style retro wedge supercar: razor nose, steep glass, side scoops, louvres, wide wing
+      const { D, tr, pa, A } = k; k.bump = 0; k.twW = 0.4; k.chW = 0.5; const cb = D ? CB : { c: 0x0b0c0e };
+      const d = { xF: 2.86, xR: -2.56, mid: 0.76, tl: 0.04, tt: 0.04, r: 0.045, crease: 0.05, creaseY: 0.94,
+        w: sp([[-2.56, 1.24], [-1.52, 1.44], [-0.45, 1.24], [0.55, 1.2], [1.7, 1.34], [2.4, 1.2], [2.86, 1.06]]),
+        ys: sp([[-2.56, 1.24], [-1.52, 1.28], [-0.4, 1.16], [0.6, 1.08], [1.7, 0.96], [2.4, 0.72], [2.86, 0.52]]),
+        yc: sp([[-2.56, 1.24], [-1.4, 1.26], [0.5, 1.08], [1.65, 0.92], [2.4, 0.68], [2.86, 0.48]]),
+        b: sp([[-2.56, 0.54], [-2.2, 0.36], [0, 0.28], [2.3, 0.28], [2.86, 0.32]]),
+        arches: [{ x: 1.7, y: 0.58, rx: 0.8, ry: 0.68, fl: 0.12, fw: 0.18 }, { x: -1.52, y: 0.66, rx: 0.86, ry: 0.75, fl: 0.14, fw: 0.18 }],
+        front: { rx: 0.06, ry: 0.03, rw: 0.05, rb: 0.01 }, rear: { rx: 0.04, ry: 0.03, rw: 0.04, rb: 0.02 }, capB: 0.06, q: f => sstep(0.45, 0.85, f), nT: [4, 6, 9] };
+      loft(pa, tr, A, d, D);
+      const P = [[1.56, 0.92], [0.22, 1.62], [-0.58, 1.64], [-2.42, 1.24]], cab = { prof: P, base: 0.9, w: sp([[-2.42, 0.94], [-1.2, 1.02], [-0.3, 1.04], [0.5, 1.0], [1.56, 0.9]]), tum: 0.22, tumC: 0.06, r: 0.04, crown: 0.02, pr: 0.14, bow: sp([[-2.42, 0], [0.22, 0], [1.56, 0.06]]) };
+      loft(pa, tr, A, cab, D);
+      winTop(tr, cab, P[0], P[1], 0.07, 0.92, 0.94, 0.92, D);
+      winSide(tr, cab, 1.16, 1.52, -0.58, 0.72, -0.32, 0.24, D);
+      // rear engine deck louvres + boxy side air scoops behind doors
+      if (D) { const y = x => lerp(P[2][1], P[3][1], (x - P[2][0])/(P[3][0] - P[2][0])); for (let i = 0; i < 6; i++) { const x = -0.82 - i*0.24; tr.add(cbox(0.16, 0.025, 1.44 - i*0.04, 0.006, null, 0), { m: T(x, y(x) + 0.05, 0, 0, 0, 0.12), c: 0x0e1014, k: "gloss" }); } }
+      addPaint(pa, A, cbox(0.95, 0.34, 0.28, 0.03, v => { if (v.x > 0 && v.y > 0) v.y *= 0.4; }, D), T(-0.88, 1.24, 1.16), true);
+      tr.add(cbox(0.04, 0.24, 0.22, 0.008, null, 0), { m: T(-0.39, 1.22, 1.16), c: 0x060709, mir: true });
+      tr.add(skin(k, "z", [[-0.95, 0.52], [-0.32, 0.52], [-0.4, 0.96], [-0.95, 1.02]], 4, 3, 0.014), { ...BLK, mir: true });
+      // pop-up headlight panels + front bumper rectangular lamps + carbon splitter + red tow hook
+      if (D) for (const z of [0.68]) tr.add(skin(k, "y", [[2.38, z - 0.18], [1.96, z - 0.18], [1.96, z + 0.18], [2.38, z + 0.18]], 2, 2, 0.012), { c: 0x121418, mir: true });
+      tr.add(skin(k, "X", rect(-0.96, 0.96, 0.36, 0.48), 8, 1, 0.014), BLK);
+      for (const z of [0.68]) tr.add(skin(k, "X", rect(z - 0.2, z + 0.2, 0.38, 0.47), 2, 1, 0.026), { c: 0xfff5d6, k: "lamp", mir: true });
+      tr.add(cbox(0.54, 0.04, 2.32, 0.012, null, D), { m: T(2.74, 0.27, 0), ...cb });
+      tr.add(cbox(1.9, 0.05, 0.18, 0.012, null, D), { m: T(0.1, 0.27, 1.22), ...cb, mir: true });
+      if (D) tr.add(bar(k, [[2.8, 0.42, -0.34], [2.98, 0.42, -0.34], [2.98, 0.5, -0.34]], 0.026, 4), { c: 0xe0221b, k: "gloss" });
+      // wide angular rear panel, taillights, quad chrome exhausts, diffuser, and Countach rear wing
+      tr.add(skin(k, "N", rect(-1.12, 1.12, 0.78, 1.12), 10, 3, 0.014), BLK);
+      for (const z of [0.56, 0.88]) k.tail.add(skin(k, "N", rect(z - 0.14, z + 0.14, 0.84, 1.06), 2, 1, 0.028), { mir: true });
+      tr.add(cbox(0.46, 0.05, 1.72, 0.015, v => { if (v.x < 0) v.y += 0.14; }, D), { m: T(-2.46, 0.34, 0), ...cb });
+      for (const z of [0.24, 0.46]) tr.add(cyl([-2.78, 0.54, z], [-2.42, 0.52, z], 0.068, D ? 12 : 6, 0.068, true), { ...CHR, mir: true });
+      addPaint(pa, A, cbox(0.18, 0.1, 0.2, 0.025, null, D), T(0.74, 1.18, 1.14), true);
+      carWing(k, { x: -2.38, y: 1.98, len: 0.64, w: 2.52, h: 0.74, post: [0.68], px: 0.18 });
+    },
     burnout(k) {
       const { D, tr, pa, A } = k; k.bump = 0; k.twW = 0.45; k.chW = 0.5;
       const d = { xF: 2.78, xR: -2.6, mid: 0.98, tl: 0.05, tt: 0.04, r: 0.08, crease: 0.045, creaseY: 1.2, w: sp([[-2.6, 1.18], [-1.45, 1.38], [-0.5, 1.12], [0.5, 1.1], [1.72, 1.28], [2.4, 1.18], [2.78, 1.02]]),
@@ -1033,9 +1068,10 @@ const CarKit = (() => {
     viking: { sw: 1, x0: -3.8, x1: 3.7, zm: 1.66, y0: 0.24, y1: 1.98, yref: 1.35, zE: 1.2, style: "viking", num: [0.36, 0.74, 0.44], roof: [-0.2, 0.56], hood: [2.2, 0, ""], tail: [-2.3, 0], sides: [[-1.75, 1.34, 0.0, ""]], doors: [-0.3, 0.92, 0.36], arches: [[1.72, 0.6, 0.78, 0.68], [-1.52, 0.67, 0.84, 0.75]] },
     turbo: { sw: 1, x0: -3.8, x1: 3.7, zm: 1.6, y0: 0.24, y1: 2.1, yref: 1.36, zE: 1.16, style: "xturbo", num: [0.02, 0.8, 0.44], roof: [-0.42, 0.62], hood: [2.1, 0.15, "TURBO"], tail: [-2.3, 0], sides: [[-0.62, 0.46, 0.09, "VOLTIK"]], doors: [-0.5, 0.66, 0.42], arches: [[1.72, 0.6, 0.80, 0.70], [-1.5, 0.63, 0.82, 0.73]] },
     copper: { sw: 1, x0: -3.9, x1: 3.8, zm: 1.6, y0: 0.24, y1: 2.1, yref: 1.42, zE: 1.16, style: "xcopper", num: [-0.05, 0.86, 0.42], roof: [-0.4, 0.0], hood: [2.2, 0, ""], tail: [-2.3, 0], sides: [], doors: [-0.62, 0.72, 0.46], arches: [[1.86, 0.64, 0.84, 0.74], [-1.6, 0.7, 0.89, 0.80]] },
+    wedge: { sw: 1, x0: -3.8, x1: 3.8, zm: 1.62, y0: 0.24, y1: 1.88, yref: 1.24, zE: 1.22, style: "retro", num: [0.12, 0.76, 0.44], roof: [-0.15, 0.48], hood: [2.15, 0.14, "WEDGE"], tail: [-2.3, 0], sides: [[-1.6, 1.0, 0.09, "VOLTIK"]], doors: [-0.36, 0.72, 0.4], arches: [[1.7, 0.58, 0.8, 0.68], [-1.52, 0.66, 0.86, 0.75]] },
   };
 
-  const WINGTXT = { sct: "RC RUSH", buggy: "VOLTIK", truggy: "OHMZILLA", rally: "APEX FUEL", monster: "MUDZILLA", stadium: "GRIZZLY GRIP", layerup: "LAYERUPPRINTS.COM", supra: "LAYERUPPRINTS.COM", baja: "OHMZILLA", rail: "DUNE RAIL", muscle: "TORQ", hyper: "APEX FUEL", formula: "RC RUSH", volt: "VOLT X", slide: "SIDEWAYS", burnout: "BURNOUT", hauler: "SMOKE", wagon: "WAGON", slayer: "SLAYER", roadster: "SLIP", bigrig: "BIG RIG", ratrod: "RAT ROD", midnight: "MIDNIGHT", viking: "VIKING", turbo: "TURBO", copper: "COPPER" };
+  const WINGTXT = { sct: "RC RUSH", buggy: "VOLTIK", truggy: "OHMZILLA", rally: "APEX FUEL", monster: "MUDZILLA", stadium: "GRIZZLY GRIP", layerup: "LAYERUPPRINTS.COM", supra: "LAYERUPPRINTS.COM", baja: "OHMZILLA", rail: "DUNE RAIL", muscle: "TORQ", hyper: "APEX FUEL", formula: "RC RUSH", volt: "VOLT X", slide: "SIDEWAYS", burnout: "BURNOUT", hauler: "SMOKE", wagon: "WAGON", slayer: "SLAYER", roadster: "SLIP", bigrig: "BIG RIG", ratrod: "RAT ROD", midnight: "MIDNIGHT", viking: "VIKING", turbo: "TURBO", copper: "COPPER", wedge: "WEDGE" };
   // ---------- livery ----------
   // look: { wheels 0-3, body 0-3 (factory gloss, satin, metallic, carbon), wing 0-2, stripe 0-3 (factory, twin stripes, checker fade, lightning) }
   const rnd = i => { const v = Math.sin(i*127.1 + 11.7)*43758.5453; return v - Math.floor(v); }, NOLOOK = { wheels: 0, body: 0, wing: 0, stripe: 0 }, cleanLook = l => { const g = (n, m) => { const v = l && l[n] | 0; return v > 0 && v <= m ? v : 0; }; return l ? { wheels: g("wheels", 3), body: g("body", 3), wing: g("wing", 2), stripe: g("stripe", 3) } : NOLOOK; };
@@ -1144,7 +1180,7 @@ const CarKit = (() => {
   const numOf = s => { let h = 7; for (const ch of s) h = (h*31 + ch.charCodeAt(0)) % 9973; return 1 + h % 99; };
 
   // cars whose stock plate is missing or hidden: how high the plate goes, in the middle of the back (or how far from the middle)
-  const PLATE_Y = { buggy: 0.92, truggy: 0.98, rail: 1.0, hyper: 1.2, formula: 0.86, layerup: 0.86, supra: 0.68, volt: 1.12, burnout: 0.66, hauler: 0.94, slayer: 1.3, viking: 1.2, baja: 0.86 };
+  const PLATE_Y = { buggy: 0.92, truggy: 0.98, rail: 1.0, hyper: 1.2, formula: 0.86, layerup: 0.86, supra: 0.68, wedge: 0.72, volt: 1.12, burnout: 0.66, hauler: 0.94, slayer: 1.3, viking: 1.2, baja: 0.86 };
   // where the license plate sits: found from the little stock plate in the detailed model
   const plateSpot = (s, look) => memo("plateAt" + s.id, () => {
     if (PLATE_Y[s.id]) { const y = PLATE_Y[s.id], md = model(s, 1, look), mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), ms = [md.paint, md.trim, md.tail].map(q => new THREE.Mesh(q, mat)), ray = new THREE.Raycaster(), hit = Y => { let x = 9; for (const z of [-0.28, -0.14, 0, 0.14, 0.28]) { ray.set(V(-9, Y, z), V(1, 0, 0)); const h = ray.intersectObjects(ms, false)[0]; if (h) x = Math.min(x, h.point.x); } return x; };
@@ -1191,7 +1227,7 @@ const CarKit = (() => {
       pMat = new THREE.MeshStandardMaterial({ map: pTex, roughness: 0.45, metalness: 0 }); pGeo = new THREE.PlaneGeometry(pw, ph); const m = mesh(pGeo, pMat, body, false); m.rotation.order = "YXZ"; m.rotation.set(-spot.tilt, -Math.PI/2, 0); m.position.set(spot.x - 0.03, spot.y, spot.z); }
     // antenna with a flag tip that whips
     const antG = memo("ant" + (D > 0), () => { const A2 = new Soup(); A2.add(cyl([0, 0, 0], [0, 1.25, 0], 0.017, 5, 0.01), { c: 0x141518 }); A2.add(new THREE.SphereGeometry(0.045, 8, 6), { m: T(0, 1.26, 0), c: 0xff5a1f, k: "gloss" }); A2.add(cyl([0, 0, 0], [0, 0.07, 0], 0.045, 8), { c: 0x141518 }); return A2.geo(); });
-    const ant = mesh(antG, partMat, body, false), AP = { sct: [-1.0, 2.55, 0.72], rally: [-0.95, 2.08, 0.55], monster: [-0.5, 3.66, 0.7], stadium: [-0.62, 2.06, 0.48], layerup: [-1.5, 1.24, 0.0], supra: [-1.55, 1.38, -0.52], buggy: [-0.75, 1.42, 0.2], truggy: [-1.25, 1.62, 0.26], baja: [-0.62, 2.76, 0.74], rail: [-0.62, 2.44, -0.42], muscle: [-0.9, 2.1, 0.6], hyper: [-0.7, 1.78, 0.42], formula: [-1.5, 1.24, 0.0], volt: [-1.3, 1.48, 0.0], slide: [-0.95, 1.99, 0.55], burnout: [-0.95, 1.91, 0.55], hauler: [-0.5, 2.1, 0.5], wagon: [-2.0, 2.0, 0.6], slayer: [-0.85, 1.99, 0.55], roadster: [-1.6, 1.28, -0.45], bigrig: [-0.55, 2.98, 0.6], ratrod: [-0.9, 2.0, 0.45], midnight: [-1.0, 2.03, 0.58], viking: [-0.75, 1.74, 0.3], turbo: [-0.95, 1.86, 0.5], copper: [-1.0, 1.9, 0.5] }[s.id]; ant.position.set(...AP); ant.rotation.z = 0.25;
+    const ant = mesh(antG, partMat, body, false), AP = { sct: [-1.0, 2.55, 0.72], rally: [-0.95, 2.08, 0.55], monster: [-0.5, 3.66, 0.7], stadium: [-0.62, 2.06, 0.48], layerup: [-1.5, 1.24, 0.0], supra: [-1.55, 1.38, -0.52], wedge: [-0.85, 1.66, 0.35], buggy: [-0.75, 1.42, 0.2], truggy: [-1.25, 1.62, 0.26], baja: [-0.62, 2.76, 0.74], rail: [-0.62, 2.44, -0.42], muscle: [-0.9, 2.1, 0.6], hyper: [-0.7, 1.78, 0.42], formula: [-1.5, 1.24, 0.0], volt: [-1.3, 1.48, 0.0], slide: [-0.95, 1.99, 0.55], burnout: [-0.95, 1.91, 0.55], hauler: [-0.5, 2.1, 0.5], wagon: [-2.0, 2.0, 0.6], slayer: [-0.85, 1.99, 0.55], roadster: [-1.6, 1.28, -0.45], bigrig: [-0.55, 2.98, 0.6], ratrod: [-0.9, 2.0, 0.45], midnight: [-1.0, 2.03, 0.58], viking: [-0.75, 1.74, 0.3], turbo: [-0.95, 1.86, 0.5], copper: [-1.0, 1.9, 0.5] }[s.id]; ant.position.set(...AP); ant.rotation.z = 0.25;
     const BS = new THREE.Sphere(V(0, 1, 0), 4.5), im = (geo, n, sh = true) => { const m = new THREE.InstancedMesh(geo, partMat, n); m.castShadow = sh; m.receiveShadow = Q > 0; m.boundingSphere = BS; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); g.add(m); return m; };
     const same = s.wrF === s.wrR && s.twF === s.twR && s.trF === s.trR && s.id !== "buggy", wg = (f, d = D) => memo("wheel" + s.id + (same ? "" : f) + d + "r" + rs, () => wheelGeo(s, f, d, rs)), ag = (d = D) => memo("arm" + s.id + d, () => armGeo(s, d)), kg = (d = D) => memo("shock" + s.id + d, () => shockGeo(s, d));
     const wmA = im(wg(true), same ? 4 : 2), wmB = same ? wmA : im(wg(false), 2);
