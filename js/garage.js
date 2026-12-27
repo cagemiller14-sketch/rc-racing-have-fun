@@ -52,10 +52,10 @@ const Garage = (() => {
       b.cyl(0.028, 0.028, 0.18, 0.24, 0.02, 0.08, 0xe02d1b, "satin", 0, 0, HP); b.cyl(0.028, 0.028, 0.18, 0.24, 0.02, -0.08, 0x121417, "satin", 0, 0, HP);
       b.cyl(0.036, 0.036, 0.06, 0.33, 0.02, 0.08, 0xffc93c, "steel", 0, 0, HP); b.cyl(0.036, 0.036, 0.06, 0.33, 0.02, -0.08, 0xffc93c, "steel", 0, 0, HP);
     } else if (id === "shocks") {                        // one unit long along y, like the cars' own shocks
-      const f = (lv > 2 ? 1.22 : 1)*(wide || 1), body = lv > 1 ? c : lv ? 0xc8ced5 : 0x55595f;
-      b.cyl(0.085*f, 0.085*f, 0.46, 0, 0.2, 0, body, lv ? "alu" : "satin"); b.cyl(0.11*f, 0.11*f, 0.1, 0, 0.45, 0, lv ? c : 0x2a2d31, lv ? "alu" : "satin"); b.cyl(0.135*f, 0.135*f, 0.04, 0, 0.29, 0, lv ? c : 0x2a2d31, lv ? "alu" : "satin"); b.cyl(0.03*f, 0.03*f, 0.52, 0, -0.24, 0, 0xe6eaee, "steel", 0, 0, 0, 8); b.cyl(0.135*f, 0.135*f, 0.06, 0, -0.41, 0, 0x1b1c1f);
-      const p = [], n = 6, sg = 8; for (let i = 0; i <= n*sg; i++) { const a = i/sg*Math.PI*2; p.push(V(Math.cos(a)*0.125*f, -0.38 + 0.65*i/(n*sg), Math.sin(a)*0.125*f)); }
-      b.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), n*sg, 0.024*f, Q ? 5 : 3), mat4(0, 0, 0), lv ? c : 0x9a9fa5, "gloss"); if (lv > 2) b.cyl(0.06*f, 0.06*f, 0.34, 0.17*f, 0.28, 0, 0x1b1c1f, "gloss");
+      const f = (lv > 2 ? 1.06 : 1)*(wide || 1), body = lv > 1 ? c : lv ? 0xc8ced5 : 0x55595f;
+      b.cyl(0.08*f, 0.08*f, 0.46, 0, 0.2, 0, body, lv ? "alu" : "satin"); b.cyl(0.105*f, 0.105*f, 0.1, 0, 0.45, 0, lv ? c : 0x2a2d31, lv ? "alu" : "satin"); b.cyl(0.125*f, 0.125*f, 0.04, 0, 0.29, 0, lv ? c : 0x2a2d31, lv ? "alu" : "satin"); b.cyl(0.028*f, 0.028*f, 0.52, 0, -0.24, 0, 0xe6eaee, "steel", 0, 0, 0, 8); b.cyl(0.125*f, 0.125*f, 0.06, 0, -0.41, 0, 0x1b1c1f);
+      const p = [], n = 6, sg = 8; for (let i = 0; i <= n*sg; i++) { const a = i/sg*Math.PI*2; p.push(V(Math.cos(a)*0.115*f, -0.38 + 0.65*i/(n*sg), Math.sin(a)*0.115*f)); }
+      b.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), n*sg, 0.021*f, Q ? 5 : 3), mat4(0, 0, 0), lv ? c : 0x9a9fa5, "gloss"); if (lv > 2) b.cyl(0.042*f, 0.042*f, 0.28, 0.12*f, 0.28, 0, 0x1b1c1f, "gloss");
     } else if (id === "brakes") {                        // disc with holes, clamp over the top
       const r = 0.2 + Math.min(lv, 3)*0.018; b.cyl(r, r, 0.03, 0, 0, 0, lv > 2 ? 0x2b2e33 : 0xc9ced4, lv > 2 ? "satin" : "steel", HP, 0, 0, 28); b.cyl(r*0.5, r*0.5, 0.05, 0, 0, 0, lv ? c : 0x7d8288, "alu", HP, 0, 0, 20); if (lv) for (let i = 0; i < 10; i++) { const a = i*Math.PI/5; b.cyl(0.018, 0.018, 0.036, Math.cos(a)*r*0.76, Math.sin(a)*r*0.76, 0, 0x0c0d0f, "satin", HP, 0, 0, 8); }
       b.cyl(0.03, 0.03, 0.3, 0, 0, 0, 0xe2e6ea, "steel", HP); b.box(0.2, 0.13, 0.14, 0, r*0.86, 0, lv ? c : 0x55595f, lv ? "gloss" : "satin"); b.box(0.22, 0.03, 0.09, 0, r*0.86 + 0.07, 0, 0x17191d);

@@ -1429,7 +1429,7 @@ function poseCar(m, x, y, z, a, pitch, steer, speed, air, gh, dt, tumble) {
     const hub = Math.abs(w.z) - w.tw*0.36, dir = w.front ? -1 : 1;
     // lower arm, coil-over shock, driveshaft and links: chassis end moves with the body, hub end with the wheel
     P.a.set(w.x, m.cy + 0.02, w.sg*(s.armZ ?? 0.3)).applyMatrix4(m.body.matrix); P.b.set(w.x, wr*0.78, w.sg*hub); stretch(m.arms, i, P.a, P.b, 1);
-    P.a.set(w.x + dir*0.13, s.wrR + m.shockH, w.sg*(s.shockZ ?? Math.min(0.55, s.wz[0]*0.5))).applyMatrix4(m.body.matrix); P.b.set(w.x + dir*0.1, wr*0.86, w.sg*(hub - 0.12)); stretch(m.shocks, i, P.a, P.b, 1);
+    P.a.set(w.x + dir*0.13, s.wrR + m.shockH, w.sg*(s.shockZ ?? Math.min(0.55, s.wz[0]*0.5))).applyMatrix4(m.body.matrix); P.b.set(w.x + dir*0.1, wr*0.86, w.sg*(hub - 0.12)); stretch(m.shocks, i, P.a, P.b, Math.min(1, Math.max(0.52, P.a.distanceTo(P.b)*0.92)));
     if (m.rods) { P.a.set(w.x, wrM*0.98, w.sg*0.26).applyMatrix4(m.body.matrix); P.b.set(w.x, wr, w.sg*hub); stretch(m.rods, ri++, P.a, P.b, 1.15);
       if (m.rods.count > 4) { P.a.set(w.x - dir*0.12, wrM*1.3, w.sg*0.24).applyMatrix4(m.body.matrix); P.b.set(w.x - dir*0.06, wr*1.28, w.sg*(hub - 0.02)); stretch(m.rods, ri++, P.a, P.b, 0.8);
         if (w.front) { P.a.set(w.x - 0.3 - steer*0, wr*0.98, w.sg*0.2 + steer*0.1).applyMatrix4(m.body.matrix); P.b.set(w.x - 0.24*Math.cos(st), wr*1.02, w.sg*hub + Math.sin(st)*0.24); stretch(m.rods, ri++, P.a, P.b, 0.8); } } }
