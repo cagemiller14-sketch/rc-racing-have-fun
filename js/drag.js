@@ -1,0 +1,292 @@
+"use strict";
+// Drag Strip: 1/4 Mile & 1 Mile straight-line drag races and top-speed runs.
+// Starts straight and finishes straight through a 3D finish arch — no U-turn required.
+
+const Drag = (() => {
+  const DIST = {
+    quarter: { id: "quarter", name: "1/4 Mile", tag: "1/4 MILE", sub: "Starts & ends straight · Quick sprint", dist: 2000, prize: 400, first: 200, skill: 1.8 },
+    mile:    { id: "mile",    name: "1 Mile",   tag: "1 MILE",   sub: "Starts & ends straight · Full top-speed run", dist: 7400, prize: 700, first: 350, skill: 2.1 },
+  };
+  let pick = "quarter", fromCareer = false, gate = null;
+
+  const recKey = id => "rc_drag_rec_" + id;
+  function getRec(id) {
+    try { const r = JSON.parse(localStorage.getItem(recKey(id)) || "null"); if (r && typeof r === "object") return r; } catch {}
+    return { time: 0, mph: 0, car: "" };
+  }
+  function saveRec(id, time, mph, carName) {
+    const old = getRec(id), next = { ...old };
+    let beatTime = false, beatMph = false;
+    if (time > 0 && (!old.time || time < old.time)) { next.time = +time.toFixed(3); next.car = carName; beatTime = true; }
+    if (mph > (old.mph || 0)) { next.mph = mph; beatMph = true; }
+    if (beatTime || beatMph) try { localStorage.setItem(recKey(id), JSON.stringify(next)); } catch {}
+    return { beatTime, beatMph, rec: next };
+  }
+
+  function clearGate() {
+    if (!gate) return;
+    scene.remove(gate);
+    gate.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
+    gate = null;
+  }
+
+  function buildGate(distPx, label) {
+    clearGate();
+    if (typeof THREE === "undefined" || typeof trackAt !== "function") return;
+    const p = trackAt(distPx), g = new THREE.Group();
+    const y0 = typeof trackH === "function" ? trackH(distPx) : 0;
+    const wx = p.x * S, wz = p.y * S, halfW = (TW * 0.5 + 18) * S;
+    g.position.set(wx, y0, wz);
+    g.rotation.y = -p.a;
+
+    // Checkered finish stripe across the asphalt
+    const stripeTex = canvasTex(64, 512, (c, w, h) => {
+      const sq = 32;
+      for (let y = 0; y < h; y += sq) for (let x = 0; x < w; x += sq) {
+        c.fillStyle = ((x / sq + y / sq) & 1) ? "#111317" : "#f5f3ef";
+        c.fillRect(x, y, sq, sq);
+      }
+    });
+    const strip = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.2, halfW * 2),
+      new THREE.MeshBasicMaterial({ map: stripeTex, polygonOffset: true, polygonOffsetFactor: -2 })
+    );
+    strip.rotation.x = -Math.PI / 2;
+    strip.position.y = 0.06;
+    g.add(strip);
+
+    // Finish arch pillars + overhead banner
+    const postMat = new THREE.MeshStandardMaterial({ color: 0xff5a1f, roughness: 0.4, metalness: 0.35 });
+    for (const s of [-1, 1]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(1.1, 11, 1.1), postMat);
+      post.position.set(0, 5.5, s * (halfW + 1.2));
+      g.add(post);
+    }
+    const banTex = canvasTex(512, 96, (c, w, h) => {
+      c.fillStyle = "#12161e"; c.fillRect(0, 0, w, h);
+      c.fillStyle = "#ff5a1f"; c.fillRect(0, 0, w, 10); c.fillRect(0, h - 10, w, 10);
+      c.fillStyle = "#ffffff"; c.font = "900 italic 52px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText(label + " FINISH", w / 2, h / 2 + 2);
+    });
+    const banner = new THREE.Mesh(
+      new THREE.BoxGeometry(1.0, 2.8, (halfW + 1.8) * 2),
+      new THREE.MeshBasicMaterial({ map: banTex })
+    );
+    banner.position.set(0, 10.2, 0);
+    g.add(banner);
+
+    scene.add(g);
+    gate = g;
+  }
+
+  // Register straight-line drag event type in events.js
+  function register() {
+    if (typeof registerEventType !== "function") return;
+    registerEventType("drag", {
+      name: "Drag Race",
+      how: "Launch straight and blast through the finish arch.",
+      icon: "flag",
+      start(ev) {
+        LAPS = 99;
+        document.body.classList.add("ev-nolap");
+        const cfg = DIST[ev.distId] || DIST.quarter;
+        const p0 = trackAt(0);
+        EV.drag = {
+          distId: cfg.id,
+          dist: cfg.dist,
+          tag: cfg.tag,
+          startX: p0.x,
+          topMph: 0,
+          botFin: false,
+          botTime: 0,
+          done: false,
+          rec: null,
+        };
+        buildGate(cfg.dist, cfg.tag);
+      },
+      tick(dt, ev) {
+        const d = EV.drag;
+        if (!d || me.finished) return;
+        const mph = Math.round(Math.abs(me.speed || 0) / PH.maxF * 35);
+        if (mph > d.topMph) d.topMph = mph;
+
+        // Track rival bot crossing the straightaway finish line
+        for (const o of others.values()) {
+          if (!o.bot || o.fin) continue;
+          const bd = Math.max(0, o.x - d.startX);
+          if (bd >= d.dist) {
+            o.fin = true;
+            o.time = EV.t;
+            d.botFin = true;
+            d.botTime = EV.t;
+          }
+        }
+
+        // Player crosses straightaway finish line (no U-turn!)
+        const myDist = Math.max(0, me.x - d.startX);
+        if (myDist >= d.dist && !d.done) {
+          d.done = true;
+          const t = (performance.now() - raceStart) / 1000;
+          d.rec = saveRec(d.distId, t, d.topMph, carById(me.car).name);
+          finishRace();
+        }
+      },
+      hud(ev) {
+        const d = EV.drag;
+        if (!d) return null;
+        const myDist = Math.max(0, me.x - d.startX);
+        const pct = Math.min(1, myDist / d.dist);
+        const leftFt = Math.max(0, Math.round((1 - pct) * (d.distId === "quarter" ? 1320 : 5280)));
+        let sub = leftFt > 0 ? leftFt.toLocaleString("en-US") + " ft left" : "FINISH!";
+        let tone = "gold";
+        if (ev.mode === "duel") {
+          const bot = [...others.values()].find(o => o.bot);
+          if (bot) {
+            const gap = myDist - Math.max(0, bot.x - d.startX);
+            tone = gap >= 0 ? "good" : "bad";
+            sub = (gap >= 0 ? "Lead " : "Behind ") + Math.abs(gap / 100).toFixed(1) + " m · " + leftFt + " ft";
+          }
+        }
+        return { label: d.tag + " · TOP SPEED", big: d.topMph + " MPH", sub, tone, bar: pct };
+      },
+      result(ev) {
+        const d = EV.drag || { topMph: 0, botFin: false, botTime: 0, rec: null };
+        const lines = [];
+        if (d.topMph > 0) lines.push(["Top speed (" + d.topMph + " MPH)", Math.round(d.topMph * 2)]);
+        if (d.rec && d.rec.beatTime) lines.push(["New best time!", 100]);
+        if (ev.mode === "solo") {
+          return { won: true, place: 1, of: 1, share: 0.5, lines };
+        }
+        const won = !d.botFin || me.time <= d.botTime;
+        return { won, place: won ? 1 : 2, of: 2, share: won ? 1 : 0.35, lines };
+      },
+    });
+  }
+  if (typeof registerEventType === "function") register();
+  else addEventListener("DOMContentLoaded", register);
+
+  if (typeof Career !== "undefined") {
+    on("career", d => { if (d.why === "stop") clearGate(); });
+  }
+
+  // ---------- Drag Strip Picker Screen ----------
+  const style = document.createElement("style");
+  style.textContent = `
+    #dragScreen .sheet { width:min(540px,94vw); gap:14px; }
+    #dragScreen .dg-head { display:flex; align-items:center; gap:12px; }
+    #dragScreen .dg-head h2 { flex:1; font-size:44px; }
+    #dragScreen .dg-cards { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    #dragScreen .dg-card { display:grid; gap:4px; text-align:left; padding:14px 14px 12px; background:var(--ink2); border-top:4px solid var(--line); transition:background .12s, border-color .12s; }
+    #dragScreen .dg-card.on { background:var(--ink3); border-color:var(--hot); }
+    #dragScreen .dg-card b { font:italic 900 32px/1 var(--display); text-transform:uppercase; }
+    #dragScreen .dg-card small { font-size:14px; color:var(--dim); line-height:1.2; }
+    #dragScreen .dg-card em { font-style:normal; font-size:14px; font-weight:700; color:var(--gold); margin-top:4px; }
+    #dragScreen .dg-car { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; background:var(--ink2); border-left:4px solid var(--hot); }
+    #dragScreen .dg-car b { display:block; font-size:18px; }
+    #dragScreen .dg-car small { display:block; font-size:14px; color:var(--dim); }
+    #dragScreen .dg-acts { display:grid; gap:8px; }
+    #dragScreen .dg-acts .btn.hot { min-height:60px; font-size:28px; justify-content:space-between; padding:0 20px; }
+    #dragScreen .dg-acts .mode { min-height:60px; }
+    @media (max-width:480px) { #dragScreen .dg-cards { grid-template-columns:1fr; } }
+  `;
+  document.head.appendChild(style);
+
+  const el = document.createElement("div");
+  el.className = "overlay panel";
+  el.id = "dragScreen";
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-label", "Drag Strip");
+  el.innerHTML = `<div class="sheet">
+    <div class="dg-head">
+      <button type="button" class="ib" id="dgBack" aria-label="Back"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button>
+      <h2>Drag Strip</h2>
+      <span class="cash plate" id="dgCash"></span>
+    </div>
+    <p class="hint">Pick your distance. Both runs start straight and end straight through the finish arch.</p>
+    <div class="dg-cards" id="dgCards" role="group" aria-label="Distance"></div>
+    <div class="dg-car" id="dgCar"></div>
+    <div class="dg-acts">
+      <button type="button" class="btn hot" id="dgRace"><span id="dgRaceT">Drag Race (1v1)</span><b id="dgRaceP"></b></button>
+      <button type="button" class="mode" id="dgSolo"><svg class="ic" aria-hidden="true"><use href="#i-watch"/></svg><span><b id="dgSoloT">Top Speed Test (Solo)</b><small>No rival · Measure your elapsed time &amp; top MPH</small></span></button>
+    </div>
+  </div>`;
+  document.body.appendChild(el);
+  PANELS.push("dragScreen");
+
+  function render() {
+    const cfg = DIST[pick];
+    const hasCareer = typeof Career !== "undefined";
+    const carId = hasCareer && Career.has(me.car) ? me.car : (hasCareer ? Career.s.car : me.car);
+    const car = carById(carId);
+    const mine = hasCareer ? Career.mine(carId) : null;
+    const tireName = mine && TIRE_TYPES[mine.tire] ? TIRE_TYPES[mine.tire].name : "Stock";
+    $("dgCash").textContent = hasCareer ? money(Career.s.money) : "";
+    $("dgCards").innerHTML = Object.values(DIST).map(d => {
+      const r = getRec(d.id);
+      const recTxt = r.time ? `Best ${r.time.toFixed(2)}s · ${r.mph} MPH` : "No runs yet";
+      return `<button type="button" class="dg-card${d.id === pick ? " on" : ""}" data-d="${d.id}" aria-pressed="${d.id === pick}">
+        <b>${d.name}</b><small>${d.sub}</small><em>${recTxt}</em>
+      </button>`;
+    }).join("");
+    $("dgCar").innerHTML = `<div><b>${esc(car.name)}</b><small>Tires: ${esc(tireName)}${mine && mine.tire !== "drag" ? " · Tip: Equip Drag Slicks in Garage for max launch" : " · Max straight-line launch grip!"}</small></div>` +
+      (typeof openGarage === "function" ? `<button type="button" class="btn sm" id="dgGar">Garage</button>` : "");
+    const gb = $("dgGar");
+    if (gb) gb.onclick = () => { show("dragScreen", false); openGarage(); };
+    $("dgRaceT").textContent = cfg.name + " Drag Race (1v1)";
+    $("dgRaceP").textContent = money(cfg.prize);
+    $("dgSoloT").textContent = cfg.name + " Top Speed Test (Solo)";
+  }
+
+  function open(fromC = false) {
+    fromCareer = !!fromC;
+    show("menu", false);
+    render();
+    show("dragScreen", true);
+  }
+
+  function close() {
+    show("dragScreen", false);
+    if (fromCareer && typeof openCareer === "function") openCareer();
+    else show("menu", true);
+  }
+
+  function launch(mode) {
+    const cfg = DIST[pick];
+    const carId = Career.has(me.car) ? me.car : Career.s.car;
+    show("dragScreen", false);
+    Career.start({
+      id: "drag_" + cfg.id + "_" + mode,
+      name: cfg.name + (mode === "solo" ? " Speed Test" : " Drag"),
+      track: "drag",
+      laps: 99,
+      type: "drag",
+      mode,
+      distId: cfg.id,
+      wx: "clear",
+      prize: cfg.prize,
+      first: mode === "duel" ? cfg.first : 0,
+      cap: 3,
+      car: carId,
+      rivals: mode === "duel" ? [{ name: pick === "quarter" ? "Quick Launch" : "Nitro Boss", color: "#ff5a26", car: carId, skill: cfg.skill, boss: pick === "mile" }] : [],
+      done: () => open(fromCareer),
+      back: () => open(fromCareer),
+    });
+  }
+
+  $("dgBack").onclick = close;
+  $("dgRace").onclick = () => launch("duel");
+  $("dgSolo").onclick = () => launch("solo");
+  if ($("bDrag")) $("bDrag").onclick = () => { initAudio(); open(false); };
+  $("dgCards").addEventListener("click", e => {
+    const b = e.target.closest("[data-d]");
+    if (!b) return;
+    pick = b.dataset.d;
+    render();
+  });
+  addEventListener("keydown", e => { if (e.key === "Escape" && $("dragScreen").classList.contains("show")) close(); });
+  if (typeof Career !== "undefined") on("career", d => { if (d.why === "save" && $("dragScreen").classList.contains("show")) render(); });
+
+  return { open, close, DIST };
+})();
+
+function openDrag(fromCareer = false) { Drag.open(fromCareer); }

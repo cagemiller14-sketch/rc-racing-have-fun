@@ -246,7 +246,7 @@ const Story = (() => {
     if (typeof openGarage === "function") doors.push(["garage", "Garage", "Parts, cars, colors", leave(() => openGarage())]);
     if (typeof openLeagues === "function") doors.push(["cup", "Leagues", "Win cups", leave(() => openLeagues())]);
     if (typeof openDrift === "function") doors.push(["drift", "Drift", "Slide for points", leave(() => openDrift())]);
-    doors.push(["drag", "1-Mile Drag", "Top speed & drag races", leave(() => Career.start({ id: "drag-run", name: "1-Mile Drag", track: "drag", laps: 1, type: "duel", wx: "clear", prize: 600, first: 300, cap: 3, car: Career.s.car, rivals: [{ name: "Nitro Boss", color: "#ff5a26", car: Career.s.car, skill: 2.0, boss: true }], done: () => openHome(), back: () => openHome() }))]);
+    if (typeof openDrag === "function") doors.push(["drag", "Drag Strip", "1/4 mile & 1 mile straight", leave(() => openDrag(true))]);
     if (typeof openDaily === "function") doors.push(["day", "Daily challenge", "New every day", leave(() => openDaily())]);
     const box = home.querySelector(".sheet");
     box.innerHTML = `<div class="hd"><h2>Career</h2><label class="team"><span>Team name</span><input type="text" id="teamName" maxlength="18" autocomplete="off" spellcheck="false" enterkeyhint="done"></label></div>

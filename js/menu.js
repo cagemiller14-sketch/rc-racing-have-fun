@@ -188,7 +188,7 @@ function readName() {
   if (!n) { $("menuErr").textContent = "Type your name first."; $("name").focus(); return null; }
   lsSet("rc_name", n); me.name = n; $("menuErr").textContent = ""; return n;
 }
-function lockMenu(on) { for (const id of ["bGo", "bPublic", "bCreate", "bJoin", "bSolo", "bBots", "bCareer", "bAccount", "name", "joinCode"]) { const el = $(id); if (el) el.disabled = on; } $("menuErr").classList.toggle("busy", on); }
+function lockMenu(on) { for (const id of ["bGo", "bPublic", "bCreate", "bJoin", "bSolo", "bBots", "bDrag", "bCareer", "bAccount", "name", "joinCode"]) { const el = $(id); if (el) el.disabled = on; } $("menuErr").classList.toggle("busy", on); }
 async function goOnline(code, typed) {
   if (!readName()) return;
   lockMenu(true); $("menuErr").textContent = "Connecting…";
