@@ -152,15 +152,6 @@ function applyCarPhysics() {
     const sh = (setup.bal - 0.5)*4; t.a += sh; t.b -= sh;                       // battery position: front or rear weight
   }
   if (typeof Career !== "undefined") Career.phys(t);                                  // upgraded parts, only during a career event
-  // Drag Strip speed-run gearing: dirt trucks stay stock, street/hypercars scale up to ~55 MPH
-  if (typeof TRACK !== "undefined" && TRACK && TRACK.kind === "drag") {
-    const cls = typeof SHOP !== "undefined" && SHOP[me.car] ? SHOP[me.car].cls : "dirt";
-    const hyper = /^(chiron|jesko|layerup|volt|formula|hyper|night)$/.test(me.car);
-    const vMul = hyper ? 1.09 : cls === "super" ? 1.07 : cls === "drift" ? 1.05 : 1.0;      // the strip is long enough to really reach the top now: about 55 MPH for the best car
-    const dMul = hyper ? 1.20 : cls === "super" ? 1.15 : cls === "drift" ? 1.10 : 1.0;
-    t.vMax *= vMul; t.drive *= dMul; t.mu *= 1.12; t.brake *= 1.15;
-    if (typeof Career !== "undefined" && Career.quickOn && Career.has(me.car) && Career.mine(me.car).tire === "drag" && (Career.ev || Career.quickOn())) t.mu *= 1.11;      // drag slicks only shine on the strip
-  }
   TIRE = t;
 }
 // ---------- racing line ----------

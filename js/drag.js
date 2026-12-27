@@ -104,13 +104,6 @@ const Drag = (() => {
           rec: null,
         };
         buildGate(cfg.dist, cfg.tag);
-        // Scale rival bot speed to match the Drag Strip speed-run gearing so 1v1 drag races stay close and exciting
-        const pace = (0.975 + Math.random()*0.03)*(assist === "easy" ? 0.92 : 1);      // about as fast as your own car driven well, a little different every time
-        for (const o of others.values()) {
-          if (!o.bot || !o.lvl) continue;
-          o.hold = cfg.id === "quarter" ? 0.04 : 0.02;
-          o.lvl = { ...o.lvl, top: TIRE.vMax * RIVAL.top * pace, accel: TIRE.drive * RIVAL.accel * pace, grip: TIRE.mu * 1750, brake: TIRE.brake, wobble: 2, mistakes: 0, band: 0 };
-        }
       },
       tick(dt, ev) {
         const d = EV.drag;

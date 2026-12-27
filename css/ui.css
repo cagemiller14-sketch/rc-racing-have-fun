@@ -111,6 +111,10 @@ body:has(#menu.show) > canvas:first-of-type { cursor:grab; } body:has(#menu.show
 .swatches { display:grid; grid-template-columns:repeat(4,34px); gap:7px; }
 .mparts { display:flex; align-items:center; gap:14px; padding-top:9px; } .mparts > div { display:flex; align-items:center; gap:4px; } .mparts b { font-size:16px; margin-right:6px; } .mparts small { font-size:15px; line-height:1.15; color:var(--dim); }
 .mparts button { min-height:38px; padding:0 14px; background:var(--ink3); font-weight:700; font-size:16px; white-space:nowrap; border-bottom:4px solid transparent; } .mparts .on { background:var(--text); color:var(--ink); border-color:var(--good); } body:not(.touch) .mparts button:not(.on):hover { background:var(--line); }
+.mquick { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 14px; padding-top:9px; margin-top:8px; border-top:1px solid rgba(255,255,255,.08); }
+.mq-info { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:14px; color:var(--dim); } .mq-info b { color:var(--text); font-weight:700; }
+.mq-btns { display:flex; flex-wrap:wrap; gap:5px; } .mq-btns button { min-height:34px; padding:0 12px; background:var(--ink3); color:var(--text); border-bottom:3px solid var(--hot); font-weight:700; font-size:14px; text-transform:uppercase; cursor:pointer; } body:not(.touch) .mq-btns button:hover { background:var(--hot); color:#111; }
+@media (max-width:900px) and (orientation:portrait) { .mq-btns { width:100%; } .mq-btns button { flex:1 1 auto; min-height:40px; padding:0 8px; } }
 .touch .mparts button { min-height:44px; }
 .sw { width:34px; height:28px; border-radius:3px; box-shadow:inset 0 0 0 1px rgba(255,255,255,.18); transition:transform .12s; } .sw:hover { transform:scale(1.08); }
 .sw.on { outline:3px solid #fff; outline-offset:-1px; box-shadow:inset 0 0 0 4px var(--ink); }
