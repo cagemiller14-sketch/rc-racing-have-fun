@@ -50,6 +50,14 @@ const TRACKS = [
   { id: "drag", name: "RC Drag Strip", emoji: "🚦", kind: "drag",
     ctrl: [...Array.from({ length: 11 }, (_, i) => [900 + i*560, 1200]), [6730,1040], [6730,720], ...Array.from({ length: 11 }, (_, i) => [6500 - i*590, 560]), [320,720], [320,1040], [530,1194], [740,1200]],
     feat: [], theme: "dragpark" },
+  // two more street races. Neon Nights: short straights and square corners between the houses. Palm Bay: long, fast bends beside the sea.
+  // New tracks go at the end: saves and online rooms remember a track by its place in this list
+  { id: "neon", name: "Neon Nights", emoji: "🌃",
+    ctrl: [[420,1750],[420,1200],[420,700],[560,460],[900,420],[1250,420],[1420,560],[1450,850],[1600,1010],[1900,1030],[2060,880],[2080,600],[2240,430],[2600,420],[3000,430],[3160,600],[3170,1000],[3160,1300],[3000,1450],[2650,1470],[2250,1470],[2080,1600],[2060,1800],[1900,1950],[1600,1960],[1450,1800],[1430,1550],[1270,1420],[1000,1430],[870,1580],[850,1850],[720,2020],[540,2000]],
+    feat: [], theme: "neon" },
+  { id: "coast", name: "Palm Bay", emoji: "🌴",
+    ctrl: [[420,1800],[420,1250],[450,750],[700,440],[1200,380],[1800,370],[2400,370],[2950,400],[3280,620],[3260,960],[2950,1120],[2550,1050],[2150,900],[1700,840],[1300,900],[1120,1180],[1320,1430],[1750,1440],[2200,1400],[2650,1500],[2900,1760],[2760,2060],[2350,2130],[1900,2010],[1450,1900],[1050,2020],[700,2160],[480,2080]],
+    feat: [], theme: "coast" },
 ];
 // every track is this much longer than the points above (and TW below made the road wider). Lap times only count on one size: change SIZE_TAG when this changes
 const BIGGER = 1.2, SIZE_TAG = "_b";
@@ -82,6 +90,10 @@ const THEMES = {
     sky: ["#2f72c4","#7fb4e6","#dfe9ee","#eef0e6","#a8a878"], fog: 0xd6e2ea, fogFar: 1100, hemi: [0xc2ddff, 0x9a9a72, 1.0], sun: [0xfff0d2, 4.0], sunDir: [0.35, 0.56, -0.60], exposure: 1.0, paved: true, mu: 1.0 },
   dragpark: { ground: "#6f8a44", dirt: "#33343a",
     sky: ["#2f72c4","#7fb4e6","#dfe9ee","#eef0e6","#a8a878"], fog: 0xd6e2ea, fogFar: 1100, hemi: [0xc2ddff, 0x9a9a72, 1.0], sun: [0xfff0d2, 4.0], sunDir: [0.35, 0.56, -0.60], exposure: 1.0, paved: true, mu: 1.0 },
+  neon: { ground: "#4a4a52", dirt: "#2e2f36",
+    sky: ["#0b1330","#16264e","#3a3f5e","#5a4b4c","#3a3a44"], skyGain: 1.0, fog: 0x33355e, fogFar: 850, hemi: [0xa8a4f0, 0x5c4c70, 1.6], sun: [0xdfe2ff, 1.7], sunDir: [0.50, 0.84, -0.42], exposure: 1.12, lamps: true, paved: true, mu: 1.0 },
+  coast: { ground: "#d9c195", dirt: "#5a5a5e",
+    sky: ["#2c6fc0","#79b2e4","#e2e3d6","#f3e6c8","#d9c195"], fog: 0xdfe3dc, fogFar: 1050, hemi: [0xbfdcff, 0xb79a6a, 1.0], sun: [0xffe6bc, 4.2], sunDir: [0.72, 0.60, -0.42], exposure: 1.0, sea: -0.7, paved: true, mu: 1.0 },
 };
 
 const PHOTO = {      // assets/tex/<name>_diff.webp + _nor.webp, assets/sky/<theme>.webp (top 54% of the sphere, sun already turned to match sunDir)
@@ -95,6 +107,8 @@ const PHOTO = {      // assets/tex/<name>_diff.webp + _nor.webp, assets/sky/<the
   touge:    { track: "aerial_asphalt_01", ground: "forest_floor", sky: "touge" },
   airfield: { track: "dirty_concrete",    ground: "grass", sky: "airfield" },
   dragpark: { track: "aerial_asphalt_01", ground: "grass", sky: "airfield" },
+  neon:     { track: "aerial_asphalt_01", ground: "dirty_concrete", sky: "city" },
+  coast:    { track: "aerial_asphalt_01", ground: "aerial_beach_01", sky: "beach" },
 };
 const texLoader = new THREE.TextureLoader();
 const photoCache = new Map();
@@ -248,7 +262,8 @@ const sstep = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a)/(b - a))); retu
 // height (3D units) of the land at world px (x,y). Flat beside the track, gentle infield hills, big scenery beyond the fence. The cars drive on this too.
 const LAND = { farm: { hill: 3.0, far: 62, kind: "roll" }, desert: { hill: 2.6, far: 92, kind: "mesa" }, snow: { hill: 3.2, far: 185, kind: "alp" }, stadium: { hill: 0.7, far: 30, kind: "roll" },
   beach: { hill: 1.5, far: 58, kind: "shore" }, city: { hill: 0.5, far: 0, kind: "flat" },
-  docks: { hill: 0, far: 0, kind: "quay" }, touge: { hill: 5, far: 120, kind: "alp" }, airfield: { hill: 0.5, far: 20, kind: "roll" }, dragpark: { hill: 0.3, far: 20, kind: "roll" } };
+  docks: { hill: 0, far: 0, kind: "quay" }, touge: { hill: 5, far: 120, kind: "alp" }, airfield: { hill: 0.5, far: 20, kind: "roll" }, dragpark: { hill: 0.3, far: 20, kind: "roll" },
+  neon: { hill: 0, far: 0, kind: "flat" }, coast: { hill: 0.9, far: 46, kind: "shore" } };
 // sea side of the beach: which y (world px) the sand starts to dip at, for every x. A bay on the left, a rocky headland on the right
 const shoreAt = x => 184 - 10*Math.sin(x/310) + 900*sstep(-150, -3200, x) - 2600*sstep(WORLD.w + 250, WORLD.w + 2600, x);
 function terrainH(x, y) {

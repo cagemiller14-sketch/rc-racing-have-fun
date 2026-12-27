@@ -53,7 +53,7 @@ const Leagues = (() => {
   function begin(car, i) {
     const c = CUPS[i], d = data(car), r = seededRandom(car + c.id), drift = SHOP[car].cls === "drift";
     const pool = seededShuffle(TRACKS.filter(t => t.kind !== "drag" && (t.kind === "drift") === drift), r), names = seededShuffle(LEAGUE_DRIVERS, r).filter(n => n !== me.name), mine = Career.mine(car).color, cols = [...BOT_COLORS, "#1f8fa8", "#f2f2f2", "#e8381f"].filter(x => colorGap(x, mine) > 90);
-    const rounds = Array.from({ length: c.races }, (_, n) => { const t = pool[(n + i) % pool.length]; let wx = c.wx[n]; if (typeof setWeather !== "function") wx = "clear"; if (t.theme === "snow" && wx === "rain") wx = "snow"; if (wx === "snow" && /desert|beach|airfield/.test(t.theme)) wx = "night"; return { track: t.id, wx }; });
+    const rounds = Array.from({ length: c.races }, (_, n) => { const t = pool[(n + i) % pool.length]; let wx = c.wx[n]; if (typeof setWeather !== "function") wx = "clear"; if (t.theme === "snow" && wx === "rain") wx = "snow"; if (wx === "snow" && /desert|beach|airfield|coast/.test(t.theme)) wx = "night"; return { track: t.id, wx }; });
     d.run = { cup: c.id, n: 0, rounds, rivals: names.slice(0, 5).map((name, j) => ({ name, color: cols[j] })), pts: [0, 0, 0, 0, 0, 0], gain: null, over: null }; Career.save();
   }
   function race(car) {

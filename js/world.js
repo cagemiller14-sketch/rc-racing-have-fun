@@ -32,6 +32,8 @@ const LOOK = {
   touge:   { a: 0xffe6c0, b: 0xe2c08e, dirt: 0xe8e8ee, r1: 0x6f6a5e, r2: 0x8a8272, r3: 0x4c483e, wear: [97, 106], gs: 15, ds: 17, haze: 0.0013, max: 0.86, pipe: [0xcfcdc6, 0xd8261c, 0xf4f1e8] },
   airfield: { a: 0xc8d684, b: 0xe6d890, dirt: 0xe9e4d6, r1: 0x8a7b62, r2: 0x77684f, r3: 0x9a8a6c, wear: [97, 108], gs: 15, ds: 24, haze: 0.0010, max: 0.88, pipe: [0xd9d6cc, 0xd8261c, 0xf4f1e8] },
   dragpark: { a: 0xc8d684, b: 0xe6d890, dirt: 0x8f9096, r1: 0x8a7b62, r2: 0x77684f, r3: 0x9a8a6c, wear: [97, 108], gs: 15, ds: 17, haze: 0.0010, max: 0.88, pipe: [0xd9d6cc, 0xd8261c, 0xf4f1e8] },
+  neon:    { a: 0x9a98a8, b: 0x86849a, dirt: 0x9c9cae, r1: 0x77736c, r2: 0x8d8880, r3: 0x5b5752, wear: [97, 106], gs: 22, ds: 17, haze: 0.0010, max: 0.78, pipe: [0x3a3c46, 0xff2f9a, 0x24c8f2] },
+  coast:   { a: 0xffeccb, b: 0xf6d9a6, dirt: 0xe4e2de, r1: 0xa88a62, r2: 0xd6bd92, r3: 0x7c6244, wear: [97, 106], gs: 17, ds: 17, haze: 0.0010, max: 0.84, pipe: [0xe4dfd2, 0x14a3b4, 0xf6f3ea] },
   city:    { a: 0xa9a59c, b: 0xc0b29c, dirt: 0xf0c8a0, r1: 0x77736c, r2: 0x8d8880, r3: 0x5b5752, wear: [112, 205], gs: 13, ds: 13, haze: 0.0011, max: 0.80, pipe: [0xf2b41a, 0x17181b, 0xf2b41a] },
 };
 const WGLSL = `
@@ -63,7 +65,7 @@ function wMat(key, params, o = {}) {
   o = wxMat(key, o);
   const std = !LOW && !o.cheap && !o.basic, p = { ...params }; if (!std) { delete p.roughness; delete p.metalness; delete p.envMapIntensity; }
   const m = new (o.basic ? THREE.MeshBasicMaterial : std ? THREE.MeshStandardMaterial : THREE.MeshLambertMaterial)(p);
-  m.fog = false; const thm = THEMES[TRACK.theme], kind = TRACK.theme.toUpperCase() + (thm.lamps ? "\n#define K_LAMPS" : "") + (thm.paved ? "\n#define K_PAVED" : "");
+  m.fog = false; const thm = THEMES[TRACK.theme], kind = TRACK.theme.toUpperCase() + (TRACK.theme === "coast" ? "\n#define K_BEACH" : "") + (thm.lamps ? "\n#define K_LAMPS" : "") + (thm.paved ? "\n#define K_PAVED" : "");
   const wx = o.wx || ""; m.customProgramCacheKey = () => key + kind + wx;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, WU);
@@ -143,6 +145,14 @@ const MAT_TERRAIN = { fDecl: `vec3 gTn; float gWet;`, color: `
       float ap = smoothstep(3., 1., p.x + (n2.g - .5)*1.5)*smoothstep(-96., -94., p.x)*smoothstep(-40., -38., p.y)*smoothstep(uBox.y + 40., uBox.y + 38., p.y); vec2 sf = fract(p/13.); float jo = smoothstep(.03, .010, min(min(sf.x, 1. - sf.x), min(sf.y, 1. - sf.y)));
       vec3 co = texture2D(uD, p/uScale.y).rgb*uDT*(.9 + n2.r*.3); co = mix(co, vec3(.10, .13, .035), jo*.75*smoothstep(.3, .6, n2.b)); co = mix(co, vec3(.68, .46, .05), step(abs(p.x + 34. + 5.*sin(p.y*.02)), .22)*.8); g = mix(g, co, ap);
       vec4 w2 = texture2D(uN, p*.0041 + .3); g = mix(g, vec3(.032, .060, .017)*(.5 + 1.2*texture2D(uN, p*.055).g), smoothstep(.54, .58, w2.b + (n2.g - .5)*.15)*smoothstep(80., 130., out_)*.9); }
+  #endif
+  #ifdef K_NEON
+    { vec2 sl = p/9., sf = fract(sl); float jo = smoothstep(.03, .012, min(min(sf.x, 1. - sf.x), min(sf.y, 1. - sf.y))); g *= (.62 + .22*texture2D(uN, floor(sl)*.0137 + .21).r)*(1. - .5*jo); g *= mix(1., .45, smoothstep(30., 90., out_)); }      // pavement slabs
+  #endif
+  #ifdef K_COAST
+    { float d0 = texture2D(uDist, (p*10. + uDG.x)/uDG.yz + uDG.w/uDG.yz).r*1000., in_ = smoothstep(2., 12., p.y - 26. + (n2.g - .5)*6.)*(1. - smoothstep(10., 40., out_));      // mown lawns behind a paved footpath, sand by the water
+      vec3 lawn = mix(vec3(.085, .165, .030), vec3(.135, .205, .045), n2.g)*(.62 + .75*texture2D(uN, p*.21).r); lawn *= .94 + .12*step(.5, fract((p.x + p.y)/15.)); g = mix(g, lawn, in_*smoothstep(150., 158., d0 + (n2.r - .5)*8.));
+      vec2 sf = fract(p/4.6); float jo = smoothstep(.05, .02, min(min(sf.x, 1. - sf.x), min(sf.y, 1. - sf.y))); g = mix(g, vec3(.52, .44, .36)*(.8 + .35*texture2D(uN, floor(p/4.6)*.0371).g)*(1. - .35*jo), (1. - smoothstep(148., 152., d0))*smoothstep(.62, .5, n2.b)*.9); }
   #endif
   // slopes turn to rock
   float slope = 1. - N.y;
@@ -259,6 +269,9 @@ const MAT_PAVED = { vDecl: MAT_TRACK.vDecl, vMain: MAT_TRACK.vMain, fDecl: "vary
   #ifdef K_TOUGE
     c *= .86;
   #endif
+  #ifdef K_NEON
+    c *= .70;
+  #endif
   #ifdef K_AIRFIELD
     { vec2 sf = vec2(fract(s/130.), fract(lat*2. + .5)); float jo = max(1. - smoothstep(.0025, .006, abs(sf.x - .5)), 1. - smoothstep(.010, .022, abs(sf.y - .5))); c *= .93 + .16*texture2D(uN, vec2(floor(s/130. + .5)*.17, floor(lat*2. + .5)*.23)).r; vec3 weed = mix(vec3(.05, .045, .035), vec3(.10, .15, .035), smoothstep(.5, .62, n2.b)); c = mix(c, weed, jo*.8); }
   #endif
@@ -276,6 +289,10 @@ const MAT_PAVED = { vDecl: MAT_TRACK.vDecl, vMain: MAT_TRACK.vMain, fDecl: "vary
     gPnt = max(gPnt, ln(lat, 0., .018)); float ft = s/13.64; if (s < 4600.) { gPnt = max(gPnt, step(.80, al)*step(al, .93)*ln(fract(ft/10. + .5), .5, .02)); for (int i = 0; i < 3; i++) { float m = i == 0 ? 900. : i == 1 ? 1800. : 4500.; gPnt = max(gPnt, step(abs(s - m), 3.)*step(al, .93)); } }
   #elif defined(K_AIRFIELD)
     gPnt = max(gPnt, ln(lat, 0., .034)*step(.42, fract(s/150.))); gPnt = max(gPnt, ln(al, .88, .010));
+  #elif defined(K_NEON)
+    { float zs = abs(fract(s/1450. + .5) - .5)*1450., zb = step(zs, 26.)*(1. - step(.10, abs(vT.z))); gPnt = max(gPnt, ln(lat, 0., .014)*step(.5, fract(s/64.))*(1. - zb)*step(60., zs)); gPnt = max(gPnt, zb*step(al, .86)*step(.5, fract(lat*6.5 + .25))); gPnt = max(gPnt, step(abs(zs - 48.), 3.)*step(al, .90)*(1. - step(.10, abs(vT.z)))); }      // zebra crossings
+  #elif defined(K_COAST)
+    { float y = ln(al, .026, .011); gPnt = max(gPnt, y); pc = mix(pc, vec3(.74, .47, .05), step(al, .1)); }
   #else
     gPnt = max(gPnt, ln(lat, 0., .014)*step(.5, fract(s/64.)));
   #endif
@@ -295,7 +312,7 @@ const MAT_PAVED = { vDecl: MAT_TRACK.vDecl, vMain: MAT_TRACK.vMain, fDecl: "vary
   c *= 1. - gRub; c = mix(c, vec3(.022, .021, .021), gRub*.18);
   // leaves, sand or grass blown to the edges
   float e = smoothstep(.80, 1.02, al + (n2.r - .5)*.28);
-  #ifdef K_TOUGE
+  #if defined(K_TOUGE) || defined(K_COAST)
     c = mix(c, texture2D(uG, p/uScale.x).rgb*uTA*.95, e*.72);
   #else
     c *= 1. - .22*e;
@@ -305,7 +322,7 @@ const MAT_PAVED = { vDecl: MAT_TRACK.vDecl, vMain: MAT_TRACK.vMain, fDecl: "vary
     gTn = texture2D(uDn, u).xyz*2. - 1.; gTn.xy *= (1. - smoothstep(60., 180., cd))*(1. - .5*gPnt);
   #endif
   diffuseColor.rgb = c;`,
-  rough: "roughnessFactor = mix(.86, .60, clamp(gRub*1.4, 0., 1.)); roughnessFactor = mix(roughnessFactor, .55, gPnt*.6);",
+  rough: "roughnessFactor = mix(.86, .60, clamp(gRub*1.4, 0., 1.)); roughnessFactor = mix(roughnessFactor, .55, gPnt*.6);\n#ifdef K_NEON\nroughnessFactor *= .72;\n#endif",
   normal: "{ vec3 nw = normalize(normalize(vWN) + vec3(gTn.x, 0., gTn.y)*.7); normal = normalize((viewMatrix*vec4(nw, 0.)).xyz); }" };
 // low concrete kerb beside a paved road, painted in the bends
 const MAT_KERB = { vDecl: MAT_TRACK.vDecl, vMain: "vT = aT; vA = aA;", fDecl: "varying vec4 vT; varying vec2 vA;", color: `
@@ -616,11 +633,11 @@ function buildTrackside() {
     const m = inst(g, wMat("bale", { map: bt, roughness: 1 }, { color: "diffuseColor.rgb *= .75 + .4*texture2D(uN, vWP.xz*.03 + vWP.y*.05).r;" }), baleJobs.length*2, true); m.receiveShadow = true; let n = 0;
     for (let i = 0; i < baleJobs.length; i++) { const [x, y, a] = baleJobs[i]; const yh = gy(x*S, y*S); for (let q = 0; q < 2; q++) { setInst(m, n++, x*S, yh + 0.93 + q*1.84, y*S, -a + (rand() - 0.5)*0.14, 1); } } m.count = n; m.computeBoundingSphere();
   }
-  if (barrierJobs.length) { const bc = theme === "city" ? [0xf08a1a, 0xe9e7e2] : theme === "desert" ? [0xe9e7e2, 0xe05a16] : null;
+  if (barrierJobs.length) { const two = { city: [0xf08a1a, 0xe9e7e2], neon: [0xe0358f, 0x1fb4dc], coast: [0xf4f1e8, 0x14a3b4] }[theme];
     const sh = new THREE.Shape(); [[-1.0, 0], [-1.0, 0.45], [-0.62, 0.85], [-0.38, 2.3], [-0.26, 2.42], [0.26, 2.42], [0.38, 2.3], [0.62, 0.85], [1.0, 0.45], [1.0, 0]].forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y));
     const g = new THREE.ExtrudeGeometry(sh, { depth: 3.2, bevelEnabled: !LOW, bevelSize: 0.08, bevelThickness: 0.1, bevelSegments: 1 }); g.translate(0, 0, -1.6); g.rotateY(Math.PI/2);
     const m = inst(g, wMat("barrier", { color: 0xffffff, roughness: 0.42 }, { color: "diffuseColor.rgb *= .8 + .3*texture2D(uN, vWP.xz*.05 + vWP.y*.04).r; diffuseColor.rgb = mix(diffuseColor.rgb, uDT*vec3(.25, .18, .12), smoothstep(1.1, 0., vWP.y)*.55);" }), barrierJobs.length, true); m.receiveShadow = true;
-    barrierJobs.forEach(([x, y, a, q], i) => { setInst(m, i, x*S, gy(x*S, y*S), y*S, -a + (rand() - 0.5)*0.05, 1); m.setColorAt(i, col.set(theme === "city" ? bc[q%2] : (q + (theme === "desert" ? 0 : 1))%2 ? 0xe9e7e2 : theme === "desert" ? 0xe05a16 : 0xcf2318)); }); m.computeBoundingSphere();
+    barrierJobs.forEach(([x, y, a, q], i) => { setInst(m, i, x*S, gy(x*S, y*S), y*S, -a + (rand() - 0.5)*0.05, 1); m.setColorAt(i, col.set(two ? two[q%2] : (q + (theme === "desert" ? 0 : 1))%2 ? 0xe9e7e2 : theme === "desert" ? 0xe05a16 : 0xcf2318)); }); m.computeBoundingSphere();
   }
 }
 function feather(x, z, ry, name, H = 11) {      // tall curved club flag
