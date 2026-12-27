@@ -151,7 +151,7 @@ const Garage = (() => {
     // the shell comes off like on a real RC car
     const trim = m.body.children.find(o => o.isMesh && o.geometry.cut > 0); c.shell = new THREE.Group();
     if (trim) { const [hi, lo] = halves(trim.geometry), a = new THREE.Mesh(hi, trim.material), d = new THREE.Mesh(lo, trim.material); for (const o of [a, d]) { o.castShadow = true; o.receiveShadow = Q > 0; } for (const o of [...m.body.children]) if (o !== trim) c.shell.add(o); trim.removeFromParent(); c.shell.add(a); m.body.add(d, c.shell); }
-    const f = s.wx[0], r = s.wx[1], cy = m.cy; c.slot = { motor: V(r + 0.72, cy + 0.26, 0.31), battery: V(0.12, cy + 0.215, -0.275), gears: V(r + 0.72, cy + 0.26, -0.04), servo: V(f - 0.47, cy + 0.2, 0.0), charger: V(0.62, cy + 0.22, 0.27), esc: V(0.05, cy + 0.17, 0.3), brakes: V(f - 0.86, cy + 0.27, 0.24), diff: V(r + 0.16, cy + 0.26, 0), shell: V(0.9, cy + 0.75, 0) }; for (const p in s.slots) c.slot[p] = V(...s.slots[p]);      // a car may say where its parts sit: slots: { motor: [x, y, z], ... }
+    const f = s.wx[0], r = s.wx[1], cy = m.cy; c.slot = { motor: V(r + 0.72, cy + 0.26, 0.31), battery: V(0.12, cy + 0.215, -0.275), gears: V(r + 0.72, cy + 0.26, -0.04), servo: V(f - 0.47, cy + 0.2, 0.0), charger: V(0.35, 0.22, s.wz[0] + 1.05), esc: V(0.05, cy + 0.17, 0.3), brakes: V(f - 0.86, cy + 0.27, 0.24), diff: V(r + 0.16, cy + 0.26, 0), shell: V(0.9, cy + 0.75, 0) }; for (const p in s.slots) c.slot[p] = V(...s.slots[p]);      // a car may say where its parts sit: slots: { motor: [x, y, z], ... }
     for (const p of ["motor", "battery", "gears", "servo", "esc", "brakes", "diff", "charger"]) seat(p, c.parts[p]);
     const lay = new THREE.InstancedMesh(treadOf(tire, c.parts.tires), CarKit.partMat, m.wheels.length); lay.frustumCulled = false; m.g.add(lay); c.mine.push(lay); c.tread = lay; seat("shocks", c.parts.shocks);
     if (how === "drop") { R.drop = 1.5; R.up = 0; } if (how === "drop" && old) m.lastAir = true;
@@ -164,9 +164,10 @@ const Garage = (() => {
     if (id === "battery") { const k = "label" + lv; if (!R.parts.has(k)) { const p = new THREE.PlaneGeometry(0.84, 0.42), u = p.attributes.uv; for (let i = 0; i < 4; i++) u.setY(i, 1 - (lv + 1 - u.getY(i))/6); R.parts.set(k, p); R.own.push(p); } const h = lv > 1 ? 0.277 : 0.167, a = me2(R.parts.get(k), R.labMat); a.rotation.set(-HP, 0, Math.PI); a.position.y = h; a.castShadow = false; }
     return g;
   }
-  function seat(id, lv) {                                  // put a part on the car
+  function seat(id, lv) {                                  // put a part on the car (or on the pit bench for external charger)
     const c = R.car; c.parts[id] = lv; if (id === "shell") return; if (id === "tires") { if (c.tread) c.tread.geometry = treadOf(c.tire, lv); return; } if (id === "shocks") { if (c.m.shocks) c.m.shocks.geometry = geoOf(id, lv, c.m.spec.wrR > 1 ? 1.45 : 1); return; }
-    if (c.on[id]) c.on[id].removeFromParent(); const o = c.on[id] = solid(id, lv); o.position.copy(c.slot[id]); c.m.body.add(o);
+    if (c.on[id]) c.on[id].removeFromParent(); const o = c.on[id] = solid(id, lv); o.position.copy(c.slot[id]);
+    if (id === "charger") { o.scale.setScalar(1.75); c.m.g.add(o); } else c.m.body.add(o);
   }
   // where a part sits, in the car's own space
   const q0 = new THREE.Quaternion(), p0 = V(0, 0, 0), s0 = V(0, 0, 0), p1 = V(0, 0, 0), m0 = new THREE.Matrix4(), m1 = new THREE.Matrix4();
@@ -174,10 +175,11 @@ const Garage = (() => {
     const c = R.car; o.quaternion.identity(); o.scale.set(1, 1, 1);
     if (id === "tires") { const w = c.m.wheels[0]; w.mesh.getMatrixAt(w.i, m0); m0.decompose(o.position, o.quaternion, s0); }
     else if (id === "shocks" && c.m.shocks) { c.m.shocks.getMatrixAt(0, m0); m0.decompose(o.position, o.quaternion, o.scale); }
+    else if (id === "charger") { o.position.copy(c.slot.charger); o.scale.setScalar(1.75); }
     else o.position.copy(c.slot[id] || p1.set(c.m.wheels[0].x, c.m.wheels[0].wr*1.6, c.m.wheels[0].z*0.6)).add(c.m.body.position);
   }
   // how to look at each part: car angle, camera height angle, distance, where the loose part floats, shell off
-  const VIEW = { motor: [0.35, 0.62, 5.2, 0, 1.0, 0, 1], battery: [2.75, 0.68, 5.6, 0, 0.95, 0, 1], gears: [3.45, 0.55, 5.6, 0, 0.85, 0, 1], servo: [2.55, 0.85, 5.2, 0, 0.95, 0, 1], charger: [0.65, 0.66, 5.4, 0, 0.98, 0, 1], shocks: [0.75, 0.34, 6.4, 0.75, 0.3, 1.25, 1], tires: [0.32, 0.2, 7.2, 0.35, 0.75, 1.35, 0], esc: [0.55, 0.7, 5.2, 0, 0.95, 0, 1], brakes: [0.7, 0.55, 5.2, 0, 0.95, 0, 1], diff: [3.5, 0.6, 5.4, 0, 0.9, 0, 1], shell: [0.6, 0.3, 7.6, 0.2, 1.1, 0, 0] };
+  const VIEW = { motor: [0.35, 0.62, 5.2, 0, 1.0, 0, 1], battery: [2.75, 0.68, 5.6, 0, 0.95, 0, 1], gears: [3.45, 0.55, 5.6, 0, 0.85, 0, 1], servo: [2.55, 0.85, 5.2, 0, 0.95, 0, 1], charger: [0.32, 0.46, 5.6, 0, 0.9, 0, 0], shocks: [0.75, 0.34, 6.4, 0.75, 0.3, 1.25, 1], tires: [0.32, 0.2, 7.2, 0.35, 0.75, 1.35, 0], esc: [0.55, 0.7, 5.2, 0, 0.95, 0, 1], brakes: [0.7, 0.55, 5.2, 0, 0.95, 0, 1], diff: [3.5, 0.6, 5.4, 0, 0.9, 0, 1], shell: [0.6, 0.3, 7.6, 0.2, 1.1, 0, 0] };
   function focus(id, next) {                               // next = the level (or { type, lv }) that floats beside the car
     const same = R.focus && R.focus.id === id; if (R.focus && R.focus.o) R.focus.o.removeFromParent(); R.focus = null; R.idle = same ? R.idle : 9; if (!same) R.ux = 0; if (!id || !R.car) return;
     let o = null; if (next != null) { o = solid(id, next); R.car.m.g.add(o); o.scale.setScalar(0.001); } R.focus = { id, o, t: 0 };
