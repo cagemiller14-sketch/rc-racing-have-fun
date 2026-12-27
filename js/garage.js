@@ -4,9 +4,10 @@
 
 // ---------- the 3D room ----------
 const Garage = (() => {
-  const V = (x, y, z) => new THREE.Vector3(x, y, z), TOP = 0.22, LV = [0x8b9096, 0x2a7fff, 0x9a4dff, 0xffb01f, 0xff3b5c, 0x19e3d2];        // part colours for the six steps
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), TOP = 0.22, LV = [0x8b9096, 0x2559b8, 0x6a38b0, 0xc48a22, 0xb3263e, 0x118a84];        // part colours for the six steps
   const mat4 = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(sx, sy, sz));
   const M = { rubber: [0.9, 0, 0], satin: [0.55, 0, 0], gloss: [0.22, 0.05, 0], alu: [0.3, 0.85, 0], steel: [0.32, 0.8, 0], glow: [0.3, 0, LOW ? 0.9 : 3.2], led: [0.3, 0, LOW ? 0.9 : 1.6] };
+  const HP = Math.PI/2;
   // merges coloured pieces into one mesh that uses the cars' own material
   class Bits {
     constructor() { this.p = []; this.n = []; this.c = []; this.r = []; this.i = []; }
@@ -17,53 +18,80 @@ const Garage = (() => {
     }
     box(w, h, d, x, y, z, c, k, rx, ry, rz) { return this.add(new THREE.BoxGeometry(w, h, d), mat4(x, y, z, rx, ry, rz), c, k); }
     cyl(r0, r1, h, x, y, z, c, k, rx, ry, rz, seg = 16) { return this.add(new THREE.CylinderGeometry(r1, r0, h, seg), mat4(x, y, z, rx, ry, rz), c, k); }
+    // a box with soft edges, a gear with real teeth, a wire
+    rbox(w, h, d, x, y, z, c, k, rx, ry, rz, r = 0.03) { if (LOW) return this.box(w, h, d, x, y, z, c, k, rx, ry, rz); r = Math.min(r, h*0.4, w*0.3, d*0.3); const a = w/2 - r, b = d/2 - r, q = new THREE.Shape(); q.moveTo(-a, -b); q.lineTo(a, -b); q.lineTo(a, b); q.lineTo(-a, b); q.closePath(); const g = new THREE.ExtrudeGeometry(q, { depth: h - r*2, bevelEnabled: true, bevelSize: r, bevelThickness: r, bevelSegments: 2, curveSegments: 1 }); g.translate(0, 0, r - h/2); g.rotateX(-HP); return this.add(g, mat4(x, y, z, rx, ry, rz), c, k); }
+    gear(r, n, w, holes, x, y, z, c, k) { const q = new THREE.Shape(), t = r*(n > 30 ? 0.07 : 0.16); for (let i = 0; i < n; i++) { const a = i/n*Math.PI*2, p = Math.PI*2/n; for (const [u, v] of [[0, r - t], [0.2, r], [0.48, r], [0.68, r - t]]) q[i || u ? "lineTo" : "moveTo"](Math.cos(a + u*p)*v, Math.sin(a + u*p)*v); } q.closePath(); for (let i = 0; i < holes; i++) { const a = i/holes*Math.PI*2, h = new THREE.Path(); h.absarc(Math.cos(a)*r*0.6, Math.sin(a)*r*0.6, r*0.17, 0, Math.PI*2, true); q.holes.push(h); } const g = new THREE.ExtrudeGeometry(q, { depth: w, bevelEnabled: false, curveSegments: 6 }); g.translate(0, 0, -w/2); return this.add(g, mat4(x, y, z), c, k); }
+    wire(p, r, c, k = "gloss") { return this.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(q => V(...q))), LOW ? 10 : 24, r, LOW ? 4 : 7), mat4(0, 0, 0), c, k); }
+    screw(x, y, z, r = 0.03) { this.cyl(r, r, 0.02, x, y, z, 0xaab0b8, "steel", 0, 0, 0, 10); return this.cyl(r*0.5, r*0.5, 0.004, x, y + 0.011, z, 0x0c0d0f, "satin", 0, 0, 0, 6); }
     geo() {
       const g = new THREE.BufferGeometry(), F = (a, n) => new THREE.Float32BufferAttribute(a, n), n = this.p.length/3, u = new Float32Array(n*2); for (let i = 0; i < n; i++) { u[i*2] = 0.5; u[i*2 + 1] = 0.114; }      // the white spot of the cars' picture
       g.setAttribute("position", F(this.p, 3)); g.setAttribute("normal", F(this.n, 3)); g.setAttribute("uv", F(u, 2)); g.setAttribute("color", F(this.c, 3)); g.setAttribute("rme", F(this.r, 3)); g.setIndex(this.i); g.computeBoundingSphere(); return g;
     }
   }
-  const HP = Math.PI/2;
 
   // ---------- the parts, one model for each level ----------
-  function gearGeo(b, r, teeth, w, x, y, z, c, k) {
-    b.cyl(r*0.93, r*0.93, w, x, y, z, c, k, HP, 0, 0, 28); for (let i = 0; i < teeth; i++) { const a = i/teeth*Math.PI*2; b.box(r*0.14, r*0.1 + 0.012, w, x + Math.cos(a)*r*0.97, y + Math.sin(a)*r*0.97, z, c, k, 0, 0, a); }
-    b.cyl(r*0.62, r*0.62, w + 0.02, x, y, z, 0x1b1d21, "satin", HP, 0, 0, 20); b.cyl(r*0.24, r*0.24, w + 0.07, x, y, z, 0xd9dee4, "steel", HP, 0, 0, 12);
-    if (r > 0.2) for (let i = 0; i < 5; i++) { const a = i/5*Math.PI*2; b.box(r*0.62, r*0.16, w + 0.03, x + Math.cos(a)*r*0.4, y + Math.sin(a)*r*0.4, z, c, k, 0, 0, a); }
-  }
+  function fan(b, x, y, z, w, c) { b.rbox(w, 0.075, w, x, y, z, 0x101114, "satin", 0, 0, 0, 0.02); b.cyl(w*0.43, w*0.43, 0.006, x, y + 0.037, z, 0x050607, "satin", 0, 0, 0, 24); for (let i = 0; i < 7; i++) { const a = i/7*Math.PI*2; b.box(w*0.29, 0.007, w*0.13, x + Math.cos(a)*w*0.25, y + 0.043, z + Math.sin(a)*w*0.25, 0x3f444b, "satin", 0.35, -a, 0); } b.cyl(w*0.13, w*0.13, 0.014, x, y + 0.045, z, c, "satin", 0, 0, 0, 16); for (const p of [-1, 1]) for (const q of [-1, 1]) b.cyl(0.014, 0.014, 0.01, x + p*w*0.42, y + 0.04, z + q*w*0.42, 0xaab0b8, "steel", 0, 0, 0, 8); }
+  // stickers: name on the part, size, place, piece of the sticker picture (rows are the six levels)
+  const STICK = {
+    battery: lv => [[1.06, 0.5, 0, (lv > 1 ? 0.18 : 0.15) + 0.002, 0, -HP, 0, Math.PI, 0, 640], [1.06, 0.24, 0, 0.01, -0.262, 0, Math.PI, 0, 0, 640]],
+    servo: () => [[0.36, 0.13, 0, 0.005, 0.1265, 0, 0, 0, 640, 832], [0.36, 0.13, 0, 0.005, -0.1265, 0, Math.PI, 0, 640, 832]],
+    esc: () => [[0.36, 0.09, 0, -0.01, 0.2015, 0, 0, 0, 832, 1024]],
+    charger: () => [[0.72, 0.36, -0.02, 0.4215, -0.08, -HP, 0, 0, 1024, 1280]],
+    motor: () => [[0.3, 0.13, 0, 0, 0, 0, 0, 0, 1280, 1536]],
+  };
+  function stickers() { return canvasTex(1536, 768, (c, w, h) => {
+    const F = (s, t = "italic 900") => { c.font = `${t} ${s}px "Sofia Sans Extra Condensed","Arial Narrow",Impact,sans-serif`; }, bar = ["#6d7279", "#2559b8", "#6a38b0", "#c48a22", "#b3263e", "#118a84"], mah = [3000, 4200, 5000, 5600, 6400, 7200], cel = [2, 2, 3, 3, 4, 4];
+    c.fillStyle = "#101216"; c.fillRect(0, 0, w, h); c.textBaseline = "middle";
+    for (let i = 0; i < 6; i++) { const y = i*128, T = (t, x, yy, s, col, st) => { F(s, st); c.fillStyle = col; c.fillText(t, x, y + yy); };
+      // battery
+      c.fillStyle = "#e9eaec"; c.fillRect(0, y, 640, 128); c.fillStyle = bar[i]; c.beginPath(); c.moveTo(0, y); c.lineTo(236, y); c.lineTo(196, y + 128); c.lineTo(0, y + 128); c.fill(); c.fillStyle = "#15171b"; c.beginPath(); c.moveTo(244, y); c.lineTo(258, y); c.lineTo(218, y + 128); c.lineTo(204, y + 128); c.fill();
+      T("RC RUSH", 14, 44, 56, "#fff"); T("LiPo RACE PACK", 16, 94, 30, "#fff", "800"); T(mah[i] + " mAh", 272, 42, 62, "#15171b"); T(cel[i] + "S  " + (cel[i]*3.7).toFixed(1) + "V  " + [30, 50, 65, 80, 100, 120][i] + "C", 252, 96, 40, bar[i], "900"); c.strokeStyle = "#c9201c"; c.lineWidth = 3; c.strokeRect(530, y + 14, 96, 100); T("! CAUTION", 538, 32, 22, "#c9201c", "900"); for (let q = 0; q < 6; q++) { c.fillStyle = "#6a6e75"; c.fillRect(538, y + 50 + q*10, 80 - (q*17 % 30), 4); }
+      // servo, speed control
+      c.fillStyle = "#15171b"; c.fillRect(640, y, 384, 128); T("RUSH", 652, 46, 62, "#fff"); T([6, 12, 18, 25, 32, 40][i] + "KG DIGITAL", 652, 98, 34, "#c9ced4", "800"); T([40, 60, 80, 100, 120, 160][i] + "A", 846, 46, 66, "#fff"); T("BRUSHLESS ESC", 846, 98, 30, "#c9ced4", "800");
+      // charger screen, motor
+      c.fillStyle = "#0b1a2c"; c.fillRect(1024, y, 256, 128); T("LiPo " + cel[i] + "S", 1036, 26, 32, "#bfe3ff", "800"); T("CHARGING", 1164, 26, 28, "#5fe08a", "800"); T((cel[i]*4.2).toFixed(2) + "V", 1036, 66, 48, "#fff", "800"); T([2, 4, 6, 8, 10, 12][i] + ".0A", 1172, 66, 48, "#fff", "800"); c.fillStyle = "#1d3a5a"; c.fillRect(1036, y + 98, 232, 16); c.fillStyle = "#5fe08a"; c.fillRect(1036, y + 98, 190, 16);
+      c.fillStyle = "#1a1c20"; c.fillRect(1280, y, 256, 128); T("RUSH", 1292, 44, 60, "#fff"); T([21.5, 17.5, 13.5, 8.5, 6.5, 4.5][i] + "T BRUSHLESS", 1292, 96, 34, "#dfe3e8", "800"); c.fillStyle = bar[i]; c.fillRect(1280, y + 118, 256, 10); }
+  }); }
   function partGeo(id, lv, wide) {
     const b = new Bits(), c = LV[lv];
-    if (id === "motor") {
-      b.cyl(0.262, 0.262, 0.5, 0, 0, 0, lv ? c : 0x7d8288, lv ? "alu" : "steel", HP, 0, 0, 26); b.cyl(0.268, 0.268, 0.1, 0, 0, 0.23, 0x15171a, "satin", HP, 0, 0, 26); b.cyl(0.268, 0.268, 0.06, 0, 0, -0.23, 0x15171a, "satin", HP, 0, 0, 26);
-      for (let i = 0; i < 2 + lv*2; i++) b.cyl(0.3, 0.3, 0.018, 0, 0, -0.17 + i*0.042, lv ? c : 0x9a9fa5, "alu", HP, 0, 0, 26);
-      b.cyl(0.035, 0.035, 0.24, 0, 0, -0.33, 0xe2e6ea, "steel", HP); for (let i = 0; i < 3; i++) b.box(0.07, 0.07, 0.1, -0.12 + i*0.12, 0.2, 0.26, 0xe8b84a, "steel");
-      if (lv > 2) { b.box(0.34, 0.1, 0.34, 0, 0.32, 0.02, 0x15171a); b.cyl(0.13, 0.13, 0.03, 0, 0.375, 0.02, c, "alu"); for (let i = 0; i < 5; i++) b.box(0.13, 0.012, 0.045, Math.cos(i*1.257)*0.07, 0.395, 0.02 + Math.sin(i*1.257)*0.07, 0xf2f2f2, "satin", 0.4, -i*1.257, 0); }
-    } else if (id === "battery") {
-      const h = lv > 1 ? 0.44 : 0.33; b.box(1.38, h, 0.47, 0, (h - 0.33)/2, 0, lv ? c : 0x3b4148, "gloss"); b.box(0.09, h + 0.02, 0.49, -0.58, (h - 0.33)/2, 0, 0x121417); b.box(0.09, h + 0.02, 0.49, 0.58, (h - 0.33)/2, 0, 0x121417);
-      b.cyl(0.03, 0.03, 0.3, 0.72, 0.1, 0.1, 0xd01c1c, "satin", 0, 0, 1.2); b.cyl(0.03, 0.03, 0.3, 0.72, 0.1, -0.06, 0x111111, "satin", 0, 0, 1.2); b.box(0.16, 0.12, 0.26, 0.86, 0.17, 0.02, 0xf2c418, "gloss");
-    } else if (id === "gears") {
-      const col = [0xe9e7e0, 0x2f7dff, 0xaab2ba, 0xffb01f, 0xff3b5c, 0x19e3d2][lv], k = lv > 1 ? "steel" : "gloss"; gearGeo(b, 0.31, 30, 0.08, 0.1, 0.4, 0, col, k); gearGeo(b, 0.12, 13, 0.1, 0, -0.01, 0, 0xc9ced4, "steel");
-    } else if (id === "servo") {
-      b.box(0.3, 0.34, 0.44, 0, 0, 0, lv ? 0x17191d : 0x3a3e44, "satin"); b.box(0.31, 0.2, 0.45, 0, -0.02, 0, c, lv ? "gloss" : "satin"); b.box(0.24, 0.03, 0.66, 0, 0.1, 0, 0x17191d); b.cyl(0.07, 0.07, 0.1, 0, 0.2, 0.11, 0xe8b84a, "steel"); b.box(0.09, 0.05, 0.36, 0, 0.25, 0.2, lv > 1 ? c : 0xf2f2f2, lv > 1 ? "alu" : "satin"); b.cyl(0.03, 0.03, 0.08, 0, 0.27, 0.34, 0xe2e6ea, "steel");
-    } else if (id === "charger") {
-      b.box(0.46, 0.22, 0.42, 0, 0, 0, lv ? 0x171a20 : 0x383d44, "satin");
-      b.box(0.47, 0.08, 0.43, 0, 0.08, 0, lv ? c : 0x5d646d, lv ? "alu" : "satin");
-      b.box(0.24, 0.02, 0.18, 0.04, 0.125, 0, [0x45dc86, 0x19d3f3, 0xb86bff, 0xffc93c, 0xff7a1a, 0xff3d3d][lv], "led");
-      for (let i = 0; i < 2 + lv; i++) b.box(0.028, 0.05, 0.36, -0.18 + i*0.07, 0.135, 0, lv ? c : 0x777e87, "alu");
-      b.cyl(0.028, 0.028, 0.18, 0.24, 0.02, 0.08, 0xe02d1b, "satin", 0, 0, HP); b.cyl(0.028, 0.028, 0.18, 0.24, 0.02, -0.08, 0x121417, "satin", 0, 0, HP);
-      b.cyl(0.036, 0.036, 0.06, 0.33, 0.02, 0.08, 0xffc93c, "steel", 0, 0, HP); b.cyl(0.036, 0.036, 0.06, 0.33, 0.02, -0.08, 0xffc93c, "steel", 0, 0, HP);
+    // sizes come from real 1/10 parts, one unit is about 80 mm: motor 36 x 50, battery 96 x 47 x 25, servo 40 x 20 x 38, speed control 38 x 32
+    const blk = 0x15171a, stl = 0xc9ced4, brass = 0xc9a24a;
+    if (id === "motor") {                                // brushless motor lying across the car, shaft towards the gears
+      b.cyl(0.225, 0.225, 0.42, 0, 0, 0, lv ? 0x2b2e33 : 0x8d9299, lv ? "alu" : "steel", HP, 0, 0, 32); b.cyl(0.232, 0.232, 0.07, 0, 0, -0.2, lv ? c : 0x6d7279, "alu", HP, 0, 0, 32); b.cyl(0.21, 0.23, 0.1, 0, 0, 0.24, blk, "satin", HP, 0, 0, 32); b.cyl(0.232, 0.232, 0.025, 0, 0, 0.18, lv ? c : 0x6d7279, "alu", HP, 0, 0, 32);
+      b.cyl(0.09, 0.09, 0.03, 0, 0, 0.295, 0x3a3e45, "alu", HP, 0, 0, 18); b.cyl(0.03, 0.03, 0.2, 0, 0, -0.32, stl, "steel", HP, 0, 0, 12);
+      for (let i = 0; i < 3; i++) { b.rbox(0.07, 0.05, 0.12, -0.11 + i*0.11, 0.215, 0.25, brass, "steel", 0, 0, 0, 0.01); b.cyl(0.028, 0.028, 0.03, -0.11 + i*0.11, 0.25, 0.27, 0xd4d8dc, "steel", 0, 0, 0, 10); }
+      for (let i = 0; i < 6; i++) { const a = i*Math.PI/3 + 0.3; b.box(0.02, 0.07, 0.012, Math.cos(a)*0.15, Math.sin(a)*0.15, 0.292, 0x050607, "satin", 0, 0, a); }
+      if (lv > 1) { b.rbox(0.4, 0.05, 0.3, 0, 0.225, -0.01, 0x24272c, "alu"); for (let i = 0; i < 9; i++) b.box(0.014, 0.07 + (lv > 3 ? 0.03 : 0), 0.29, -0.18 + i*0.045, 0.28, -0.01, 0x33373d, "alu"); for (const x of [-1, 1]) b.box(0.03, 0.2, 0.26, x*0.215, 0.13, -0.01, 0x24272c, "alu", 0, 0, x*0.22); }
+      if (lv > 3) fan(b, 0, 0.36, -0.01, 0.27, c);
+    } else if (id === "battery") {                       // hard case pack, the sticker is laid over it
+      const h = lv > 1 ? 0.33 : 0.3, y = (h - 0.3)/2; b.rbox(1.24, h, 0.52, 0, y, 0, lv ? 0x1b1d21 : 0x2d3036, "satin", 0, 0, 0, 0.035); for (const x of [-0.6, 0.6]) b.rbox(0.05, h + 0.012, 0.53, x, y, 0, 0x101114, "satin", 0, 0, 0, 0.02);
+      for (const z of [-0.12, 0.12]) { b.cyl(0.045, 0.045, 0.012, 0.53, y + h/2, z, z < 0 ? 0xb01818 : 0x0a0b0c, "satin", 0, 0, 0, 14); b.cyl(0.026, 0.026, 0.05, 0.53, y + h/2 + 0.015, z, brass, "steel", 0, 0, 0, 12); }
+    } else if (id === "gears") {                         // big spur gear on its shaft, small pinion on the motor
+      b.gear(0.265, lv > 2 ? 60 : 48, 0.055, 6, 0, 0, 0, [0xdedbd2, 0x1d1f23, 0x24272c, 0x24272c, 0x1a1c20, 0x1a1c20][lv], lv ? "satin" : "gloss"); b.cyl(0.095, 0.095, 0.11, 0, 0, 0, lv ? c : 0x7d8288, "alu", HP, 0, 0, 20); b.cyl(0.032, 0.032, 0.34, 0, 0, 0, stl, "steel", HP, 0, 0, 12); for (let i = 0; i < 4; i++) { const a = i*HP + 0.6; b.cyl(0.016, 0.016, 0.125, Math.cos(a)*0.065, Math.sin(a)*0.065, 0, stl, "steel", HP, 0, 0, 8); }
+      b.gear(0.095, 17, 0.09, 0, -0.35, 0, 0, lv > 2 ? 0x8f959d : brass, "steel"); b.cyl(0.055, 0.055, 0.12, -0.35, 0, 0.03, lv > 2 ? 0x8f959d : brass, "steel", HP, 0, 0, 14);
+    } else if (id === "servo") {                         // steering servo: three-piece case, ears with screws, arm on top
+      b.rbox(0.5, 0.12, 0.25, 0, -0.14, 0, blk, "satin"); b.rbox(0.5, 0.17, 0.25, 0, 0.005, 0, lv ? c : 0x33373d, lv ? "alu" : "satin", 0, 0, 0, 0.012); b.rbox(0.5, 0.11, 0.25, 0, 0.145, 0, blk, "satin"); b.rbox(0.68, 0.035, 0.24, 0, 0.085, 0, blk, "satin", 0, 0, 0, 0.01);
+      for (const x of [-0.295, 0.295]) for (const z of [-0.07, 0.07]) b.screw(x, 0.11, z, 0.024); b.cyl(0.085, 0.085, 0.05, 0.13, 0.215, 0, blk, "satin", 0, 0, 0, 20); b.cyl(0.04, 0.04, 0.07, 0.13, 0.25, 0, brass, "steel", 0, 0, 0, 16);
+      b.rbox(0.1, 0.035, 0.3, 0.13, 0.275, -0.1, lv > 1 ? c : 0xe4e4e0, lv > 1 ? "alu" : "satin", 0, 0, 0, 0.015); b.screw(0.13, 0.3, 0, 0.03); b.cyl(0.035, 0.035, 0.07, 0.13, 0.3, -0.21, stl, "steel", 0, 0, 0, 12);
+    } else if (id === "charger") {                       // battery charger: stays on the bench, never in the car
+      b.rbox(1.1, 0.42, 0.8, 0, 0.21, 0, lv ? 0x1b1e23 : 0x3a3f46, "satin", 0, 0, 0, 0.06); b.rbox(1.12, 0.05, 0.82, 0, 0.12, 0, lv ? c : 0x5d646d, lv ? "alu" : "satin", 0, 0, 0, 0.02); for (const x of [-0.42, 0.42]) for (const z of [-0.28, 0.28]) b.cyl(0.05, 0.05, 0.03, x, 0, z, 0x08090a, "rubber", 0, 0, 0, 12);
+      for (let i = 0; i < 4; i++) b.cyl(0.045, 0.045, 0.03, -0.3 + i*0.2, 0.43, 0.27, i === 3 ? 0xb3263e : 0x4a4f57, "satin", 0, 0, 0, 14); for (let i = 0; i < 7; i++) b.box(0.012, 0.18, 0.02, -0.56, 0.24, -0.24 + i*0.08, 0x050607, "satin", 0, HP);
+      for (const [z, q] of [[0.1, 0xb01818], [-0.06, 0x0a0b0c]]) { b.cyl(0.045, 0.045, 0.05, 0.57, 0.24, z, q, "satin", 0, 0, HP, 14); b.cyl(0.026, 0.026, 0.16, 0.64, 0.24, z, q, "satin", 0, 0, HP, 12); b.wire([[0.7, 0.24, z], [0.86, 0.2, z], [0.92, 0.05, z*0.8 + 0.06], [0.84, 0.03, 0.3 + z*0.5], [0.6, 0.03, 0.62 + z*0.3], [0.32, 0.035, 0.66 + z*0.35]], 0.024, q); } b.rbox(0.2, 0.09, 0.15, 0.24, 0.05, 0.67, 0xd9a91c, "satin", 0, 0, 0, 0.02);
     } else if (id === "shocks") {                        // one unit long along y, like the cars' own shocks
-      const f = (lv > 2 ? 1.06 : 1)*(wide || 1), body = lv > 1 ? c : lv ? 0xc8ced5 : 0x55595f;
-      b.cyl(0.08*f, 0.08*f, 0.46, 0, 0.2, 0, body, lv ? "alu" : "satin"); b.cyl(0.105*f, 0.105*f, 0.1, 0, 0.45, 0, lv ? c : 0x2a2d31, lv ? "alu" : "satin"); b.cyl(0.125*f, 0.125*f, 0.04, 0, 0.29, 0, lv ? c : 0x2a2d31, lv ? "alu" : "satin"); b.cyl(0.028*f, 0.028*f, 0.52, 0, -0.24, 0, 0xe6eaee, "steel", 0, 0, 0, 8); b.cyl(0.125*f, 0.125*f, 0.06, 0, -0.41, 0, 0x1b1c1f);
-      const p = [], n = 6, sg = 8; for (let i = 0; i <= n*sg; i++) { const a = i/sg*Math.PI*2; p.push(V(Math.cos(a)*0.115*f, -0.38 + 0.65*i/(n*sg), Math.sin(a)*0.115*f)); }
-      b.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), n*sg, 0.021*f, Q ? 5 : 3), mat4(0, 0, 0), lv ? c : 0x9a9fa5, "gloss"); if (lv > 2) b.cyl(0.042*f, 0.042*f, 0.28, 0.12*f, 0.28, 0, 0x1b1c1f, "gloss");
-    } else if (id === "brakes") {                        // disc with holes, clamp over the top
-      const r = 0.2 + Math.min(lv, 3)*0.018; b.cyl(r, r, 0.03, 0, 0, 0, lv > 2 ? 0x2b2e33 : 0xc9ced4, lv > 2 ? "satin" : "steel", HP, 0, 0, 28); b.cyl(r*0.5, r*0.5, 0.05, 0, 0, 0, lv ? c : 0x7d8288, "alu", HP, 0, 0, 20); if (lv) for (let i = 0; i < 10; i++) { const a = i*Math.PI/5; b.cyl(0.018, 0.018, 0.036, Math.cos(a)*r*0.76, Math.sin(a)*r*0.76, 0, 0x0c0d0f, "satin", HP, 0, 0, 8); }
-      b.cyl(0.03, 0.03, 0.3, 0, 0, 0, 0xe2e6ea, "steel", HP); b.box(0.2, 0.13, 0.14, 0, r*0.86, 0, lv ? c : 0x55595f, lv ? "gloss" : "satin"); b.box(0.22, 0.03, 0.09, 0, r*0.86 + 0.07, 0, 0x17191d);
-    } else if (id === "diff") {                          // case with a ring gear and two outputs
-      b.cyl(0.15, 0.15, 0.2, 0, 0, 0, lv ? c : 0x7d8288, lv ? "alu" : "satin", HP, 0, 0, 22); gearGeo(b, 0.21, 24, 0.05, 0, 0, 0.1, 0xc9ced4, "steel"); b.cyl(0.06, 0.06, 0.52, 0, 0, 0, 0xe2e6ea, "steel", HP, 0, 0, 12); for (const z of [-0.24, 0.24]) b.cyl(0.085, 0.085, 0.09, 0, 0, z, 0x202226, "steel", HP, 0, 0, 14); for (let i = 0; i < 4; i++) b.cyl(0.02, 0.02, 0.03, Math.cos(i*1.571 + 0.8)*0.1, Math.sin(i*1.571 + 0.8)*0.1, -0.105, 0xf2f2f2, "steel", HP, 0, 0, 8);
-    } else if (id === "esc") {                           // box with cooling fins, a fan and wires
-      b.box(0.46, 0.2, 0.36, 0, 0, 0, 0x17191d, "satin"); b.box(0.47, 0.06, 0.37, 0, -0.03, 0, c, lv ? "gloss" : "satin"); for (let i = 0; i < 6; i++) b.box(0.025, 0.09, 0.32, -0.18 + i*0.072, 0.13, 0, lv ? c : 0x8b9096, "alu");
-      if (lv > 1) { b.box(0.27, 0.07, 0.27, 0, 0.2, 0, 0x101114); b.cyl(0.115, 0.115, 0.02, 0, 0.24, 0, lv > 2 ? c : 0x3a3e44, "alu"); for (let i = 0; i < 5; i++) b.box(0.1, 0.012, 0.04, Math.cos(i*1.257)*0.055, 0.255, Math.sin(i*1.257)*0.055, 0xf2f2f2, "satin", 0.4, -i*1.257, 0); } for (let i = 0; i < 3; i++) b.cyl(0.022, 0.022, 0.24, -0.32, 0, -0.1 + i*0.1, [0xd01c1c, 0xf2c418, 0x1f6fe8][i], "satin", 0, 0, HP, 8);
+      const f = (lv > 2 ? 1.06 : 1)*(wide || 1);
+      b.cyl(0.08*f, 0.08*f, 0.44, 0, 0.2, 0, lv > 2 ? 0x2b2e33 : lv ? 0xc8ced5 : 0x55595f, lv ? "alu" : "satin", 0, 0, 0, 20); b.cyl(0.095*f, 0.09*f, 0.09, 0, 0.43, 0, lv ? c : 0x2a2d31, lv ? "alu" : "satin", 0, 0, 0, 20); b.cyl(0.05*f, 0.05*f, 0.1, 0, 0.5, 0, 0x1b1c1f, "satin", HP, 0, 0, 12); b.cyl(0.13*f, 0.13*f, 0.035, 0, 0.27, 0, lv ? c : 0x2a2d31, lv ? "alu" : "satin", 0, 0, 0, 24);
+      b.cyl(0.026*f, 0.026*f, 0.52, 0, -0.24, 0, 0xe6eaee, "steel", 0, 0, 0, 10); b.cyl(0.13*f, 0.12*f, 0.05, 0, -0.41, 0, 0x1b1c1f, "satin", 0, 0, 0, 20); b.cyl(0.05*f, 0.05*f, 0.1, 0, -0.48, 0, 0x1b1c1f, "satin", HP, 0, 0, 12);
+      const p = [], n = 7, sg = LOW ? 8 : 14; for (let i = 0; i <= n*sg; i++) { const a = i/sg*Math.PI*2; p.push(V(Math.cos(a)*0.112*f, -0.375 + 0.63*i/(n*sg), Math.sin(a)*0.112*f)); }
+      b.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), n*sg, 0.017*f, Q ? 6 : 3), mat4(0, 0, 0), [0x3a3d42, 0xe9ebee, 0xe9ebee, 0x17191c, 0x17191c, 0x17191c][lv], "gloss"); if (lv > 2) { b.cyl(0.04*f, 0.04*f, 0.26, 0.13*f, 0.27, 0, 0x2b2e33, "alu", 0, 0, 0, 14); b.cyl(0.043*f, 0.043*f, 0.03, 0.13*f, 0.41, 0, c, "alu", 0, 0, 0, 14); }
+    } else if (id === "brakes") {                        // drilled disc on the gear shaft with a clamp over it
+      const r = 0.165 + Math.min(lv, 3)*0.01; b.cyl(r, r, 0.022, 0, 0, 0, lv > 2 ? 0x3a3d42 : 0xb9bfc6, "steel", HP, 0, 0, 36); b.cyl(r*0.45, r*0.45, 0.05, 0, 0, 0, lv ? c : 0x7d8288, "alu", HP, 0, 0, 20); if (lv) for (let i = 0; i < 24; i++) { const a = i*Math.PI/12, q = r*(i & 1 ? 0.84 : 0.66); b.cyl(0.009, 0.009, 0.026, Math.cos(a)*q, Math.sin(a)*q, 0, 0x08090a, "satin", HP, 0, 0, 8); }
+      b.rbox(0.17, 0.09, 0.1, 0, r*0.94, 0, lv ? c : 0x55595f, lv ? "alu" : "satin", 0, 0, 0, 0.02); for (const x of [-0.05, 0.05]) b.cyl(0.016, 0.016, 0.115, x, r*0.96, 0, stl, "steel", HP, 0, 0, 8); for (const z of [-0.022, 0.022]) b.box(0.12, 0.06, 0.018, 0, r*0.78, z, 0x4a3a2a, "satin");
+    } else if (id === "diff") {                          // gear diff: case with screws, ring gear, two outputs
+      b.cyl(0.135, 0.135, 0.17, 0, 0, -0.02, lv ? 0x2b2e33 : 0x5d6269, lv ? "alu" : "satin", HP, 0, 0, 28); b.cyl(0.137, 0.137, 0.03, 0, 0, -0.07, lv ? c : 0x7d8288, "alu", HP, 0, 0, 28); b.gear(0.185, 38, 0.05, 0, 0, 0, 0.09, 0x9aa0a8, "steel"); b.cyl(0.045, 0.045, 0.46, 0, 0, 0, stl, "steel", HP, 0, 0, 14);
+      for (const z of [-0.19, 0.19]) { b.cyl(0.075, 0.075, 0.05, 0, 0, z, 0xb9bfc6, "steel", HP, 0, 0, 20); b.cyl(0.055, 0.055, 0.06, 0, 0, z*1.22, 0x202226, "steel", HP, 0, 0, 16); } for (let i = 0; i < 4; i++) b.cyl(0.018, 0.018, 0.02, Math.cos(i*HP + 0.8)*0.1, Math.sin(i*HP + 0.8)*0.1, -0.112, stl, "steel", HP, 0, 0, 8);
+    } else if (id === "esc") {                           // speed control: case, cooling fins, fan, wire posts
+      b.rbox(0.48, 0.15, 0.4, 0, 0, 0, blk, "satin"); b.rbox(0.44, 0.03, 0.34, 0, 0.085, 0, lv ? 0x2b2e33 : 0x6d7279, "alu", 0, 0, 0, 0.01); for (let i = 0; i < 11; i++) b.box(0.013, 0.075, 0.33, -0.2 + i*0.04, 0.13, 0, lv ? 0x33373d : 0x8b9096, "alu"); if (lv) for (const z of [-0.19, 0.19]) b.rbox(0.46, 0.035, 0.02, 0, 0.075, z, c, "alu", 0, 0, 0, 0.008);
+      if (lv > 1) fan(b, 0.03, 0.2, 0, 0.29, lv > 2 ? c : 0x3a3e44); for (let i = 0; i < 3; i++) b.cyl(0.03, 0.03, 0.05, -0.25, 0.02, -0.11 + i*0.11, brass, "steel", 0, 0, HP, 12); for (const z of [-0.07, 0.07]) b.cyl(0.034, 0.034, 0.05, 0.25, 0.02, z, brass, "steel", 0, 0, HP, 12);
     } else if (id === "shell") {                         // a spare hood: thinner and fancier with every step
       const t = 0.07 - lv*0.01, k2 = lv > 2 ? "gloss" : "satin"; for (let i = 0; i < 9; i++) { const a = (i - 4)*0.13; b.box(0.86, t, 0.118, 0, Math.cos(a)*0.9 - 0.9, Math.sin(a)*0.9, lv > 3 ? (i & 1 ? 0x24272c : 0x33363c) : lv ? c : 0x8b9096, k2, a, 0, 0); } for (const z of [-0.2, 0.2]) b.box(0.88, 0.012, 0.05, 0, 0.026 + t*0.3, z, lv ? 0xffffff : 0x55595f, "gloss"); if (lv > 1) for (let i = 0; i < 3; i++) b.box(0.05, 0.03, 0.24, 0.12 - i*0.12, 0.03 + t*0.3, 0, 0x0c0d0f, "satin"); if (lv > 3) b.box(0.88, 0.014, 0.12, 0, 0.026 + t*0.3, 0, c, "gloss");
     }
@@ -136,24 +164,26 @@ const Garage = (() => {
     const sp = carById("sct"), wg = keep(CarKit.wheelGeo(sp, true, Q ? 1 : 0)), ty = keep(new THREE.InstancedMesh(wg, CarKit.partMat, 7)); [[-3.0, 0], [-3.0, 1], [-3.0, 2], [2.3, 0], [2.3, 1], [-4.15, 0], [6.35, 0]].forEach(([x, j], i) => ty.setMatrixAt(i, i > 4 ? mat4(x, 0.78, -4.6, 0.12, i*0.3, 0) : mat4(x + (j & 1)*0.06, 0.34 + j*0.67, -4.9, -HP, 0, i))); ty.castShadow = Q > 0; ty.frustumCulled = false; sc.add(ty);
     // sparks
     const N0 = 46, pg = keep(new THREE.BufferGeometry()); pg.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(N0*3), 3)); const pm = keep(new THREE.PointsMaterial({ color: new THREE.Color(LOW ? 0xffc266 : 0xffb04d).multiplyScalar(LOW ? 1 : 4), size: 0.075, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })), pts = new THREE.Points(pg, pm); pts.frustumCulled = false; pts.visible = false; sc.add(pts);
-    const lab = tex(256, 768, (c, w, h) => { [["2S", "BASIC"], ["2S", "RACE"], ["3S", "SPORT"], ["3S", "RACE"], ["4S", "PRO"], ["4S", "FACTORY"]].forEach(([a, t], i) => { c.fillStyle = ["#565c64", "#1c62d0", "#7a35d8", "#ff9d12", "#d81f45", "#0ea99b"][i]; c.fillRect(0, i*128, w, 128); c.fillStyle = i === 3 ? "#1c0c03" : "#fff"; c.textBaseline = "middle"; c.font = '900 italic 118px "Sofia Sans Extra Condensed",Impact,sans-serif'; c.fillText(a, 14, i*128 + 70); c.font = '900 italic 54px "Sofia Sans Extra Condensed",Impact,sans-serif'; c.fillText(t, 118, i*128 + 72, 132); }); });
-    return { sc, cam, key, own, env, pts, vel: new Float32Array(N0*3), life: 0, labMat: std(lab, 0.35), dark: keep(new THREE.MeshBasicMaterial({ color: 0x08090b })), hem, parts: new Map(), car: null, yaw: 0.7, turn: 0.22, pitch: 0.2, dist: 13, look: V(0, 1.1, 0), lift: 0, up: 0, drop: 0, exp: 1, wantExp: 1, focus: null, swap: null, t: 0, rev: 0, spinGo: 0, idle: 9, ux: 0, off: { x: 0, y: 0 } };
+    const lab = keep(stickers());
+    return { sc, cam, key, own, env, pts, vel: new Float32Array(N0*3), life: 0, labMat: std(lab, 0.42), dark: keep(new THREE.MeshBasicMaterial({ color: 0x08090b })), hem, parts: new Map(), car: null, yaw: 0.7, turn: 0.22, pitch: 0.2, dist: 13, look: V(0, 1.1, 0), lift: 0, up: 0, drop: 0, exp: 1, wantExp: 1, focus: null, swap: null, t: 0, rev: 0, spinGo: 0, idle: 9, ux: 0, off: { x: 0, y: 0 } };
   }
   const geoOf = (id, lv, w) => { const k = id + lv + (w || ""); if (!R.parts.has(k)) { const g = partGeo(id, lv, w); R.parts.set(k, g); R.own.push(g); } return R.parts.get(k); };
   const treadOf = (type, lv) => { type = pinsFor(R.car ? R.car.id : "sct", type); const k = "t" + type + lv; if (!R.parts.has(k)) { const g = treadGeo(type, lv); R.parts.set(k, g); R.own.push(g); } return R.parts.get(k); };
 
   // ---------- the car ----------
   const cuts = new WeakMap();                              // body and chassis halves of a car's detail mesh. They share the car's own buffers, so they stay with it
-  function halves(g) { if (!cuts.has(g)) cuts.set(g, [[0, g.cut], [g.cut, Infinity]].map(([a, n]) => { const h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(g.index); h.boundingSphere = g.boundingSphere; h.setDrawRange(a, n); return h; })); return cuts.get(g); }
-  function dropCar() { const c = R.car; if (!c) return; c.m.g.removeFromParent(); c.m.blob.removeFromParent(); for (const o of c.mine) if (o.isInstancedMesh) o.dispose(); c.m.dispose(); R.car = null; }
+  function halves(g) { if (!cuts.has(g)) cuts.set(g, [[0, g.cut], [g.cut, g.gut[0] - g.cut], [g.gut[1], Infinity], [g.gut[0], g.gut[1] - g.gut[0]]].map(([a, n]) => { const h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(g.index); h.boundingSphere = g.boundingSphere; h.setDrawRange(a, n); return h; })); return cuts.get(g); }
+  function dropCar() { const c = R.car; if (!c) return; c.m.g.removeFromParent(); c.m.blob.removeFromParent(); for (const o of c.mine) if (o.isInstancedMesh) o.dispose(); c.m.dispose(); if (c.rig) c.rig.geometry.dispose(); R.car = null; }
   function setCar(id, color, look, parts, tire, how) {      // how: "drop" lands on the table, "keep" stays put (new paint)
     const old = R.car; if (old && old.id !== id) clearSwap(); dropCar();
     const m = makeCar(color, null, id, look, myPlate()), s = m.spec, c = R.car = { id, m, mine: [], slot: {}, on: {}, parts: { ...parts }, tire }; R.sc.add(m.g, m.blob); m.blob.renderOrder = 1;
     // the shell comes off like on a real RC car
     const trim = m.body.children.find(o => o.isMesh && o.geometry.cut > 0); c.shell = new THREE.Group();
-    if (trim) { const [hi, lo] = halves(trim.geometry), a = new THREE.Mesh(hi, trim.material), d = new THREE.Mesh(lo, trim.material); for (const o of [a, d]) { o.castShadow = true; o.receiveShadow = Q > 0; } for (const o of [...m.body.children]) if (o !== trim) c.shell.add(o); trim.removeFromParent(); c.shell.add(a); m.body.add(d, c.shell); }
-    const f = s.wx[0], r = s.wx[1], cy = m.cy; c.slot = { motor: V(r + 0.72, cy + 0.26, 0.31), battery: V(0.12, cy + 0.215, -0.275), gears: V(r + 0.72, cy + 0.26, -0.04), servo: V(f - 0.47, cy + 0.2, 0.0), charger: V(0.35, 0.22, s.wz[0] + 1.05), esc: V(0.05, cy + 0.17, 0.3), brakes: V(f - 0.86, cy + 0.27, 0.24), diff: V(r + 0.16, cy + 0.26, 0), shell: V(0.9, cy + 0.75, 0) }; for (const p in s.slots) c.slot[p] = V(...s.slots[p]);      // a car may say where its parts sit: slots: { motor: [x, y, z], ... }
-    for (const p of ["motor", "battery", "gears", "servo", "esc", "brakes", "diff", "charger"]) seat(p, c.parts[p]);
+    if (trim) { const [a, d, d2, gut] = halves(trim.geometry).map(q => new THREE.Mesh(q, trim.material)); c.gut = gut; for (const o of [a, d, d2, gut]) { o.castShadow = true; o.receiveShadow = Q > 0; } for (const o of [...m.body.children]) if (o !== trim) c.shell.add(o); trim.removeFromParent(); c.shell.add(a); m.body.add(d, d2, gut, c.shell); }
+    const f = s.wx[0], r = s.wx[1], cy = m.cy, ax = s.wrR*0.98; c.real = new THREE.Group(); m.body.add(c.real);
+    // the layout of a real belt-drive car: battery down one side, motor and electronics down the other, belt in the middle
+    c.slot = { motor: V(r + 0.74, cy + 0.27, 0.32), gears: V(r + 1.09, cy + 0.27, -0.0), battery: V(Math.max((r + f)/2 + 0.2, r + 1.95), cy + 0.2, -0.345), esc: V(r + 1.32, cy + 0.12, 0.38), servo: V(f - 0.72, cy + 0.25, 0.32), brakes: V(r + 1.09, cy + 0.27, -0.175), diff: V(r, ax, 0), charger: V(0.15, 0.03, s.wz[0] + Math.max(s.twF, s.twR)/2 + 0.75), shell: V(0.9, cy + 0.75, 0) }; for (const p in s.slots) c.slot[p] = V(...s.slots[p]);      // a car may say where its parts sit: slots: { motor: [x, y, z], ... }
+    for (const p of ["motor", "battery", "gears", "servo", "esc", "brakes", "diff", "charger"]) seat(p, c.parts[p]); c.rig = new THREE.Mesh(rigGeo(c), CarKit.partMat); c.rig.castShadow = c.rig.receiveShadow = Q > 0; c.real.add(c.rig);
     const lay = new THREE.InstancedMesh(treadOf(tire, c.parts.tires), CarKit.partMat, m.wheels.length); lay.frustumCulled = false; m.g.add(lay); c.mine.push(lay); c.tread = lay; seat("shocks", c.parts.shocks);
     if (how === "drop") { R.drop = 1.5; R.up = 0; } if (how === "drop" && old) m.lastAir = true;
   }
@@ -162,13 +192,42 @@ const Garage = (() => {
     if (id === "tires") { const w = c.m.wheels[0]; me2(w.mesh.geometry); me2(treadOf(lv.type || c.tire, lv.lv ?? lv)).scale.set(w.wr, w.wr, w.tw); return g; }
     if (id === "shocks") { me2(geoOf(id, lv, s.wrR > 1 ? 1.45 : 1)); return g; }
     me2(geoOf(id, lv));
-    if (id === "battery") { const k = "label" + lv; if (!R.parts.has(k)) { const p = new THREE.PlaneGeometry(0.84, 0.42), u = p.attributes.uv; for (let i = 0; i < 4; i++) u.setY(i, 1 - (lv + 1 - u.getY(i))/6); R.parts.set(k, p); R.own.push(p); } const h = lv > 1 ? 0.277 : 0.167, a = me2(R.parts.get(k), R.labMat); a.rotation.set(-HP, 0, Math.PI); a.position.y = h; a.castShadow = false; }
+    if (STICK[id]) STICK[id](lv).forEach(([w, h, x, y, z, rx, ry, rz, u0, u1], n) => { const k = "label" + id + lv + n; if (!R.parts.has(k)) { const p = id === "motor" ? new THREE.CylinderGeometry(0.2262, 0.2262, 0.3, 20, 1, true, 0.35, 1.5) : new THREE.PlaneGeometry(w, h), u = p.attributes.uv; for (let i = 0; i < u.count; i++) { const a = id === "motor" ? 1 - u.getY(i) : u.getX(i), v = id === "motor" ? 1 - u.getX(i) : u.getY(i); u.setXY(i, (u0 + 2 + (u1 - u0 - 4)*a)/1536, 1 - (lv*128 + 2 + 124*(1 - v))/768); } R.parts.set(k, p); R.own.push(p); }
+      const a = me2(R.parts.get(k), R.labMat); if (id === "motor") a.rotation.set(HP, 0, 0); else { a.rotation.order = "YXZ"; a.rotation.set(rx, ry, rz); a.position.set(x, y, z); } a.castShadow = false; });
     return g;
   }
   function seat(id, lv) {                                  // put a part on the car (or on the pit bench for external charger)
     const c = R.car; c.parts[id] = lv; if (id === "shell") return; if (id === "tires") { if (c.tread) c.tread.geometry = treadOf(c.tire, lv); return; } if (id === "shocks") { if (c.m.shocks) c.m.shocks.geometry = geoOf(id, lv, c.m.spec.wrR > 1 ? 1.45 : 1); return; }
     if (c.on[id]) c.on[id].removeFromParent(); const o = c.on[id] = solid(id, lv); o.position.copy(c.slot[id]);
-    if (id === "charger") { o.scale.setScalar(1.75); c.m.g.add(o); } else c.m.body.add(o);
+    if (id === "charger") c.m.g.add(o); else c.real.add(o);
+    if (id === "battery" && c.rig) { c.rig.geometry.dispose(); c.rig.geometry = rigGeo(c); }      // the straps fit the new pack
+  }
+  // everything that never changes: floor, gearboxes, belt, straps, receiver and every wire from plug to plug
+  function rigGeo(c) {
+    const b = new Bits(), s = c.m.spec, f = s.wx[0], r = s.wx[1], cy = c.m.cy, P = c.slot, ax = s.wrR*0.98, blk = 0x15171a, x0 = r + 0.42, x1 = f - 0.36, L = x1 - x0, xm = (x0 + x1)/2, ano = 0x2b2e33;
+    // floor with raised edges and screws
+    b.cyl(0.032, 0.032, 0.3, P.gears.x, P.gears.y, -0.13, 0xc9ced4, "steel", HP, 0, 0, 12); b.rbox(0.1, 0.26, 0.05, P.gears.x, cy + 0.14, -0.27, 0x2b2e33, "alu", 0, 0, 0, 0.012);
+    b.rbox(L, 0.035, 1.3, xm, cy + 0.012, 0, 0x3c424b, "satin", 0, 0, 0, 0.012); for (const z of [-0.64, 0.64]) b.rbox(L - 0.1, 0.09, 0.03, xm, cy + 0.05, z, 0x4a515b, "satin", 0, 0, 0, 0.01); for (let i = 0; i < 5; i++) for (const z of [-0.56, 0.6]) b.screw(x0 + 0.1 + i*(L - 0.2)/4, cy + 0.034, z, 0.026);
+    // gearboxes: closed in front, open on top at the back so you see the diff
+    const bh = Math.max(0.2, ax - cy); b.rbox(0.5, bh + 0.2, 0.42, f, cy + (bh + 0.2)/2, 0, 0x202327, "satin", 0, 0, 0, 0.05); for (const x of [-0.18, 0.18]) for (const z of [-0.15, 0.15]) b.screw(f + x, cy + bh + 0.205, z, 0.024);
+    b.rbox(0.5, 0.08, 0.5, r, cy + 0.05, 0, 0x202327, "satin"); for (const z of [-0.235, 0.235]) { b.rbox(0.34, bh, 0.05, r, cy + bh/2, z, 0x202327, "satin", 0, 0, 0, 0.015); b.cyl(0.1, 0.1, 0.055, r, ax, z, 0x202327, "satin", HP, 0, 0, 20); }
+    // motor plate, shaft blocks, belt to both ends
+    b.rbox(0.62, 0.5, 0.035, P.motor.x + 0.16, cy + 0.27, 0.085, ano, "alu", 0, 0, 0, 0.012); b.rbox(0.09, 0.32, 0.05, P.gears.x, cy + 0.17, -0.055, ano, "alu", 0, 0, 0, 0.012); for (const [x, y] of [[-0.12, 0.13], [0.12, -0.13]]) b.cyl(0.022, 0.022, 0.012, P.motor.x + x, cy + 0.27 + y, 0.064, 0xaab0b8, "steel", HP, 0, 0, 10);
+    const run = (ax0, ay0, bx, by, z) => { const d = Math.hypot(bx - ax0, by - ay0), a = Math.atan2(by - ay0, bx - ax0); b.box(d, 0.018, 0.055, (ax0 + bx)/2, (ay0 + by)/2, z, 0x0b0c0d, "rubber", 0, 0, a); }; for (const y of [0.075, -0.075]) { run(P.gears.x, P.gears.y + y, f - 0.2, ax + y*0.9, 0.05); run(P.gears.x, P.gears.y + y, r + 0.05, ax + y*1.6, 0.05); } b.gear(0.085, 18, 0.07, 0, P.gears.x, P.gears.y, 0.05, 0xd9dcdf, "satin");
+    // battery straps
+    const B = P.battery, bt = B.y + (c.parts.battery > 1 ? 0.18 : 0.15); for (const x of [-0.36, 0.3]) { b.rbox(0.13, 0.014, 0.55, B.x + x, bt + 0.009, B.z, 0x17191c, "rubber", 0, 0, 0, 0.004); for (const z of [-0.272, 0.272]) b.rbox(0.13, bt - cy, 0.014, B.x + x, (bt + cy)/2, B.z + z, 0x17191c, "rubber", 0, 0, 0, 0.004); b.rbox(0.03, 0.022, 0.17, B.x + x + 0.03, bt + 0.018, B.z - 0.12, 0x3a3e45, "satin", 0, 0, 0, 0.004); }
+    // receiver
+    const E = P.esc, V0 = P.servo, rx = (E.x + 0.24 + V0.x - 0.34)/2, rz = 0.44; b.rbox(0.24, 0.13, 0.3, rx, cy + 0.1, rz, 0x202327, "satin"); b.box(0.15, 0.004, 0.16, rx, cy + 0.167, rz + 0.03, 0xe4e6e9, "gloss"); b.box(0.11, 0.005, 0.03, rx, cy + 0.168, rz + 0.06, 0xb3263e, "gloss"); b.cyl(0.01, 0.01, 0.008, rx + 0.09, cy + 0.168, rz + 0.12, 0x46e07c, "led", 0, 0, 0, 8); for (let i = 0; i < 4; i++) b.box(0.02, 0.03, 0.02, rx - 0.06 + i*0.04, cy + 0.12, rz - 0.155, 0xc9a24a, "steel");
+    // battery to speed control, with the yellow plug in the middle
+    const bx = B.x + 0.53, ex = E.x + 0.27, py = Math.max(bt, E.y) + 0.17; for (const [z, q] of [[-0.12, 0xb01818], [0.12, 0x101113]]) { const o = z*0.28; b.cyl(0.036, 0.036, 0.08, bx, bt + 0.05, B.z + z, q, "satin", 0, 0, 0, 14); b.wire([[bx, bt + 0.07, B.z + z], [bx - 0.02, bt + 0.17, B.z + z*0.9], [bx - 0.12, py, -0.08 + o], [bx - 0.2, py, 0.02 + o]], 0.026, q); b.wire([[bx - 0.36, py, 0.04 + o], [(ex + bx)/2 - 0.18, py - 0.02, 0.1 + o], [ex + 0.08, E.y + 0.16, E.z + z*0.5], [ex + 0.06, E.y + 0.04, E.z + z*0.58], [ex - 0.02, E.y + 0.02, E.z + z*0.58]], 0.026, q); } b.rbox(0.11, 0.09, 0.15, bx - 0.24, py, 0.02, 0xd9a91c, "satin", 0, 0, 0, 0.02); b.rbox(0.09, 0.08, 0.14, bx - 0.335, py, 0.03, 0xc4961a, "satin", 0, 0, 0, 0.02);
+    // speed control to motor
+    for (let i = 0; i < 3; i++) { const q = [0x1f4fb0, 0xd8b01c, 0xc85a14][i], mx = P.motor.x - 0.11 + i*0.11; b.wire([[E.x - 0.25, E.y + 0.02, E.z - 0.11 + i*0.11], [E.x - 0.3, E.y + 0.05, E.z - 0.05 + i*0.1], [P.motor.x + 0.27 + i*0.02, P.motor.y + 0.12, 0.62 + i*0.035], [mx + 0.05, P.motor.y + 0.33, 0.66], [mx, P.motor.y + 0.26, P.motor.z + 0.28]], 0.021, q); }
+    // thin three-colour leads to the receiver
+    const lead = p => [0x101113, 0xa81c1c, 0xe4e4e0].forEach((q, i) => b.wire(p.map(([x, y, z]) => [x, y + i*0.0, z + (i - 1)*0.018]), 0.009, q)); lead([[E.x + 0.2, E.y - 0.02, E.z + 0.2], [E.x + 0.3, cy + 0.06, E.z + 0.24], [rx - 0.16, cy + 0.07, rz + 0.1], [rx - 0.11, cy + 0.11, rz + 0.06]]); lead([[V0.x - 0.24, V0.y - 0.14, V0.z + 0.02], [V0.x - 0.3, cy + 0.08, V0.z + 0.06], [rx + 0.16, cy + 0.08, rz - 0.04], [rx + 0.11, cy + 0.11, rz - 0.04]]);
+    b.wire([[rx, cy + 0.12, rz + 0.15], [rx - 0.05, cy + 0.08, 0.61], [x0 + 0.5, cy + 0.11, 0.625], [x0 + 0.15, cy + 0.11, 0.62]], 0.008, 0x101113);      // antenna wire
+    // steering: rod from the servo arm to the crank by the front axle
+    const h = [V0.x + 0.13, V0.y + 0.32, V0.z - 0.21], g = [f - 0.32, cy + 0.36, 0.1]; b.wire([h, [(h[0] + g[0])/2, (h[1] + g[1])/2, (h[2] + g[2])/2], g], 0.018, 0xc9ced4, "steel"); b.cyl(0.05, 0.05, 0.36, f - 0.32, cy + 0.2, 0.16, 0x202327, "satin", 0, 0, 0, 16); b.rbox(0.08, 0.035, 0.36, f - 0.32, cy + 0.37, 0, ano, "alu", 0, 0, 0, 0.012); b.cyl(0.05, 0.05, 0.36, f - 0.32, cy + 0.2, -0.16, 0x202327, "satin", 0, 0, 0, 16); for (const z of [-0.16, 0.16]) b.screw(f - 0.32, cy + 0.395, z, 0.026);
+    return b.geo();
   }
   // where a part sits, in the car's own space
   const q0 = new THREE.Quaternion(), p0 = V(0, 0, 0), s0 = V(0, 0, 0), p1 = V(0, 0, 0), m0 = new THREE.Matrix4(), m1 = new THREE.Matrix4();
@@ -176,14 +235,14 @@ const Garage = (() => {
     const c = R.car; o.quaternion.identity(); o.scale.set(1, 1, 1);
     if (id === "tires") { const w = c.m.wheels[0]; w.mesh.getMatrixAt(w.i, m0); m0.decompose(o.position, o.quaternion, s0); }
     else if (id === "shocks" && c.m.shocks) { c.m.shocks.getMatrixAt(0, m0); m0.decompose(o.position, o.quaternion, o.scale); }
-    else if (id === "charger") { o.position.copy(c.slot.charger); o.scale.setScalar(1.75); }
+    else if (id === "charger") o.position.copy(c.slot.charger);
     else o.position.copy(c.slot[id] || p1.set(c.m.wheels[0].x, c.m.wheels[0].wr*1.6, c.m.wheels[0].z*0.6)).add(c.m.body.position);
   }
   // how to look at each part: car angle, camera height angle, distance, where the loose part floats, shell off
-  const VIEW = { motor: [0.35, 0.62, 5.2, 0, 1.0, 0, 1], battery: [2.75, 0.68, 5.6, 0, 0.95, 0, 1], gears: [3.45, 0.55, 5.6, 0, 0.85, 0, 1], servo: [2.55, 0.85, 5.2, 0, 0.95, 0, 1], charger: [0.32, 0.46, 5.6, 0, 0.9, 0, 0], shocks: [0.75, 0.34, 6.4, 0.75, 0.3, 1.25, 1], tires: [0.32, 0.2, 7.2, 0.35, 0.75, 1.35, 0], esc: [0.55, 0.7, 5.2, 0, 0.95, 0, 1], brakes: [0.7, 0.55, 5.2, 0, 0.95, 0, 1], diff: [3.5, 0.6, 5.4, 0, 0.9, 0, 1], shell: [0.6, 0.3, 7.6, 0.2, 1.1, 0, 0] };
+  const VIEW = { motor: [0.45, 0.8, 4.6, 0, 0.95, 0, 1], battery: [2.75, 0.85, 5.4, 0, 0.95, 0, 1], gears: [3.3, 0.8, 4.4, 0, 0.85, 0, 1], servo: [-0.35, 0.8, 4.6, 0, 0.95, 0, 1], charger: [0.5, 0.42, 9.5, 0, 1.0, 0, 0], shocks: [0.75, 0.34, 6.4, 0.75, 0.3, 1.25, 1], tires: [0.32, 0.2, 7.2, 0.35, 0.75, 1.35, 0], esc: [0.1, 0.85, 4.6, 0, 0.95, 0, 1], brakes: [2.75, 0.75, 4.2, 0, 0.8, 0, 1], diff: [4.2, 0.8, 4.6, 0, 0.9, 0, 1], shell: [0.6, 0.3, 7.6, 0.2, 1.1, 0, 0] };
   function focus(id, next) {                               // next = the level (or { type, lv }) that floats beside the car
     const same = R.focus && R.focus.id === id; if (R.focus && R.focus.o) R.focus.o.removeFromParent(); R.focus = null; R.idle = same ? R.idle : 9; if (!same) R.ux = 0; if (!id || !R.car) return;
-    let o = null; if (next != null) { o = solid(id, next); R.car.m.g.add(o); o.scale.setScalar(0.001); } R.focus = { id, o, t: 0 };
+    let o = null; if (next != null && (id === "shell" || id === "tires" || next !== R.car.parts[id])) { o = solid(id, next); R.car.m.g.add(o); o.scale.setScalar(0.001); } R.focus = { id, o, t: 0 };
   }
   function clearSwap() { if (!R.swap) return; for (const o of [R.swap.a, R.swap.b]) if (o) o.removeFromParent(); R.swap = null; }
   function swap(id, lv, then) { finishSwap(); const F = R.focus, c = R.car, a = solid(id, id === "tires" ? { type: c.tire, lv: c.parts.tires } : c.parts[id]); let b = F && F.id === id && F.o; if (b) F.o = null; else { b = solid(id, lv); b.position.set(0, 3, 0); c.m.g.add(b); } c.m.g.add(a); place(id, a); const from = b.position.clone(); if (c.on[id]) c.on[id].traverse(o => { if (o.isMesh) o.material = R.dark; }); R.swap = { id, lv, a, b, from, t: 0, then, q: b.quaternion.clone(), k: b.scale.x }; }
@@ -212,7 +271,7 @@ const Garage = (() => {
     if (F && F.id === "shocks" && !R.swap && (R.t % 1.9) < dt) c.m.susV -= 2.6;
     const steer = F && F.id === "servo" ? Math.sin(R.t*2.2)*0.75 : F && F.id === "tires" ? -0.35 : 0.28; R.st = ease(R.st ?? 0, steer, 6, dt);
     c.m.brake = 0; poseCar(c.m, 0, 0, TOP + R.drop, R.yaw, 0, R.st, 0, air, TOP, dt, 0); c.m.blob.position.y = TOP + 0.012;
-    R.lift = ease(R.lift, v && v[6] && !air ? 1 : 0, 6, dt); c.shell.position.set(-0.25*R.lift, R.lift*2.7, 0); c.shell.rotation.z = R.lift*0.16; const off = R.lift > 0.4; if (off !== c.off) { c.off = off; c.shell.traverse(o => { if (o.isMesh) o.castShadow = !off; }); } R.hem.intensity = (LOW ? 1.5 : 0.75) + R.lift*(LOW ? 0.4 : 1.7); for (const p of ["gears", "esc", "brakes", "diff"]) if (c.on[p]) c.on[p].visible = R.lift > 0.25;
+    R.lift = ease(R.lift, v && v[6] && !air ? 1 : 0, 6, dt); c.shell.position.set(-0.25*R.lift, R.lift*7, 0); c.shell.rotation.z = R.lift*0.16; const off = R.lift > 0.4; if (off !== c.off) { c.off = off; c.shell.traverse(o => { if (o.isMesh) o.castShadow = !off; }); } R.hem.intensity = (LOW ? 1.5 : 0.75) + R.lift*(LOW ? 0.4 : 1.7); c.real.visible = R.lift > 0.25; if (c.on.charger) c.on.charger.visible = !!F && F.id === "charger"; if (c.gut) c.gut.visible = !c.real.visible;
     c.m.wheels.forEach((w, i) => { w.mesh.getMatrixAt(w.i, m0); c.tread.setMatrixAt(i, m0.multiply(m1.makeScale(w.wr, w.wr, w.tw))); }); c.tread.instanceMatrix.needsUpdate = true;
     // the part you look at
     if (F && F.o) { F.t = Math.min(1, F.t + dt*3); place(F.id, F.o); const k = st(F.t), z0 = F.o.scale.x, y0 = F.id === "shocks" ? Math.max(0.95, F.o.scale.y) : F.o.scale.y; F.o.scale.set(z0*k, y0*k, z0*k); F.o.position.x += v[3]; F.o.position.y += v[4]*(0.4 + 0.6*k) + Math.sin(R.t*2)*0.04; F.o.position.z += v[5]; if (F.id === "shocks") F.o.quaternion.identity(); F.o.quaternion.premultiply(q0.setFromAxisAngle(s0.set(0, 1, 0), Math.sin(R.t*0.9)*0.5)); }
@@ -224,7 +283,7 @@ const Garage = (() => {
     if (R.life > 0) { R.life -= dt*1.5; const a = R.pts.geometry.attributes.position; for (let i = 0; i < a.count; i++) { R.vel[i*3+1] -= 11*dt; a.setXYZ(i, a.getX(i) + R.vel[i*3]*dt, Math.max(0.03, a.getY(i) + R.vel[i*3+1]*dt), a.getZ(i) + R.vel[i*3+2]*dt); } a.needsUpdate = true; R.pts.material.opacity = Math.max(0, R.life); R.pts.visible = R.life > 0; }
     // camera: straight at the bench, close to a part or far enough for the whole car
     const cam = R.cam, half = Math.tan(cam.fov*Math.PI/360), len = (s.wx[0] - s.wx[1])/2 + 1.75; let d, px = 0, py, pz = 0, pitch;
-    if (v) { if (F.o) p0.copy(F.o.position); else place(F.id, { position: p0, quaternion: q0, scale: s0 }); if (R.swap) p0.copy(R.swap.from); s0.copy(F.id in c.slot ? c.slot[F.id] : p0); if (!(F.id in c.slot)) { const w = c.m.wheels[0]; s0.set(w.x, w.wr, w.z); } p0.lerp(s0, 0.55); const ca = Math.cos(R.yaw), sa = Math.sin(R.yaw); px = ca*p0.x - sa*p0.z; pz = sa*p0.x + ca*p0.z; py = p0.y + TOP; d = v[2]*Math.max(0.95, Math.min(1.9, 0.62/Math.min(R.fh, R.fw))); pitch = v[1]; }
+    if (v) { if (F.o) p0.copy(F.o.position); else place(F.id, { position: p0, quaternion: q0, scale: s0 }); if (R.swap) p0.copy(R.swap.from); s0.copy(F.id in c.slot ? c.slot[F.id] : p0); if (!(F.id in c.slot)) { const w = c.m.wheels[0]; s0.set(w.x, w.wr, w.z); } p0.lerp(s0, 0.55); if (F.id === "charger") { p0.multiplyScalar(0.55); p0.y += 0.45; } const ca = Math.cos(R.yaw), sa = Math.sin(R.yaw); px = ca*p0.x - sa*p0.z; pz = sa*p0.x + ca*p0.z; py = p0.y + TOP; d = v[2]*Math.max(0.95, Math.min(1.9, 0.62/Math.min(R.fh, R.fw))); pitch = v[1]; }
     else { const hh = (s.labelY || 3.5) - 0.6; d = Math.max(len/(half*R.fw), (hh*0.62)/(half*R.fh))*1.2 + 0.8; d = Math.min(24, d); py = hh*0.42 + TOP; pitch = 0.2; }
     pitch = Math.max(0.06, Math.min(1.1, pitch + (R.uy || 0))); if (!R.drag && R.idle > 2.5) R.uy = ease(R.uy || 0, 0, 1.5, dt);
     const k = R.first ? 1e3 : 4.2; R.first = false; R.look.set(ease(R.look.x, px, k, dt), ease(R.look.y, py, k, dt), ease(R.look.z, pz, k, dt)); R.dist = ease(R.dist, d, k, dt); R.pitch = ease(R.pitch, pitch, k, dt);

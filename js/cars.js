@@ -109,7 +109,7 @@ const CarKit = (() => {
       const g = new THREE.BufferGeometry(), F = (a, n) => new THREE.Float32BufferAttribute(a, n);
       g.setAttribute("position", F(this.p, 3)); g.setAttribute("normal", F(this.n, 3)); g.setAttribute("uv", F(this.u, 2));
       if (this.c.length) { g.setAttribute("color", F(this.c, 3)); g.setAttribute("rme", F(this.r, 3)); }
-      g.setIndex(this.i); g.cut = this.cut; g.computeBoundingSphere(); return g;
+      g.setIndex(this.i); g.cut = this.cut; g.gut = this.gut; g.computeBoundingSphere(); return g;
     }
   }
   const T = (x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(s, s, s));
@@ -268,6 +268,7 @@ const CarKit = (() => {
     tr.add(plate(pl, 0.05, 0.015, D), { m: T(0, cy - 0.06, 0, -Math.PI/2), c: 0x8d99a6, k: "alu" });
     if (!c0) tr.add(plate(pl.map(p => [p[0]*0.93, p[1]*0.86]), 0.03, 0.01, 0), { m: T(0, cy + 0.0, 0, -Math.PI/2), c: 0x1b1c1f, k: "satin" });
     // battery, motor, speed control, gearboxes
+    const gut0 = tr.i.length;      // gut = the simple insides. The garage swaps them for the real parts
     if (!k.noGuts) { tr.add(cbox(1.35, 0.3, 0.44, 0.04, null, D), { m: T(0.12, cy + 0.2, -0.27), c: 0xffffff, k: "gloss", uv: "batt" });
     const mx = r + 0.72, mg = cyl([mx, cy + 0.26, 0.06], [mx, cy + 0.26, 0.56], 0.21, c0 ? 8 : 18); tr.add(mg, { c: 0xffffff, k: "ano", uv: "motor" });
     if (D) { for (let i = 0; i < (D === 2 ? 6 : 3); i++) tr.add(cyl([mx, cy + 0.26, 0.14 + i*(D === 2 ? 0.06 : 0.12)], [mx, cy + 0.26, 0.165 + i*(D === 2 ? 0.06 : 0.12)], 0.245, 16), { c: ano, k: "ano" });
@@ -276,6 +277,7 @@ const CarKit = (() => {
       tr.add(tube([[0.5, cy + 0.3, 0.2], [0.1, cy + 0.46, 0.16], [mx + 0.3, cy + 0.44, 0.2], [mx, cy + 0.3, 0.58]], 0.026, 5, 14), { c: 0x1c4fd0, k: "satin" });
       for (const x of [f, r]) { tr.add(cyl([x, s.wrR*0.98 + (cy > 1 ? -0.0 : 0), -0.3], [x, s.wrR*0.98, 0.3], 0.13, 12), { c: 0x2a2c30, k: "satin" }); tr.add(cbox(0.1, 0.1, 0.7, 0.02), { m: T(x, cy + 0.06, 0), c: ano, k: "ano" }); } } }
     if (!k.noBox) for (const x of [f, r]) tr.add(cbox(0.55, Math.max(0.36, s.wrR*0.5), 0.46, 0.06, null, D), { m: T(x, cy + 0.22, 0), c: 0x1a1b1e, k: "satin" });
+    tr.gut = [gut0, tr.i.length];
     // carbon shock towers
     if (!k.noTower) { const th = s.wrR + (s.shockH ?? 0.95) - cy + 0.06; for (const [x, dir] of [[f, -1], [r, 1]]) { const w = Math.min(k.twW || 0.6, s.wz[0]*0.56);
       tr.add(plate([[-0.22, 0], [0.22, 0], [0.3, th*0.5], [w, th*0.86], [w, th], [w*0.55, th], [0.12, th*0.74], [-0.12, th*0.74], [-w*0.55, th], [-w, th], [-w, th*0.86], [-0.3, th*0.5]], 0.05, 0.01, D), { m: T(x + dir*0.2, cy, 0, 0, Math.PI/2), c: 0xffffff, k: "carbon", uv: "carbon" }); } }
@@ -294,12 +296,14 @@ const CarKit = (() => {
   function wheelGeo(s, front, D, rs = 0) {
     const S0 = new Soup(), R = front ? s.wrF : s.wrR, w = front ? s.twF : s.twR, rim = RIMX[rs] || RIMS[s.id], kind = front ? s.trF : s.trR, rib = s.id === "buggy" && front || kind === "rib", slick = kind === "slick", road = s.id === "rally" || kind === "road" || slick, pad = kind === "paddle", kh = slick ? 0.004 : road ? 0.03 : rib ? 0.035 : pad ? R*0.1 : R*0.075, rb = R - kh, br = R*(s.lp ? 0.76 : road ? 0.7 : 0.62);
     const seg = [18, 22, 28][D], half = [[br, 0.36], [br + 0.015, 0.45], [s.lp ? R*0.82 : R*0.75, 0.5], [s.lp ? R*0.89 : R*0.87, 0.495], [rb*0.965, 0.45], [rb, 0.37], [rb*1.004, 0.15]], pr = D ? half : [half[0], half[2], half[4], half[5]];
-    const pts = [...pr.map(p => new THREE.Vector2(p[0], p[1]*w)), ...pr.slice().reverse().map(p => new THREE.Vector2(p[0], -p[1]*w))].reverse();
-    const ty = new THREE.LatheGeometry(pts, seg); ty.rotateX(Math.PI/2); const pp = ty.attributes.position, uu = ty.attributes.uv, ur = uvr("side");
-    for (let i = 0; i < pp.count; i++) uu.setXY(i, lerp(ur[0], ur[2], 0.5 + pp.getX(i)/R*0.495), lerp(ur[1], ur[3], 0.5 + pp.getY(i)/R*0.495));
-    // make sure faces look outwards
-    { const n0 = ty.attributes.normal; let sm = 0; for (let i = 0; i < pp.count; i++) sm += (pp.getX(i)*n0.getX(i) + pp.getY(i)*n0.getY(i)); if (sm < 0) { const id = ty.index.array; for (let i = 0; i < id.length; i += 3) { const t = id[i]; id[i] = id[i+1]; id[i+1] = t; } ty.computeVertexNormals(); } }
-    S0.add(ty, { rawUv: true, k: "rubber", c: slick ? 0xa8a8a8 : 0xffffff });
+    const ur = uvr("side"), lipR = pr[pr.length - 1][0];
+    for (const sd of [1, -1]) {      // outside and inside half of the tire, so the letters read the right way on both
+      const hf = [...pr.map(p => new THREE.Vector2(p[0], p[1]*w*sd)), new THREE.Vector2(lipR, 0)]; if (sd > 0) hf.reverse(); const ty = new THREE.LatheGeometry(hf, seg); ty.rotateX(Math.PI/2); const pp = ty.attributes.position, uu = ty.attributes.uv;
+      // make sure faces look outwards
+      const n0 = ty.attributes.normal; let sm = 0; for (let i = 0; i < pp.count; i++) sm += pp.getX(i)*n0.getX(i) + pp.getY(i)*n0.getY(i); if (sm < 0) { const id = ty.index.array; for (let i = 0; i < id.length; i += 3) { const t = id[i]; id[i] = id[i+1]; id[i+1] = t; } ty.computeVertexNormals(); }
+      const out = Math.sign(pp.getZ(sd > 0 ? hf.length - 1 : 0)) || sd; for (let i = 0; i < pp.count; i++) uu.setXY(i, lerp(ur[0], ur[2], 0.5 + out*pp.getX(i)/R*0.495), lerp(ur[1], ur[3], 0.5 + pp.getY(i)/R*0.495));
+      S0.add(ty, { rawUv: true, k: "rubber", c: slick ? 0xa8a8a8 : 0xffffff });
+    }
     // tread blocks
     const block = (lx, h, lz, tp) => { const g = new THREE.BoxGeometry(lx, h, lz), p = g.attributes.position; for (let i = 0; i < p.count; i++) { if (p.getY(i) > 0) p.setXYZ(i, p.getX(i)*tp, p.getY(i), p.getZ(i)*tp); } g.computeVertexNormals(); g.setIndex([...g.index.array].filter((_, i) => i < 18 || i >= 24)); return g; };
     const put = (g, an, r, z, tilt, tw, c) => S0.add(g, { m: new THREE.Matrix4().makeRotationZ(-an).multiply(T(0, r, z, tilt, tw)), k: "rubber", c });
