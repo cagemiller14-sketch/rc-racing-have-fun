@@ -39,23 +39,76 @@ for (const g of PAD_GROUPS) for (const [id] of g) {
 }
 addEventListener("pointermove", e => { const p = thumbs.get(e.pointerId); if (p && p.k) thumbAt(p, e.clientX, e.clientY); });
 for (const ev of ["pointerup", "pointercancel"]) addEventListener(ev, e => { if (thumbs.delete(e.pointerId)) { syncKeys(); showThumbs(); } });
-// game controller: left stick or d-pad steers, right trigger gas, left trigger brake, A or right bumper drifts, X resets, Y changes camera
-const pad = { on: false, s: 0, up: 0, down: 0, drift: false, x: false, y: false, t: 0 };
-addEventListener("gamepadconnected", () => pad.on = true);
-function pollPad() {
-  if (!pad.on) return;
-  const now = performance.now(); if (now - pad.t < 6) return; pad.t = now;
-  const g = [...(navigator.getGamepads?.() || [])].find(g => g && g.connected && g.buttons.length >= 8);
-  if (!g) { pad.on = false; pad.s = pad.up = pad.down = 0; pad.drift = false; return; }
-  const b = i => g.buttons[i] ? g.buttons[i].value : 0, ax = g.axes[0] || 0, m = Math.max(0, (Math.abs(ax) - 0.12)/0.88);
-  pad.s = b(14) > 0.5 ? -1 : b(15) > 0.5 ? 1 : Math.sign(ax)*Math.pow(Math.min(1, m), 1.3);
-  pad.up = b(7) > 0.05 ? b(7) : 0; pad.down = b(6) > 0.05 ? b(6) : 0; pad.drift = b(0) > 0.5 || b(5) > 0.5;
-  const x = b(2) > 0.5, y = b(3) > 0.5;
-  if (x && !pad.x && state !== "menu" && state !== "countdown" && !me.finished && !document.querySelector(".panel.show")) resetToTrack(me);
-  if (y && !pad.y) cycleCam();
-  pad.x = x; pad.y = y;
-  if (pad.s || pad.up || pad.down || pad.drift) lastInput = now;       // counts as "still playing" in online rooms
+// game controller: left stick / d-pad steers, RT/R2 (or D-Pad Up) gas, LT/L2 (or D-Pad Down) brake, A/RB/LB drifts, X resets, Y camera, Start settings, full menu navigation
+const pad = { on: false, s: 0, up: 0, down: 0, drift: false, x: false, y: false, a: false, b: false, lb: false, rb: false, st: false, navAt: 0, scanAt: 0, t: 0 };
+function padRumble(ms = 90, weak = 0.35, strong = 0.25) {
+  try { const g = [...(navigator.getGamepads?.() || [])].find(q => q && q.connected); g?.vibrationActuator?.playEffect?.("dual-rumble", { duration: ms, weakMagnitude: weak, strongMagnitude: strong }); } catch {}
 }
+addEventListener("gamepadconnected", () => { pad.on = true; document.body.classList.add("has-pad"); if (typeof flash === "function") flash("CONTROLLER CONNECTED", 1800); });
+addEventListener("gamepaddisconnected", () => { const any = [...(navigator.getGamepads?.() || [])].some(q => q && q.connected); if (!any) { pad.on = false; document.body.classList.remove("has-pad"); } });
+function padNavMove(dx, dy) {
+  const root = [...document.querySelectorAll(".panel.show")].pop() || ($("menu")?.classList.contains("show") ? $("menu") : null);
+  if (!root) return;
+  const btns = [...root.querySelectorAll("button:not(:disabled),input:not(:disabled)")].filter(e => e.offsetParent);
+  if (!btns.length) return;
+  const cur = root.contains(document.activeElement) ? document.activeElement : null;
+  if (!cur) { btns[0].focus({ preventScroll: true }); return; }
+  const a = cur.getBoundingClientRect(), ax = a.left + a.width/2, ay = a.top + a.height/2;
+  let best = null, bd = Infinity;
+  for (const e of btns) {
+    if (e === cur) continue;
+    const r = e.getBoundingClientRect(), x = r.left + r.width/2 - ax, y = r.top + r.height/2 - ay;
+    const al = x*dx + y*dy;
+    if (al < 8) continue;
+    const perp = Math.abs(dx ? y : x);
+    const score = al + perp*2.6;
+    if (score < bd) { bd = score; best = e; }
+  }
+  if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+}
+function pollPad() {
+  const now = performance.now();
+  if (!pad.on) {
+    if (now - pad.scanAt < 250) return;
+    pad.scanAt = now;
+    const g0 = [...(navigator.getGamepads?.() || [])].find(g => g && g.connected && g.buttons.length >= 8);
+    if (!g0) return;
+    pad.on = true;
+    document.body.classList.add("has-pad");
+  }
+  if (now - pad.t < 8) return; pad.t = now;
+  const g = [...(navigator.getGamepads?.() || [])].find(g => g && g.connected && g.buttons.length >= 8);
+  if (!g) { pad.on = false; pad.s = pad.up = pad.down = 0; pad.drift = false; document.body.classList.remove("has-pad"); return; }
+  const b = i => g.buttons[i] ? (g.buttons[i].value || (g.buttons[i].pressed ? 1 : 0)) : 0;
+  const ax = g.axes[0] || 0, ay = g.axes[1] || 0, m = Math.max(0, (Math.abs(ax) - 0.12)/0.88);
+  const inMenu = state === "menu" || !!document.querySelector(".panel.show");
+  const aBtn = b(0) > 0.5, bBtn = b(1) > 0.5, xBtn = b(2) > 0.5, yBtn = b(3) > 0.5, lbBtn = b(4) > 0.5, rbBtn = b(5) > 0.5, stBtn = b(9) > 0.5;
+  if (aBtn || bBtn || xBtn || yBtn || stBtn || b(7) > 0.2) initAudio();
+
+  if (inMenu) {
+    pad.s = pad.up = pad.down = 0; pad.drift = false;
+    const dx = b(14) > 0.5 || ax < -0.55 ? -1 : b(15) > 0.5 || ax > 0.55 ? 1 : 0;
+    const dy = b(12) > 0.5 || ay < -0.55 ? -1 : b(13) > 0.5 || ay > 0.55 ? 1 : 0;
+    if ((dx || dy) && now - pad.navAt > 190) { pad.navAt = now; padNavMove(dx, dy); }
+    if (aBtn && !pad.a) { const f = document.activeElement; if (f && f.tagName === "BUTTON" && !f.disabled) f.click(); else padNavMove(0, 1); }
+    if (bBtn && !pad.b) dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true }));
+    if (lbBtn && !pad.lb) dispatchEvent(new KeyboardEvent("keydown", { key: "q", code: "KeyQ", bubbles: true }));
+    if (rbBtn && !pad.rb) dispatchEvent(new KeyboardEvent("keydown", { key: "e", code: "KeyE", bubbles: true }));
+  } else {
+    pad.s = b(14) > 0.5 ? -1 : b(15) > 0.5 ? 1 : Math.sign(ax)*Math.pow(Math.min(1, m), 1.3);
+    pad.up = Math.max(b(7) > 0.05 ? b(7) : 0, b(12) > 0.5 ? 1 : 0);
+    pad.down = Math.max(b(6) > 0.05 ? b(6) : 0, b(13) > 0.5 ? 1 : 0);
+    pad.drift = aBtn || rbBtn || lbBtn;
+    if ((xBtn && !pad.x) && state !== "countdown" && !me.finished) resetToTrack(me);
+    if (yBtn && !pad.y) cycleCam();
+    if (stBtn && !pad.st && typeof openSettings === "function") openSettings();
+    if (pad.s || pad.up || pad.down || pad.drift) lastInput = now;       // counts as "still playing" in online rooms
+  }
+  pad.a = aBtn; pad.b = bBtn; pad.x = xBtn; pad.y = yBtn; pad.lb = lbBtn; pad.rb = rbBtn; pad.st = stBtn;
+}
+setInterval(() => { if (state === "menu" || document.querySelector(".panel.show")) pollPad(); }, 16);
+on("crash", () => { if (pad.on) padRumble(140, 0.5, 0.45); });
+on("boost", () => { if (pad.on) padRumble(70, 0.3, 0.15); });
 
 // ---------- player / physics ----------
 const myId = Math.random().toString(36).slice(2, 10);

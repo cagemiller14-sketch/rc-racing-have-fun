@@ -102,11 +102,11 @@ const Career = (() => {
   function pay(n) { if (!(n >= 0) || s.money < n) return false; s.money -= n; save(); emit("ui", { kind: "buy" }); return true; }
   const partPrice = (id, part, lv) => Math.round(partById(part).base*PART_COST[lv]*SHOP[id].k/10)*10;
   // the two best steps come with the story: step 5 at chapter 6, step 6 at chapter 11
-  const beat = id => !!plain(s.done[id]).won, stepOpen = lv => lv < 4 || !!s.got.c18 || (lv === 4 ? beat("c5-b") || !!s.story.s2 : beat("c10-b")), stepWhere = lv => "chapter " + (lv === 4 ? 6 : 11);
+  const beat = id => !!plain(s.done[id]).won, hasReward = n => n > 0 && n < REWARDS.length && (!!s.got["c" + n] || beat("c" + n + "-b")), stepOpen = lv => lv < 4 || hasReward(18) || (lv === 4 ? hasReward(5) || hasReward(6) || hasReward(7) || hasReward(8) || !!s.story.s2 : hasReward(10)), stepWhere = lv => "chapter " + (lv === 4 ? 6 : 11);
   // the special part of a chapter, for one kind of part: { n, name } or null
-  const special = part => { const n = REWARDS.findIndex(q => q && q.part === part); return n > 0 && s.got["c" + n] ? { n, name: REWARDS[n].name } : null; };
+  const special = part => { const n = REWARDS.findIndex(q => q && q.part === part); return n > 0 && hasReward(n) ? { n, name: REWARDS[n].name } : null; };
   function reward(n) { if (!REWARDS[n] || s.got["c" + n]) return null; s.got["c" + n] = 1; save(); return REWARDS[n]; }
-  function wear(id, k, n) { const c = s.cars[id]; if (!c || k !== "paint" && k !== "kit" || !Number.isInteger(n) || n && !s.got["c" + n]) return false; c.look[k] = n; save(); return true; }
+  function wear(id, k, n) { const c = s.cars[id]; if (!c || k !== "paint" && k !== "kit" || !Number.isInteger(n) || n && !hasReward(n)) return false; c.look[k] = n; save(); return true; }
   function buyCar(id) { if (!own(SHOP, id) || !exists(id) || has(id) || s.money < SHOP[id].price) return false; s.cars[id] = newCar(id); s.cars[id].color = COLORS[Object.keys(s.cars).length % COLORS.length]; s.car = id; if (typeof me !== "undefined" && !ev) { me.car = id; lsSet("rc_car", id); if (typeof recolorMine === "function") recolorMine(); } return pay(SHOP[id].price); }
   function buyPart(id, part) { const c = s.cars[id]; if (!c || !partById(part)) return false; const lv = c.parts[part] + 1; if (lv > PART_MAX || !stepOpen(lv) || s.money < partPrice(id, part, lv)) return false; c.parts[part] = lv; delete c.fit[part]; c.useParts = true; setQuick(true, id); return pay(partPrice(id, part, lv)); }
   function fitPart(id, part, lv) { const c = s.cars[id]; if (!c || !partById(part) || !Number.isInteger(lv) || lv < 0 || lv > c.parts[part]) return false; if (lv === c.parts[part]) delete c.fit[part]; else c.fit[part] = lv; c.useParts = true; setQuick(true, id); save(); return true; }      // swap to any level you own, free
@@ -184,6 +184,7 @@ const Career = (() => {
     const total = lines.reduce((a, l) => a + l[1], 0);
     res = { ev, place, of, won, first: won && !again, time: me.time, laps: myLaps.slice(), bestLap: w.bestLap, clean: w.clean, jumps: w.jumps, score: over.score, order: r, lines, total };
     const d = s.done[ev.id] = { won: !!old.won || won, best: Math.min(old.best || 99, place), n: clampI(old.n, 0, 1e6, 0) + 1 }; if (old.won || won) d.w = (old.won ? old.w || 1 : 0) + (won ? 1 : 0); if (over.score != null) d.score = Math.max(old.score || 0, over.score); else if (old.score) d.score = old.score;
+    if (won && ev.id === "c8-b") { s.story = plain(s.story); s.story.s2 = 1; s.story.sea = 2; }
     if (w.bestLap) d.lap = Math.min(old.lap || 1e9, +w.bestLap.toFixed(3)); else if (old.lap) d.lap = old.lap;
     s.stats.races++; if (won) s.stats.wins++; s.stats.jumps += w.jumps; earn(total);
     if (typeof careerResults === "function") careerResults(res); else { alertless(res); }
@@ -201,7 +202,7 @@ const Career = (() => {
   function quit() { const e = ev; leaveAll(); if (e && e.back) e.back(); }
   function next() { const r = res, e = ev; leaveAll(); if (e && e.done) e.done(r); }
   const cutOf = id => { const d = plain(s.done[id]); return d.won ? AGAIN[Math.min(2, d.w || 1)] : 1; };      // the share of the prize the next win pays
-  return { get s() { return s; }, get moved() { return moved; }, KEY, OLD_KEY, stepOpen, stepWhere, special, reward, wear, refPhys, cutOf, get ev() { return ev; }, get res() { return res; }, get watch() { return watch; }, save, has, exists, mine, earn, pay, partPrice, buyCar, buyPart, fitPart, worn, setUp, setupIs, quick, setQuick, quickOn, quickTick, kindOf, buyTire, buyLook, ground, tune, phys, stats, start, finish, retry, stop, quit, next, reset() { s = fresh(); save(); }, clean };
+  return { get s() { return s; }, get moved() { return moved; }, KEY, OLD_KEY, hasReward, stepOpen, stepWhere, special, reward, wear, refPhys, cutOf, get ev() { return ev; }, get res() { return res; }, get watch() { return watch; }, save, has, exists, mine, earn, pay, partPrice, buyCar, buyPart, fitPart, worn, setUp, setupIs, quick, setQuick, quickOn, quickTick, kindOf, buyTire, buyLook, ground, tune, phys, stats, start, finish, retry, stop, quit, next, reset() { s = fresh(); save(); }, clean };
 })();
 const money = n => "$" + Math.round(n).toLocaleString("en-US");
 function careerSummary(c) { c = Career.clean(typeof c === "string" ? JSON.parse(c) : c); return { money: c.money, cars: Object.keys(c.cars).length }; }      // js/save.js shows this before a save is replaced

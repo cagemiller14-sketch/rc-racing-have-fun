@@ -49,7 +49,7 @@ const Account = (() => {
     try {
       const typed = $("name").value.trim().slice(0, 12); if (typed) lsSet("rc_name", typed); const t = mine(); if (j && t.length > SAVE_MAX) throw new Error(TXT.data);
       const r = need(await call(j ? "rc_acc_join" : "rc_acc_login", j ? { p_name: n, p_pass: p, p_data: t } : { p_name: n, p_pass: p }));
-      const o = j ? null : read(r.data); acc = { name: r.name, token: r.token, ver: r.ver, sum: j ? sum(t) : "" }; keep(); $("acPass").value = $("acPass2").value = ""; $("acDel").dataset.sure = ""; $("acDel").textContent = "Delete my account"; say(""); if (j) step("acMe"); else { step("acMe"); meet({ data: pack(o), ver: r.ver }); }
+      const o = j ? null : (r.data ? read(r.data) : { v: 2, career: null, prefs: {} }); acc = { name: r.name, token: r.token, ver: r.ver, sum: j ? sum(t) : "" }; keep(); $("acPass").value = $("acPass2").value = ""; $("acDel").dataset.sure = ""; $("acDel").textContent = "Delete my account"; say(""); if (j) step("acMe"); else { step("acMe"); meet({ data: pack(o), ver: r.ver }); }
     } catch (e) { say(e.message); }
     busy = false; draw();
   }
@@ -66,15 +66,17 @@ const Account = (() => {
 
   addPanel("account", "Account", `<h2>Account</h2>
     <form id="acForm" autocomplete="on"><div class="acTabs"><button type="button" id="acIn">I have an account</button><button type="button" id="acNew">I'm new</button></div>
-      <label><span>Player name</span><input type="text" id="acUser" name="username" maxlength="16" autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="next"></label>
-      <label><span>Password</span><input type="password" id="acPass" name="password" maxlength="64" enterkeyhint="go"></label>
-      <label id="acSame"><span>Password again</span><input type="password" id="acPass2" maxlength="64" autocomplete="new-password" enterkeyhint="go"></label>
+      <label><span>Player name</span><input type="text" id="acUser" name="username" maxlength="16" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next"></label>
+      <label><span>Password</span><div class="acPw"><input type="password" id="acPass" name="password" maxlength="64" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"><button type="button" id="acShow" aria-label="Show password">Show</button></div></label>
+      <label id="acSame"><span>Password again</span><input type="password" id="acPass2" maxlength="64" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"></label>
       <p class="hint" id="acTip"></p><button class="btn hot" id="acGo" type="submit"></button></form>
-    <div id="acMe" hidden><p class="acWho">Logged in as <b id="acName"></b></p><p class="hint" id="acState"></p><p class="hint">Log in with the same name on another phone or computer to play on there.</p><div class="acts"><button class="btn" id="acOut" type="button">Log out</button><button class="btn" id="acDel" type="button">Delete my account</button></div></div>
+    <div id="acMe" hidden><p class="acWho">Logged in as <b id="acName"></b></p><p class="hint" id="acState"></p><p class="hint">Log in with the same name on another phone or computer to play on there.</p><div class="acts"><button class="btn hot" id="acSync" type="button">Sync now</button><button class="btn" id="acOut" type="button">Log out</button><button class="btn" id="acDel" type="button">Delete my account</button></div></div>
     <div id="acAsk" hidden><p class="hint">You played on two devices. Which save do you want to keep?</p><div class="mvCmp"><div><h3>On this device</h3><dl id="acHere"></dl></div><div class="new"><h3>In your account</h3><dl id="acThere"></dl></div></div><p class="note">The other one is gone after this. You can't undo it.</p><div class="acts"><button class="btn hot" id="acUseAcc" type="button">Use my account</button><button class="btn" id="acUseHere" type="button">Use this device</button></div></div>
     <p class="err" id="acErr" role="alert"></p><div class="acts"><button class="btn" id="acClose" type="button">Close</button></div>`);
   document.querySelector(".driver").insertAdjacentHTML("beforeend", '<button type="button" id="bAccount"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c0-5 3.5-7.5 8.5-7.5s8.5 2.5 8.5 7.5z"/></svg><span></span></button>');
-  $("bAccount").onclick = e => { e.preventDefault(); open(); }; $("acIn").onclick = () => tab("in"); $("acNew").onclick = () => tab("new"); $("acForm").onsubmit = e => { e.preventDefault(); go(); }; $("acOut").onclick = out; $("acDel").onclick = del;
+  $("bAccount").onclick = e => { e.preventDefault(); e.stopPropagation(); $("name").blur(); open(); }; $("acIn").onclick = () => tab("in"); $("acNew").onclick = () => tab("new"); $("acForm").onsubmit = e => { e.preventDefault(); go(); }; $("acOut").onclick = out; $("acDel").onclick = del;
+  $("acShow").onclick = () => { const p = $("acPass"), show2 = p.type === "password"; p.type = show2 ? "text" : "password"; $("acShow").textContent = show2 ? "Hide" : "Show"; };
+  $("acSync").onclick = async () => { if (!acc || busy) return; say("Syncing…", true); await look(); say(sum(mine()) === acc.sum ? "Synced!" : ""); };
   $("acClose").onclick = () => show("account", false);
   $("acUseAcc").onclick = () => { if (found) try { use(found.o, found.ver); } catch (e) { say(e.message); } };
   $("acUseHere").onclick = async () => { if (!found) return; say("Saving…", true); busy = true; try { const r = await put(mine(), found.ver); if (r.err === "newer") { busy = false; return ask(read(r.data), r.ver); } found = null; step("acMe"); say(""); } catch (e) { say(e.message); } busy = false; draw(); };
