@@ -226,7 +226,7 @@ const Garage = (() => {
   function close() { if (!R) return; const r = R; document.body.classList.remove("in-garage"); clearSwap(); focus(null); dropCar(); r.key.shadow.map && r.key.shadow.map.dispose(); r.key.dispose(); r.sc.clear(); for (const o of r.own) o.dispose(); R = null; }
   on("resize", () => { boxAt = -1e9; });
   return { frame, open, close, setCar, focus, swap, finishSwap, get on() { return !!R; }, get R() { return R; }, spin() { R.spinGo = 1; }, rev() { R.rev = 1.5; }, refit() { boxAt = -1e9; },
-    dim(on2) { R.wantExp = on2 ? 0.3 : 1; }, burst() { sparks(V(0, 1.6, 0), 1.7); }, drag(dx, dy, down) { if (!R) return; R.drag = down; R.idle = 0; if (R.focus) R.ux = Math.max(-1.6, Math.min(1.6, R.ux - dx*0.008)); else { R.yaw -= dx*0.009; if (down && dx) R.turn = Math.max(-6, Math.min(6, -dx*0.4)); } R.uy = Math.max(-0.2, Math.min(0.75, (R.uy || 0) + dy*0.005)); } };
+    dim(on2) { R.wantExp = on2 ? 0.78 : 1; }, burst() { sparks(V(0, 1.6, 0), 1.7); }, drag(dx, dy, down) { if (!R) return; R.drag = down; R.idle = 0; if (R.focus) R.ux = Math.max(-1.6, Math.min(1.6, R.ux - dx*0.008)); else { R.yaw -= dx*0.009; if (down && dx) R.turn = Math.max(-6, Math.min(6, -dx*0.4)); } R.uy = Math.max(-0.2, Math.min(0.75, (R.uy || 0) + dy*0.005)); } };
 })();
 
 // ---------- the shop on top of it ----------
