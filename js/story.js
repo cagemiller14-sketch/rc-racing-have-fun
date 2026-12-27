@@ -5,7 +5,7 @@
 
 const Story = (() => {
   // ---------- small pictures ----------
-  const P = { play: "M6 4l14 8-14 8z", map: "M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14", garage: "M3 20V9l9-5 9 5v11M7 20v-8h10v8M7 16h10", cup: "M7 4h10v6a5 5 0 01-10 0zM7 6H3.5c0 3.5 1.3 5 3.8 5M17 6h3.5c0 3.5-1.3 5-3.8 5M12 15v3M8 20.5h8", drift: "M5 21c0-6 1.5-9.5 6-12M11.5 21c0-4.5 1.5-7.5 5-9.5M14 4l6 2.5-3.5 5.5", day: "M4 6h16v14H4zM4 10.5h16M8 3v4M16 3v4M9 15l2 2 4-4",
+  const P = { play: "M6 4l14 8-14 8z", map: "M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14", garage: "M3 20V9l9-5 9 5v11M7 20v-8h10v8M7 16h10", cup: "M7 4h10v6a5 5 0 01-10 0zM7 6H3.5c0 3.5 1.3 5 3.8 5M17 6h3.5c0 3.5-1.3 5-3.8 5M12 15v3M8 20.5h8", drift: "M5 21c0-6 1.5-9.5 6-12M11.5 21c0-4.5 1.5-7.5 5-9.5M14 4l6 2.5-3.5 5.5", drag: "M13 2L4 14h7l-2 8 11-12h-7z", day: "M4 6h16v14H4zM4 10.5h16M8 3v4M16 3v4M9 15l2 2 4-4",
     race: "M5 21V4h14l-2.5 5L19 14H5M5 9h5V4M10 9v5M10 9h6.5", duel: "M4 5l7 7-7 7M20 5l-7 7 7 7", clock: "M12 6.5a7.5 7.5 0 100 15 7.5 7.5 0 000-15zM12 14V9.5M9.5 3h5M12 3v3.5", knock: "M12 3v10M7.5 8.5L12 13l4.5-4.5M4 17h16M7 21h10", jump: "M3 20h6l5-7v7h7M12 9c1.5-3 4-4.5 7.5-4.5M16.5 2.5l3.5 2-2 3.5",
     clear: "M12 7.5a4.5 4.5 0 100 9 4.5 4.5 0 000-9zM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.7 1.7M17.3 17.3L19 19M5 19l1.7-1.7M17.3 6.7L19 5", rain: "M7 14a4.5 4.5 0 01.5-9 5.5 5.5 0 0110.3 1.7A3.7 3.7 0 0117.5 14zM8 17l-1 4M12.5 17l-1 4M17 17l-1 4", snow: "M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5", night: "M19.5 14.5A8 8 0 019.5 4.5a8 8 0 1010 10z",
     lock: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3", check: "M4.5 12.5l5 5L20 7", back: "M20 12H4M10 5.5L3.5 12l6.5 6.5", left: "M15.5 4.5L8 12l7.5 7.5", right: "M8.5 4.5L16 12l-7.5 7.5", tire: "M12 3a9 9 0 100 18 9 9 0 000-18zM12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7zM12 3v5.5M12 15.5V21M3 12h5.5M15.5 12H21" };
@@ -246,6 +246,7 @@ const Story = (() => {
     if (typeof openGarage === "function") doors.push(["garage", "Garage", "Parts, cars, colors", leave(() => openGarage())]);
     if (typeof openLeagues === "function") doors.push(["cup", "Leagues", "Win cups", leave(() => openLeagues())]);
     if (typeof openDrift === "function") doors.push(["drift", "Drift", "Slide for points", leave(() => openDrift())]);
+    doors.push(["drag", "1-Mile Drag", "Top speed & drag races", leave(() => Career.start({ id: "drag-run", name: "1-Mile Drag", track: "drag", laps: 1, type: "duel", wx: "clear", prize: 600, first: 300, cap: 3, car: Career.s.car, rivals: [{ name: "Nitro Boss", color: "#ff5a26", car: Career.s.car, skill: 2.0, boss: true }], done: () => openHome(), back: () => openHome() }))]);
     if (typeof openDaily === "function") doors.push(["day", "Daily challenge", "New every day", leave(() => openDaily())]);
     const box = home.querySelector(".sheet");
     box.innerHTML = `<div class="hd"><h2>Career</h2><label class="team"><span>Team name</span><input type="text" id="teamName" maxlength="18" autocomplete="off" spellcheck="false" enterkeyhint="done"></label></div>

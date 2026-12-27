@@ -46,6 +46,10 @@ const TRACKS = [
   { id: "airfield", name: "Old Airfield", emoji: "✈️",
     ctrl: [[450,1700],[450,1150],[640,640],[1120,400],[1620,540],[1860,940],[2180,1180],[2540,1000],[2700,620],[3010,380],[3330,620],[3340,1180],[3040,1650],[2480,1800],[1920,1690],[1450,1580],[1130,1800],[850,2110],[530,2060]],
     feat: [], theme: "airfield" },
+  // 1-mile flat-out drag strip with paved return lane for top-speed testing and head-to-head drag races
+  { id: "drag", name: "1 Mile Drag Strip", emoji: "🚦", kind: "drag",
+    ctrl: [[420,1200],[1200,1200],[2400,1200],[3600,1200],[4800,1200],[6000,1200],[7100,1200],[7320,1040],[7320,720],[7100,560],[6000,560],[4800,560],[3600,560],[2400,560],[1200,560],[420,560],[240,720],[240,1040]],
+    feat: [], theme: "airfield" },
 ];
 // every track is this much longer than the points above (and TW below made the road wider). Lap times only count on one size: change SIZE_TAG when this changes
 const BIGGER = 1.2, SIZE_TAG = "_b";

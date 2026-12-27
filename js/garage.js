@@ -77,6 +77,7 @@ const Garage = (() => {
     if (type === "snow") for (let i = 0; i < 60; i++) { const a = i/60*Math.PI*2; b.cyl(0.018, 0.012, 0.09, Math.cos(a)*1.02, Math.sin(a)*1.02, [-0.36, 0.02, 0.3][i % 3], 0xf2f6fa, "steel", 0, 0, a - HP, 6); }
     if (type === "rain") { hoop(1.012, 0.98, 0, 0x16181b, "gloss"); for (const z of [-0.26, 0, 0.26]) hoop(1.02, 0.05, z, 0x2f8dff, "satin"); for (let i = 0; i < 24; i++) { const a = i/24*Math.PI*2; b.box(0.03, 0.02, 0.42, Math.cos(a)*1.013, Math.sin(a)*1.013, i & 1 ? 0.25 : -0.25, 0x050607, "rubber", 0, 0, a - HP); } }
     if (type === "road") { hoop(1.015, 0.98, 0, 0x1d1e20, "satin"); ring(0.99, 0.024, 0.49, 0x1d1e20); ring(0.93, 0.012, 0.512, 0xf2f2f2); }
+    if (type === "drag") { hoop(1.024, 1.0, 0, 0x151619, "gloss"); ring(0.98, 0.032, 0.495, 0x151619); ring(0.91, 0.026, 0.514, 0xffd21f); ring(0.84, 0.014, 0.514, 0xf5f5f5); }
     if (type === "drift") { hoop(1.012, 0.98, 0, 0x202226, "gloss"); ring(0.9, 0.02, 0.512, 0xff6a1f); for (let i = 0; i < 18; i++) { const a = i/18*Math.PI*2; b.box(0.035, 0.02, 0.5, Math.cos(a)*1.014, Math.sin(a)*1.014, i & 1 ? 0.2 : -0.2, 0x08090a, "rubber", 0, 0, a - HP); } }
     if (!b.p.length) ring(0.5, 0.0001, 0, 0);
     return b.geo();

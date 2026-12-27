@@ -70,7 +70,7 @@ CARS.forEach(c => {
   $("carPick").appendChild(b);
 });
 // which parts are on: Basic, one of the three setups, or your own mix from the garage
-const PART_PICKS = { basic: "Basic", drift: "Drift", dirt: "Dirt", street: "Street", mine: "My mix" };
+const PART_PICKS = { basic: "Basic", drift: "Drift", dirt: "Dirt", street: "Street", drag: "Drag", mine: "My mix" };
 function renderParts(msg) {
   if (typeof Career === "undefined") return; const id = me.car, has = Career.has(id), now = Career.quick(id), box = $("mParts"), f = box.contains(document.activeElement) && document.activeElement.dataset.p;
   box.innerHTML = "<b>Parts</b>" + Object.keys(PART_PICKS).filter(k => k === "mine" ? has && Career.kindOf(id) === "mine" : has || k === "basic").map(k => `<button type="button" data-p="${k}" class="${k === now ? "on" : ""}" aria-pressed="${k === now}">${PART_PICKS[k]}</button>`).join("");
@@ -101,7 +101,7 @@ COLORS.forEach((c, i) => {
   sw.appendChild(d);
 });
 renderCarPicker();
-const trackKind = t => t.kind === "drift" ? "Drift" : t.theme === "snow" ? "Snow race" : THEMES[t.theme].paved ? "Street race" : "Dirt race";      // what it says under each track name
+const trackKind = t => t.kind === "drag" ? "1-Mile Drag" : t.kind === "drift" ? "Drift" : t.theme === "snow" ? "Snow race" : THEMES[t.theme].paved ? "Street race" : "Dirt race";      // what it says under each track name
 function renderTrackPickers() {
   const canPick = !channel || solo || (isHost() && !isPublic);
   for (const id of ["trackPick", "lTrackPick"]) {

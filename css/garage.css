@@ -26,7 +26,7 @@ body:not(.touch) .g-car:hover, body:not(.touch) .g-part:hover, body:not(.touch) 
 
 /* parts */
 .g-parts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
-.g-sets { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin-bottom:12px; } .g-sets button { min-height:46px; padding:0 4px; text-align:center; background:var(--ink2); border-bottom:4px solid var(--line); font-weight:700; font-size:16px; line-height:1.1; } .g-sets .on { background:var(--ink3); border-color:var(--good); } body:not(.touch) .g-sets button:hover { background:var(--ink3); }
+.g-sets { display:grid; grid-template-columns:repeat(2,1fr); gap:4px; margin-bottom:12px; } .g-sets button { min-height:46px; padding:0 4px; text-align:center; background:var(--ink2); border-bottom:4px solid var(--line); font-weight:700; font-size:16px; line-height:1.1; } .g-sets .on { background:var(--ink3); border-color:var(--good); } body:not(.touch) .g-sets button:hover { background:var(--ink3); }
 .g-part { display:grid; grid-template-columns:22px minmax(0,1fr); align-items:center; gap:1px 8px; padding:7px 9px 8px; min-height:62px; background:var(--ink2); transition:background .12s; }
 .g-part .ic { width:22px; height:22px; } .g-part b { display:block; font-size:16px; line-height:1.1; } .g-part small { display:block; overflow:hidden; text-overflow:ellipsis; font-size:14px; line-height:1.2; color:var(--dim); white-space:nowrap; }
 .pips { grid-column:1/-1; display:grid; grid-template-columns:repeat(6,1fr); gap:2px; margin-top:5px; } .pips s { height:5px; background:var(--line); transform:skewX(-24deg); } .pips .f { background:var(--hot); }

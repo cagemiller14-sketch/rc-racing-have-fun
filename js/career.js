@@ -31,10 +31,11 @@ const TIRE_TYPES = {      // bought once per car, swapped for free. grip on each
   snow: { name: "Snow King", best: "Best on snow", price: 500, on: { dirt: 0.96, sand: 0.96, snow: 1.14, wet: 1.0, road: 0.94 } },
   rain: { name: "Rain King", best: "Best in the rain", price: 500, on: { dirt: 0.97, sand: 0.95, snow: 1.0, wet: 1.11, road: 0.98 } },
   road: { name: "Road slicks", best: "Best for street racing", price: 500, on: { dirt: 0.93, sand: 0.9, snow: 0.88, wet: 0.9, road: 1.07 } },
+  drag: { name: "Drag Slicks", best: "Best for 1-mile drag & top speed", price: 500, on: { dirt: 0.9, sand: 0.88, snow: 0.85, wet: 0.88, road: 1.13 } },
   drift: { name: "Drift King", best: "Best for drifting", price: 500, slide: 1.16, on: { dirt: 0.93, sand: 0.9, snow: 0.88, wet: 0.92, road: 0.97 } },      // slide: bigger angle for the same speed. Drift cars come with them
 };
 const SETUPS = {      // one press in the garage: the tires and gearing that suit it, and the best parts you own
-  drift: { name: "Drifting", tire: "drift", gear: 0.75 }, dirt: { name: "Dirt racing", tire: "dirt", gear: 0.75 }, street: { name: "Street racing", tire: "road", gear: 1 },
+  drift: { name: "Drifting", tire: "drift", gear: 0.75 }, dirt: { name: "Dirt racing", tire: "dirt", gear: 0.75 }, street: { name: "Street racing", tire: "road", gear: 1 }, drag: { name: "Drag racing", tire: "drag", gear: 1 },
 };
 const bestFor = id => { const c = SHOP[id].cls; return "Best for " + (c === "drift" ? "drifting" : c === "dirt" || id === "baja" || id === "rail" ? "dirt racing" : "street racing"); };
 const LOOKS = {      // never changes how the car drives. index = the number given to makeCar's `look`
