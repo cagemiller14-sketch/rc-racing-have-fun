@@ -312,21 +312,53 @@ const Story = (() => {
     const f = map.querySelector(".field"); if (!f || view !== "map") return; const n = current(), L = chapters(), chNum = L.indexOf(chap) + 1, trk = TRACKS.find(t => t.id === chap.track) || TRACKS[0], acc = CAST[chap.boss].col || "#ff6a1f";
     f.style.setProperty("--acc", acc);
     f.style.background = "";
-    const wm = `<div class="circuit-bg" aria-hidden="true">${trackSvg(trk)}</div>`;
     const cleared = chap.ev.filter((_, i) => won(eid(chap, i))).length;
+    const total = chap.ev.length;
     const segs = chap.ev.map((_, i) => {
       const id = eid(chap, i), w1 = won(id), next = n.c === chap && n.i === i && !n.end;
       return `<i class="${w1 ? "done" : next ? "cur" : ""}"></i>`;
     }).join("");
-    const banner = `<div class="f1-banner"><div class="f1-meta"><span class="f1-tag">ROUND 0${chNum}</span><span class="f1-sub">${esc(trk.name)}<small>NITRO CHAMPIONSHIP</small></span></div><div class="f1-prog"><div class="f1-segs">${segs}</div><span class="f1-cnt">${cleared}/${chap.ev.length} CLEARED</span></div></div>`;
-    const cards = chap.ev.map((e, i) => {
-      const id = eid(chap, i), o = evOpen(chap, i), boss = i === chap.ev.length - 1, d = rec(id), w1 = won(id), next = n.c === chap && n.i === i && !n.end, t = HAS(e[1]) ? e[1] : "race", wx = e[2] || "clear", prize = Math.round(chap.pay * e[5]);
+    const banner = `<div class="f1-banner"><div class="f1-meta"><span class="f1-tag">ROUND 0${chNum}</span><span class="f1-sub">${esc(trk.name)}<small>NITRO CHAMPIONSHIP MAP</small></span></div><div class="f1-prog"><div class="f1-segs">${segs}</div><span class="f1-cnt">${cleared}/${total} CLEARED</span></div></div>`;
+
+    // S-curve F1/street-racing road waypoints (snakes 1->2->3 across top, hairpin right, 4->5->6 across bottom)
+    const snakeOrder = total <= 3 ? chap.ev.map((_, i) => i) : [0, 1, 2, 5, 4, 3].filter(i => i < total);
+    const roadSvg = total === 1
+      ? `<svg class="map-road" viewBox="0 0 1200 320" preserveAspectRatio="none" aria-hidden="true">
+          <path class="road-curb" d="M 60 160 H 1140"/>
+          <path class="road-asphalt" d="M 60 160 H 1140"/>
+          <path class="road-dash" d="M 60 160 H 1140"/>
+          <path class="road-glow" d="M 60 160 H 600"/>
+        </svg>`
+      : (() => {
+          // Full S-curve path connecting (180,130)->(600,130)->(1020,130) -> hairpin (1155,270) -> (1020,410)->(600,410)->(180,410)
+          const full = "M 60 130 L 1020 130 C 1165 130, 1165 410, 1020 410 L 140 410";
+          const openMax = chap.ev.reduce((m, _, i) => evOpen(chap, i) ? i : m, 0);
+          const pct = Math.max(0.08, Math.min(1, (openMax + 0.5) / total));
+          return `<svg class="map-road" viewBox="0 0 1200 540" preserveAspectRatio="none" aria-hidden="true">
+            <path class="road-curb" d="${full}"/>
+            <path class="road-asphalt" d="${full}"/>
+            <path class="road-dash" d="${full}"/>
+            <path class="road-glow" d="${full}" pathLength="100" stroke-dasharray="${(pct * 100).toFixed(1)} 100"/>
+            <g class="road-check" transform="translate(86,102)"><rect width="12" height="56" fill="#fff"/><rect y="0" width="6" height="14" fill="#111"/><rect x="6" y="14" width="6" height="14" fill="#111"/><rect y="28" width="6" height="14" fill="#111"/><rect x="6" y="42" width="6" height="14" fill="#111"/></g>
+          </svg>`;
+        })();
+
+    const makeCard = (i) => {
+      const e = chap.ev[i], id = eid(chap, i), o = evOpen(chap, i), boss = i === total - 1, d = rec(id), w1 = won(id), next = n.c === chap && n.i === i && !n.end, t = HAS(e[1]) ? e[1] : "race", wx = e[2] || "clear", prize = Math.round(chap.pay * e[5]);
       const bTxt = esc(String(d.best)), kind = (typeof EVENT_TYPES !== "undefined" && EVENT_TYPES[t] && EVENT_TYPES[t].name) || (RULE[t] && RULE[t][0]) || "Race";
       const badge = w1 ? `<span class="st won">${I("check")}P1</span>` : next ? `<span class="st nxt">NEXT ▶</span>` : played(id) ? `<span class="st best">${bTxt}${ordinal(d.best)}</span>` : !o ? `<span class="st lk">${I("lock")}</span>` : `<span class="st op">OPEN</span>`;
-      const heat = boss ? "MAIN EVENT" : "HEAT 0" + (i + 1);
-      return `<button class="nd ${o ? "open" : "shut"}${boss ? " boss" : ""}${w1 ? " won" : played(id) ? " tried" : ""}${next ? " next" : ""}" data-i="${i}" ${o ? "" : "disabled"} aria-label="${esc(e[0])}, ${o ? w1 ? "won" : played(id) ? "best place " + bTxt : "open" : "closed"}"><div class="nd-top"><em class="heat">${heat}</em>${wx !== "clear" ? `<span class="wx">${I(wx)}${esc(WX[wx])}</span>` : ""}${badge}</div><div class="nd-mid"><i class="nd-ic">${boss ? portrait(chap.boss, w1 ? "happy" : "smug") : o ? I(t) : I("lock")}</i><div class="nd-txt"><b>${esc(e[0])}</b><small>${esc(kind)} · ${e[3]} laps</small></div></div><div class="nd-bot"><span class="pz">${money(w1 ? Math.round(prize/2) : prize)}</span>${boss && !w1 ? `<span class="btag">BOSS SHOWDOWN</span>` : ""}</div></button>`;
-    }).join("");
-    f.innerHTML = wm + banner + `<div class="evgrid${chap.ev.length === 1 ? " single" : ""}">${cards}</div>`;
+      const stopNum = boss ? "BOSS" : "0" + (i + 1);
+      const heat = boss ? "MAIN EVENT" : "STOP 0" + (i + 1);
+      return `<button class="nd ${o ? "open" : "shut"}${boss ? " boss" : ""}${w1 ? " won" : played(id) ? " tried" : ""}${next ? " next" : ""}" data-i="${i}" style="--ord:${i}" ${o ? "" : "disabled"} aria-label="${esc(e[0])}, ${o ? w1 ? "won" : played(id) ? "best place " + bTxt : "open" : "closed"}">
+        <span class="pin">${stopNum}</span>
+        <div class="nd-top"><em class="heat">${heat}</em>${wx !== "clear" ? `<span class="wx">${I(wx)}${esc(WX[wx])}</span>` : ""}${badge}</div>
+        <div class="nd-mid"><i class="nd-ic">${boss ? portrait(chap.boss, w1 ? "happy" : "smug") : o ? I(t) : I("lock")}</i><div class="nd-txt"><b>${esc(e[0])}</b><small>${esc(kind)} · ${e[3]} laps</small></div></div>
+        <div class="nd-bot"><span class="pz">${money(w1 ? Math.round(prize/2) : prize)}</span>${boss && !w1 ? `<span class="btag">BOSS SHOWDOWN</span>` : ""}</div>
+      </button>`;
+    };
+
+    const cards = snakeOrder.map(makeCard).join("");
+    f.innerHTML = `<div class="circuit-bg" aria-hidden="true">${trackSvg(trk)}</div>${banner}<div class="map-stage${total === 1 ? " single" : ""}">${roadSvg}<div class="evgrid${total === 1 ? " single" : ""}">${cards}</div></div>`;
     for (const b of f.querySelectorAll(".nd")) b.onclick = () => openCard(chap, +b.dataset.i);
   }
   addEventListener("resize", () => { if (view === "map") drawField(); });
