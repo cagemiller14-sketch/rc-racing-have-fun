@@ -71,7 +71,7 @@ const Leagues = (() => {
     if (SHOP[car].cls === "drift") {                                                                   // drift: no cars to beat on the track, so the rivals get scores around the goal
       const r = seededRandom(car + id + n + "s"), goal = ev.goal > 0 ? ev.goal : Math.max(1, q.res.score || 1), t = { rookie: [0.95, 0.75, 0.6, 0.45, 0.3], pro: [1.1, 0.95, 0.8, 0.65, 0.5], champ: [1.4, 1.2, 1.05, 0.9, 0.7] }[id];
       order = [{ i: 0, s: q.res.score || 0 }, ...run.rivals.map((_, j) => ({ i: j + 1, s: goal*(t[j] + (r() - 0.5)*0.12) }))].sort((a, b) => b.s - a.s || a.i - b.i).map(x => x.i);
-    } else { order = q.res.order.map(p => p.id === myId ? 0 : run.rivals.findIndex(r => r.name === p.name) + 1); for (let j = 0; j < 6; j++) if (!order.includes(j)) order.push(j); }
+    } else { order = q.res.order.map(p => { if (p.id === myId) return 0; if (/^bot\d+$/.test(p.id)) { const bi = +p.id.slice(3) + 1; if (bi >= 1 && bi <= run.rivals.length) return bi; } const ri = run.rivals.findIndex(r => r.name === p.name); return ri >= 0 ? ri + 1 : -1; }).filter(x => x >= 0); for (let j = 0; j < 6; j++) if (!order.includes(j)) order.push(j); }
     run.gain = [0, 0, 0, 0, 0, 0]; order.forEach((who, p) => { run.gain[who] = CUP_POINTS[p] || 0; run.pts[who] += CUP_POINTS[p] || 0; }); run.n++;
     if (run.n >= c.races) {
       const place = table(run).findIndex(x => x.i === 0) + 1, was = d.best[id] || 0, share = CUP_SHARE[place - 1] || 0, full = Math.round(prizeOf(car, c)*share/10)*10, had = was ? Math.round(prizeOf(car, c)*(CUP_SHARE[was - 1] || 0)/10)*10 : 0;
@@ -116,7 +116,7 @@ const Leagues = (() => {
       function ask(card) { const old = CUPS.find(q => q.id === d.run.cup); card.querySelector(".btn").replaceWith(Object.assign(document.createElement("div"), { className: "lg-ask" })); const a = card.querySelector(".lg-ask"); a.innerHTML = "<p>This stops your " + old.name + ".</p>"; a.append(btn("sm", "OK, start", () => { begin(cur, i); screen(cur, "table"); }), btn("sm quiet", "No", () => draw())); a.querySelector(".btn").focus(); }
     });
     body.appendChild(grid);
-    if (!own) { const p = document.createElement("div"); p.className = "lg-buy"; p.innerHTML = "<span>" + esc(carById(cur).name) + " costs <b>" + money(SHOP[cur].price) + "</b>. Buy it in the garage to drive its league.</span>"; if (typeof openGarage === "function") p.appendChild(btn("hot", "Garage", () => { show("leagues", false); openGarage(); })); body.appendChild(p); }
+    if (!own) { const p = document.createElement("div"); p.className = "lg-buy"; p.innerHTML = "<span>" + esc(carById(cur).name) + " costs <b>" + money(SHOP[cur].price) + "</b>. Buy it in the garage to drive its league.</span>"; if (typeof openGarage === "function") p.appendChild(btn("hot", "Garage", () => { show("leagues", false); openGarage(cur, () => screen(cur, "cups")); })); body.appendChild(p); }
   }
   function standings() {
     const d = data(cur), run = d.run, ci = CUPS.findIndex(q => q.id === run.cup), c = CUPS[ci], rows = table(run), over = run.over; head.textContent = c.name;
@@ -128,7 +128,7 @@ const Leagues = (() => {
       if (p === 1 && AC) [523.3, 659.3, 784, 1046.5].forEach((f, j) => bell(f, 0.15 + j*0.14, 0.7, 0.1));
     } else {
       const rd = run.rounds[run.n]; right.innerHTML = `<ol>${run.rounds.map((r, j) => `<li class="${j < run.n ? "did" : j === run.n ? "now" : ""}">${trackSvg(trk(r.track))}<span>${esc(trk(r.track).name)}${wxTag(r.wx)}</span>${j < run.n ? icon("check") : ""}</li>`).join("")}</ol><p class="hint">${c.laps} laps. 1st gets 10 points. ${c.cap < 3 ? "Parts count up to level " + c.cap + "." : "All parts count."}</p>`;
-      const a = document.createElement("div"); a.className = "lg-acts"; a.append(btn("hot", "Start race " + (run.n + 1), () => race(cur))); if (typeof openGarage === "function") a.append(btn("", "Garage", () => { show("leagues", false); openGarage(); })); right.append(a);
+      const a = document.createElement("div"); a.className = "lg-acts"; a.append(btn("hot", "Start race " + (run.n + 1), () => race(cur))); if (typeof openGarage === "function") a.append(btn("", "Garage", () => { show("leagues", false); openGarage(cur, () => screen(cur, "table")); })); right.append(a);
     }
     body.append(right, left);
   }
@@ -165,16 +165,16 @@ const Daily = (() => {
     Career.s.daily = { last: day, streak: i.next }; for (const k in Career.s.done) if (/^daily_/.test(k) && k !== d.res.ev.id) delete Career.s.done[k]; Career.save();
   });
   document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="daily" role="dialog" aria-label="Daily challenge"><span class="cash"></span><div class="sheet"><h2>Daily challenge</h2><div class="dy-body"></div><div class="acts"><button class="btn hot" id="dyGo">Start</button><button class="btn quiet" id="dyBack">${icon("back")}Back</button></div></div></div>`);
-  PANELS.push("daily"); const el = $("daily");
+  PANELS.push("daily"); const el = $("daily"); let shownDay = "";
   function draw() {
-    const i = info(), ev = eventFor(i.today), type = EVENT_TYPES[ev.type], t = TRACKS.find(q => q.id === ev.track); el.querySelector(".cash").textContent = money(Career.s.money);
+    const i = info(), ev = eventFor(i.today), type = EVENT_TYPES[ev.type], t = TRACKS.find(q => q.id === ev.track); shownDay = i.today; el.querySelector(".cash").textContent = money(Career.s.money);
     el.querySelector(".dy-body").innerHTML = `<div class="dy-ev">${icon(type.icon)}<div><h3>${type.name}</h3><p>${type.how}</p></div></div>
       <div class="dy-trk">${trackSvg(t)}<div><b>${esc(t.name)}</b><span>${ev.laps} laps${ev.wx !== "clear" ? ", " + WX_NAME[ev.wx].toLowerCase() : ""}</span><span>Everyone gets the same stock truck</span></div></div>
       <div class="dy-days">${[1, 2, 3, 4, 5, 6, 7].map(n => `<div class="${n <= i.streak ? "got" : n === i.next && !i.done ? "now" : ""}"><small>Day ${n}</small>${n <= i.streak ? icon("check") : `<b>${money(reward(n))}</b>`}</div>`).join("")}</div>
       <p class="hint">${i.done ? "Done for today. A new one comes tomorrow. You can still drive this one for fun." : "Win it for " + money(reward(i.next)) + ". Try as often as you like."}</p>`;
     $("dyGo").textContent = i.done ? "Drive again" : "Start";
   }
-  $("dyGo").onclick = () => { const ev = eventFor(key()); show("daily", false); Career.start(ev); };
+  $("dyGo").onclick = () => { const d = key(); if (shownDay && d !== shownDay) { draw(); return; } const ev = eventFor(shownDay || d); show("daily", false); Career.start(ev); };
   $("dyBack").onclick = back; function back() { show("daily", false); if (typeof openCareer === "function") openCareer(); }
   return { open() { draw(); show("daily", true); }, back, info, eventFor, reward, key, el };
 })();

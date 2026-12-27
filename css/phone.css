@@ -2,7 +2,7 @@
 html { -webkit-touch-callout:none; overscroll-behavior:none; -webkit-text-size-adjust:100%; }
 
 /* ---------- touch controls ---------- */
-#touch { --tb:min(116px,21.5vw,25.6vh); } .bigbtn #touch { --tb:min(136px,23.5vw,32vh); }
+body { --tb:min(116px,21.5vw,25.6vh); } body.bigbtn { --tb:min(136px,23.5vw,32vh); }
 .tb::before { content:""; position:absolute; inset:-14px; }                       /* a thumb that lands a bit beside the button still counts */
 .tb .ic { width:calc(var(--tb)*.44); height:calc(var(--tb)*.44); pointer-events:none; } #tD .ic { width:calc(var(--tb)*.34); height:calc(var(--tb)*.34); } #tD span { pointer-events:none; }
 #tReset { width:56px; height:56px; } #tReset::before { inset:-4px; }
@@ -25,11 +25,11 @@ html { -webkit-touch-callout:none; overscroll-behavior:none; -webkit-text-size-a
 .st-tilt.auto #tD { bottom:calc(16px + max(0px,var(--sb) - 8px)); width:calc(var(--tb)*1.25); height:calc(var(--tb)*1.25); }
 /* big buttons reach higher, so the lap times move under the round buttons at the top */
 @media (max-height:500px) { .bigbtn.touch .laps { top:calc(62px + var(--st)); right:calc(160px + var(--sr)); } }
-@media (orientation:portrait) and (max-width:760px) { #touch { --tb:min(92px,20.5vw); } .bigbtn #touch { --tb:min(110px,(100vw - 56px)/4); } .st-tilt #tT { width:min(128px,calc(100vw - 64px - var(--tb)*2)); } }
+@media (orientation:portrait) and (max-width:900px) { body { --tb:min(92px,20.5vw); } body.bigbtn { --tb:min(110px,(100vw - 56px)/4); } .st-tilt #tT { width:min(128px,calc(100vw - 64px - var(--tb)*2)); } }
 
 /* ---------- turn your phone ---------- */
 #turn.show:not(.on) { display:none; }
-#turn.on { display:flex; flex-direction:column; justify-content:center; gap:10px; inset:0; left:0; top:0; z-index:11; transform:none; width:auto; max-width:none; padding:24px calc(24px + var(--sr)) calc(24px + var(--sb)); background:var(--ink); text-align:center; pointer-events:auto; touch-action:none; }
+#turn.on { display:flex; flex-direction:column; justify-content:center; gap:10px; inset:0; left:0; top:0; z-index:25; transform:none; width:auto; max-width:none; padding:24px calc(24px + var(--sr)) calc(24px + var(--sb)); background:var(--ink); text-align:center; pointer-events:auto; touch-action:none; }
 #turn svg.art { width:min(230px,56vw); height:auto; margin-bottom:12px; } #turn .art .body { transform-origin:70px 70px; animation:turnPhone 2.6s var(--ease) infinite; }
 @keyframes turnPhone { 0%,18% { transform:rotate(0); } 48%,100% { transform:rotate(-90deg); } }
 #turn h2 { font-size:clamp(44px,13vw,64px); } #turn p { font-weight:600; font-size:19px; } #turn p.hint { font-weight:500; font-size:16px; max-width:30ch; } #turn .btn { margin-top:26px; }
@@ -42,7 +42,7 @@ html { -webkit-touch-callout:none; overscroll-behavior:none; -webkit-text-size-a
 
 /* ---------- get the app ---------- */
 #bGetApp { color:var(--hot2); position:absolute; left:0; top:0; } #menu .foot:has(#bGetApp:not([hidden])) { position:relative; padding-top:44px; }
-@media (orientation:portrait) and (max-width:760px) { #bGetApp { left:50%; transform:translateX(-50%); } }
+@media (orientation:portrait) and (max-width:900px) { #bGetApp { left:50%; transform:translateX(-50%); } }
 .steps { list-style:none; margin:0; padding:0; display:grid; gap:10px; } .steps li { display:grid; grid-template-columns:108px 1fr; gap:16px; align-items:center; } .steps b { display:block; font-size:20px; line-height:1.15; } .steps small { display:block; margin-top:3px; font-size:16px; color:var(--dim); }
 .steps li > svg { width:108px; fill:none; stroke-width:2.4; stroke-linecap:square; } .steps .f { fill:var(--ink2); stroke:#59616b; } .steps .d { stroke:var(--line); stroke-width:5; } .steps .l { stroke:#59616b; } .steps .h { stroke:var(--hot2); stroke-width:2.6; } .steps .b { fill:var(--text); } .steps .k { stroke:var(--ink); stroke-width:4; } .steps .q { fill:var(--ink3); }
 #appSaveNote .lnk { color:var(--text); min-height:0; }

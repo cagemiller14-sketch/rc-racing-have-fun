@@ -13,7 +13,7 @@ const Account = (() => {
   const TXT = { name: "Use 3 to 16 letters and numbers, with no spaces.", pass: "Use at least 6 letters or numbers, and not your player name.", taken: "Someone already has that name. Try another one.", wrong: "That name and password don't match.", wait: "Too many wrong tries. Wait 2 minutes and try again.", busy: "Too many new players right now. Try again later.", data: "Your save is too big to send.", out: "You were logged out. Log in again." };
   async function call(fn, args) { const r = await mvCall(fn, args); if (!plainObj(r)) throw new Error("That didn't work. Try again in a minute."); return r; }
   const need = r => { if (r.err) throw new Error(TXT[r.err] || "That didn't work. Try again in a minute."); return r; };
-  function use(o, ver) { const t = pack(o); acc.ver = ver; acc.sum = sum(t); keep(); saveApply(o); }                 // the game reloads with this save
+  function use(o, ver) { const t = pack(o), prev = acc ? { ver: acc.ver, sum: acc.sum } : null; acc.ver = ver; acc.sum = sum(t); keep(); try { saveApply(o); } catch (e) { if (prev && acc) { acc.ver = prev.ver; acc.sum = prev.sum; keep(); } throw e; } }                 // the game reloads with this save
   async function put(text, over) {
     const r = await call("rc_acc_put", { p_token: acc.token, p_ver: over ?? acc.ver, p_data: text });
     if (r.err === "out") { acc = null; keep(); } if (r.err === "newer") return r;
@@ -40,14 +40,14 @@ const Account = (() => {
   }
   function draw() { const b = $("bAccount"); b.lastChild.textContent = acc ? "My account" : "Log in"; b.setAttribute("aria-label", b.lastChild.textContent); b.classList.toggle("on", !!acc); if (acc) { $("acName").textContent = acc.name; $("acState").textContent = sum(mine()) === acc.sum ? "Everything is saved to your account." : "Saving your last changes…"; } }
   function tab(m) { mode = m; const j = m === "new"; $("acIn").setAttribute("aria-pressed", !j); $("acNew").setAttribute("aria-pressed", j); $("acGo").textContent = j ? "Make my account" : "Log in"; $("acPass").autocomplete = j ? "new-password" : "current-password"; $("acTip").textContent = j ? "Don't use your real name. Pick a password you don't use anywhere else and write it down: nobody can get it back for you." : "Your money, cars and best laps come with you."; $("acSame").hidden = !j; say(""); }
-  function open() { if (busy) return; draw(); found = null; if (acc) step("acMe"); else { step("acForm"); tab(mode); $("acPass").value = $("acPass2").value = ""; } say(""); $("acDel").textContent = "Delete my account"; $("acDel").dataset.sure = ""; show("setup", false); show("account", true); }
+  function open() { if (busy) return; draw(); if (found) { step("acAsk"); say(""); show("setup", false); show("account", true); return; } if (acc) step("acMe"); else { step("acForm"); tab(mode); $("acPass").value = $("acPass2").value = ""; } say(""); $("acDel").textContent = "Delete my account"; $("acDel").dataset.sure = ""; show("setup", false); show("account", true); }
   async function go() {
     const n = $("acUser").value.trim(), p = $("acPass").value, j = mode === "new"; if (!/^[A-Za-z0-9_]{3,16}$/.test(n)) return say(TXT.name); if (j && (p.length < 6 || p.toLowerCase() === n.toLowerCase())) return say(TXT.pass); if (j && p !== $("acPass2").value) return say("The two passwords are not the same."); if (!p) return say("Type your password.");
     say(j ? "Making your account…" : "Logging in…", true); busy = true;
     try {
-      const typed = $("name").value.trim().slice(0, 12); if (typed) localStorage.setItem("rc_name", typed); const t = mine(); if (j && t.length > SAVE_MAX) throw new Error(TXT.data);
+      const typed = $("name").value.trim().slice(0, 12); if (typed) lsSet("rc_name", typed); const t = mine(); if (j && t.length > SAVE_MAX) throw new Error(TXT.data);
       const r = need(await call(j ? "rc_acc_join" : "rc_acc_login", j ? { p_name: n, p_pass: p, p_data: t } : { p_name: n, p_pass: p }));
-      const o = j ? null : read(r.data); acc = { name: r.name, token: r.token, ver: r.ver, sum: j ? sum(t) : "" }; keep(); $("acPass").value = $("acPass2").value = ""; say(""); if (j) step("acMe"); else { step("acMe"); meet({ data: pack(o), ver: r.ver }); }
+      const o = j ? null : read(r.data); acc = { name: r.name, token: r.token, ver: r.ver, sum: j ? sum(t) : "" }; keep(); $("acPass").value = $("acPass2").value = ""; $("acDel").dataset.sure = ""; $("acDel").textContent = "Delete my account"; say(""); if (j) step("acMe"); else { step("acMe"); meet({ data: pack(o), ver: r.ver }); }
     } catch (e) { say(e.message); }
     busy = false; draw();
   }
@@ -59,7 +59,7 @@ const Account = (() => {
   }
   async function del() {
     const b = $("acDel"); if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Really delete it?"; return say("This deletes the account for good. Your progress stays on this device."); }
-    say("Deleting…", true); busy = true; try { need(await call("rc_acc_delete", { p_token: acc.token })); acc = null; keep(); step("acForm"); tab("in"); say("Your account is deleted."); } catch (e) { say(e.message); } busy = false;
+    say("Deleting…", true); busy = true; try { need(await call("rc_acc_delete", { p_token: acc.token })); acc = null; found = null; b.dataset.sure = ""; b.textContent = "Delete my account"; keep(); step("acForm"); tab("in"); say("Your account is deleted."); } catch (e) { say(e.message); } busy = false;
   }
 
   addPanel("account", "Account", `<h2>Account</h2>
@@ -77,6 +77,8 @@ const Account = (() => {
   $("acUseAcc").onclick = () => { if (found) try { use(found.o, found.ver); } catch (e) { say(e.message); } };
   $("acUseHere").onclick = async () => { if (!found) return; say("Saving…", true); busy = true; try { const r = await put(mine(), found.ver); if (r.err === "newer") { busy = false; return ask(read(r.data), r.ver); } found = null; step("acMe"); say(""); } catch (e) { say(e.message); } busy = false; draw(); };
   addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") sync(); else look(); });
+  addEventListener("storage", e => { if (e.key !== KEY) return; try { const o = JSON.parse(e.newValue); acc = plainObj(o) && /^[0-9a-f]{48}$/.test(o.token) && /^[A-Za-z0-9_]{3,16}$/.test(o.name) && Number.isInteger(o.ver) ? { name: o.name, token: o.token, ver: o.ver, sum: String(o.sum || "") } : null; } catch { acc = null; } draw(); });
+  on("career", d => { if (d && d.why === "result") setTimeout(sync, 200); });
   addEventListener("online", look); setInterval(sync, 15000);
   draw(); setTimeout(look, 1200);
   return { open, sync, get name() { return acc && acc.name; } };

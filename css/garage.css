@@ -78,7 +78,7 @@ body:not(.touch) .g-car:hover, body:not(.touch) .g-part:hover, body:not(.touch) 
   .g-stats { grid-column:1/-1; grid-template-columns:1fr 1fr; gap:3px 16px; } .g-stats div { grid-template-columns:62px 1fr; gap:7px; } .g-stats dt { font-size:14px; line-height:1.1; } .g-stats dd { height:7px; }
 }
 /* phone, upright */
-@media (orientation:portrait) and (max-width:760px) {
+@media (orientation:portrait) and (max-width:900px) {
   #garageScreen { --gw:100%; } #garageScreen::after { display:none; }
   #gSheet { inset:auto 0 0 0; height:56%; clip-path:none; padding:0 12px calc(12px + var(--sb)); gap:9px; } #garageScreen:not(.show) #gSheet { transform:translateY(28px); }
   .g-tabs { margin:0 -12px; gap:2px; }

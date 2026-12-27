@@ -7,6 +7,9 @@ const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJ
 let LAPS = 3; const MAX_PLAYERS = 8;       // LAPS: career events may change it for one race, see js/career.js
 const COLORS = ["#e8381f","#1f6fe8","#f2c418","#1fae5a","#8a3df0","#f05aa8","#f08a1f","#f2f2f2"];
 const $ = id => document.getElementById(id);
+const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, String(v)); return true; } catch { return false; } };
+const lsDel = k => { try { localStorage.removeItem(k); } catch {} };
 const S = 0.1;      // world px -> 3D units
 const G = 70;       // gravity, units/s² (true scale: 1 unit ≈ 13 cm on a 1/10 truck)
 const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -14,7 +17,7 @@ const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 // ---------- tracks ----------
 // Each track: control points of a closed loop (world px), hand-placed jumps [sample index, type], and a look.
 const TRACKS = [
-  { id: "farm", name: "Farm Field", emoji: "🌲",
+  { id: "farm", name: "Outlaw RC Park", emoji: "🏁",
     ctrl: [[420,1750],[400,1000],[520,560],[900,330],[1300,420],[1420,760],[1320,1060],[1560,1260],[1960,1050],[2060,620],[2380,360],[2780,440],[2900,820],[2780,1240],[2500,1460],[2760,1780],[2560,2050],[2000,2000],[1640,1760],[1180,1900],[760,2060]],
     feat: [[22,"double"],[352,"whoops"],[492,"table"],[556,"ramp"]], theme: "farm" },
   { id: "desert", name: "Desert Canyon", emoji: "🌵",
@@ -260,7 +263,7 @@ if (isTouch) document.body.classList.add("touch");
 const cv = $("c");
 // graphics level: 0 = phone, 1 = Chromebook / integrated graphics, 2 = strong computer. The player can override it in the menu.
 const Q = (() => {
-  const p = new URLSearchParams(location.search).get("q") ?? localStorage.getItem("rc_quality");
+  const p = new URLSearchParams(location.search).get("q") ?? lsGet("rc_quality");
   if (p === "0" || p === "1" || p === "2") return +p;
   if (isTouch) return 0;
   try {
@@ -273,9 +276,11 @@ const Q = (() => {
   return 1;
 })();
 const LOW = Q === 0;
-function setQuality(v) { if (v === "auto") localStorage.removeItem("rc_quality"); else localStorage.setItem("rc_quality", String(v)); location.reload(); }   // v: "auto" | 0 | 1 | 2
+function setQuality(v) { if (v === "auto") lsDel("rc_quality"); else lsSet("rc_quality", String(v)); location.reload(); }   // v: "auto" | 0 | 1 | 2
 const U = { time: { value: 0 }, wind: { value: 1 } };       // shared shader uniforms (render.js advances time)
-const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !LOW, powerPreference: "high-performance" });
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !LOW, powerPreference: "high-performance" }); }
+catch (e) { const el = $("loadErr"); if (el) { el.textContent = "WebGL is not available on this device or browser."; el.style.display = "flex"; } throw e; }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LOW ? 1.4 : 1.75));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -305,11 +310,19 @@ const edge = (t, d, h) => { const n = nrm(t.a); return [t.x + n[0]*d, h, t.y + n
 let world = new THREE.Group(); scene.add(world);
 let sky = null, snow = null;
 function disposeWorld() {
+  const texSlots = ["map", "normalMap", "bumpMap", "roughnessMap", "metalnessMap", "alphaMap", "emissiveMap", "aoMap"];
   world.traverse(o => {
-    if (o.geometry) o.geometry.dispose();
+    if (o.isInstancedMesh && typeof o.dispose === "function") o.dispose();
+    if (o.geometry && !o.geometry.userData?.shared) o.geometry.dispose();
+    if (o.customDepthMaterial && !o.customDepthMaterial.userData?.shared) o.customDepthMaterial.dispose();
     const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
-    for (const m of ms) { if (m.map) m.map.dispose(); m.dispose(); }
+    for (const m of ms) {
+      if (m.userData?.shared) continue;
+      for (const s of texSlots) if (m[s] && !m[s].userData?.shared) m[s].dispose();
+      m.dispose();
+    }
   });
+  sky = snow = null;
   scene.remove(world); world = new THREE.Group(); scene.add(world);
 }
 

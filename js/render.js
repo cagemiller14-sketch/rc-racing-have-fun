@@ -32,7 +32,8 @@ const Post = Q === 0 ? null : (() => {
   }
   function pass(mat, src, dst) { mat.uniforms.t.value = src.texture; mat.uniforms.px.value.set(1/src.width, 1/src.height); quad.material = mat; renderer.setRenderTarget(dst); renderer.render(sc, cam); }
   return function draw(speed, scn = scene, eye = camera) {
-    size(); renderer.setRenderTarget(main); renderer.render(scn, eye);
+    size(); if (!mips.length) { renderer.setRenderTarget(null); renderer.render(scn, eye); return; }
+    renderer.setRenderTarget(main); renderer.render(scn, eye);
     const calls = renderer.info.render.calls, tris = renderer.info.render.triangles, sh = renderer.shadowMap.autoUpdate, ac = renderer.autoClear; renderer.shadowMap.autoUpdate = false; renderer.autoClear = false;
     bright.uniforms.ex.value = renderer.toneMappingExposure; pass(bright, main, mips[0]);
     for (let i = 1; i < mips.length; i++) pass(down, mips[i-1], mips[i]);
@@ -46,14 +47,32 @@ const Auto = { scale: 1, base: renderer.getPixelRatio(), last: 0, slow: 0, fast:
 function autoResolution() {
   const now = performance.now(), d = now - Auto.last; Auto.last = now; if (d > 200 || document.hidden || ++Auto.n < 90) return;
   Auto.slow = d > 21 ? Auto.slow + d : Math.max(0, Auto.slow - d*0.7);
-  if (Auto.slow < 900 || Auto.scale <= 0.56) return;
-  Auto.scale = Math.max(0.55, Auto.scale*0.86); Auto.slow = 0; Auto.n = 0; renderer.setPixelRatio(Auto.base*Auto.scale); renderer.setSize(W, H, false);
+  Auto.fast = d < 17 && Auto.scale < 0.99 ? Auto.fast + d : Math.max(0, Auto.fast - d);
+  if (Auto.slow >= 900 && Auto.scale > 0.56) {
+    Auto.scale = Math.max(0.55, Auto.scale*0.86); Auto.slow = Auto.fast = Auto.n = 0; renderer.setPixelRatio(Auto.base*Auto.scale); renderer.setSize(W, H, false);
+  } else if (Auto.fast >= 4000 && Auto.scale < 0.99) {
+    Auto.scale = Math.min(1, Auto.scale/0.86); Auto.slow = Auto.fast = Auto.n = 0; renderer.setPixelRatio(Auto.base*Auto.scale); renderer.setSize(W, H, false);
+  }
+}
+function myGear() {
+  if (typeof Career === "undefined" || !Career.has(me.car)) return null;
+  if (Career.ev) { if (Career.ev.cap === 0) return null; const c = Career.mine(me.car), cap = Career.ev.cap ?? 3; return { tire: Career.ev.type === "drift" ? "drift" : c.tire, tireLv: Math.min(Career.worn(c).tires, cap) }; }
+  if (!Career.quickOn()) return null;
+  const c = Career.mine(me.car); return { tire: c.tire, tireLv: Career.worn(c).tires };
 }
 let camD = 12, menuT = 0, rush = 0;
 function render(dt) {
   U.time.value += dt;
-  if (typeof Garage !== "undefined" && Garage.frame(dt)) return;            // the garage draws its own room instead of the track, see js/garage.js
-  if (!myMesh) myMesh = makeCar(me.color, null, me.car, me.look, myPlate()); if (myMesh.plate !== myPlate()) { myMesh.dispose(); myMesh = makeCar(me.color, null, me.car, me.look, myPlate()); }
+  if (typeof Garage !== "undefined" && Garage.on) {
+    const wxOn = typeof WU !== "undefined" ? WU.uWxOn.value : 0, wxLens = typeof WU !== "undefined" ? WU.uWxLens.value : 1;
+    if (typeof WU !== "undefined") { WU.uWxOn.value = 0; WU.uWxLens.value = 1; }
+    if (typeof wxSound === "function") wxSound(dt, true);
+    let drew = false;
+    try { drew = Garage.frame(dt); } finally { if (typeof WU !== "undefined") { WU.uWxOn.value = wxOn; WU.uWxLens.value = wxLens; } }
+    if (drew) return;
+  }
+  const g0 = myGear(), gk = g0 ? g0.tire + ":" + g0.tireLv : "";
+  if (!myMesh || myMesh.plate !== myPlate() || (myMesh.gearKey || "") !== gk) { if (myMesh) myMesh.dispose(); myMesh = makeCar(me.color, null, me.car, me.look, myPlate(), g0); }
   myMesh.k = 110 + 130*(1 - setup.susp);
   myMesh.accLat = me.air ? 0 : (me.ay || 0); myMesh.accLong = me.air ? 0 : (me.ax || 0);
   myMesh.rollG = -(me.rollG || 0); myMesh.brake = (me.thr || 0) < -0.1 && me.speed > 20 ? 1 : 0;
@@ -62,7 +81,8 @@ function render(dt) {
   for (const [id, o] of others) {
     let m = carMeshes.get(id);
     if (o.dx == null) { if (m) { m.dispose(); carMeshes.delete(id); } continue; }
-    if (!m || m.color !== o.color || m.name !== o.name || m.car !== (o.car || "sct") || m.look !== o.look || m.plate !== (o.plate || "")) { if (m) m.dispose(); m = makeCar(o.color, o.name, o.car, o.look, o.plate); m.look = o.look; m.color = o.color; m.name = o.name; m.car = o.car || "sct"; carMeshes.set(id, m); }
+    const lk = o.look ? JSON.stringify(o.look) : "";
+    if (!m || m.color !== o.color || m.name !== o.name || m.car !== (o.car || "sct") || m.lookKey !== lk || m.plate !== (o.plate || "")) { if (m) m.dispose(); m = makeCar(o.color, o.name, o.car, o.look, o.plate); m.lookKey = lk; m.color = o.color; m.name = o.name; m.car = o.car || "sct"; carMeshes.set(id, m); }
     const n = nearest(o.dx, o.dy, o.idx ?? -1); o.idx = n.i;
     const gh = groundAt(o.dx, o.dy, n.i, n.d);
     const z = Math.max(gh, o.dz || 0), air = z > gh + 0.12;
@@ -73,7 +93,7 @@ function render(dt) {
     if (!air) { carDust(o.dx, o.dy, gh, o.da, o.vx||0, o.vy||0, 0, n.d <= TW/2, false); trackMarks(o, o.dx, o.dy, o.da, gh, n.d <= TW/2); }
   }
   for (const [id, m] of carMeshes) if (!others.has(id)) { m.dispose(); carMeshes.delete(id); }
-  if (state !== "menu" && !me.air) { carDust(me.x, me.y, me.gh, me.a, me.vx, me.vy, me.lat, !me.off, me.drifting); trackMarks(me, me.x, me.y, me.a, me.gh, !me.off && Math.hypot(me.vx, me.vy) > 30); }
+  if (state !== "menu" && !me.air) { carDust(me.x, me.y, me.gh, me.a, me.vx, me.vy, me.lat, !me.off, me.drifting); if (Math.hypot(me.vx, me.vy) > 30 || me.burn > 0) trackMarks(me, me.x, me.y, me.a, me.gh, !me.off); }
   updateDust(dt);
   // cameras: chase, driver's stand (like a real RC driver watching from the rostrum), bumper
   if (!camInit) { camH = me.a; camInit = true; }
@@ -98,9 +118,9 @@ function render(dt) {
     camPos.set(0, 0, 0);
   } else if (camMode === 2) {
     const fx = Math.cos(me.a), fy = Math.sin(me.a);
-    const nose = myMesh.spec.wx[0] + 2.0;                      // just in front of the nose, never inside the body
-    camera.position.set(tx + fx*nose, me.z + 1.25 + Math.max(0, Math.tan(me.pitch))*nose, tz + fy*nose);
-    camLook.set(tx + fx*14, me.z + 1.3 + Math.tan(me.pitch)*12, tz + fy*14); camera.lookAt(camLook);
+    const nose = myMesh.spec.wx[0] + 2.0, cp = Math.max(-0.8, Math.min(0.8, me.pitch));                      // just in front of the nose, never inside the body
+    camera.position.set(tx + fx*nose, me.z + 1.25 + Math.max(0, Math.tan(cp))*nose, tz + fy*nose);
+    camLook.set(tx + fx*14, me.z + 1.3 + Math.tan(cp)*12, tz + fy*14); camera.lookAt(camLook);
     wantFov = (W < H ? 85 : 72) + sp*8;
     camPos.set(0, 0, 0);
   } else {
@@ -134,23 +154,25 @@ function render(dt) {
 }
 
 // ---------- ghost of your best lap ----------
-let ghostRec = [], ghostRecT = 0, ghostMesh = null, ghost = null;
-function ghostData() { try { return JSON.parse(localStorage.getItem(ghostKey()) || "null"); } catch { return null; } }
+let ghostRec = [], ghostRecT = 0, ghostPlayT = 0, ghostLap0 = 0, ghostMesh = null, ghost = null;
+function ghostData() { try { return JSON.parse(lsGet(ghostKey()) || "null"); } catch { return null; } }
 function recordGhost(dt) {
-  if (state !== "race" || me.finished) return;
+  if (state !== "race" || me.finished || ghostRec.length >= 6000) return;
   ghostRecT += dt;
   if (ghostRecT >= 0.1) { ghostRecT -= 0.1; ghostRec.push(Math.round(me.x), Math.round(me.y), Math.round(me.z*10), Math.round(me.a*100), Math.round(me.pitch*100)); }
 }
-function saveGhost() { if (ghostRec.length > 20) { ghost = ghostRec.slice(); try { localStorage.setItem(ghostKey(), JSON.stringify(ghost)); } catch {} } }
+function saveGhost() { if (ghostRec.length > 20) { ghost = ghostRec.slice(); lsSet(ghostKey(), JSON.stringify(ghost)); } }
 function poseGhost(dt) {
   const showIt = ghost && wxCounts() && state === "race" && !me.finished;
-  if (!showIt) { if (ghostMesh) ghostMesh.g.visible = ghostMesh.blob.visible = false; return; }
+  if (!showIt) { if (ghostMesh) ghostMesh.g.visible = ghostMesh.blob.visible = false; ghostPlayT = 0; ghostLap0 = 0; return; }
+  if (lapStart !== ghostLap0) { ghostLap0 = lapStart; ghostPlayT = 0; } else ghostPlayT += dt;
   if (!ghostMesh) {
     ghostMesh = makeCar("#9fd8ff", null, me.car, me.look);
     const ghostMat = new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.3, depthWrite: false });
     ghostMesh.g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.material = ghostMat; } });
+    const oldDispose = ghostMesh.dispose; ghostMesh.dispose = () => { ghostMat.dispose(); oldDispose(); };
   }
-  const t = (performance.now() - lapStart)/1000, k = t/0.1, i = Math.floor(k), f = k - i, L = ghost.length/5;
+  const t = ghostPlayT, k = t/0.1, i = Math.floor(k), f = k - i, L = ghost.length/5;
   if (i < 0 || i >= L - 1) { ghostMesh.g.visible = ghostMesh.blob.visible = false; return; }
   ghostMesh.g.visible = true; ghostMesh.blob.visible = false;
   const g = (j, o) => ghost[j*5 + o];
@@ -164,12 +186,13 @@ const orbit = { yaw: 0, pitch: 0.29, zoom: 1, drag: false, idle: 99 };
 const showroom = { yaw: 0, up: 0, zoom: 1, t: 0, idle: 99, drag: false,         // the car on the menu: turned with a mouse or finger, waits a bit, then starts to pan by itself again
   turn(dx, dy) { this.yaw += dx*0.009; this.up = Math.max(-0.16, Math.min(1.15, this.up + dy*0.006)); this.idle = 0; }, scale(k) { this.zoom = Math.max(0.55, Math.min(1.5, this.zoom*k)); this.idle = 0; } };
 (() => {
-  const ptrs = new Map(); let pinch0 = 0, zoom0 = 1;
+  const ptrs = new Map(); let pinch0 = 0, zoom0 = 1, wasMulti = false, moved = false;
   const resetOrbit = () => { orbit.yaw = 0; orbit.pitch = 0.29; orbit.zoom = 1; };
-  cv.addEventListener("pointerdown", e => { ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); cv.setPointerCapture(e.pointerId); orbit.drag = true; orbit.idle = 0;
-    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = orbit.zoom; } });
+  cv.addEventListener("pointerdown", e => { ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }); cv.setPointerCapture(e.pointerId); orbit.drag = true; orbit.idle = 0; moved = false;
+    if (ptrs.size === 2) { wasMulti = true; const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = orbit.zoom; } });
   cv.addEventListener("pointermove", e => {
     const p = ptrs.get(e.pointerId); if (!p) return;
+    if (Math.hypot(e.clientX - p.x0, e.clientY - p.y0) > 10) moved = true;
     if (state === "menu") { if (ptrs.size === 1) showroom.turn(e.clientX - p.x, e.clientY - p.y); }
     else if (ptrs.size === 1) {
       orbit.yaw -= (e.clientX - p.x)*0.008; orbit.pitch = Math.max(0.05, Math.min(1.25, orbit.pitch + (e.clientY - p.y)*0.006));
@@ -177,11 +200,11 @@ const showroom = { yaw: 0, up: 0, zoom: 1, t: 0, idle: 99, drag: false,         
     p.x = e.clientX; p.y = e.clientY; orbit.idle = 0;
     if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (state === "menu") { if (pinch0 > 0 && d > 0) showroom.scale(pinch0/d); pinch0 = d; } else if (pinch0 > 0) orbit.zoom = Math.max(0.45, Math.min(2.6, zoom0*pinch0/d)); }
   });
-  const up = e => { ptrs.delete(e.pointerId); if (!ptrs.size) orbit.drag = false; };
+  let lastTap = 0;
+  const up = e => { ptrs.delete(e.pointerId); if (!ptrs.size) { orbit.drag = false; if (!wasMulti && !moved && state !== "menu") { const n = performance.now(); if (n - lastTap < 300) resetOrbit(); lastTap = n; } wasMulti = false; } };
   cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
   cv.addEventListener("wheel", e => { e.preventDefault(); if (state === "menu") return showroom.scale(Math.exp(e.deltaY*0.0012)); orbit.zoom = Math.max(0.45, Math.min(2.6, orbit.zoom*Math.exp(e.deltaY*0.0012))); orbit.idle = 0; }, { passive: false });
   cv.addEventListener("dblclick", resetOrbit);
-  let lastTap = 0; cv.addEventListener("pointerup", () => { const n = performance.now(); if (n - lastTap < 300) resetOrbit(); lastTap = n; });
   cv.style.touchAction = "none";
   // upright phones: the menu lies over the picture, so sideways swipes on its empty part turn the car and up/down still scrolls
   const mn = $("menu"); let sw = null;

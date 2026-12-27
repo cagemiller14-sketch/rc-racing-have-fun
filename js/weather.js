@@ -361,15 +361,15 @@ function wxFrame(dt) {
 // ---------- sound ----------
 let wxSnd = null, wxSndT = 0;
 function wxRumble() { if (!AC || !SND || muted) return; for (const [at, v, d] of [[1.1, 0.5, 3.2], [1.9, 0.32, 3.8], [3.0, 0.2, 3.5]]) hiss(150, 55, d, v, 0.5, at, "lowpass", 0.35, SND.world); }
-function wxSound(dt) {
-  if (!AC || !SND || (wxSndT += dt) < 0.1) return; const live = state !== "menu"; wxSndT = 0;
-  if (!wxSnd) { if (WX === "clear") return;                                          // built the first time it is needed
+function wxSound(dt, inGarage) {
+  if (!AC || !SND || (wxSndT += dt) < 0.1) return; const live = !inGarage && state !== "menu"; wxSndT = 0;
+  if (!wxSnd) { if (WX === "clear" || inGarage) return;                                          // built the first time it is needed
     const s = wxSnd = {}, loop = (type, f, q, rate, buf) => { const n = AC.createBufferSource(), b = AC.createBiquadFilter(), g = AC.createGain(); n.buffer = buf || SND.pink; n.loop = true; n.playbackRate.value = rate; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; n.connect(b); b.connect(g); g.connect(SND.world); n.start(); return { b, g }; };
     s.hiss = loop("highpass", 2400, 0.4, 1.25); s.body = loop("bandpass", 900, 0.5, 0.9); s.drip = loop("bandpass", 3400, 0.8, 0.8, SND.gritBuf); s.wind = loop("bandpass", 420, 1.4, 0.55);
     s.lp = AC.createBiquadFilter(); s.lp.type = "lowpass"; s.lp.Q.value = 0.3; s.lp.frequency.value = 20000; SND.master.disconnect(); SND.master.connect(s.lp); s.lp.connect(AC.destination); }
-  const s = wxSnd, r = WX === "rain" ? (live ? 1 : 0.55) : 0, sn = WX === "snow" ? 1 : 0, t = AC.currentTime, gust = 0.6 + 0.4*Math.sin(t*0.5)*Math.sin(t*0.21 + 2), bl = TRACK.theme === "snow" ? 1.7 : 1;
+  const s = wxSnd, r = !inGarage && WX === "rain" ? (live ? 1 : 0.55) : 0, sn = !inGarage && WX === "snow" ? 1 : 0, t = AC.currentTime, gust = 0.6 + 0.4*Math.sin(t*0.5)*Math.sin(t*0.21 + 2), bl = TRACK.theme === "snow" ? 1.7 : 1;
   ramp(s.hiss.g.gain, r*0.16, 0.4); ramp(s.body.g.gain, r*0.20, 0.4); ramp(s.drip.g.gain, r*0.10, 0.4); ramp(s.wind.g.gain, sn*0.30*gust*bl*(live ? 1 : 0.6) + r*0.05, 0.5); ramp(s.wind.b.frequency, 300 + 260*gust, 0.6); ramp(s.lp.frequency, sn ? 3600 : 20000, 0.3);
-  if (WX === "night" && !document.hidden && TRACK.theme !== "stadium" && TRACK.theme !== "snow" && Math.random() < 0.09) for (let i = 0, f = 4100 + Math.random()*500; i < 4; i++) tone(f, f, 0.035, 0.008, "sine", i*0.062, SND.world);       // crickets
+  if (!inGarage && WX === "night" && !document.hidden && TRACK.theme !== "stadium" && TRACK.theme !== "snow" && Math.random() < 0.09) for (let i = 0, f = 4100 + Math.random()*500; i < 4; i++) tone(f, f, 0.035, 0.008, "sine", i*0.062, SND.world);       // crickets
 }
 
 // ---------- the picker ----------

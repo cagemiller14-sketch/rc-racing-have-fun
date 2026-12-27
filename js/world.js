@@ -43,7 +43,7 @@ vec3 wLit(vec3 p) { return texture2D(uLit, (p.xz*10. + uDG.x)/uDG.yz + uDG.w/uDG
 #endif
 vec3 wRock(vec3 p, vec3 n) {
   vec3 a = abs(n); vec4 nz = texture2D(uN, vec2(p.x + p.z, p.y*2.)*.011);
-  vec3 t = a.x > a.z ? mix(texture2D(uR, p.zy*.045).rgb, texture2D(uR, p.xy*.045).rgb, smoothstep(.4, .6, a.z/(a.x + a.z))) : mix(texture2D(uR, p.zy*.045).rgb, texture2D(uR, p.xy*.045).rgb, smoothstep(.4, .6, a.z/(a.x + a.z)));
+  vec3 t = mix(texture2D(uR, p.zy*.045).rgb, texture2D(uR, p.xy*.045).rgb, smoothstep(.4, .6, a.z/max(a.x + a.z, 1e-5)));
   t = mix(t, texture2D(uR, p.xz*.05).rgb, smoothstep(.75, .9, a.y));
   float s = texture2D(uN, vec2((p.x + p.z)*.0012, p.y*.021 + nz.g*.03)).r, s2 = texture2D(uN, vec2((p.x - p.z)*.0016 + .5, p.y*.075)).g;
   vec3 c = mix(uR1, uR2, smoothstep(.45, .62, s)); c = mix(c, uR3, smoothstep(.55, .7, s2)*.75);
@@ -560,7 +560,7 @@ function buildChevrons() {
 }
 function buildSigns() {
   for (const f of FEAT) { const t = T[(f.i - 9 + N)%N];
-    for (const sd of [1, -1]) { const p = edge(t, sd*(TW/2 + 66), 0); if (!isFree(p[0], p[2], 8, TW/2 + 40)) continue; at(p[0]*S, 0, p[2]*S, -t.a - Math.PI/2);
+    for (const sd of [1, -1]) { const p = edge(t, sd*(TW/2 + 66), 0); if (!isFree(p[0], p[2], 8, TW/2 + 40)) continue; at(p[0]*S, gy(p[0]*S, p[2]*S), p[2]*S, -t.a - Math.PI/2);
       for (const s of [-1, 1]) beam(K.metal, [s*1.2, 0, -0.2], [s*1.2, 5.6, -0.2], 0.13, 0x9aa0a6, 6); box(K.matte, 4.0, 4.0, 0.24, 0, 4.5, 0, 0x2a2c31); sign(f.type, 3.8, 3.8, 0, 4.5, 0.14); claim(p[0], p[2], 16, 10); } }
 }
 let tyreJobs = [], barrierJobs = [], baleJobs = [];
@@ -578,18 +578,20 @@ function buildTrackside() {
         for (const x of [-3.8, 3.8]) beam(K.metal, [x, 0, -1.5], [x, 3.1, -0.45], 0.1, 0x8b9096, 5);
         for (const x of [-32, 0, 32]) treeCols.push({ x: p[0] + Math.cos(t.a)*x, y: p[2] + Math.sin(t.a)*x, r: 15 }); }
       else if (k === 1 && PLACES[theme] && PLACES[theme].barrier) PLACES[theme].barrier(p, t, sd);
-      else if (k === 1) { const n = theme === "farm" ? 2 : 3; for (let q = 0; q < n; q++) { const o = (q - (n-1)/2)*(theme === "farm" ? 44 : 35), x = p[0] + Math.cos(t.a)*o, y = p[2] + Math.sin(t.a)*o; (theme === "farm" ? baleJobs : barrierJobs).push([x, y, t.a, q]); treeCols.push({ x, y, r: 17 }); } }
+      else if (k === 1) { const n = 3; for (let q = 0; q < n; q++) { const o = (q - (n-1)/2)*35, x = p[0] + Math.cos(t.a)*o, y = p[2] + Math.sin(t.a)*o; barrierJobs.push([x, y, t.a, q]); treeCols.push({ x, y, r: 17 }); } }
       else continue;
       wPlaced.push({ x: p[0], y: p[2], r: 46 }); keepOut.push({ x: p[0], y: p[2], r: 52 }); } }
   // tyre stacks: proper rounded treads, white and red painted middles
-  const prof = [[0.62, 0], [0.62, 0.12], [1.08, 0.02], [1.33, 0.2], [1.33, 0.68], [1.08, 0.86], [0.66, 0.8]], pts = [], pc = []; for (let h = 0; h < 3; h++) prof.forEach(([r, y]) => { pts.push(new THREE.Vector2(r, y + h*0.86)); pc.push(h); });
-  const tg = new THREE.LatheGeometry(pts, [8, 10, 13][Q]), tc = []; for (let i = 0; i < tg.attributes.position.count; i++) tc.push(pc[i%pts.length] === 1 ? 1 : 0); tg.setAttribute("aP", new THREE.Float32BufferAttribute(tc, 1));
-  tiledInst(tg, wMat("tyre", { color: 0xffffff, roughness: 0.8, side: THREE.DoubleSide }, { vDecl: "attribute float aP; varying float vP; varying vec3 vIC; varying vec3 vLP;", vMain: "vP = aP; vLP = position;\n#ifdef USE_INSTANCING_COLOR\n vIC = instanceColor;\n#else\n vIC = vec3(1.);\n#endif", fDecl: "varying float vP; varying vec3 vIC; varying vec3 vLP;", color: "{ float a = atan(vLP.z, vLP.x), r = length(vLP.xz), tr = smoothstep(1.26, 1.33, r)*step(.0, sin(a*34. + sign(sin(vLP.y*14.6))*1.2)); vec3 k = mix(vec3(.018), vIC, step(.5, vP)); k *= 1. - .45*tr; k = mix(k, uDT*vec3(.2, .15, .1), smoothstep(.9, 0., vLP.y)*.5 + .18*texture2D(uN, vWP.xz*.2 + vLP.y).r); diffuseColor.rgb = k*smoothstep(.45, 1.1, r); }" }), tyreJobs.map(([x, y, i]) => ({ x: x*S, z: y*S, put(m, n) { setInst(m, n, x*S, gy(x*S, y*S) - 0.03, y*S, rand()*6, 0.94 + rand()*0.12); m.setColorAt(n, col.set(i%2 ? 0xc92318 : 0xe6e4de)); } })), !LOW);
+  if (tyreJobs.length) {
+    const prof = [[0.62, 0], [0.62, 0.12], [1.08, 0.02], [1.33, 0.2], [1.33, 0.68], [1.08, 0.86], [0.66, 0.8]], pts = [], pc = []; for (let h = 0; h < 3; h++) prof.forEach(([r, y]) => { pts.push(new THREE.Vector2(r, y + h*0.86)); pc.push(h); });
+    const tg = new THREE.LatheGeometry(pts, [8, 10, 13][Q]), tc = []; for (let i = 0; i < tg.attributes.position.count; i++) tc.push(pc[i%pts.length] === 1 ? 1 : 0); tg.setAttribute("aP", new THREE.Float32BufferAttribute(tc, 1));
+    tiledInst(tg, wMat("tyre", { color: 0xffffff, roughness: 0.8, side: THREE.DoubleSide }, { vDecl: "attribute float aP; varying float vP; varying vec3 vIC; varying vec3 vLP;", vMain: "vP = aP; vLP = position;\n#ifdef USE_INSTANCING_COLOR\n vIC = instanceColor;\n#else\n vIC = vec3(1.);\n#endif", fDecl: "varying float vP; varying vec3 vIC; varying vec3 vLP;", color: "{ float a = atan(vLP.z, vLP.x), r = length(vLP.xz), tr = smoothstep(1.26, 1.33, r)*step(.0, sin(a*34. + sign(sin(vLP.y*14.6))*1.2)); vec3 k = mix(vec3(.018), vIC, step(.5, vP)); k *= 1. - .45*tr; k = mix(k, uDT*vec3(.2, .15, .1), smoothstep(.9, 0., vLP.y)*.5 + .18*texture2D(uN, vWP.xz*.2 + vLP.y).r); diffuseColor.rgb = k*smoothstep(.45, 1.1, r); }" }), tyreJobs.map(([x, y, i]) => ({ x: x*S, z: y*S, put(m, n) { setInst(m, n, x*S, gy(x*S, y*S) - 0.03, y*S, rand()*6, 0.94 + rand()*0.12); m.setColorAt(n, col.set(i%2 ? 0xc92318 : 0xe6e4de)); } })), !LOW);
+  }
   if (baleJobs.length) {
     const bt = canvasTex(256, 128, (g, w, h) => { g.fillStyle = "#b8913f"; g.fillRect(0, 0, w, h); for (let i = 0; i < 5200; i++) { g.strokeStyle = ["#8f6c28", "#e0bd66", "#c79f48", "#70521c", "#efd38a"][i%5]; g.globalAlpha = 0.55; g.lineWidth = 0.7 + rand(); g.beginPath(); const x = rand()*w, y = rand()*h; g.moveTo(x, y); g.lineTo(x + rand()*26 - 13, y + rand()*8 - 4); g.stroke(); } g.globalAlpha = 1; for (const x of [70, 186]) { g.fillStyle = "#4b3816"; g.fillRect(x - 2, 0, 7, h); g.fillStyle = "#d9622b"; g.fillRect(x, 0, 3, h); } }, true);
     const g = new THREE.BoxGeometry(4.2, 1.9, 2.1, 6, 3, 3), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = 1 - 0.16*Math.pow(Math.abs(y)/0.95, 4)*0.6, st = Math.abs(Math.abs(x) - 0.7) < 0.1 ? 0.93 : 1; P.setXYZ(i, x*(1 - 0.05*Math.pow(Math.abs(z)/1.05, 3)) + (hash2(i, 3) - 0.5)*0.05, y*st, z*k*st + (hash2(i, 5) - 0.5)*0.06); } g.computeVertexNormals();
-    const m = inst(g, wMat("bale", { map: bt, roughness: 1 }, { color: "diffuseColor.rgb *= .75 + .4*texture2D(uN, vWP.xz*.03 + vWP.y*.05).r;" }), baleJobs.length*3, true); m.receiveShadow = true; let n = 0;
-    for (let i = 0; i < baleJobs.length; i++) { const [x, y, a] = baleJobs[i]; for (let q = 0; q < 2; q++) { setInst(m, n++, x*S, 0.93 + q*1.84, y*S, -a + (rand() - 0.5)*0.14, 1); } } m.count = n; m.computeBoundingSphere();
+    const m = inst(g, wMat("bale", { map: bt, roughness: 1 }, { color: "diffuseColor.rgb *= .75 + .4*texture2D(uN, vWP.xz*.03 + vWP.y*.05).r;" }), baleJobs.length*2, true); m.receiveShadow = true; let n = 0;
+    for (let i = 0; i < baleJobs.length; i++) { const [x, y, a] = baleJobs[i]; const yh = gy(x*S, y*S); for (let q = 0; q < 2; q++) { setInst(m, n++, x*S, yh + 0.93 + q*1.84, y*S, -a + (rand() - 0.5)*0.14, 1); } } m.count = n; m.computeBoundingSphere();
   }
   if (barrierJobs.length) { const bc = theme === "city" ? [0xf08a1a, 0xe9e7e2] : theme === "desert" ? [0xe9e7e2, 0xe05a16] : null;
     const sh = new THREE.Shape(); [[-1.0, 0], [-1.0, 0.45], [-0.62, 0.85], [-0.38, 2.3], [-0.26, 2.42], [0.26, 2.42], [0.38, 2.3], [0.62, 0.85], [1.0, 0.45], [1.0, 0]].forEach(([x, y], i) => i ? sh.lineTo(x, y) : sh.moveTo(x, y));
@@ -642,7 +644,13 @@ function buildFence() {
   for (const [x0, z0, x1, z1] of L) { const len = Math.hypot(x1 - x0, z1 - z0), c = Math.round(len/(th === "stadium" ? 10 : 9)), st = len/c, ry = Math.atan2(-(z1 - z0), x1 - x0);
     if (PLACES[th]) { PLACES[th].fence(x0, z0, x1, z1, c, st, ry); continue; }
     for (let k = 0; k < c; k++) { const f = (k + 0.5)/c, x = x0 + (x1 - x0)*f, z = z0 + (z1 - z0)*f, y = gy(x, z); at(x, y, z, ry); n++;
-      if (th === "farm") { plank(K.wood, 0.55, 5, 0.55, -st/2, 2.3, 0, 0x9c8468, rand()*0.2, (rand()-0.5)*0.05); for (const q of [1.3, 2.7, 4.1]) plank(K.wood, st + 0.5, 0.5, 0.22, 0, q, 0.3, [0xa89074, 0x94795a, 0xb39c80][(rand()*3) | 0], 0, 0, (rand() - 0.5)*0.03); }
+      if (th === "farm") {
+        // Pro RC park perimeter: charcoal steel posts, tension rails, and racing-orange top safety bar
+        beam(K.metal, [-st/2, 0, 0], [-st/2, 4.6, 0], 0.22, 0x2a2f38, 6);
+        box(K.matte, st + 0.1, 0.36, 0.24, 0, 4.45, 0, k % 3 === 0 ? 0xff5a1f : 0x23272e);
+        for (const q of [1.5, 3.0]) beam(K.metal, [-st/2, q, 0], [st/2, q, 0], 0.08, 0x8f98a3, 4);
+        if (k % 5 === 0) sign(SPON[(n*3 + k)%6], st - 0.8, 2.8, 0, 2.3, 0.22, 0, 0, false);
+      }
       else if (th === "desert") { beam(K.wood, [-st/2, -0.3, 0], [-st/2 + (rand()-0.5)*0.5, 4.6, (rand()-0.5)*0.4], 0.34, 0x9a7a58, 6, 0.26); for (const q of [2.0, 3.9]) { beam(K.matte, [-st/2, q, 0], [0, q - 0.45, 0], 0.09, 0xd8c39a, 4); beam(K.matte, [0, q - 0.45, 0], [st/2, q, 0], 0.09, 0xd8c39a, 4); } }
       else if (th === "snow") { plank(K.wood, 0.6, 5, 0.6, -st/2, 2.3, 0, 0x6f5238); K.matte.add(new THREE.SphereGeometry(0.52, 7, 4, 0, 6.3, 0, 1.6), mtx(-st/2, 4.75, 0, 0, 0, 0, 1, 0.8, 1), 0xf4f8fd); for (const s of [-1, 1]) beam(K.wood, [-st/2, s > 0 ? 0.9 : 4.2, 0], [st/2, s > 0 ? 4.2 : 0.9, 0], 0.17, 0x7d5d40, 5); beam(K.wood, [-st/2, 4.3, 0], [st/2, 4.3, 0], 0.2, 0x7d5d40, 5); K.matte.add(unitBox, mtx(0, 4.52, 0, 0, 0, 0, st - 0.6, 0.18, 0.34), 0xf4f8fd); }
       else { box(K.matte, st - 0.1, 4.4, 0.5, 0, 2.2, -0.3, 0x23262c); sign(SPON[(n*5 + (n >> 3))%6], st - 0.5, 4.0, 0, 2.2, 0, z0 === z1 && z0 > 0 || x0 === x1 && x0 > 0 ? 0 : 0, 0, false); }
@@ -671,35 +679,66 @@ function archRock(R, H) {
 function buildDesertProps() {
   let best = 40, bd = -1; for (let i = 30; i < N - 30; i++) { if (Math.abs(CURV[i]) > 0.0004) continue; const t = T[i], c = Math.min(...[1, -1].map(s => { const p = edge(t, s*330, 0); return trackDist(p[0], p[2]) < 300 ? 0 : 1; })); if (!c) continue; if (FEAT.some(f => { const d = (Ls[i] - f.s0 + LEN)%LEN; return d < 900 || d > LEN - 200; })) continue; const sc = 1000 - Math.abs(i - 78); if (sc > bd) { bd = sc; best = i; } }
   buildArch(best);
-  let n = 0; for (let k = 0; k < 900 && n < (LOW ? 9 : 17); k++) { const x = -350 + rand()*(WORLD.w + 700), y = -350 + rand()*(WORLD.h + 700), R = 28 + rand()*50, ins = x > 0 && y > 0 && x < WORLD.w && y < WORLD.h; if (!isFree(x, y, R*1.5 + 40, TW/2 + 95)) continue; if (Math.hypot(x/S - standPos().x, y/S - standPos().z) < 45) continue;
+  let n = 0; const st = standPos(); for (let k = 0; k < 900 && n < (LOW ? 9 : 17); k++) { const x = -350 + rand()*(WORLD.w + 700), y = -350 + rand()*(WORLD.h + 700), R = 28 + rand()*50, ins = x > 0 && y > 0 && x < WORLD.w && y < WORLD.h; if (!isFree(x, y, R*1.5 + 40, TW/2 + 95)) continue; if (Math.hypot(x*S - st.x, y*S - st.z) < 45) continue;
     rockColumn(x*S, y*S, R*S, R*S*(ins ? 1.7 + rand()*1.5 : 2.4 + rand()*2.2), k); claim(x, y, R*1.5, R*1.25); if (rand() < 0.7) { const a = rand()*6, q = R*1.5; rockColumn((x + Math.cos(a)*q)*S, (y + Math.sin(a)*q)*S, R*0.055, R*S*(0.8 + rand()), k + 0.5); claim(x + Math.cos(a)*q, y + Math.sin(a)*q, R*0.8, R*0.7); } n++; }
 }
 function gable(kit, W, D, y0, y1, z, c, face) { const s = new THREE.Shape(); s.moveTo(-W/2, y0); s.lineTo(W/2, y0); s.lineTo(0, y1); const g = new THREE.ShapeGeometry(s); const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getY(i)/12, u.getX(i)/4); kit.add(g, mtx(0, 0, z, face), c); }
 function buildFarmProps() {
-  const h = WORLD.h*S, red = 0x9c2a1c, white = 0xf0ebe0;
-  { // barn: board walls, gambrel roof, crossed doors
-    const bx = -62, bz = 40, by = gy(bx, bz) - 1; at(bx, by, bz, 0.95); claim(bx/S, bz/S, 480); const W = 40, D = 58, H = 21, bw = LOW ? 5 : 2;
-    for (const s of [-1, 1]) { for (let k = 0; k < D/bw; k++) plank(K.wood, 0.6, H, bw - 0.12, s*W/2, H/2, -D/2 + (k + 0.5)*bw, k%3 ? red : 0x8c2417); }
-    const prof = [[-W/2 - 2, H - 1.5], [-W/2 + 7, H + 13], [0, H + 21], [W/2 - 7, H + 13], [W/2 + 2, H - 1.5]];
-    for (const s of [-1, 1]) { const sh = new THREE.Shape(); sh.moveTo(-W/2, 0); sh.lineTo(W/2, 0); sh.lineTo(W/2, H); sh.lineTo(W/2 - 7, H + 12.4); sh.lineTo(0, H + 20.2); sh.lineTo(-W/2 + 7, H + 12.4); sh.lineTo(-W/2, H); const g = new THREE.ShapeGeometry(sh), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getY(i)/12, u.getX(i)/4); K.wood.add(g, mtx(0, 0, s*(D/2 - 0.1), s > 0 ? 0 : Math.PI), red);
-      const z = s*(D/2 + 0.2), P = (a, b, w = 0.9) => { const l = Math.hypot(b[0]-a[0], b[1]-a[1]); plank(K.wood, l, w, 0.35, (a[0]+b[0])/2, (a[1]+b[1])/2, z, white, 0, 0, Math.atan2(b[1]-a[1], b[0]-a[0])); };
-      P([-W/2, 0], [-W/2, H]); P([W/2, 0], [W/2, H]); P([-W/2, H], [-W/2 + 7, H + 12.4]); P([W/2, H], [W/2 - 7, H + 12.4]); P([-W/2 + 7, H + 12.4], [0, H + 20.2]); P([W/2 - 7, H + 12.4], [0, H + 20.2]); P([-W/2, H], [W/2, H]);
-      for (const q of [-1, 1]) { const a = q*0.4, b = q*9.4; P([a, 0], [a, 16]); P([b, 0], [b, 16]); P([a, 16], [b, 16]); P([a, 0.4], [b, 0.4]); P([a, 0], [b, 16], 0.7); P([b, 0], [a, 16], 0.7); }
-      P([-3, H + 4], [3, H + 4]); P([-3, H + 11], [3, H + 11]); P([-3, H + 4], [-3, H + 11]); P([3, H + 4], [3, H + 11]); box(K.matte, 5.4, 6.6, 0.2, 0, H + 7.5, z - s*0.1, 0x1c1512); }
-    for (let k = 0; k < 4; k++) { const a = prof[k], b = prof[k+1], l = Math.hypot(b[0]-a[0], b[1]-a[1]), an = Math.atan2(b[1]-a[1], b[0]-a[0]), mx = (a[0]+b[0])/2, my = (a[1]+b[1])/2 + 0.4; box(K.metal, l + 0.4, 0.5, D + 4, mx, my, 0, 0x777f86, 0, 0, an); if (!LOW) for (let q = 0; q <= 14; q++) box(K.metal, l + 0.4, 0.34, 0.3, mx - Math.sin(an)*0.4, my + Math.cos(an)*0.4, -D/2 - 1.5 + q*(D + 3)/14, 0x8d959c, 0, 0, an); }
-    // silo beside it
-    at(bx + 38, by, bz - 32, 0); claim((bx + 38)/S, (bz - 32)/S, 130); K.metal.add(new THREE.CylinderGeometry(9, 9, 46, LOW ? 14 : 28, 1, true), mtx(0, 23, 0), 0xb4bbc0); K.metal.add(new THREE.SphereGeometry(9.2, LOW ? 14 : 28, 8, 0, 6.2832, 0, Math.PI/2), mtx(0, 46, 0, 0, 0, 0, 1, 0.72, 1), 0x8f989f); for (let k = 0; k < (LOW ? 6 : 15); k++) K.metal.add(new THREE.CylinderGeometry(9.18, 9.18, 0.35, LOW ? 14 : 28, 1, true), mtx(0, 1.5 + k*(LOW ? 7.4 : 3.1), 0), 0x8b9399); for (const s of [-0.8, 0.8]) beam(K.metal, [s, 0, 9.6], [s, 47, 9.6], 0.13, 0x6d757b, 4); if (!LOW) for (let k = 0; k < 23; k++) beam(K.metal, [-0.8, 1 + k*2, 9.6], [0.8, 1 + k*2, 9.6], 0.08, 0x6d757b, 3);
+  // Pro RC Dirt Park: pit garage & tuning bay, 2-story race control timing tower, team hauler, and track floodlight masts
+  const h = WORLD.h*S, w = WORLD.w*S, dark = 0x1e2229, steel = 0x3a404a, hot = 0xff5a1f, lite = 0xf2f0ea;
+  { // Pro RC Pit Garage & Tuning Hangar
+    const bx = -62, bz = 40, by = gy(bx, bz) - 1; at(bx, by, bz, 0.95); claim(bx/S, bz/S, 480);
+    const W = 40, D = 58, H = 19;
+    box(K.matte, W, H, D, 0, H/2, 0, dark);
+    box(K.matte, W + 1.4, 2.6, D + 1.4, 0, H + 0.6, 0, hot);
+    box(K.metal, W + 3.2, 1.0, D + 3.2, 0, H + 2.3, 0, steel);
+    // Open pit bays along the track-facing side
+    for (let k = -1; k <= 1; k++) {
+      const z = k*16;
+      box(K.matte, 0.5, 11.5, 12.5, W/2 + 0.2, 5.75, z, 0x101318);
+      box(K.metal, 4.2, 0.4, 13.4, W/2 + 2.1, 12.2, z, steel);
+      K.glow.add(unitBox, mtx(W/2 + 1.8, 11.8, z, 0, 0, 0, 1.6, 0.25, 10.5), 0xfff0d4, { gain: 3.5 });
+    }
+    // Rooftop sponsor billboard
+    box(K.metal, 1.2, 8.5, 32, W/2 - 2, H + 6.5, 0, dark);
+    sign("rush2", 29, 7.2, W/2 - 1.2, H + 6.5, 0, Math.PI/2, 0, true);
   }
-  { // farm windmill, turned by updateWorld
-    const x = 118, z = -46, y = gy(x, z), H = 48; at(x, y, z, 0.3); claim(x/S, z/S, 90); const C = (k, v) => { const a = k*Math.PI/2 + Math.PI/4, r = 7.5*(1 - v) + 1.0*v; return [Math.cos(a)*r, v*H, Math.sin(a)*r]; };
-    for (let k = 0; k < 4; k++) { beam(K.metal, C(k, 0), C(k, 1), 0.3, 0x9aa1a6, 5); for (let q = 0; q < 6; q++) { beam(K.metal, C(k, q/6), C(k + 1, q/6), 0.15, 0x9aa1a6, 4); beam(K.metal, C(k, q/6), C(k + 1, (q+1)/6), 0.11, 0x9aa1a6, 3); } }
-    box(K.metal, 2, 2, 5, 0, H + 1, 0, 0x8d3a24); beam(K.metal, [0, H + 1, -2], [0, H + 1, -9], 0.22, 0x9aa1a6, 5); K.metal.add(unitBox, mtx(0, H + 1.4, -11, 0, 0, 0, 0.2, 5, 5.5), 0xc8371c);
-    const f = new Kit(), keep = frameM; frameM = new THREE.Matrix4(); for (let k = 0; k < 18; k++) { const a = k/18*Math.PI*2, g = new THREE.BoxGeometry(2.1, 6.6, 0.12); f.add(g, new THREE.Matrix4().makeRotationZ(a).multiply(mtx(0, 6.6, 0, 0.45)), k%6 ? 0xc3c9cd : 0xc8371c); } for (const r of [4, 9]) f.add(new THREE.TorusGeometry(r, 0.12, 4, 28), null, 0x8b9399); f.add(new THREE.SphereGeometry(1, 10, 8), null, 0x8d3a24); frameM = keep;
-    const m = f.mesh(wMat("metal", { vertexColors: true, roughness: 0.45, metalness: 0.55 }, { color: GRIME }), !LOW, false); m[0].position.set(0, H + 1, 3.2).applyMatrix4(keep); m[0].rotation.y = 0.3; wSpin.push([m[0], 0.9]);
+  { // 2-Story Race Control & Timing Tower
+    const tx = 116, tz = -42, ty = gy(tx, tz); at(tx, ty, tz, 0.35); claim(tx/S, tz/S, 140);
+    for (const sx of [-6, 6]) for (const sz of [-6, 6]) truss(K.metal, [sx, 0, sz], [sx, 24, sz], 0.9, 0.14, steel, 3.2);
+    box(K.matte, 15, 2.2, 15, 0, 13, 0, dark);
+    box(K.matte, 16, 10, 16, 0, 29, 0, dark);
+    box(K.matte, 16.8, 1.6, 16.8, 0, 34.4, 0, hot);
+    box(K.glass, 14.2, 5.2, 16.3, 0, 29.2, 0, 0x8dc2da);
+    box(K.glass, 16.3, 5.2, 14.2, 0, 29.2, 0, 0x8dc2da);
+    // Digital lap-board & roof antenna
+    box(K.matte, 13, 4.5, 0.6, 0, 19, 8.1, 0x101216);
+    K.glow.add(unitBox, mtx(0, 19, 8.5, 0, 0, 0, 11.2, 3.0, 0.15), 0xff8b2e, { gain: 3.2 });
+    beam(K.metal, [4, 35, -4], [4, 48, -4], 0.22, 0xc3c9d0, 6);
+    K.glow.add(new THREE.SphereGeometry(0.65, 8, 6), mtx(4, 48.5, -4), 0xff3b22, { gain: 4.5 });
   }
-  tractor(WORLD.w*S*0.40, -24, -0.5);
-  for (let k = 0; k < (LOW ? 8 : 16); k++) { const a = k%4, x = a === 0 ? 20 + rand()*(WORLD.w*S - 40) : a === 1 ? WORLD.w*S + 24 + rand()*60 : a === 2 ? 40 + rand()*(WORLD.w*S - 60) : -30 - rand()*50, z = a === 0 ? -26 - rand()*60 : a === 1 ? 20 + rand()*(h - 40) : a === 2 ? h + 22 + rand()*50 : h*0.35 + rand()*30; if (!isFree(x/S, z/S, 60, 200)) continue; at(x, gy(x, z), z, rand()*3); claim(x/S, z/S, 62);
-    K.matte.add(new THREE.CylinderGeometry(5.4, 5.4, 9, LOW ? 12 : 22, 1), mtx(0, 5.1, 0, 0, 0, Math.PI/2), 0xc09a48); for (const q of [-3, -1, 1, 3]) K.matte.add(new THREE.CylinderGeometry(5.48, 5.48, 0.2, LOW ? 12 : 22, 1, true), mtx(q, 5.1, 0, 0, 0, Math.PI/2), 0xe6dcc0); for (const s of [-1, 1]) for (const r of [1.5, 3, 4.4]) K.matte.add(new THREE.TorusGeometry(r, 0.12, 4, LOW ? 10 : 20), mtx(s*4.55, 5.1, 0, Math.PI/2), 0x8f6c28); }
+  { // Pro RC Team Hauler Trailer (replaces farm tractor)
+    const x = w*0.40, z = -26; at(x, gy(x, z), z, -0.45); claim(x/S, z/S, 210);
+    box(K.matte, 26, 9.2, 8.2, -3, 6.8, 0, dark);
+    box(K.matte, 26.2, 1.8, 8.4, -3, 4.6, 0, hot);
+    box(K.matte, 26.2, 0.7, 8.4, -3, 6.2, 0, lite);
+    box(K.matte, 8.5, 7.6, 7.8, 14.2, 6.0, 0, steel);
+    box(K.glass, 0.3, 3.4, 6.6, 18.55, 7.4, 0, 0x8dc2da);
+    sign("rush", 18, 4.4, -3, 8.6, 4.2, 0, 0, false);
+    for (const wx of [-11, -7, 13.5]) for (const s of [-1, 1]) {
+      K.matte.add(new THREE.CylinderGeometry(1.9, 1.9, 1.4, 14), mtx(wx, 1.9, s*4.2, Math.PI/2), 0x15171b);
+      K.metal.add(new THREE.CylinderGeometry(1.0, 1.0, 1.5, 10), mtx(wx, 1.9, s*4.2, Math.PI/2), 0xc8cdd4);
+    }
+  }
+  // Track Floodlight Masts around the perimeter (replaces giant round hay bales)
+  const poles = [[w*0.22, -22, 0], [w*0.76, -22, 0], [w + 22, h*0.35, -Math.PI/2], [w + 22, h*0.75, -Math.PI/2], [w*0.65, h + 22, Math.PI], [w*0.25, h + 22, Math.PI]];
+  for (const [px, pz, ry] of poles) {
+    if (!isFree(px/S, pz/S, 45, TW/2 + 80)) continue;
+    at(px, gy(px, pz), pz, ry); claim(px/S, pz/S, 45);
+    truss(K.metal, [0, 0, 0], [0, 32, 0], 1.1, 0.14, 0x8f98a3, 4);
+    box(K.matte, 7.5, 2.6, 1.2, 0, 33, 0.6, dark);
+    K.glow.add(unitBox, mtx(0, 33, 1.3, 0, 0, 0, 6.6, 1.8, 0.2), 0xfff3dc, { gain: 4.5 });
+  }
 }
 function tractor(x, z, ry) {
   at(x, gy(x, z), z, ry); claim(x/S, z/S, 200); const g = 0x1f7a34, y = 0xf2c21a, d = 0x1c1e22, sd = LOW ? 12 : 26;
@@ -778,7 +817,7 @@ function buildSky(def, th) {
   const c0 = new THREE.Color(th.sky[2]).convertLinearToSRGB(), px = new Uint8Array(HZ_N*4); for (let i = 0; i < HZ_N; i++) px.set([c0.r*255, c0.g*255, c0.b*255, 255], i*4); setHaze(px, gain);
   loadPhoto("assets/sky/" + PHOTO[def.theme].sky + ".webp", true).then(t => {
     if (!t || world !== myWorld) return; const img = t.image;
-    grad.dispose(); t.wrapT = THREE.ClampToEdgeWrapping; mat.map = t; mat.needsUpdate = true;
+    grad.dispose(); t.userData.shared = true; t.wrapT = THREE.ClampToEdgeWrapping; mat.map = t; mat.needsUpdate = true;
     const c = document.createElement("canvas"); c.width = HZ_N; c.height = 1; let g = c.getContext("2d", { willReadFrequently: true }); g.imageSmoothingQuality = "high"; const y0 = img.height*(0.5 - 0.022)/SKY_SPAN, hh = img.height*0.020/SKY_SPAN; g.drawImage(img, 0, y0, img.width, hh, 0, 0, HZ_N, 1); setHaze(g.getImageData(0, 0, HZ_N, 1).data, gain);
     if (!LOW) {      // light the scene from the photo: sky above, bounce from the ground below
       const e = document.createElement("canvas"); e.width = 1024; e.height = 512; g = e.getContext("2d"); g.drawImage(img, 0, 0, 1024, 512*SKY_SPAN); const q = g.createLinearGradient(0, 252, 0, 512), b = "#" + new THREE.Color(th.hemi[1]).getHexString(); q.addColorStop(0, b + "00"); q.addColorStop(0.08, b); q.addColorStop(1, b); g.fillStyle = q; g.fillRect(0, 252, 1024, 260);
@@ -795,7 +834,7 @@ function buildWorld(def) {
   world.traverse(o => { if (o.isInstancedMesh) o.dispose(); });
   disposeWorld();
   rnd = 7 + TRACKS.indexOf(def)*101;
-  TRACK = def; computeTrack(def); treeCols = []; keepOut = []; wPlaced = []; wSpin = []; peopleJobs = []; tyreJobs = []; barrierJobs = []; baleJobs = []; lampMesh = null; clearPlace();
+  TRACK = def; computeTrack(def); treeCols = []; keepOut = []; wPlaced = []; wSpin = []; peopleJobs = []; tyreJobs = []; barrierJobs = []; baleJobs = []; lampMesh = null; lampOff = 0; clearPlace();
   const th = wxTheme(def.theme), lk = LOOK[def.theme], ph = PHOTO[def.theme];
   CURV = T.map((_, i) => { let k = 0, w = 0; for (let o = -10; o <= 10; o += 2) { const a = (i + o - 2 + N)%N, b = (i + o + 2 + N)%N, d = (Ls[b] - Ls[a] + LEN)%LEN; k += angDiff(T[b].a, T[a].a); w += d; } return k/w; });
   // lighting & atmosphere

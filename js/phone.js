@@ -33,15 +33,21 @@ function centerTilt() {                                                 // how y
   tilt.zero = Math.max(-25, Math.min(25, tilt.flip*tilt.raw)); tilt.s = 0;
 }
 function listenTilt() { if (!tilt.on) { tilt.on = true; addEventListener("deviceorientation", onTilt); } }
+let tiltAskP = null;
 async function askTilt() {                                              // true when this phone can steer by tilting. iPhone: must be called from a tap
-  if (tilt.perm === "ask") { tilt.perm = "asking"; try { tilt.perm = await DeviceOrientationEvent.requestPermission() === "granted" ? "ok" : "no"; } catch { tilt.perm = "ask"; } }
+  if (tilt.perm === "ask") {
+    tilt.perm = "asking";
+    tiltAskP = (async () => { try { tilt.perm = await DeviceOrientationEvent.requestPermission() === "granted" ? "ok" : "no"; } catch { tilt.perm = "ask"; } finally { tiltAskP = null; } })();
+  }
+  if (tiltAskP) await tiltAskP;
   if (tilt.perm !== "ok") return false;
   listenTilt(); for (let i = 0; i < 15 && !tilt.seen; i++) await new Promise(r => setTimeout(r, 100));
   return tilt.seen;
 }
-if (isTouch && phSet.steer === "tilt") { if (tilt.perm === "ok") listenTilt(); else if (tilt.perm === "ask") addEventListener("click", function again() { if (tilt.perm === "ask") askTilt().then(applyPhone); if (tilt.perm !== "ask") removeEventListener("click", again, true); }, true); }
+if (isTouch && phSet.steer === "tilt") { if (tilt.perm === "ok") listenTilt(); else if (tilt.perm === "ask") addEventListener("click", function again() { if (tilt.perm === "ask") askTilt().then(() => { applyPhone(); if (tilt.perm !== "ask") removeEventListener("click", again, true); }); }, true); }
 on("go", () => { centerTilt(); buzz(30); });
 addEventListener("orientationchange", () => { setTimeout(() => { resize(); centerTilt(); }, 400); });      // iPhones report the new size late
+screen.orientation?.addEventListener?.("change", () => { setTimeout(() => { resize(); centerTilt(); }, 200); });
 
 // ---------- what is on the screen ----------
 const steerNow = () => phSet.steer === "tilt" && !tilt.seen ? "buttons" : phSet.steer;      // no tilt sensor or not allowed: the buttons stay
@@ -54,19 +60,21 @@ function applyPhone() {
 const wheel = { id: null, s: 0 };
 function wheelTo(x) {
   if (x == null) { wheel.id = null; wheel.s = 0; }
-  else { const r = $("tW").getBoundingClientRect(), v = (x - r.left - r.width/2)/(r.width*0.4), m = Math.min(1, Math.max(0, Math.abs(v) - 0.06)/0.94), was = Math.abs(wheel.s); wheel.s = Math.sign(v)*Math.pow(m, 1.2); if (m === 1 && was < 1) buzz(6); }
+  else { const r = $("tW").getBoundingClientRect(); if (!r.width) return; const v = (x - r.left - r.width/2)/(r.width*0.4), m = Math.min(1, Math.max(0, Math.abs(v) - 0.06)/0.94), was = Math.abs(wheel.s); wheel.s = Math.sign(v)*Math.pow(m, 1.2); if (m === 1 && was < 1) buzz(6); }
   $("tW").classList.toggle("on", wheel.id != null); $("tW").style.setProperty("--s", wheel.s.toFixed(3));
 }
 $("tW").addEventListener("pointerdown", e => { e.preventDefault(); wheel.id = e.pointerId; wheelTo(e.clientX); initAudio(); });
 addEventListener("pointermove", e => { if (e.pointerId === wheel.id) wheelTo(e.clientX); });
 for (const ev of ["pointerup", "pointercancel"]) addEventListener(ev, e => { if (e.pointerId === wheel.id) wheelTo(null); });
-addEventListener("blur", () => wheelTo(null));
+const dropPhone = () => { wheelTo(null); slideDrift = false; $("tD")?.classList.remove("on"); };
+addEventListener("blur", dropPhone);
+document.addEventListener("visibilitychange", () => { if (document.hidden) dropPhone(); });
 $("tT").addEventListener("pointerdown", e => { e.preventDefault(); centerTilt(); buzz(12); });
 // slide the gas thumb up onto Drift: gas and drift together with one thumb
 let slideDrift = false;
 function slideCheck(e) {
   const p = thumbs.get(e.pointerId);
-  if (p && e.type === "pointermove") { const r = $("tD").getBoundingClientRect(); p.slide = p.k === "up" && e.clientX > r.left - 14 && e.clientX < r.right + 14 && e.clientY > r.top - 40 && e.clientY < r.bottom + 4; }
+  if (p && e.type === "pointermove") { const r = $("tD").getBoundingClientRect(); p.slide = r.width > 0 && p.k === "up" && e.clientX > r.left - 14 && e.clientX < r.right + 14 && e.clientY > r.top - 40 && e.clientY < r.bottom + 4; }
   const now = [...thumbs.values()].some(p => p.slide && p.k === "up"); if (now && !slideDrift) buzz(10); slideDrift = now;
   if (now) $("tD").classList.add("on"); else if (![...thumbs.values()].some(p => p.k === "drift")) $("tD").classList.remove("on");
 }

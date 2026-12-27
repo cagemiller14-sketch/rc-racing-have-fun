@@ -52,13 +52,13 @@ function drawMinimap() {
 
 // ---------- banners and start lights ----------
 let best = 0;
-let flashTimer = 0, flashAt = 0, flashKind = "";
+let flashTimer = 0, finalLapTimer = 0, tipsTimer = 0, turnTimer = 0, resultsTimer = 0, flashAt = 0, flashKind = "";
 function flash(txt, ms) {
   txt = String(txt);
   if (/^[123]$/.test(txt)) { lightsOn(+txt); return; }
   if (/^GO!?$/.test(txt)) { lightsOn(0); return; }
   if (/^WRONG WAY/.test(txt)) return;                                  // the warning strip below already says it
-  if (txt === "FINAL LAP" && flashKind === "lap" && performance.now() - flashAt < 200) { setTimeout(() => state === "race" && flash(txt, ms), 1100); return; }
+  if (txt === "FINAL LAP" && flashKind === "lap" && performance.now() - flashAt < 200) { clearTimeout(finalLapTimer); finalLapTimer = setTimeout(() => state === "race" && !me.finished && flash(txt, ms), 1100); return; }
   const b = $("big"), lap = /^(BEST )?LAP (\S+)\s*(\S*)$/.exec(txt);
   flashKind = lap ? "lap" : /CRASH|ROUGH/.test(txt) ? "bad" : /CLEAN|BIG AIR/.test(txt) ? "good" : /FINISH|FINAL|BOOST/.test(txt) ? "hot" : "info";
   if (lap && lap[1]) { flashKind = "lap"; b.className = "lap"; b.innerHTML = "Best lap <small class='dn'>" + esc(lap[2]) + "</small>"; }
@@ -83,7 +83,7 @@ function racers() {
 let hudAt = 0, towerAt = 0, hudPos = 0, hudLaps = 0, hudLapStart = 0, hudBest = 0, myLaps = [];
 const towerRows = new Map();
 function resetHud() {
-  hudAt = towerAt = 0; hudPos = 0; hudLaps = 0; hudBest = best; myLaps = [];
+  hudAt = towerAt = 0; hudPos = 0; hudLaps = 0; hudLapStart = 0; hudBest = best; myLaps = [];
   setText("hLast", "–"); setText("hDelta", ""); $("hTower").innerHTML = ""; towerRows.clear();
 }
 function hud() {
@@ -126,7 +126,7 @@ function setWarn(k) {
 }
 function uiLoop(now) {
   requestAnimationFrame(uiLoop);
-  const dt = Math.min(0.05, (now - uiLast)/1000); uiLast = now;
+  const dt = Math.max(0, Math.min(0.05, (now - uiLast)/1000)); uiLast = now;
   if (typeof updateAudio === "function" && now - audioCalledAt > 400) audioFrame(dt);      // main.js normally calls updateAudio
   if (state === "menu") { if (warnNow) setWarn(""); return; }
   const mph = Math.round(Math.abs(me.speed || 0)/PH.maxF*35);
@@ -168,9 +168,10 @@ function show(id, on) {
     else if (!open.length) { if (panelFrom && panelFrom.offsetParent && $("menu").classList.contains("show")) panelFrom.focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur(); }
   } else if (!on && document.activeElement) document.activeElement.blur();
 }
-function setPlayingUI(on) { show("hud", on); show("topbtns", on); show("touch", on && isTouch); show("speedo", on); document.body.classList.toggle("playing", on); if (!on) { $("tips").classList.remove("show"); $("lights").classList.remove("show"); $("big").classList.remove("show"); } }
+function setPlayingUI(on) { show("hud", on); show("topbtns", on); show("touch", on && isTouch); show("speedo", on); document.body.classList.toggle("playing", on); if (!on) { clearTimeout(finalLapTimer); clearTimeout(tipsTimer); clearTimeout(turnTimer); clearTimeout(resultsTimer); $("tips").classList.remove("show"); $("lights").classList.remove("show"); $("big").classList.remove("show"); } }
 
 function startCountdown(ids, rid) {
+  clearTimeout(finalLapTimer); clearTimeout(tipsTimer); clearTimeout(turnTimer); clearTimeout(resultsTimer);
   raceId = rid || ""; raceBegan = performance.now(); firstFin = 0; autoLeft = -1;
   raceIds = ids.slice(); const slot = Math.max(0, raceIds.indexOf(myId));
   for (const id of raceIds) { const o = others.get(id); if (o) { o.fin = false; o.time = 0; o.prog = -1e9; } }
@@ -178,15 +179,16 @@ function startCountdown(ids, rid) {
   placeCar(slot); camH = me.a; camPos.set(0, 0, 0);
   for (const p of PANELS) show(p, false); show("menu", false); show("lobbyBar", false);
   state = "countdown"; goAt = performance.now() + 3200; lastCount = -1; setPlayingUI(true); resetHud(); resultsSig = "";
-  if (!isTouch) { const n = +(localStorage.getItem("rc_tips") || 0); if (n < 6) { localStorage.setItem("rc_tips", n + 1); $("tips").classList.add("show"); setTimeout(() => $("tips").classList.remove("show"), 7000); } }
-  else if (H > W) { $("turn").classList.add("show"); setTimeout(() => $("turn").classList.remove("show"), 3600); }
+  if (!isTouch) { const n = +(lsGet("rc_tips") || 0); if (n < 6) { lsSet("rc_tips", n + 1); $("tips").classList.add("show"); tipsTimer = setTimeout(() => $("tips").classList.remove("show"), 7000); } }
+  else if (H > W) { $("turn").classList.add("show"); turnTimer = setTimeout(() => $("turn").classList.remove("show"), 3600); }
 }
 function finishRace() {
+  if (me.finished) return;
   me.finished = true; me.time = (performance.now() - raceStart)/1000; firstFin = firstFin || performance.now();
   emit("finish", { pos: racers().findIndex(p => p.id === myId) + 1, of: raceIds.length });
   flash("FINISH!", 1300);
   send("fin", { time: me.time, r: raceId });
-  setTimeout(showResults, 1200);
+  clearTimeout(resultsTimer); resultsTimer = setTimeout(showResults, 1200);
 }
 let resultsSig = "";
 function showResults() {
@@ -197,7 +199,7 @@ function showResults() {
   if (sig !== resultsSig || !open) {
     resultsSig = sig;
     $("rTitle").textContent = alone ? "Finished!" : pos === 0 ? "You win!" : (pos + 1) + ordinal(pos + 1).toLowerCase() + " place"; $("rTitle").className = pos === 0 && !alone ? "win" : "";
-    $("rTable").innerHTML = r.map((p, i) => `<tr class="${i === 0 && !alone ? "first " : ""}${p.id === myId ? "me" : ""}"><td class="p">${i + 1}</td><td class="n"><i style="background:${p.color}"></i>${esc(p.name)}</td><td class="t">${p.fin ? fmt(p.time) : "Racing"}</td><td class="g">${p.fin && i > 0 && r[0].fin ? "+" + (p.time - r[0].time).toFixed(1) : ""}</td></tr>`).join("");
+    $("rTable").innerHTML = r.map((p, i) => `<tr class="${i === 0 && !alone ? "first " : ""}${p.id === myId ? "me" : ""}"><td class="p">${i + 1}</td><td class="n"><i style="background:${esc(p.color)}"></i>${esc(p.name)}</td><td class="t">${p.fin ? fmt(p.time) : "Racing"}</td><td class="g">${p.fin && i > 0 && r[0].fin ? "+" + (p.time - r[0].time).toFixed(1) : ""}</td></tr>`).join("");
     const bl = Math.min(...myLaps); $("rLaps").innerHTML = myLaps.map((t, i) => `<span class="${t === bl ? "best" : ""}">Lap ${i + 1}<b>${fmt(t)}</b></span>`).join("") + (best ? `<span>Your record<b>${fmt(best)}</b></span>` : "");
     const btns = $("rBtns"); btns.innerHTML = "";
     const add = (cls, txt, fn) => { const b = document.createElement("button"); b.className = "btn " + cls; b.textContent = txt; b.onclick = fn; btns.appendChild(b); };

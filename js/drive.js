@@ -6,20 +6,21 @@ let assist = (() => { let v = null; try { v = localStorage.getItem("rc_assist");
 function setAssist(v) {
   if (v !== "easy" && v !== "normal" && v !== "pro") return;
   assist = v; try { localStorage.setItem("rc_assist", v); } catch {}
-  endDrift(me, false); Object.assign(me, { bT: 0, boost: 0, crash: 0, tumble: 0, yr: 0, si: 0 });
+  endDrift(me, false); Object.assign(me, { bT: 0, boost: 0, crash: 0, tumble: 0, yr: 0, si: 0, lost: false, guide: 0, lane: null, lw: 0, dsm: 1, outT: 0, noDr: 0 });
 }
 // ---------- input ----------
 const key = { up:false, down:false, left:false, right:false, drift:false };
 const KMAP = { ArrowUp:"up", KeyW:"up", ArrowDown:"down", KeyS:"down", ArrowLeft:"left", KeyA:"left", ArrowRight:"right", KeyD:"right", Space:"drift", ShiftLeft:"drift", ShiftRight:"drift" };
 const held = new Set();                 // physical keys that are down, so W + Up together or letting go of one of them works
 const syncKeys = () => { for (const k in key) key[k] = false; for (const c of held) key[KMAP[c]] = true; for (const p of thumbs.values()) if (p.k) key[p.k] = true; };
-addEventListener("keydown", e => { if (document.activeElement && document.activeElement.tagName === "INPUT") return;
+addEventListener("keydown", e => { if (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.code === "KeyR" && state !== "menu" && state !== "countdown" && !e.repeat) { resetToTrack(me); return; }
-  if (e.code === "KeyC" && !e.repeat) { cycleCam(); return; }
+  const panelOpen = !!document.querySelector(".panel.show");
+  if (e.code === "KeyR" && state !== "menu" && state !== "countdown" && !me.finished && !panelOpen && !e.repeat) { resetToTrack(me); return; }
+  if (e.code === "KeyC" && !panelOpen && !e.repeat) { cycleCam(); return; }
   if (KMAP[e.code]) { held.add(e.code); syncKeys(); if (state !== "menu") e.preventDefault(); } initAudio(); });
 addEventListener("keyup", e => { if (held.delete(e.code)) syncKeys(); });
-const dropKeys = () => { held.clear(); for (const p of thumbs.values()) p.k = null; syncKeys(); showThumbs(); };
+const dropKeys = () => { held.clear(); thumbs.clear(); syncKeys(); showThumbs(); };
 addEventListener("blur", dropKeys); document.addEventListener("visibilitychange", () => { if (document.hidden) dropKeys(); });
 // phone buttons: every finger is followed on its own, and a thumb may slide between left and right (or gas and brake) without lifting
 const PAD_GROUPS = [[["tL","left"],["tR","right"]], [["tG","up"],["tB","down"]], [["tD","drift"]]];
@@ -44,13 +45,13 @@ addEventListener("gamepadconnected", () => pad.on = true);
 function pollPad() {
   if (!pad.on) return;
   const now = performance.now(); if (now - pad.t < 6) return; pad.t = now;
-  const g = [...navigator.getGamepads()].find(g => g && g.connected && g.buttons.length >= 8);
+  const g = [...(navigator.getGamepads?.() || [])].find(g => g && g.connected && g.buttons.length >= 8);
   if (!g) { pad.on = false; pad.s = pad.up = pad.down = 0; pad.drift = false; return; }
   const b = i => g.buttons[i] ? g.buttons[i].value : 0, ax = g.axes[0] || 0, m = Math.max(0, (Math.abs(ax) - 0.12)/0.88);
   pad.s = b(14) > 0.5 ? -1 : b(15) > 0.5 ? 1 : Math.sign(ax)*Math.pow(Math.min(1, m), 1.3);
   pad.up = b(7) > 0.05 ? b(7) : 0; pad.down = b(6) > 0.05 ? b(6) : 0; pad.drift = b(0) > 0.5 || b(5) > 0.5;
   const x = b(2) > 0.5, y = b(3) > 0.5;
-  if (x && !pad.x && state !== "menu" && state !== "countdown") resetToTrack(me);
+  if (x && !pad.x && state !== "menu" && state !== "countdown" && !me.finished && !document.querySelector(".panel.show")) resetToTrack(me);
   if (y && !pad.y) cycleCam();
   pad.x = x; pad.y = y;
   if (pad.s || pad.up || pad.down || pad.drift) lastInput = now;       // counts as "still playing" in online rooms
@@ -82,14 +83,21 @@ const PH = { maxF: 700 };
 const TIRE_BASE = { a: 16, b: 14, h: 5, I: 210, g: 1500, mu: 1.0, muOff: 0.72, B: 7.5, C: 1.45, maxDelta: 0.5, drive: 1450, brake: 1900, vMax: 760, vRev: 220 };
 let TIRE = { ...TIRE_BASE };
 const SETUP_DEF = { grip: 0.5, steer: 0.5, susp: 0.5, gear: 0.5, bal: 0.5 };
-let setup = (() => { try { return { ...SETUP_DEF, ...JSON.parse(localStorage.getItem("rc_setup") || "{}") }; } catch { return { ...SETUP_DEF }; } })();
+let setup = (() => {
+  const out = { ...SETUP_DEF };
+  try { const raw = JSON.parse(lsGet("rc_setup") || "{}"); if (raw && typeof raw === "object") for (const k in SETUP_DEF) { const v = +raw[k]; if (Number.isFinite(v)) out[k] = Math.max(0, Math.min(1, v)); } } catch {}
+  return out;
+})();
 function applyCarPhysics() {
   const t = { ...TIRE_BASE, ...carById(me.car).phys };
-  t.mu *= 0.9 + 0.2*setup.grip; t.muOff *= 0.9 + 0.2*setup.grip;           // softer tire compound = more grip
-  t.maxDelta = 0.38 + 0.24*setup.steer;                                       // steering throw
-  t.h *= 0.75 + 0.5*setup.susp;                                               // soft springs = more weight transfer
-  t.vMax *= 0.88 + 0.24*setup.gear; t.drive *= 1.12 - 0.24*setup.gear;       // gearing: punch vs top speed
-  const sh = (setup.bal - 0.5)*4; t.a += sh; t.b -= sh;                       // battery position: front or rear weight
+  const isStockDaily = typeof Career !== "undefined" && Career.ev && Career.ev.cap === 0;
+  if (!isStockDaily) {
+    t.mu *= 0.9 + 0.2*setup.grip; t.muOff *= 0.9 + 0.2*setup.grip;           // softer tire compound = more grip
+    t.maxDelta = 0.38 + 0.24*setup.steer;                                       // steering throw
+    t.h *= 0.75 + 0.5*setup.susp;                                               // soft springs = more weight transfer
+    t.vMax *= 0.88 + 0.24*setup.gear; t.drive *= 1.12 - 0.24*setup.gear;       // gearing: punch vs top speed
+    const sh = (setup.bal - 0.5)*4; t.a += sh; t.b -= sh;                       // battery position: front or rear weight
+  }
   if (typeof Career !== "undefined") Career.phys(t);                                  // upgraded parts, only during a career event
   TIRE = t;
 }
@@ -494,16 +502,17 @@ function collideOthers() {
 }
 function lapLogic() {
   if (state !== "race" || me.finished) return;
-  const target = Math.floor(me.nextCp*N/4);
-  if (me.nextCp <= 3) {
+  const target = me.nextCp <= 3 ? Math.floor(me.nextCp*N/4) : Math.floor(N*0.88);
+  if (me.nextCp <= 4) {
     const past = (me.idx - target + N + 25) % N;                 // a small short cut over the grass still counts, a big one doesn't
     if (past < 25 + Math.max(25, N*0.12)) me.nextCp++;
   } else if (me.idx < 25) {
     me.laps++; me.nextCp = 1;
     const now = performance.now(), lapT = (now - lapStart)/1000; lapStart = now;
     const inCareer = typeof Career !== "undefined" && !!Career.ev;                         // upgraded cars never touch the normal records
+    const quickParts = typeof Career !== "undefined" && Career.quickOn();
     const delta = best ? lapT - best : 0, isBest = (inCareer || wxCounts()) && (!best || lapT < best);
-    if (isBest) { best = lapT; if (!inCareer && !Career.quickOn()) { localStorage.setItem(bestKey(), String(best)); saveGhost(); submitLap(lapT); } flash("BEST LAP " + fmt(lapT), 1200); }
+    if (isBest) { best = lapT; if (!inCareer && !quickParts) { lsSet(bestKey(), String(best)); saveGhost(); submitLap(lapT); } flash("BEST LAP " + fmt(lapT), 1200); }
     else flash("LAP " + fmt(lapT) + (delta > 0 ? "  +" + delta.toFixed(2) : ""), 1100);
     emit("lap", { time: lapT, best: isBest, delta, left: LAPS - me.laps });
     ghostRec = []; ghostRecT = 0;

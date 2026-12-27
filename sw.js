@@ -14,7 +14,7 @@ self.addEventListener("activate", e => e.waitUntil((async () => {
 })()));
 
 function kind(url) {
-  const u = new URL(url);
+  let u; try { u = new URL(url); } catch { return ""; }
   if (LIB_HOSTS.includes(u.hostname)) return "lib";
   if (!url.startsWith(SCOPE)) return "";
   const p = u.href.slice(SCOPE.length).split(/[?#]/)[0];
@@ -28,14 +28,14 @@ async function netFirst(req, key, wait) {
   try {
     const res = await fetch(req, { cache: "no-cache" });               // ask the server, not the browser's own cache
     if (res.status < 500) { wait(put(PAGES, key, res.clone())); return res; }
-    return await caches.match(key, { cacheName: PAGES }) || res;
-  } catch (err) { const old = await caches.match(key, { cacheName: PAGES }); if (old) return old; throw err; }
+    return await caches.match(key, { cacheName: PAGES, ignoreSearch: true }) || res;
+  } catch (err) { const old = await caches.match(key, { cacheName: PAGES, ignoreSearch: true }); if (old) return old; throw err; }
 }
 async function savedFirst(req, name, wait) {
   const get = mode => fetch(name === LIBS ? new Request(req.url, { mode: "cors", credentials: "omit" }) : req, mode ? { cache: mode } : {});
   const old = await caches.match(req.url, { cacheName: name });
   if (!old) { const res = await get(); wait(put(name, req.url, res.clone())); return res; }
-  const fixed = /@\d+\.\d+\.\d+/.test(req.url), age = Date.now() - (Date.parse(old.headers.get("date")) || 0);
+  const fixed = /@\d+\.\d+\.\d+/.test(req.url), d = old.headers.get("date"), age = d ? Date.now() - Date.parse(d) : 0;
   if (!fixed && age > DAY) wait(get("no-cache").then(res => put(name, req.url, res)).catch(() => {}));
   return old;
 }

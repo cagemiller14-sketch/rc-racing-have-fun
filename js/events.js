@@ -62,7 +62,7 @@ function evPop(big, small, tone) { const p = $("evPop"); p.className = tone || "
 
 // ---------- running an event ----------
 function evClear() {
-  for (const g of EV.gone) if (others.get(g.id) === g.o) others.delete(g.id);
+  for (const g of EV.gone) { if (g.mat) g.mat.dispose(); if (others.get(g.id) === g.o) others.delete(g.id); }
   EV.ev = EV.type = null; EV.gone = []; evPlate(null); $("evPop").className = ""; document.body.classList.remove("ev-alone", "ev-nolap", "ev-out");
 }
 on("career", d => {
@@ -94,6 +94,7 @@ function eventTick(dt, now) {
 }
 // a race always ends: 45 seconds after everybody else is home, or after a very slow total time
 function evTimeLimit(ev) {
+  if (ev.mode === "free") return;
   const bots = [...others.values()].filter(o => o.bot && raceIds.length), slow = ev.limit || (LAPS < 90 ? LAPS*LEN/115 + 25 : 600);
   if (!EV.lost && bots.length && bots.every(o => o.fin)) EV.lost = EV.t;
   EV.limit = Math.min(slow, EV.lost ? EV.lost + 45 : 1e9);
@@ -225,21 +226,23 @@ document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="cr
 PANELS.push("cres");
 let crRun = 0, crBusy = false, crOpenAt = 0;
 function careerResults(res) {
-  const ev = res.ev, el = $("cres"), q = s => el.querySelector(s), run = ++crRun, medal = ev.type === "clock" || ev.type === "jump", solo1 = res.of < 2, order = res.order.length > 1 || EV.gone.length ? res.order = evOrder(res) : res.order, i = order.findIndex(p => p.id === myId), rec = res.bestLap > 0 && EV.old.lap > 0 && res.bestLap < EV.old.lap - 0.0005, recS = res.score != null && EV.old.score > 0 && res.score > EV.old.score;
-  const place = medal ? res.won ? res.place : 0 : res.place, title = EV.dnf ? "Out of time" : EV.outPlace ? "Knocked out" : medal ? res.won ? MEDAL_NAME[res.place] + "!" : "No medal yet" : res.won ? "You win!" : solo1 ? "Finished!" : res.place + ordinal(res.place).toLowerCase() + " place";
+  const ev = res.ev, el = $("cres"), q = s => el.querySelector(s), run = ++crRun, isDrift = ev.type === "drift", driftRiv = isDrift && ev.drift && ev.drift.rivals && ev.drift.rivals.length ? ev.drift.rivals : null, medal = ev.type === "clock" || ev.type === "jump" || (isDrift && ev.mode === "run"), solo1 = res.of < 2, order = driftRiv ? [{ id: myId, name: me.name || "You", color: me.color, score: res.score || 0 }, ...driftRiv].sort((a, b) => b.score - a.score) : res.order.length > 1 || EV.gone.length ? res.order = evOrder(res) : res.order, i = order.findIndex(p => p.id === myId), rec = res.bestLap > 0 && EV.old.lap > 0 && res.bestLap < EV.old.lap - 0.0005, recS = res.score != null && EV.old.score > 0 && res.score > EV.old.score;
+  const place = medal || (isDrift && !driftRiv) ? res.won ? res.place : 0 : res.place, title = EV.dnf ? "Out of time" : EV.outPlace ? "Knocked out" : medal ? res.won ? MEDAL_NAME[res.place] + "!" : "No medal yet" : isDrift && !driftRiv ? (res.won ? "Goal beaten!" : "Not quite") : res.won ? "You win!" : solo1 ? "Finished!" : res.place + ordinal(res.place).toLowerCase() + " place";
   // one short line that says what happened, or what was missing
   let sub = "";
   if (EV.dnf) sub = "Drive all the laps next time.";
   else if (ev.type === "clock" && EV.steps) { const nx = res.won ? res.place - 2 : 2; sub = nx < 0 ? "Fastest medal. Perfect!" : evBig(me.time - EV.steps[nx]) + " s from " + MEDAL_NAME[nx + 1].toLowerCase(); }
   else if (ev.type === "jump" && EV.type === EVENT_TYPES.jump) { const nx = !res.won ? ev.goal : res.place === 1 ? 0 : ev.goal*(res.place === 2 ? 1.3 : 1.15); sub = nx ? Math.ceil(nx - res.score).toLocaleString("en-US") + " points from " + (res.won ? MEDAL_NAME[res.place - 1].toLowerCase() : "a medal") : "Best medal. Perfect!"; }
+  else if (isDrift && !res.won && ev.drift && ev.drift.goals && ev.drift.goals[0]) { sub = Math.max(1, Math.ceil(ev.drift.goals[0] - (res.score || 0))).toLocaleString("en-US") + " points short of the goal."; }
   else if (EV.outPlace) sub = res.place === 2 ? "So close! 2nd of " + res.of : res.place + ordinal(res.place).toLowerCase() + " of " + res.of + ". Stay off last place!";
-  else if (order.length > 1 && res.won) { const b = order[1]; sub = b.out ? "Last car driving!" : b.show ? evBig(b.show - res.time) + " s ahead of " + b.name : ""; }
-  else if (order.length > 1 && i > 0) sub = evBig(Math.max(0.1, res.time - order[0].show)) + " s behind " + order[0].name;
+  else if (order.length > 1 && res.won && !driftRiv) { const b = order[1]; sub = b.out ? "Last car driving!" : b.show ? evBig(b.show - res.time) + " s ahead of " + b.name : ""; }
+  else if (order.length > 1 && i > 0 && !driftRiv) sub = evBig(Math.max(0.1, res.time - order[0].show)) + " s behind " + order[0].name;
   if (res.first) sub = "First win here! " + sub;
-  q(".cr-m").innerHTML = medalSvg(place >= 1 && place <= 3 && !EV.dnf ? place : 0, EV.dnf ? "–" : medal ? "–" : res.place); q("h2").textContent = title; el.classList.toggle("win", res.won); q(".cr-s").textContent = sub;
+  q(".cr-m").innerHTML = medalSvg(place >= 1 && place <= 3 && !EV.dnf ? place : 0, EV.dnf ? "–" : medal || (isDrift && !driftRiv && !res.won) ? "–" : res.place); q("h2").textContent = title; el.classList.toggle("win", res.won); q(".cr-s").textContent = sub;
   const fact = (k, v, tag) => `<div><dt>${k}</dt><dd>${esc(v)}${tag ? "<em>" + tag + "</em>" : ""}</dd></div>`;
-  q(".cr-facts").innerHTML = (res.score != null ? fact("Score", res.score.toLocaleString("en-US"), recS ? "New record" : "") : "") + (EV.dnf || EV.outPlace ? "" : fact("Time", fmt(res.time))) + (res.bestLap ? fact("Best lap", fmt(res.bestLap), rec ? "New record" : "") : "") + (ev.goal && medal ? fact(ev.type === "clock" ? "Gold time" : "Goal", ev.type === "clock" ? fmt(ev.goal) : ev.goal.toLocaleString("en-US")) : "");
-  q("table").innerHTML = order.length > 1 ? order.map((p, k) => `<tr class="${p.id === myId ? "me" : ""}"><td class="p">${k + 1}</td><td class="n"><i style="background:${p.color}"></i>${esc(p.name || "You")}</td><td class="t">${p.out ? "Out" : p.show ? fmt(p.show) : "–"}</td></tr>`).join("") : ""; el.classList.toggle("many", order.length > 5);
+  const goalVal = ev.goal || (isDrift && ev.drift && ev.drift.goals && ev.drift.goals[0]);
+  q(".cr-facts").innerHTML = (res.score != null ? fact("Score", res.score.toLocaleString("en-US"), recS ? "New record" : "") : "") + (EV.dnf || EV.outPlace ? "" : fact("Time", fmt(res.time))) + (res.bestLap ? fact("Best lap", fmt(res.bestLap), rec ? "New record" : "") : "") + (goalVal && (medal || isDrift) ? fact(ev.type === "clock" ? "Gold time" : "Goal", ev.type === "clock" ? fmt(goalVal) : goalVal.toLocaleString("en-US")) : "");
+  q("table").innerHTML = order.length > 1 ? order.map((p, k) => `<tr class="${p.id === myId ? "me" : ""}"><td class="p">${k + 1}</td><td class="n"><i style="background:${esc(p.color || "#888")}"></i>${esc(p.name || "You")}</td><td class="t">${driftRiv ? Math.round(p.score || 0).toLocaleString("en-US") : p.out ? "Out" : p.show ? fmt(p.show) : "–"}</td></tr>`).join("") : ""; el.classList.toggle("many", order.length > 5);
   q("ul").innerHTML = res.lines.map(l => `<li class="${/First win|bonus|streak/i.test(l[0]) ? "star" : ""}"><span>${esc(l[0])}</span><b>+${money(l[1])}</b></li>`).join("");
   $("crAgain").hidden = !!ev.cup; $("crGarage").hidden = !!ev.cup || typeof openGarage !== "function"; $("crAgain").textContent = res.won ? "Race again" : "Try again";
   for (const b of el.querySelectorAll(".btn")) b.disabled = true;

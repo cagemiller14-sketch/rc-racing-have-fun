@@ -124,7 +124,7 @@ void main() {
     const sp = Math.hypot(vx, vy), mine = isMe(x, y), road = onDirt && paved(), thr = mine ? Math.max(0, me.thr || 0) : sp > 120 ? 0.55 : 0; if (sp < 25 && thr < 0.4 && !(mine && me.burn > 0)) return;
     const c = specAt(x, y), slide = Math.min(1, Math.abs(lat || 0)/200) + (drifting ? 0.5 : 0), run = sstep(60, 480, sp), launch = thr*sstep(320, 20, sp), big = c.wrR > 1 ? 1.45 : 1;
     const snowy = TRACK.theme === "snow" || WX === "snow", soft = onDirt ? 1 : snowy ? 1 : TRACK.theme === "farm" ? 0.12 : 0.55;
-    if (mine && !LOW && camera.position.distanceToSquared(parts.position.set(x*S, h, y*S)) > 9e4) { parts.position.set(0, 0, 0); return; } parts.position.set(0, 0, 0);
+    if (!mine && !LOW && camera.position.distanceToSquared(tmp.set(x*S, h, y*S)) > 9e4) return;
     const sm = onDirt && (road || drifter(c)) ? tyreSmoke(x, y, h, a, vx, vy, c, mine, drifting) : 0; if (road) return;      // a clean road makes no dust
     for (const sd of [-1, 1]) {
       const [rx, ry, fx, fy] = rear(x, y, a, c, sd);
@@ -156,7 +156,7 @@ void main() {
       for (const sd of [-0.32, 0.32]) for (let i = times(70*b*fdt); i > 0; i--) { spawn(FLAME, px - fy*sd + R()*0.1, h + R()*0.1, pz + fx*sd + R()*0.1, vx*1.25 - fx*(14 + Math.random()*8)*b, R()*1.2 + 0.4, vz*1.25 - fy*(14 + Math.random()*8)*b, 0, 0.16 + Math.random()*0.14, 0.3 + 0.16*b, 0, Math.random() < 0.3 ? CHc[1] : HOT, 0.28, h - 9); }
       for (let i = times(26*b*fdt); i > 0; i--) spark(px + R()*0.7, h, pz + R()*0.7, vx*0.7 - fx*9 + R()*5, 1 + Math.random()*4, vz*0.7 - fy*9 + R()*5, HOT, 0.4, 0.035); }
     // wind lines at high speed: long, thin, faint, passing beside the car
-    const fast = Math.max(sstep(56, 78, sp)*0.55, b*0.9); if (fast > 0.05 && !LOW) for (let i = times(26*fast*fdt); i > 0; i--) { const sd = (Math.random() < 0.5 ? -1 : 1)*(3 + Math.random()*6), f = 6 + Math.random()*22, dx = vx/sp, dz = vz/sp; spawn(STREAK, me.x*S + dx*f - dz*sd, me.z + 0.6 + Math.random()*4.5, me.y*S + dz*f + dx*sd, -dx*7, 0, -dz*7, 0, 0.35, 0.016, 26, [1, 0.97, 0.9], 0.22*fast + 0.05, -99); }
+    const fast = Math.max(sstep(56, 78, sp)*0.55, b*0.9); if (fast > 0.05 && sp > 0.1 && !LOW) for (let i = times(26*fast*fdt); i > 0; i--) { const sd = (Math.random() < 0.5 ? -1 : 1)*(3 + Math.random()*6), f = 6 + Math.random()*22, dx = vx/sp, dz = vz/sp; spawn(STREAK, me.x*S + dx*f - dz*sd, me.z + 0.6 + Math.random()*4.5, me.y*S + dz*f + dx*sd, -dx*7, 0, -dz*7, 0, 0.35, 0.016, 26, [1, 0.97, 0.9], 0.22*fast + 0.05, -99); }
   }
   on("boost", d => boostBurst(d.level));
   on("bump", d => { if (typeof me === "undefined") return; const p = Math.min(1, (d.power ?? 6)/14), fx = Math.cos(me.a), fy = Math.sin(me.a), px = (d.x ?? me.x + fx*20)*S, pz = (d.y ?? me.y + fy*20)*S; for (let i = times(8 + 18*p); i > 0; i--) spark(px + R()*0.8, me.z + 0.6 + Math.random()*0.6, pz + R()*0.8, me.vx*S*0.4 + R()*18, 2 + Math.random()*8, me.vy*S*0.4 + R()*18, HOT, 0.45, 0.04); for (let i = times(4 + 5*p); i > 0; i--) cloud(px/S, pz/S, me.z, 0, 0, 1, 0.4); });

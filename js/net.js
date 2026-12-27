@@ -3,7 +3,8 @@
 function getSb() { return sb || (sb = window.supabase.createClient(SB_URL, SB_KEY, { realtime: { params: { eventsPerSecond: 30 } }, auth: { persistSession: false } })); }
 function submitLap(t) {
   const ms = Math.round(t*1000); if (ms < 8000 || !me.name) return;
-  try { getSb().from("rc_laps").insert({ track: TRACK.id, car: me.car, name: me.name.slice(0, 12), ms }).then(() => {}, () => {}); } catch {}
+  const nm = me.name.trim().slice(0, 12); if (!nm || RUDE.test(nm.replace(/[\s._\-*]/g, ""))) return;
+  try { getSb().from("rc_laps").insert({ track: TRACK.id, car: me.car, name: nm, ms }).then(() => {}, () => {}); } catch {}
 }
 
 // ---------- multiplayer (Supabase Realtime) ----------
@@ -47,11 +48,11 @@ async function joinRoom(code, pub) {
   if (!window.supabase) throw new Error("Couldn't load the online part. Check your internet and refresh.");
   getSb();
   seen.clear(); memberSig = "";
-  roomCode = code; isPublic = !!pub; joinedAt = 0; members = []; others.clear(); me.finished = false; botLevel = null; autoLeft = -1; raceId = "";
+  roomCode = code; isPublic = !!pub; joinedAt = 0; members = []; others.clear(); me.finished = false; botLevel = null; autoLeft = -1; raceId = ""; firstFin = 0;
   const ch = channel = sb.channel((pub ? "rcrush2-pub-" : "rcrush2-") + code, { config: { broadcast: { self: false } } });
   const on = (event, fn) => ch.on("broadcast", { event }, ({ payload }) => { if (ch === channel && payload && payload.id !== myId) fn(payload); });
   on("hb", p => {
-    if (p.joinedAt > 0) { seen.set(p.id, { id: p.id, name: cleanName(p.name), color: cleanColor(p.color), car: cleanCar(p.car), joinedAt: p.joinedAt, track: p.track, wx: wxClean(p.wx), at: performance.now() }); refreshMembers(); }
+    if (p.joinedAt > 0 && (seen.has(p.id) || seen.size < MAX_PLAYERS*2)) { seen.set(p.id, { id: p.id, name: cleanName(p.name), color: cleanColor(p.color), car: cleanCar(p.car), joinedAt: p.joinedAt, track: p.track, wx: wxClean(p.wx), at: performance.now() }); refreshMembers(); }
     if (p.ask && joinedAt) hello(false);
   });
   on("bye", p => { seen.delete(p.id); refreshMembers(); });
@@ -66,7 +67,8 @@ async function joinRoom(code, pub) {
     if (o.dx == null) { o.dx = p.x; o.dy = p.y; o.da = p.a; o.dz = o.z; o.dp = o.p; o.mx = null; }
   });
   on("start", p => {
-    if (!Array.isArray(p.ids)) return;
+    if (!Array.isArray(p.ids) || !members[0] || p.id !== members[0].id) return;
+    if (p.r && p.r === raceId) return;
     if (TRACKS[p.track]) wxTrack(p.track, p.wx);
     if (p.ids.includes(myId)) startCountdown(p.ids, p.r);
   });
@@ -119,7 +121,7 @@ function followHostTrack() {
 function leaveRoom() {
   if (channel) { if (joinedAt) send("bye", {}); const c = channel; channel = null; sb.removeChannel(c); }
   seen.clear(); memberSig = "";
-  others.clear(); members = []; raceIds = []; raceId = ""; joinedAt = 0; me.finished = false; autoLeft = -1;
+  others.clear(); members = []; raceIds = []; raceId = ""; joinedAt = 0; me.finished = false; autoLeft = -1; firstFin = 0;
 }
 
 // ---------- random online rooms (up to 5 people) ----------
@@ -139,6 +141,7 @@ async function openLobby() {
     ch.subscribe(s => {
       if (s === "SUBSCRIBED") { clearTimeout(to); resolve(); }
       else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT") { clearTimeout(to); reject(new Error("Couldn't connect. Try again.")); }
+      else if (s === "CLOSED" && ch !== lobby) { clearTimeout(to); reject(new Error("")); }
     });
   });
 }
@@ -162,6 +165,7 @@ async function quickMatch(first) {
 function enterPublic() {
   placeCar(Math.max(0, members.findIndex(m => m.id === myId)) % MAX_PLAYERS); camH = me.a; camPos.set(0, 0, 0);
   show("menu", false); show("lobby", false); show("results", false); autoAt = raceSeen = 0; lastInput = performance.now(); toFree();
+  if (typeof Career !== "undefined" && Career.quick() !== "basic") flash("ONLINE: BASIC PARTS FOR FAIR RACING", 2400);
 }
 async function goPublic() {
   if (!readName()) return;
@@ -212,6 +216,8 @@ addEventListener("pagehide", () => { if (joinedAt) send("bye", {}); });
 addEventListener("pageshow", e => { if (e.persisted && joinedAt) hello(true); });
 function myMeta() { return { id: myId, name: me.name, color: me.color, car: me.car, joinedAt, track: curTrack, wx: WX }; }
 function hostStart() {
+  if (!solo && !isHost()) return;
+  if (state === "countdown") return;
   if (!solo && !online()) { flash("RECONNECTING…", 1200); return; }
   const ids = solo ? [myId, ...[...others.keys()].filter(id => others.get(id).bot)] : members.slice(0, roomMax()).map(m => m.id);
   const r = Math.random().toString(36).slice(2, 8);

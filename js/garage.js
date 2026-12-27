@@ -262,7 +262,7 @@ const openGarage = (() => {
   const need = n => "You need " + money(n - Career.s.money) + " more";
   function action() {                                       // the one big button at the bottom
     const c = mine(), M = Career.s.money, buy = (key, what, price, run, note) => M < price ? { key, no: need(price), note: "Win races to earn money." } : { key, buy: true, text: what, price, run, note };
-    if (tab === "cars") return !c ? buy("car-" + car, "Buy", SHOP[car].price, buyCar) : Career.s.car === car ? { key: "drive", done: "You drive this one" } : { key: "drive", text: "Drive this one", run: () => { Career.s.car = car; Career.save(); Garage.spin(); uiSound("start"); draw(); } };
+    if (tab === "cars") return !c ? buy("car-" + car, "Buy", SHOP[car].price, buyCar) : Career.s.car === car ? { key: "drive", done: "You drive this one" } : { key: "drive", text: "Drive this one", run: () => { Career.s.car = car; me.car = car; lsSet("rc_car", car); Career.save(); recolorMine(); Garage.spin(); uiSound("start"); draw(); } };
     if (!c) return { key: "goto", text: "Buy this car first", run: () => go("cars") };
     if (tab === "parts") {
       if (part === "tires" && tire && tire !== c.tire) { const t = TIRE_TYPES[tire]; return buy("tire-" + tire, "Buy " + t.name, t.price, () => fitTire(tire)); }
@@ -327,14 +327,14 @@ const openGarage = (() => {
     drawList(); drawAct(); drawInfo(); cash();
   }
   function fitPart(lv) {
-    const p = part, c = mine(); if (Career.worn(c)[p] === lv) return; const as = n => p === "tires" ? { type: c.tire, lv: n } : n; Garage.focus(p, as(lv)); if (!Career.fitPart(car, p, lv)) return draw(); Career.setQuick(true); rattle(0.3);
+    const p = part, c = mine(); if (Career.worn(c)[p] === lv) return; const as = n => p === "tires" ? { type: c.tire, lv: n } : n; if (!Career.fitPart(car, p, lv)) return draw(); rattle(0.3);
     Garage.swap(p, as(lv), () => { if (Garage.on && tab === "parts" && part === p) sync(); }); drawList(); drawAct(); drawInfo(); cash();
   }
   function setUp(k) {
-    const got = Career.setUp(car, k); Career.setQuick(true); rattle(0.05); shown = "";      // builds the car again with the new parts
+    const got = Career.setUp(car, k); rattle(0.05); shown = "";      // builds the car again with the new parts
     if (!got) { part = "tires"; tire = SETUPS[k].tire; } else tire = null; draw(); if (got) { Garage.spin(); Garage.burst(); } else { const b = el.querySelector(`[data-k="tire-${tire}"]`); if (b) b.scrollIntoView({ block: "nearest" }); }
   }
-  function fitTire(t) { const had = mine().tires.includes(t); if (!Career.buyTire(car, t)) return draw(); Career.setQuick(true); if (!had) flashBuy(); rattle(0.3); tire = null; const lv = Career.worn(mine()).tires; Garage.focus("tires", { type: t, lv }); Garage.swap("tires", { type: t, lv }, () => { if (Garage.on && tab === "parts" && part === "tires") sync(); }); drawList(); drawAct(); drawInfo(); cash(); }
+  function fitTire(t) { const had = mine().tires.includes(t); if (!Career.buyTire(car, t)) return draw(); if (!had) flashBuy(); rattle(0.3); tire = null; const lv = Career.worn(mine()).tires; Garage.swap("tires", { type: t, lv }, () => { if (Garage.on && tab === "parts" && part === "tires") sync(); }); drawList(); drawAct(); drawInfo(); cash(); }
   function buyLook() { const { k, v } = pick; if (!Career.buyLook(car, k, v)) return draw(); pick = null; flashBuy(); hiss(3500, 5200, 0.45, 0.2, 0.8, 0, "bandpass", 0.1); draw(); Garage.spin(); Garage.burst(); }
 
   // ---------- input ----------
@@ -358,7 +358,7 @@ const openGarage = (() => {
     if (!good) return; const v = t.trim(); if (v === myPlate()) return; try { if (v) localStorage.setItem("rc_plate", v); else localStorage.removeItem("rc_plate"); } catch {}
     clearTimeout(plateT); plateT = setTimeout(() => { if (Garage.on) sync(); }, 180);
   }
-  function slide(e) { if (e.target.id === "gPlate") return plateTyped(e); if (e.target.id !== "gGear") return; const v = e.target.value/100; e.target.style.setProperty("--v", e.target.value + "%"); mine().gear = v; drawInfo(); for (const k in SETUPS) { const b = el.querySelector(`[data-k="set-${k}"]`), o = Career.setupIs(car, k); if (b) { b.classList.toggle("on", o); b.setAttribute("aria-pressed", o); } } }
+  function slide(e) { if (e.target.id === "gPlate") return plateTyped(e); if (e.target.id !== "gGear") return; const v = e.target.value/100; e.target.style.setProperty("--v", e.target.value + "%"); mine().gear = v; mine().useParts = true; Career.setQuick(true, car); drawInfo(); for (const k in SETUPS) { const b = el.querySelector(`[data-k="set-${k}"]`), o = Career.setupIs(car, k); if (b) { b.classList.toggle("on", o); b.setAttribute("aria-pressed", o); } } }
   function keys(e) {
     if (!Garage.on || !el.classList.contains("show") || e.ctrlKey || e.metaKey || e.altKey) return; const f = document.activeElement, range = f && f.id === "gGear"; initAudio();
     if (f && f.id === "gPlate" && e.code !== "Escape") { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); f.blur(); } return; }

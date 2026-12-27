@@ -2,13 +2,13 @@
 // Track choice and the main loop.
 // ---------- loop ----------
 // ---------- track choice ----------
-let curTrack = Math.min(TRACKS.length - 1, Math.max(0, parseInt(localStorage.getItem("rc_track")) || 0));
+let curTrack = Math.min(TRACKS.length - 1, Math.max(0, parseInt(lsGet("rc_track")) || 0));
 function setTrack(k) {
   k = ((k % TRACKS.length) + TRACKS.length) % TRACKS.length;
   if (k === curTrack && T.length && TRACK === TRACKS[k]) return;
-  curTrack = k; localStorage.setItem("rc_track", String(k));
+  curTrack = k; lsSet("rc_track", String(k));
   buildWorld(TRACKS[k]);
-  best = parseFloat(localStorage.getItem(bestKey())) || 0; ghost = ghostData();
+  best = parseFloat(lsGet(bestKey())) || 0; ghost = ghostData();
   for (const o of others.values()) { o.idx = -1; o.mx = null; }
   me.mx = null; placeCar(0); camPos.set(0, 0, 0);
   renderTrackPickers();
@@ -21,7 +21,7 @@ function pickTrack(k) {
 }
 $("lbTrack").onclick = () => { pickTrack(curTrack + 1); };
 buildWorld(TRACKS[curTrack]);
-best = parseFloat(localStorage.getItem(bestKey())) || 0; ghost = ghostData();
+best = parseFloat(lsGet(bestKey())) || 0; ghost = ghostData();
 renderTrackPickers();
 $("bCam").onclick = cycleCam;
 $("tReset").addEventListener("pointerdown", e => { e.preventDefault(); if (state !== "menu" && state !== "countdown") resetToTrack(me); });
@@ -29,7 +29,8 @@ placeCar(0);
 if (/[?&]debug/.test(location.search)) window.__rc = { me, key, setTrack, get FEAT() { return FEAT; }, get T() { return T; }, get N() { return N; }, get track() { return TRACK.id; }, others, get LEN() { return LEN; } };
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min(0.05, (now - last)/1000); last = now;
+  requestAnimationFrame(frame);
+  const dt = Math.max(0, Math.min(0.05, (now - last)/1000)); last = now;
   if (typeof eventTick === "function") eventTick(dt, now);          // career race types, js/events.js
   if (state === "countdown") {
     const left = Math.ceil((goAt - now)/1000);
@@ -38,8 +39,9 @@ function frame(now) {
   }
   Career.quickTick();
   const playing = state !== "menu";
-  const typing = document.activeElement && document.activeElement.tagName === "INPUT";
-  const locked = state === "countdown" || state === "menu" || typing || $("lobby").classList.contains("show");
+  const tag = document.activeElement && document.activeElement.tagName;
+  const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+  const locked = state === "countdown" || state === "menu" || typing || !!document.querySelector(".panel.show");
   const nSub = Math.max(4, Math.min(16, Math.ceil(dt/0.0021)));
   for (let i = 0; i < nSub; i++) physics(me, key, dt/nSub, locked);
   recordGhost(dt);
@@ -51,6 +53,5 @@ function frame(now) {
   if (state === "race" || state === "countdown") hud();
   updateAudio(dt);
   render(dt);
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

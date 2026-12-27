@@ -490,18 +490,19 @@ const CarKit = (() => {
   // flat wing plane without end plates, used for second decks, front wings and lips
   function foil(k, o, sw = 3) { const D = k.D, nz = D ? 10 : 4, nc = [1, 3, 5][D], S1 = new Soup(), f = (i, j, t2) => { const t = i/nc, z = o.w*(j/nz - 0.5), e = Math.abs(z)/(o.w/2), len = o.len*(1 - (o.tap || 0)*e); return [o.x + len/2 - len*t - (o.sweep || 0)*e*e, o.y + (o.dih || 0)*e*e + Math.sin(t*Math.PI)*0.06*len + (o.kick ?? 0.35)*t*t*len - t2*(1 - t*0.7), z]; };
     grid(S1, nc, nz, (i, j) => f(i, j, 0)); grid(S1, nc, nz, (i, j) => f(i, j, o.th || 0.035), true); weld(S1, 0.7); flat(k, S1.geo0(), sw); }
-  // wing choice: 0 as designed, 1 tall double-deck race wing, 2 low swept wing
+  // wing choice: 0 as designed, 1 low swept sport wing, 2 tall double-deck big wing
   const WALT = {
-    sct: [{ x: -2.3, y: 2.78, len: 0.62, w: 2.3, h: 0.86, post: [0.8], px: 0.12 }, { x: -2.42, y: 2.24, len: 0.5, w: 2.3, h: 0.3, post: [0.9], px: 0.12 }],
-    monster: [{ x: -2.25, y: 3.75, len: 0.66, w: 2.3, h: 0.86, post: [0.8], px: 0.16 }, { x: -2.3, y: 3.28, len: 0.5, w: 2.1, h: 0.34, post: [0.8], px: 0.12 }],
-    baja: [{ x: -2.45, y: 3.05, len: 0.66, w: 2.5, h: 0.95, post: [0.92], px: 0.16 }, { x: -2.5, y: 2.5, len: 0.5, w: 2.3, h: 0.42, post: [0.92], px: 0.14 }],
-    rail: [{ x: -1.75, y: 2.95, len: 0.8, w: 2.1, h: 0.95, post: [0.36], px: 0.42 }, { x: -1.5, y: 2.66, len: 0.6, w: 1.6, h: 0.62, post: [0.36], px: 0.4 }],
-    muscle: [{ x: -2.34, y: 2.3, len: 0.6, w: 2.2, h: 0.7, post: [0.62], px: 0.2 }, { x: -2.3, y: 1.98, len: 0.46, w: 2.2, h: 0.4, post: [0.8], px: 0.16 }],
+    sct: [{ x: -2.42, y: 2.24, len: 0.5, w: 2.3, h: 0.3, post: [0.9], px: 0.12 }, { x: -2.3, y: 2.78, len: 0.62, w: 2.3, h: 0.86, post: [0.8], px: 0.12 }],
+    monster: [{ x: -2.3, y: 3.28, len: 0.5, w: 2.1, h: 0.34, post: [0.8], px: 0.12 }, { x: -2.25, y: 3.75, len: 0.66, w: 2.3, h: 0.86, post: [0.8], px: 0.16 }],
+    baja: [{ x: -2.5, y: 2.5, len: 0.5, w: 2.3, h: 0.42, post: [0.92], px: 0.14 }, { x: -2.45, y: 3.05, len: 0.66, w: 2.5, h: 0.95, post: [0.92], px: 0.16 }],
+    rail: [{ x: -1.5, y: 2.66, len: 0.6, w: 1.6, h: 0.62, post: [0.36], px: 0.4 }, { x: -1.75, y: 2.95, len: 0.8, w: 2.1, h: 0.95, post: [0.36], px: 0.42 }],
+    muscle: [{ x: -2.3, y: 1.98, len: 0.46, w: 2.2, h: 0.4, post: [0.8], px: 0.16 }, { x: -2.34, y: 2.3, len: 0.6, w: 2.2, h: 0.7, post: [0.62], px: 0.2 }],
+    copper: [{ x: -2.5, y: 1.96, len: 0.46, w: 2.2, h: 0.42, post: [0.76], px: 0.16 }, { x: -2.54, y: 2.3, len: 0.62, w: 2.26, h: 0.76, post: [0.64], px: 0.2 }],
   };
   function carWing(k, base) {
     const o = k.look.wing, alt = WALT[k.s.id]; if (!base && !o) return; const { tr, A, D } = k, w = base || alt[o - 1];
     if (!o) return wing(k.wing, tr, A, w, D);
-    if (o === 1) { const up = base ? 0.14 : 0, b = { ...w, y: w.y + up, h: w.h + up, w: w.w*1.06, len: w.len*1.04 }; wing(k.wing, tr, A, b, D); foil(k, { x: b.x - b.len*0.2, y: b.y + 0.3, len: b.len*0.5, w: b.w*0.985, kick: 0.5 }, 3); for (const z of [-0.18, 0.18]) tr.add(cbox(0.1, 0.28, 0.03, 0.008, null, D), { m: T(b.x - b.len*0.1, b.y + 0.2, z*b.w), c: 0x17181b }); return; }
+    if (o === 2) { const up = base ? 0.14 : 0, b = { ...w, y: w.y + up, h: w.h + up, w: w.w*1.06, len: w.len*1.04 }; wing(k.wing, tr, A, b, D); foil(k, { x: b.x - b.len*0.2, y: b.y + 0.3, len: b.len*0.5, w: b.w*0.985, kick: 0.5 }, 3); for (const z of [-0.18, 0.18]) tr.add(cbox(0.1, 0.28, 0.03, 0.008, null, D), { m: T(b.x - b.len*0.1, b.y + 0.2, z*b.w), c: 0x17181b }); return; }
     const lo = base ? Math.min(0.26, w.h*0.42) : 0, y = w.y - lo, h = w.h - lo, len = w.len*(base ? 0.74 : 1); foil(k, { x: w.x, y, len, w: w.w*0.98, sweep: 0.3, dih: 0.07, tap: 0.35, th: 0.05 }, k.A.sw ? 0 : 3); if (k.A.sw) foil(k, { x: w.x - len*0.43, y: y + len*0.36, len: 0.06, w: w.w*0.9, sweep: 0.29, dih: 0.07, kick: 1.2, th: 0.03 }, 2);
     for (const s of w.post || [0.32]) tr.add(plate([[-0.12, 0], [0.1, 0], [0.0, h], [-0.16, h]], 0.05, 0.01, D), { m: T(w.x + (w.px ?? 0.2), y - h + 0.03, s), c: 0x17181b, mir: true });
   }
@@ -774,9 +775,10 @@ const CarKit = (() => {
       tr.add(skin(k, "X", [[-0.46, 0.4], [0.46, 0.4], [0.36, 0.66], [-0.36, 0.66]], 10, 3, 0.014), BLK); tr.add(skin(k, "X", rect(-0.34, 0.34, 0.43, 0.62), 6, 2, 0.028), { c: 0xb9bfc6, uv: "vent", k: "alu" }); tr.add(skin(k, "X", [[0.56, 0.42], [0.92, 0.44], [0.86, 0.62], [0.54, 0.62]], 3, 2, 0.014), { c: 0xffffff, uv: "mesh", k: "gloss", mir: true });
       tr.add(skin(k, "z", [[-0.86, 0.66], [-0.6, 0.62], [-0.66, 1.02], [-0.86, 1.08]], 3, 4, 0.012), { ...BLK, mir: true });
       tr.add(skin(k, "N", [[0.36, 0.94], [1.0, 0.94], [0.98, 1.2], [0.36, 1.2]], 8, 3, 0.014), { ...BLK, mir: true }); for (const z of [0.5, 0.67, 0.84]) k.tail.add(cyl([-2.62, 1.07, z], [-2.44, 1.07, z], 0.078, D ? 18 : 8), { mir: true });
-      // the hoop wing: tall curved legs into one long arch
-      const wy = 2.12, arch = [[-1.96, 1.38, 1.02], [-2.2, 1.78, 1.04], [-2.36, wy - 0.05, 0.92], [-2.42, wy, 0.55], [-2.43, wy + 0.02, 0], [-2.42, wy, -0.55], [-2.36, wy - 0.05, -0.92], [-2.2, 1.78, -1.04], [-1.96, 1.38, -1.02]];
-      flat(k, bar(k, arch, 0.06, 40), 0); foil(k, { x: -2.42, y: wy + 0.02, len: 0.5, w: 1.9, kick: 0.3, th: 0.06 }, 0);
+      // the hoop wing: tall curved legs into one long arch (or upgraded Sport/Big wing)
+      if (!k.look.wing) { const wy = 2.12, arch = [[-1.96, 1.38, 1.02], [-2.2, 1.78, 1.04], [-2.36, wy - 0.05, 0.92], [-2.42, wy, 0.55], [-2.43, wy + 0.02, 0], [-2.42, wy, -0.55], [-2.36, wy - 0.05, -0.92], [-2.2, 1.78, -1.04], [-1.96, 1.38, -1.02]];
+        flat(k, bar(k, arch, 0.06, 40), 0); foil(k, { x: -2.42, y: wy + 0.02, len: 0.5, w: 1.9, kick: 0.3, th: 0.06 }, 0); }
+      else carWing(k, { x: -2.42, y: 2.14, len: 0.6, w: 2.2, h: 0.78, post: [0.66], px: 0.22 });
     },
     copper(k) {        // own muscle fastback: copper paint, quad lamps, twin ram scoops, side pipes, ducktail
       const { D, tr, pa, A } = k;
@@ -785,7 +787,7 @@ const CarKit = (() => {
       for (const z of [0.34]) { addPaint(pa, A, cbox(0.9, 0.17, 0.34, 0.05, v => { if (v.x < 0) v.y *= 0.3; }, D), T(1.62, 1.44, z), true); tr.add(cbox(0.02, 0.11, 0.28, 0.01, null, 0), { m: T(2.075, 1.44, z), c: 0x050505, mir: true }); }
       for (const y of [0.36, 0.48]) { tr.add(cyl([-0.95, y, 1.2], [1.0, y, 1.2], 0.06, 14), { ...CHR, mir: true }); }
       tr.add(skin(k, "X", rect(-0.98, 0.98, 0.76, 1.12), 10, 4, 0.012), BLK); tr.add(skin(k, "X", rect(-0.07, 0.07, 0.74, 1.14), 2, 4, 0.04), { c: 0xd79a1e, k: "gloss" }); for (const z of [0.58, 0.83]) lamp(tr, noseX(k, z, 0.95) + 0.03, 0.95, z, 0.105, D, 0.05); tr.add(bar(k, [[2.7, 0.6, -1.08], [3.04, 0.6, -0.8], [3.06, 0.6, 0.8], [2.7, 0.6, 1.08]], 0.055, 12), CHR); tr.add(cbox(0.66, 0.42, 1.0, 0.04, null, D), { m: T(2.5, 0.5, 0), c: 0x24272c });
-      foil(k, { x: -2.62, y: 1.52, len: 0.46, w: 2.2, kick: 0.7, th: 0.06 }, 0); tr.add(skin(k, "N", rect(-1.04, 1.04, 0.96, 1.24), 8, 3, 0.012), BLK); for (const z of [0.36, 0.62, 0.88]) k.tail.add(skin(k, "N", rect(z - 0.1, z + 0.1, 1.0, 1.2), 2, 2, 0.024), { mir: true });
+      if (!k.look.wing) foil(k, { x: -2.62, y: 1.52, len: 0.46, w: 2.2, kick: 0.7, th: 0.06 }, 0); else carWing(k, null); tr.add(skin(k, "N", rect(-1.04, 1.04, 0.96, 1.24), 8, 3, 0.012), BLK); for (const z of [0.36, 0.62, 0.88]) k.tail.add(skin(k, "N", rect(z - 0.1, z + 0.1, 1.0, 1.2), 2, 2, 0.024), { mir: true });
     },
     burnout(k) {
       const { D, tr, pa, A } = k; k.bump = 0; k.twW = 0.45; k.chW = 0.5;
@@ -1071,8 +1073,24 @@ const CarKit = (() => {
     return { x: (lo + hi)/2, y: ym, z: (z0 + z1)/2, w: z1 - z0, h: y1 - y0, tilt: Math.atan2(hi - lo, y1 - y0) };
   });
   const drawPlate = (c, w, h, t) => { c.fillStyle = "#15171b"; c.fillRect(0, 0, w, h); c.fillStyle = "#f6f5ef"; c.beginPath(); c.roundRect(6, 6, w - 12, h - 12, 18); c.fill(); c.strokeStyle = "#1c3f94"; c.lineWidth = 5; c.beginPath(); c.roundRect(14, 14, w - 28, h - 28, 12); c.stroke(); c.fillStyle = "#1c3f94"; c.textAlign = "center"; c.textBaseline = "middle"; let q = 92; do { c.font = `${q}px ${FONT}`; q -= 3; } while (c.measureText(t).width > w - 48 && q > 30); c.fillText(t, w/2, h/2 + 4); };
-  function make(color, label, carId, look, plate) {
+  function treadGeo(type, lv) {
+    return memo("tread_" + type + "_" + lv, () => {
+      const S1 = new Soup(), HP = Math.PI/2;
+      const hoop = (r, w, z, c, k) => S1.add(new THREE.CylinderGeometry(r, r, w, 32, 1, true), { m: T(0, 0, z, HP), c, k });
+      const ring = (r, t, z, c) => S1.add(new THREE.RingGeometry(r - t, r + t, 32), { m: T(0, 0, z), c, k: "satin" });
+      if (lv) ring(0.79, 0.028, 0.512, [0, 0xffffff, 0xffd21f, 0xff3b2a][lv] || 0xffffff);
+      if (type === "sand") for (let i = 0; i < 14; i++) { const a = i/14*Math.PI*2; S1.add(new THREE.BoxGeometry(0.09, 0.16, 0.92), { m: T(Math.cos(a)*1.02, Math.sin(a)*1.02, 0, 0, 0, a - HP), c: 0x4a4036, k: "rubber" }); }
+      if (type === "snow") for (let i = 0; i < 48; i++) { const a = i/48*Math.PI*2; S1.add(new THREE.CylinderGeometry(0.018, 0.012, 0.09, 6), { m: T(Math.cos(a)*1.02, Math.sin(a)*1.02, [-0.36, 0.02, 0.3][i % 3], 0, 0, a - HP), c: 0xf2f6fa, k: "steel" }); }
+      if (type === "rain") { hoop(1.012, 0.98, 0, 0x16181b, "gloss"); for (const z of [-0.26, 0, 0.26]) hoop(1.02, 0.05, z, 0x2f8dff, "satin"); for (let i = 0; i < 24; i++) { const a = i/24*Math.PI*2; S1.add(new THREE.BoxGeometry(0.03, 0.02, 0.42), { m: T(Math.cos(a)*1.013, Math.sin(a)*1.013, i & 1 ? 0.25 : -0.25, 0, 0, a - HP), c: 0x050607, k: "rubber" }); } }
+      if (type === "road") { hoop(1.015, 0.98, 0, 0x1d1e20, "satin"); ring(0.99, 0.024, 0.49, 0x1d1e20); ring(0.93, 0.012, 0.512, 0xf2f2f2); }
+      if (type === "drift") { hoop(1.012, 0.98, 0, 0x202226, "gloss"); ring(0.9, 0.02, 0.512, 0xff6a1f); for (let i = 0; i < 18; i++) { const a = i/18*Math.PI*2; S1.add(new THREE.BoxGeometry(0.035, 0.02, 0.5), { m: T(Math.cos(a)*1.014, Math.sin(a)*1.014, i & 1 ? 0.2 : -0.2, 0, 0, a - HP), c: 0x08090a, k: "rubber" }); } }
+      if (!S1.p.length) ring(0.5, 0.0001, 0, 0);
+      return S1.geo();
+    });
+  }
+  function make(color, label, carId, look, plate, gear) {
     plate = plate || "";
+    const gTire = gear && gear.tire || "dirt", gLv = gear && gear.tireLv || 0, gearKey = gear ? gTire + ":" + gLv : "";
     look = cleanLook(look); const rs = look.wheels, s = carById(carId), D = Q === 0 ? 0 : Q === 2 && label == null ? 2 : 1, md = model(s, D, look), g = new THREE.Group(); g.rotation.order = "YZX";
     const num = numOf(label || (typeof me !== "undefined" && me.name) || "RUSH"), SZ = Q === 2 && label == null ? 2048 : Q === 0 && label != null ? 512 : 1024;
     let dead = false; const liv = canvasTex(SZ, SZ, (c, w, h) => drawLivery(c, w, h, s.id, color, num, look, plate)); liv.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -1095,6 +1113,7 @@ const CarKit = (() => {
     const BS = new THREE.Sphere(V(0, 1, 0), 4.5), im = (geo, n, sh = true) => { const m = new THREE.InstancedMesh(geo, partMat, n); m.castShadow = sh; m.receiveShadow = Q > 0; m.boundingSphere = BS; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); g.add(m); return m; };
     const same = s.wrF === s.wrR && s.twF === s.twR && s.trF === s.trR && s.id !== "buggy", wg = (f, d = D) => memo("wheel" + s.id + (same ? "" : f) + d + "r" + rs, () => wheelGeo(s, f, d, rs)), ag = (d = D) => memo("arm" + s.id + d, () => armGeo(s, d)), kg = (d = D) => memo("shock" + s.id + d, () => shockGeo(s, d));
     const wmA = im(wg(true), same ? 4 : 2), wmB = same ? wmA : im(wg(false), 2);
+    const tread = gear && (gTire !== "dirt" || gLv > 0) ? im(treadGeo(gTire, gLv), 4, false) : null;
     const arms = im(ag(), 4, D > 0), shocks = im(kg(), 4, D === 2), rods = D ? im(memo("rod", rodGeo), D === 2 ? 10 : 4, false) : null;
     const wheels = [[0, 1, 1], [0, -1, 1], [1, 1, 0], [1, -1, 0]].map(([e, sg, front], i) => ({ front, sg, x: s.wx[e], z: s.wz[e]*sg, wr: front ? s.wrF : s.wrR, tw: front ? s.twF : s.twR, mesh: front ? wmA : wmB, i: same ? i : i % 2 }));
     const len = s.wx[0] - s.wx[1], blob = new THREE.Mesh(memo("blobG", () => new THREE.PlaneGeometry(1, 1)), new THREE.MeshBasicMaterial({ map: shadowBlob(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
@@ -1109,13 +1128,13 @@ const CarKit = (() => {
     // other racers switch to the light model when they are far away
     let far = false; const lod = d => { const f = d > (far ? 0.9 : 1)*(Q === 2 ? 48 : 24); if (f === far || D === 0 || label == null) return; far = f; const e = f ? 0 : D, k = model(s, e, look); M1.geometry = k.paint; M2.geometry = k.trim; M3.geometry = k.tail; wmA.geometry = wg(true, e); if (!same) wmB.geometry = wg(false, e); arms.geometry = ag(e); shocks.geometry = kg(e); if (rods) rods.visible = !f; };
     if (label != null && D > 0) { model(s, 0, look); wg(true, 0); wg(false, 0); ag(0); kg(0); }
-    return { plate, g, lod, lm, body, blob, wheels, cy: md.cy, rearSteer: s.rearSteer || 0, shockH: s.shockH ?? 0.95, spin: 0, sus: 0, susV: 0, pitchA: 0, roll: 0, lastZ: null, lastVz: 0, lastAir: false, lastSpeed: 0,
+    return { plate, gearKey, tread, g, lod, lm, body, blob, wheels, cy: md.cy, rearSteer: s.rearSteer || 0, shockH: s.shockH ?? 0.95, spin: 0, sus: 0, susV: 0, pitchA: 0, roll: 0, lastZ: null, lastVz: 0, lastAir: false, lastSpeed: 0,
       spec: s, arms, shocks, rods, ant, tailMat, blobL: [len + 2.9, s.wz[0]*2 + 1.6], ax: 0, az: 0, avx: 0, avz: 0, brk: 0, rough: 0,
-      dispose() { if (dead) return; dead = true; scene.remove(g); scene.remove(blob); blob.material.dispose(); liv.dispose(); paint.dispose(); if (pMat) { pTex.dispose(); pMat.dispose(); pGeo.dispose(); } tailMat.dispose(); if (lt) { lt.dispose(); lm.dispose(); } for (const m of [wmA, wmB, arms, shocks, rods]) if (m) m.dispose(); } };
+      dispose() { if (dead) return; dead = true; scene.remove(g); scene.remove(blob); blob.material.dispose(); liv.dispose(); paint.dispose(); if (pMat) { pTex.dispose(); pMat.dispose(); pGeo.dispose(); } tailMat.dispose(); if (lt) { lt.dispose(); lm.dispose(); } for (const m of [wmA, wmB, tread, arms, shocks, rods]) if (m) m.dispose(); } };
   }
-  return { make, model, wheelGeo, partMat, cache, cleanLook };
+  return { make, model, wheelGeo, treadGeo, partMat, cache, cleanLook };
 })();
-function makeCar(color, label, carId, look, plate) { return CarKit.make(color, label, carId, look, plate); }
+function makeCar(color, label, carId, look, plate, gear) { return CarKit.make(color, label, carId, look, plate, gear); }
 
 const poseTmp = (() => { const v = () => new THREE.Vector3(); return { a: v(), b: v(), c: v(), s: v(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), m: new THREE.Matrix4(), up: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }; })();
 // x,y in world px; z = height (units); pitch = slope angle; air = airborne
@@ -1157,6 +1176,7 @@ function poseCar(m, x, y, z, a, pitch, steer, speed, air, gh, dt, tumble) {
     const wr = w.wr, st = w.front ? -steer*vis : steer*vis*(m.rearSteer || 0), spin = m.spin*wrM/wr;
     P.q.setFromAxisAngle(P.up, st + (w.sg < 0 ? Math.PI : 0)); P.q2.setFromAxisAngle(P.z, spin*w.sg); P.q.multiply(P.q2);
     w.mesh.setMatrixAt(w.i, P.m.compose(P.a.set(w.x, wr, w.z), P.q, P.s.set(1, 1, 1))); w.st = st;
+    if (m.tread) m.tread.setMatrixAt(i, P.m.compose(P.a.set(w.x, wr, w.z), P.q, P.s.set(wr, wr, w.tw)));
     const hub = Math.abs(w.z) - w.tw*0.36, dir = w.front ? -1 : 1;
     // lower arm, coil-over shock, driveshaft and links: chassis end moves with the body, hub end with the wheel
     P.a.set(w.x, m.cy + 0.02, w.sg*(s.armZ ?? 0.3)).applyMatrix4(m.body.matrix); P.b.set(w.x, wr*0.78, w.sg*hub); stretch(m.arms, i, P.a, P.b, 1);
@@ -1165,7 +1185,7 @@ function poseCar(m, x, y, z, a, pitch, steer, speed, air, gh, dt, tumble) {
       if (m.rods.count > 4) { P.a.set(w.x - dir*0.12, wrM*1.3, w.sg*0.24).applyMatrix4(m.body.matrix); P.b.set(w.x - dir*0.06, wr*1.28, w.sg*(hub - 0.02)); stretch(m.rods, ri++, P.a, P.b, 0.8);
         if (w.front) { P.a.set(w.x - 0.3 - steer*0, wr*0.98, w.sg*0.2 + steer*0.1).applyMatrix4(m.body.matrix); P.b.set(w.x - 0.24*Math.cos(st), wr*1.02, w.sg*hub + Math.sin(st)*0.24); stretch(m.rods, ri++, P.a, P.b, 0.8); } } }
   });
-  for (const q of [m.wheels[0].mesh, m.wheels[2].mesh, m.arms, m.shocks, m.rods]) if (q) q.instanceMatrix.needsUpdate = true;
+  for (const q of [m.wheels[0].mesh, m.wheels[2].mesh, m.tread, m.arms, m.shocks, m.rods]) if (q) q.instanceMatrix.needsUpdate = true;
   // soft contact shadow on the ground, fades with height
   const hgt = Math.max(0, z - gh), k = 1 + hgt*0.12;
   m.blob.position.set(x*S, gh + 0.1, y*S); m.blob.rotation.set(-Math.PI/2, 0, -a);

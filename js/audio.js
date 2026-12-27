@@ -1,6 +1,6 @@
 "use strict";
 // Sound: everything is synthesised with Web Audio, nothing to download.
-let AC = null, muted = localStorage.getItem("rc_muted") === "1", volume = Math.max(0, Math.min(1, parseFloat(localStorage.getItem("rc_vol") ?? "0.8")));
+let AC = null, muted = lsGet("rc_muted") === "1", volume = Math.max(0, Math.min(1, parseFloat(lsGet("rc_vol") ?? "0.8")));
 if (!isFinite(volume)) volume = 0.8;
 let engOsc = null, engOsc2 = null, engGain = null, gearOsc = null, gearGain = null, gravelGain = null;     // old names, kept so older main.js code finds nothing to drive
 let SND = null;                                        // the running sound graph
@@ -8,7 +8,7 @@ let SND = null;                                        // the running sound grap
 const masterLevel = () => muted || document.hidden ? 0 : volume*volume*1.1;
 function applyVolume() { if (AC && SND) SND.master.gain.setTargetAtTime(masterLevel(), AC.currentTime, 0.04); }
 function initAudio() {
-  if (AC) { if (AC.state === "suspended") AC.resume(); return; }
+  if (AC) { if (AC.state === "suspended") AC.resume().catch(() => {}); return; }
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
     SND = buildSound(AC); applyVolume();
@@ -62,15 +62,15 @@ const ramp = (p, v, k = 0.06) => p.setTargetAtTime(v, AC.currentTime, k);
 
 // one short note or noise hit
 function tone(f0, f1, dur, vol, type = "sine", at = 0, out) {
-  if (!AC || !SND || muted) return;
+  if (!AC || !SND || muted || document.hidden || AC.state !== "running") return;
   const t = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0006, t + dur);
   o.connect(g); g.connect(out || SND.fx); o.start(t); o.stop(t + dur + 0.02);
 }
 function hiss(f0, f1, dur, vol, q = 1, at = 0, type = "bandpass", attack = 0.005, out) {
-  if (!AC || !SND || muted) return;
+  if (!AC || !SND || muted || document.hidden || AC.state !== "running") return;
   const t = AC.currentTime + at, n = AC.createBufferSource(), b = AC.createBiquadFilter(), g = AC.createGain(); n.buffer = SND.pink; b.type = type; b.Q.value = q;
-  b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  b.frequency.setValueAtTime(Math.max(20, f0), t); b.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0006, t + dur);
   n.connect(b); b.connect(g); g.connect(out || SND.fx); n.start(t, Math.random()*2); n.stop(t + dur + 0.02);
 }
@@ -108,6 +108,7 @@ function updateAudio(dt) { audioCalledAt = performance.now(); audioFrame(dt); }
 const SURF = { farm: [560, 1500, 1], desert: [900, 2300, 0.75], snow: [1300, 3000, 0.45], stadium: [430, 1300, 0.9], beach: [980, 2500, 0.6], city: [500, 1500, 1], docks: [620, 1900, 0.35], touge: [640, 2000, 0.35], airfield: [540, 1700, 0.5] };      // rolling sound: main tone, grit tone, grit amount
 const AMB = { farm: [520, 0.05], desert: [330, 0.13], snow: [620, 0.1], stadium: [300, 0.03], beach: [430, 0.15], city: [120, 0.12], docks: [260, 0.11], touge: [560, 0.09], airfield: [380, 0.13] };
 function driveMotor(m, rpm, load, vol, k = 0.05) {
+  rpm = Math.max(0, rpm || 0);
   const f = 62 + Math.pow(rpm, 0.85)*360;
   ramp(m.a.frequency, f, k); ramp(m.b.frequency, f*2, k); ramp(m.c.frequency, f*6.03, k); ramp(m.hiss.frequency, 500 + rpm*2200, k);
   ramp(m.lp.frequency, 280 + rpm*900 + load*620, 0.08);
@@ -161,12 +162,12 @@ function showVolume() {
   for (const id of ["bSound", "bMute"]) { const b = $(id); b.innerHTML = icon(muted ? "mute" : "sound"); b.setAttribute("aria-pressed", String(!muted)); }
   $("bSound").title = muted ? "Sound is off" : "Sound is on"; const v = $("vol"); v.value = Math.round(volume*100); v.style.setProperty("--v", v.value + "%"); $("volOut").textContent = muted ? "Off" : v.value;
 }
-function setMuted(m) { muted = m; localStorage.setItem("rc_muted", m ? "1" : "0"); initAudio(); applyVolume(); showVolume(); }
+function setMuted(m) { muted = m; lsSet("rc_muted", m ? "1" : "0"); if (!m) initAudio(); applyVolume(); showVolume(); }
 $("bSound").onclick = $("bMute").onclick = () => setMuted(!muted);
-$("vol").oninput = () => { volume = $("vol").value/100; localStorage.setItem("rc_vol", String(volume)); if (muted && volume > 0) setMuted(false); applyVolume(); showVolume(); };
+$("vol").oninput = () => { volume = $("vol").value/100; lsSet("rc_vol", String(volume)); if (muted && volume > 0) setMuted(false); applyVolume(); showVolume(); };
 $("vol").onchange = () => uiSound("click");
 showVolume();
 addEventListener("pointerdown", () => initAudio(), { passive: true });
-document.addEventListener("visibilitychange", () => { applyVolume(); if (AC) { if (document.hidden) setTimeout(() => { if (document.hidden) AC.suspend(); }, 300); else AC.resume(); } });
+document.addEventListener("visibilitychange", () => { applyVolume(); if (AC) { if (document.hidden) setTimeout(() => { if (document.hidden) AC.suspend().catch(() => {}); }, 300); else AC.resume().catch(() => {}); } });
 document.addEventListener("pointerover", e => { if (e.pointerType !== "mouse") return; const b = e.target.closest && e.target.closest("button"); if (b && !b.disabled && !(e.relatedTarget && b.contains(e.relatedTarget))) uiSound("hover"); });
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button"); if (!b) return; initAudio(); uiSound(/^(bBotsBack|bLeave|bLobbyLeave)$/.test(b.id) ? "back" : /^(bot_|bSolo|bGo|bPublic|lbStart|bLobbyStart)/.test(b.id) || b.textContent === "Race again" ? "start" : "click"); }, true);

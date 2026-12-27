@@ -110,11 +110,12 @@ const NAT_MATTE = ["#include <lights_physical_fragment>", "#include <lights_phys
 function natCover(m) { m.alphaToCoverage = true; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendEquationAlpha = THREE.MaxEquation; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneFactor; }
 const natMats = new Map();
 function natTreeMat(sp) {
-  let m = natMats.get(sp); if (m) return m;
   const P = NAT_SP[sp], fl = P.file || sp, col = natTex(fl + (LOW ? "_s" : ""), true), nor = natTex(fl + "_n", false);
+  let m = natMats.get(sp); if (m) { m.u.uMap.value = col.tex; m.u.uNor.value = nor.tex; col.p.then(m.px); return m; }
   const u = { uMap: { value: col.tex }, uNor: { value: nor.tex }, uTime: U.time, uSway: { value: P.sway }, uAsp: { value: P.asp }, uBase: { value: P.base }, uPx: { value: new THREE.Vector2(1024, 1024) }, uSunW: natU.sun, uCar: natU.car, uTrans: { value: P.trans }, uBoost: { value: P.boost }, uLeaf: { value: new THREE.Vector4(...(P.tint || [1, 1, 1]), P.leaf || 0) } };
   const px = () => { if (col.tex.image) u.uPx.value.set(col.tex.image.width, col.tex.image.height); }; col.p.then(px);
   const mat = LOW ? new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 1, metalness: 0, envMapIntensity: 0.8 });
+  mat.userData.shared = true;
   if (!LOW) natCover(mat);
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
@@ -137,13 +138,14 @@ function natTreeMat(sp) {
   };
   mat.customProgramCacheKey = () => "natTree" + Q + (WX === "clear" ? "" : WX + TRACK.theme);
   const dep = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
+  dep.userData.shared = true;
   dep.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\n" + NAT_V).replace("#include <project_vertex>", "vec4 mvPosition = viewMatrix*vec4(natPos(uSunW.xz), 1.); gl_Position = projectionMatrix*mvPosition;");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\n" + NAT_F).replace("#include <map_fragment>", "if (natSample().a < 0.5) discard;");
   };
   dep.customProgramCacheKey = () => "natTreeDepth";
-  m = { mat, dep, px }; natMats.set(sp, m); return m;
+  m = { mat, dep, px, u }; natMats.set(sp, m); return m;
 }
 const NAT_QUAD = [[-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], [0, 1, 2, 0, 2, 3]];
 // list: {x, y (world px), h (units), yaw, br, warm, sx}
@@ -161,7 +163,7 @@ function natTrees(sp, list, shadow) {
 let natBlobTex = null;
 function natBlobs(list) {
   if (!list.length) return;
-  if (!natBlobTex) natBlobTex = canvasTex(64, 64, g => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.45, "rgba(255,255,255,.62)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+  if (!natBlobTex) { natBlobTex = canvasTex(64, 64, g => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.45, "rgba(255,255,255,.62)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }); natBlobTex.userData.shared = true; }
   const geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI/2);
   const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: natBlobTex, color: TRACK.theme === "snow" ? 0x39465c : 0x0c0d08, transparent: true, opacity: TRACK.theme === "snow" ? 0.4 : 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), list.length);
   const up = new THREE.Vector3(0, 1, 0), nn = new THREE.Vector3(), k = Math.min(1.4, Math.hypot(SUN_DIR.x, SUN_DIR.z)/Math.max(0.2, SUN_DIR.y));
@@ -232,6 +234,7 @@ function natRockLoad(set) {
     const n = new Int8Array(b, off + nv*10 + ni*2, nv*3), nor = new Float32Array(nv*3); for (let i = 0; i < nor.length; i++) nor[i] = n[i]/127;
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.BufferAttribute(new Uint16Array(b, off + nv*6, nv*2), 2, true));
     g.setAttribute("normal", new THREE.BufferAttribute(nor, 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, off + nv*10, ni), 1));
+    g.userData.shared = true;
     return g;
   })).catch(() => { natRockGeo.delete(set); return null; }));
   return natRockGeo.get(set);
@@ -239,6 +242,7 @@ function natRockLoad(set) {
 // list: {x, y, k (model 0-3), s (width in units), yaw, sink}
 function natRocks(set, list, tint, snowy) {
   const c = natTex("r_" + set, true, true), n = LOW ? null : natTex("r_" + set + "_n", false, true), gen = natGen;
+  c.tex.userData.shared = true; if (n) n.tex.userData.shared = true;
   for (const r of list) if (r.s > 1.8) treeCols.push({ x: r.x, y: r.y, r: r.s*0.4/S });
   natBlobs(list.filter(r => r.s > 1.8).map(r => ({ x: r.x, y: r.y, w: r.s*1.7 })));
   const mat = LOW ? new THREE.MeshLambertMaterial({ map: c.tex, color: tint }) : new THREE.MeshStandardMaterial({ map: c.tex, normalMap: n.tex, color: tint, roughness: 0.92, metalness: 0, envMapIntensity: 0.7 });
@@ -247,14 +251,17 @@ function natRocks(set, list, tint, snowy) {
     mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n{ float up = inverseTransformDirection(normal, viewMatrix).y; float sn = smoothstep(0.32, 0.62, up + (diffuseColor.g - 0.15)*0.8); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.87, 0.94), sn); }"); wxNat(s, "rock"); };
     mat.customProgramCacheKey = () => "natRockSnow" + (WX === "clear" ? "" : WX);
   }
-  Promise.all([natRockLoad(set), c.p, n && n.p]).then(([geos]) => {
-    if (!geos || gen !== natGen) return;
+  Promise.all([natRockLoad(set), c.p, n ? n.p : true]).then(([geos, cok, nok]) => {
+    if (!geos || !cok || !nok || gen !== natGen) { mat.dispose(); return; }
+    let used = false;
     geos.forEach((g, k) => {
       const L = list.filter(r => r.k === k); if (!L.length) return;
+      used = true;
       const m = new THREE.InstancedMesh(g, mat, L.length); m.castShadow = true; m.receiveShadow = true;
       L.forEach((r, i) => { setInst(m, i, r.x*S, terrainH(r.x, r.y) - r.s*NAT_ROCKS[set][k].h*(r.sink ?? 0.24), r.y*S, r.yaw, r.s, r.s*(0.85 + (i*0.37 % 1)*0.35), r.s); m.setColorAt(i, col.setScalar(0.85 + (i*0.618 % 1)*0.3)); });
       m.computeBoundingSphere(); m.name = "nat_rock"; natAdd(m);
     });
+    if (!used) mat.dispose();
   });
 }
 function natRockPts(n, near, taken, smin, smax, logs, far) {

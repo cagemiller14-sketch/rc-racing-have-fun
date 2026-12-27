@@ -45,10 +45,10 @@ const trackSvg = (() => {
 // ---------- car, color, track ----------
 const sw = $("swatches");
 const COLOR_NAMES = ["Red", "Blue", "Yellow", "Green", "Purple", "Pink", "Orange", "White"];
-me.color = localStorage.getItem("rc_color") || COLORS[(Math.random()*COLORS.length)|0];
+me.color = lsGet("rc_color") || COLORS[(Math.random()*COLORS.length)|0];
 if (!COLORS.includes(me.color)) me.color = COLORS[0];
 function recolorMine() { if (myMesh) { myMesh.dispose(); myMesh = null; } if (ghostMesh) { ghostMesh.dispose(); ghostMesh = null; } }
-me.car = localStorage.getItem("rc_car") || "sct"; if (!CARS.some(c => c.id === me.car)) me.car = "sct";
+me.car = lsGet("rc_car") || "sct"; if (!CARS.some(c => c.id === me.car)) me.car = "sct";
 applyCarPhysics();
 const FULL = { parts: { motor: 3, battery: 3, gears: 3, shocks: 3, tires: 3, servo: 3 }, gear: 0.75, tire: "dirt" };      // a full bar = the best car with the best parts
 function carStats(id) {                                                 // 0..1 compared with the other cars, from the real physics numbers
@@ -60,7 +60,7 @@ function carStats(id) {                                                 // 0..1 
 $("cStats").innerHTML = ["Speed", "Grip", "Handling"].map(k => `<div><dt>${k}</dt><dd><i></i></dd></div>`).join("");
 CARS.forEach(c => {
   const b = document.createElement("button"); b.type = "button"; b.className = "car"; b.dataset.id = c.id; b.title = c.name; b.setAttribute("aria-label", c.name); b.innerHTML = CAR_SVG(c.id);
-  b.onclick = () => { me.car = c.id; localStorage.setItem("rc_car", c.id); applyCarPhysics(); recolorMine(); renderCarPicker(); };
+  b.onclick = () => { me.car = c.id; lsSet("rc_car", c.id); if (typeof Career !== "undefined" && Career.has(c.id)) { Career.s.car = c.id; Career.save(); } applyCarPhysics(); recolorMine(); renderCarPicker(); };
   $("carPick").appendChild(b);
 });
 // which parts are on: Basic, one of the three setups, or your own mix from the garage
@@ -68,13 +68,13 @@ const PART_PICKS = { basic: "Basic", drift: "Drift", dirt: "Dirt", street: "Stre
 function renderParts(msg) {
   if (typeof Career === "undefined") return; const id = me.car, has = Career.has(id), now = Career.quick(id), box = $("mParts"), f = box.contains(document.activeElement) && document.activeElement.dataset.p;
   box.innerHTML = "<b>Parts</b>" + Object.keys(PART_PICKS).filter(k => k === "mine" ? has && Career.kindOf(id) === "mine" : has || k === "basic").map(k => `<button type="button" data-p="${k}" class="${k === now ? "on" : ""}" aria-pressed="${k === now}">${PART_PICKS[k]}</button>`).join("");
-  box.parentElement.classList.toggle("say", !!msg); $("mPartsNote").textContent = msg || (!has ? "Buy this car in Career to change its parts." : now === "basic" ? "The parts every car starts with." : "For Career, Practice and Race bots. Records need Basic.");
+  box.parentElement.classList.toggle("say", !!msg); $("mPartsNote").textContent = msg || (!has ? "Buy this car in Career to change its parts." : now === "basic" ? "The parts every car starts with." : "For Career, Practice and Race bots. Online and Records use Basic.");
   if (f) { const b = box.querySelector(`[data-p="${f}"]`); if (b) b.focus({ preventScroll: true }); }
 }
 $("mParts").onclick = e => {
-  const k = e.target.dataset.p, id = me.car; if (!k) return; let msg = "";
-  if (SETUPS[k]) { const t = SETUPS[k].tire; if (!Career.mine(id).tires.includes(t)) return renderParts("You need " + TIRE_TYPES[t].name.toLowerCase() + ". " + money(TIRE_TYPES[t].price) + " in the Garage."); Career.setQuick(true); Career.setUp(id, k); } else Career.setQuick(k === "mine");
-  renderCarPicker();
+  const k = e.target.dataset.p, id = me.car; if (!k) return;
+  if (SETUPS[k]) { const t = SETUPS[k].tire; if (!Career.mine(id).tires.includes(t)) return renderParts("You need " + TIRE_TYPES[t].name.toLowerCase() + ". " + money(TIRE_TYPES[t].price) + " in the Garage."); Career.setUp(id, k); } else Career.setQuick(k === "mine", id);
+  applyCarPhysics(); recolorMine(); renderCarPicker();
 };
 // the first six cars are free for everyone; the cooler ones show up here once they are bought in the career
 const carOpen = c => !(c.tier > 1) || (typeof Career !== "undefined" && Career.has(c.id));
@@ -90,7 +90,7 @@ function renderCarPicker() {
 COLORS.forEach((c, i) => {
   const d = document.createElement("button"); d.type = "button"; d.className = "sw" + (c === me.color ? " on" : ""); d.style.background = c; d.title = COLOR_NAMES[i] || "Color"; d.setAttribute("aria-label", COLOR_NAMES[i] || "Color");
   d.setAttribute("aria-pressed", c === me.color);
-  d.onclick = () => { me.color = c; localStorage.setItem("rc_color", c); [...sw.children].forEach(x => { x.classList.toggle("on", x === d); x.setAttribute("aria-pressed", x === d); }); recolorMine(); renderCarPicker(); };
+  d.onclick = () => { me.color = c; lsSet("rc_color", c); [...sw.children].forEach(x => { x.classList.toggle("on", x === d); x.setAttribute("aria-pressed", x === d); }); recolorMine(); renderCarPicker(); };
   sw.appendChild(d);
 });
 renderCarPicker();
@@ -137,34 +137,34 @@ function renderSetup() {
     const row = document.createElement("div"); row.className = "srow";
     row.innerHTML = "<b>" + label + "</b><span>" + lo + "</span><input type=range min=0 max=100 value=" + Math.round(setup[k]*100) + " aria-label='" + label + ", from " + lo + " to " + hi + "'><span>" + hi + "</span>";
     const r = row.querySelector("input"); fillRange(r);
-    r.oninput = () => { fillRange(r); setup[k] = r.value/100; localStorage.setItem("rc_setup", JSON.stringify(setup)); applyCarPhysics(); };
+    r.oninput = () => { fillRange(r); setup[k] = r.value/100; lsSet("rc_setup", JSON.stringify(setup)); applyCarPhysics(); };
     box.appendChild(row);
   }
 }
 const ASSISTS = [["easy", "Easy", "Helps you steer and brake"], ["normal", "Normal", "You steer. Guides you back if you go off"], ["pro", "Pro", "Real RC simulation"]];
-function getAssist() { return typeof assist === "string" ? assist : localStorage.getItem("rc_assist") || (isTouch ? "easy" : "normal"); }
+function getAssist() { return typeof assist === "string" ? assist : lsGet("rc_assist") || (isTouch ? "easy" : "normal"); }
 function renderAssist() {
   for (const box of document.querySelectorAll(".assistPick")) {
     box.classList.add("seg"); box.innerHTML = "";
-    for (const [v, t, d] of ASSISTS) { const b = document.createElement("button"); b.type = "button"; const on = v === getAssist(); b.className = on ? "on" : ""; b.setAttribute("aria-pressed", on); b.innerHTML = t + "<small>" + d + "</small>"; b.onclick = () => { if (typeof setAssist === "function") setAssist(v); else localStorage.setItem("rc_assist", v); const i = [...box.children].indexOf(b); renderAssist(); box.children[i].focus({ preventScroll: true }); }; box.appendChild(b); }
+    for (const [v, t, d] of ASSISTS) { const b = document.createElement("button"); b.type = "button"; const on = v === getAssist(); b.className = on ? "on" : ""; b.setAttribute("aria-pressed", on); b.innerHTML = t + "<small>" + d + "</small>"; b.onclick = () => { if (typeof setAssist === "function") setAssist(v); else lsSet("rc_assist", v); const i = [...box.children].indexOf(b); renderAssist(); box.children[i].focus({ preventScroll: true }); }; box.appendChild(b); }
   }
 }
 function renderGfx() {
-  const cur = localStorage.getItem("rc_quality") ?? "auto", box = $("gfxPick"), busy = state !== "menu"; box.innerHTML = "";
+  const cur = lsGet("rc_quality") ?? "auto", box = $("gfxPick"), busy = state !== "menu"; box.innerHTML = "";
   for (const [v, t] of [["auto", "Auto"], ["0", "Low"], ["1", "Medium"], ["2", "High"]]) { const b = document.createElement("button"); b.type = "button"; const on = v === cur; b.className = on ? "on" : ""; b.setAttribute("aria-pressed", on); b.textContent = t; b.disabled = busy && !on; b.onclick = () => { if (!on) setQuality(v === "auto" ? v : +v); }; box.appendChild(b); }
   $("gfxHint").textContent = busy ? "You can change this from the main menu." : "Pick Low if the game feels slow. Changing this reloads the game.";
 }
-const openSettings = () => { renderSetup(); renderAssist(); renderGfx(); showVolume(); show("setup", true); };
+const openSettings = () => { renderSetup(); renderAssist(); renderGfx(); showVolume(); const mv = $("bMoveSave"); if (mv) mv.disabled = state !== "menu"; show("setup", true); };
 $("bSetup").onclick = $("bGameSet").onclick = openSettings;
 $("bSetupDone").onclick = () => show("setup", false);
-$("bSetupReset").onclick = () => { setup = { ...SETUP_DEF }; localStorage.setItem("rc_setup", JSON.stringify(setup)); applyCarPhysics(); renderSetup(); };
+$("bSetupReset").onclick = () => { setup = { ...SETUP_DEF }; lsSet("rc_setup", JSON.stringify(setup)); applyCarPhysics(); renderSetup(); };
 $("bBoard").onclick = showBoard;
 $("bBoardClose").onclick = () => show("board", false);
 $("bHelp").onclick = () => show("help", true);
 $("bHelpClose").onclick = () => show("help", false);
 
 // ---------- starting and joining ----------
-$("name").value = localStorage.getItem("rc_name") || "";
+$("name").value = lsGet("rc_name") || "";
 const qp = new URLSearchParams(location.search).get("room"), inviteCode = qp && /^[A-Za-z]{4}$/.test(qp) ? qp.toUpperCase() : "";
 if (inviteCode) $("joinCode").value = inviteCode;
 $("menu").classList.toggle("first", !$("name").value); $("menu").classList.toggle("invited", !!inviteCode);      // first visit: only a name and one big button
@@ -175,13 +175,13 @@ $("bGo").onclick = () => { if (inviteCode) { $("joinCode").value = inviteCode; $
 $("bMore").onclick = () => { firstRun(false); $("name").focus(); };
 if (!isTouch && !$("name").value) $("name").focus();
 $("name").addEventListener("keydown", e => { if (e.key !== "Enter") return; if ($("bGo").offsetParent) $("bGo").click(); else { $("name").blur(); $("bPublic").focus(); } });
-$("name").addEventListener("change", () => { const n = $("name").value.trim().slice(0, 12); if (n) localStorage.setItem("rc_name", n); });
+$("name").addEventListener("change", () => { const n = $("name").value.trim().slice(0, 12); if (n) lsSet("rc_name", n); });
 function readName() {
   const n = $("name").value.trim().slice(0, 12);
   if (!n) { $("menuErr").textContent = "Type your name first."; $("name").focus(); return null; }
-  localStorage.setItem("rc_name", n); me.name = n; $("menuErr").textContent = ""; return n;
+  lsSet("rc_name", n); me.name = n; $("menuErr").textContent = ""; return n;
 }
-function lockMenu(on) { for (const id of ["bGo", "bPublic", "bCreate", "bJoin", "bSolo", "bBots"]) $(id).disabled = on; $("menuErr").classList.toggle("busy", on); }
+function lockMenu(on) { for (const id of ["bGo", "bPublic", "bCreate", "bJoin", "bSolo", "bBots", "bCareer", "bAccount", "name", "joinCode"]) { const el = $(id); if (el) el.disabled = on; } $("menuErr").classList.toggle("busy", on); }
 async function goOnline(code, typed) {
   if (!readName()) return;
   lockMenu(true); $("menuErr").textContent = "Connecting…";
@@ -222,7 +222,7 @@ function leaveAll() {
 }
 $("bLeave").onclick = $("bLobbyLeave").onclick = leaveAll;
 // Esc closes a panel. Space and arrows on a focused button belong to the button, not to the car.
-addEventListener("keydown", e => { if (e.key === "Escape") for (const p of ["botMenu", "setup", "board", "help"]) show(p, false); });
+addEventListener("keydown", e => { if (e.key === "Escape") for (const p of ["botMenu", "setup", "board", "help", "moveSave", "account", "getApp"]) { if ($(p)) show(p, false); } });
 for (const id of ["menu", ...PANELS]) $(id).addEventListener("keydown", e => { if (e.key !== "Escape" && e.target.closest("button,input")) e.stopPropagation(); });
 $("topbtns").addEventListener("click", e => { const b = e.target.closest("button"); if (b && e.detail) b.blur(); });
 $("lobbyBar").addEventListener("click", e => { const b = e.target.closest("button"); if (b && e.detail) b.blur(); });
@@ -241,13 +241,15 @@ function menuCarOffset() {
 
 async function showBoard() {
   show("board", true);
-  const box = $("bTable"); $("bTitle").textContent = TRACK.name; box.innerHTML = "<tr><td>Loading…</td></tr>";
+  const tid = TRACK.id, box = $("bTable"); $("bTitle").textContent = TRACK.name; box.innerHTML = "<tr><td>Loading…</td></tr>";
   try {
-    const { data, error } = await getSb().from("rc_laps").select("name,car,ms").eq("track", TRACK.id).order("ms").limit(60);
+    const { data, error } = await getSb().from("rc_laps").select("name,car,ms").eq("track", tid).order("ms").limit(60);
     if (error) throw error;
-    const seen = new Set(), rows = [];
-    for (const r of data || []) { const k = r.name + "|" + r.car; if (seen.has(k)) continue; seen.add(k); rows.push(r); if (rows.length >= 10) break; }
-    box.innerHTML = rows.length ? rows.map((r, i) => `<tr class="${i === 0 ? "first " : ""}${r.name === me.name || r.name === $("name").value ? "me" : ""}"><td class="p">${i + 1}</td><td class="n">${esc(r.name)}</td><td class="c">${CAR_SVG(carById(r.car).id)}</td><td class="t">${fmt(r.ms/1000)}</td></tr>`).join("")
+    if (TRACK.id !== tid || !$("board").classList.contains("show")) return;
+    const seen = new Set(), rows = [], safeName = s => { const t = String(s || "").trim().slice(0, 12); return !t || RUDE.test(t.replace(/[\s._\-*]/g, "")) ? "Racer" : t; };
+    for (const r of data || []) { const nm = safeName(r.name), k = nm + "|" + r.car; if (seen.has(k)) continue; seen.add(k); rows.push({ ...r, name: nm }); if (rows.length >= 10) break; }
+    const typed = $("name").value.trim();
+    box.innerHTML = rows.length ? rows.map((r, i) => `<tr class="${i === 0 ? "first " : ""}${r.name === me.name || (typed && r.name === typed) ? "me" : ""}"><td class="p">${i + 1}</td><td class="n">${esc(r.name)}</td><td class="c">${CAR_SVG(carById(r.car).id)}</td><td class="t">${fmt(r.ms/1000)}</td></tr>`).join("")
       : "<tr><td>No times yet. Race a lap to set the first record!</td></tr>";
-  } catch { box.innerHTML = "<tr><td>Could not load the records right now. Try again later.</td></tr>"; }
+  } catch { if (TRACK.id === tid) box.innerHTML = "<tr><td>Could not load the records right now. Try again later.</td></tr>"; }
 }

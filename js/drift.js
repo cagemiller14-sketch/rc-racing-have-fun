@@ -215,7 +215,7 @@ const Drift = (() => {
       if (!g.live) { Object.assign(g, { live: true, run: 0, mult: 1, t: 0, side, newSide: side, sideT: 0, corner: null }); }
       g.idle = 0; g.off = 0; g.t += dt; g.maxA = Math.max(g.maxA, A); if (pays) g.run += Math.min(A, 65)*Math.min(V, 560)*dt*0.032*g.mult*(me.donut ? 0.6 : 1);
       // swinging from one side to the other without going straight
-      if (A > 18) { if (side === g.newSide) g.sideT += dt; else { g.newSide = side; g.sideT = 0; } if (side !== g.side && g.sideT > 0.16) { g.side = side; if (pays && !me.donut) link("Switch!"); } }
+      if (A > 18) { if (side === g.newSide) g.sideT += dt; else { g.newSide = side; g.sideT = 0; } if (side !== g.side && g.sideT > 0.16) { g.side = side; g.lastTwist = g.t; if (pays && !me.donut) link("Switch!"); } }
       // one slide through more than one bend
       for (const c of corners) { const d = wrapS(sNow - c.s); if (d >= 0 && d < 60 && g.corner !== c && !me.donut) { if (g.corner && g.lastTwist !== g.t) link("Linked!"); g.corner = c; } }
       // painted zones: any part of the car counts
@@ -268,7 +268,7 @@ const Drift = (() => {
     return { ...r, score: g.total };
   }
   function finish() { const res = Career.finish(outcome()); if (typeof careerResults !== "function") showEnd(res); }      // only without js/events.js, which asks for the result itself
-  if (typeof Career !== "undefined") on("career", d => { if (d.why === "start") { if (d.ev.type === "drift") begin(d.ev); else if (G_) end(); } else if (d.why === "stop") { if (G_) { const g = G_; if (g.ev.mode === "free") { bank(); const p = Math.min(200, Math.floor(g.total/400/5)*5); g.ev.earned = p > 0 ? Career.earn(p) : 0; g.ev.total = g.total; } end(); } } });
+  if (typeof Career !== "undefined") on("career", d => { if (d.why === "start") { if (d.ev.type === "drift") begin(d.ev); else if (G_) end(); } else if (d.why === "stop") { if (G_) { const g = G_; if (g.ev.mode === "free" && !Career.res) { bank(); const p = Math.min(200, Math.floor(g.total/400/5)*5); g.ev.earned = p > 0 ? Career.earn(p) : 0; g.ev.total = g.total; } end(); } } });
   const reg = () => { if (typeof registerEventType === "function") registerEventType("drift", { name: "Drift", how: "Slide for points. Hold drift and steer.", icon: "drift", result: () => G_ ? outcome() : {} }); }; if (typeof registerEventType === "function") reg(); else addEventListener("DOMContentLoaded", reg);      // works before or after js/events.js
   // the Leave button goes back to the drift screen when the event came from there
   $("bLeave").addEventListener("click", e => { if (isEvent() && Career.ev.home) { e.stopImmediatePropagation(); Career.quit(); } }, true);
