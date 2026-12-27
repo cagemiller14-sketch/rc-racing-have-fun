@@ -85,9 +85,11 @@ const Career = (() => {
       d.done[id] = e;
     }
     d.size = SIZE_TAG; if (r.size !== SIZE_TAG) for (const k in d.done) if (d.done[k] && typeof d.done[k] === "object") delete d.done[k].lap;      // best laps from another track size
-    for (let i = 1; i < REWARDS.length; i++) if (plain(r.got)["c" + i] || d.done["c" + i + "-b"] && d.done["c" + i + "-b"].won) d.got["c" + i] = 1;
-    for (const id in d.cars) for (const k of ["paint", "kit"]) if (d.cars[id].look[k] && !d.got["c" + d.cars[id].look[k]]) d.cars[id].look[k] = 0;
     if (r.v === 1 && (d.earned > 0 || clampI(plain(r.stats).races, 0, 1e7, 0) > 0)) d.story = { ...d.story, s2: 1, sea: 2, news: 1 };      // was already playing when the new chapters came: they are open, and the story goes on there
+    let maxGot = d.story && d.story.s2 ? 8 : 0;
+    for (let i = 1; i < REWARDS.length; i++) if (plain(r.got)["c" + i] || d.done["c" + i + "-b"] && d.done["c" + i + "-b"].won) maxGot = Math.max(maxGot, i);
+    for (let i = 1; i <= maxGot; i++) d.got["c" + i] = 1;
+    for (const id in d.cars) for (const k of ["paint", "kit"]) if (d.cars[id].look[k] && !d.got["c" + d.cars[id].look[k]]) d.cars[id].look[k] = 0;
     for (const k in d.stats) d.stats[k] = clampI(plain(r.stats)[k], 0, 9999999, 0);
     return d;
   }
@@ -102,7 +104,15 @@ const Career = (() => {
   function pay(n) { if (!(n >= 0) || s.money < n) return false; s.money -= n; save(); emit("ui", { kind: "buy" }); return true; }
   const partPrice = (id, part, lv) => Math.round(partById(part).base*PART_COST[lv]*SHOP[id].k/10)*10;
   // the two best steps come with the story: step 5 at chapter 6, step 6 at chapter 11
-  const beat = id => !!plain(s.done[id]).won, hasReward = n => n > 0 && n < REWARDS.length && (!!s.got["c" + n] || beat("c" + n + "-b")), stepOpen = lv => lv < 4 || hasReward(18) || (lv === 4 ? hasReward(5) || hasReward(6) || hasReward(7) || hasReward(8) || !!s.story.s2 : hasReward(10)), stepWhere = lv => "chapter " + (lv === 4 ? 6 : 11);
+  const beat = id => !!plain(s.done[id]).won;
+  function hasReward(n) {
+    if (n <= 0 || n >= REWARDS.length) return false;
+    if (s.got["c" + n] || beat("c" + n + "-b")) return true;
+    if (n <= 8 && s.story && s.story.s2) return true;
+    for (let k = n + 1; k < REWARDS.length; k++) if (s.got["c" + k] || beat("c" + k + "-b")) return true;
+    return false;
+  }
+  const stepOpen = lv => lv < 4 || hasReward(18) || (lv === 4 ? hasReward(5) || !!s.story.s2 : hasReward(10)), stepWhere = lv => "chapter " + (lv === 4 ? 6 : 11);
   // the special part of a chapter, for one kind of part: { n, name } or null
   const special = part => { const n = REWARDS.findIndex(q => q && q.part === part); return n > 0 && hasReward(n) ? { n, name: REWARDS[n].name } : null; };
   function reward(n) { if (!REWARDS[n] || s.got["c" + n]) return null; s.got["c" + n] = 1; save(); return REWARDS[n]; }
@@ -184,7 +194,8 @@ const Career = (() => {
     const total = lines.reduce((a, l) => a + l[1], 0);
     res = { ev, place, of, won, first: won && !again, time: me.time, laps: myLaps.slice(), bestLap: w.bestLap, clean: w.clean, jumps: w.jumps, score: over.score, order: r, lines, total };
     const d = s.done[ev.id] = { won: !!old.won || won, best: Math.min(old.best || 99, place), n: clampI(old.n, 0, 1e6, 0) + 1 }; if (old.won || won) d.w = (old.won ? old.w || 1 : 0) + (won ? 1 : 0); if (over.score != null) d.score = Math.max(old.score || 0, over.score); else if (old.score) d.score = old.score;
-    if (won && ev.id === "c8-b") { s.story = plain(s.story); s.story.s2 = 1; s.story.sea = 2; }
+    const bm = won && /^c(\d+)-b$/.exec(ev.id);
+    if (bm) { const cn = +bm[1]; for (let m = 1; m <= cn && m < REWARDS.length; m++) s.got["c" + m] = 1; if (cn === 8) { s.story = plain(s.story); s.story.s2 = 1; s.story.sea = 2; } }
     if (w.bestLap) d.lap = Math.min(old.lap || 1e9, +w.bestLap.toFixed(3)); else if (old.lap) d.lap = old.lap;
     s.stats.races++; if (won) s.stats.wins++; s.stats.jumps += w.jumps; earn(total);
     if (typeof careerResults === "function") careerResults(res); else { alertless(res); }

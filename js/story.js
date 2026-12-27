@@ -209,7 +209,7 @@ const Story = (() => {
     show("menu", false); setTimeout(() => { if (PANELS.some(p => p !== "career" && p !== "story" && $(p) && $(p).classList.contains("show")) || state !== "menu") resume = () => after1(c, i, r); else after1(c, i, r); }, 0);
   }
   function after1(c, i, r) {
-    const id = eid(c, i), s = S(), boss = i === c.ev.length - 1, no = chapters().indexOf(c) + 1, prize = boss && r && r.won ? Career.reward(no) : null; if (r && r.first && id === "c8-b") { s.sea = 2; Career.save(); }
+    const id = eid(c, i), s = S(), boss = i === c.ev.length - 1, no = chapters().indexOf(c) + 1, prize = boss && r && r.won && REWARDS[no] && !s.seen["ho:" + no] ? (s.seen["ho:" + no] = 1, Career.reward(no), REWARDS[no]) : null; if (r && r.first && id === "c8-b") { s.sea = 2; Career.save(); }
     const go = () => { const n = current(); if (r && r.first && boss) { if (n.end || c.final) openHome(); else openStory(n.c, n.i); } else openStory(c, n.c === c ? n.i : i); }; if (!r) return go();
     const key2 = boss ? id + (r.won ? ":win" : ":lose") : id + ":post";
     if (boss && !r.won) { SCENES[key2] && s.tries[id] <= 2 ? talk(SCENES[key2], c, go) : go(); }
