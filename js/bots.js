@@ -59,7 +59,7 @@ function updateBots(dt) {
       if (o.slow > 0) { o.slow -= dt; want *= 0.6; }
       else if (L.mistakes && Math.random() < L.mistakes*dt) o.slow = 0.5 + Math.random()*0.7;   // easy bots make mistakes
       const air = o.dz > o.gh + 0.08;
-      if (!air && o.hold <= 0) o.v += Math.max(-Math.max(L.brake, 900)*1.3*dt, Math.min(L.accel*dt*(1 - o.v/900), want - o.v));
+      if (!air && o.hold <= 0) o.v += Math.max(-Math.max(L.brake, 900)*1.3*dt, Math.min(L.accel*dt*(1 - o.v/Math.max(900, L.top*1.18)), want - o.v));
       o.v = Math.max(0, o.v);
       // its own favourite line, and room for other cars
       if (Math.random() < dt*0.3) o.own = (Math.random() - 0.5)*50;

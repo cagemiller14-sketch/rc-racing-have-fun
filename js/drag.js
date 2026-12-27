@@ -104,10 +104,11 @@ const Drag = (() => {
         };
         buildGate(cfg.dist, cfg.tag);
         // Scale rival bot speed to match the Drag Strip speed-run gearing so 1v1 drag races stay close and exciting
-        const pace = cfg.id === "quarter" ? 0.94 : 0.97;
+        const pace = cfg.id === "quarter" ? 0.98 : 1.01;
         for (const o of others.values()) {
           if (!o.bot || !o.lvl) continue;
-          o.lvl = { ...o.lvl, top: TIRE.vMax * pace, accel: TIRE.drive * pace, grip: TIRE.mu * 1650, brake: TIRE.brake };
+          o.hold = cfg.id === "quarter" ? 0.04 : 0.02;
+          o.lvl = { ...o.lvl, top: TIRE.vMax * pace, accel: TIRE.drive * 1.08 * pace, grip: TIRE.mu * 1750, brake: TIRE.brake, wobble: 2, mistakes: 0, band: 0 };
         }
       },
       tick(dt, ev) {
