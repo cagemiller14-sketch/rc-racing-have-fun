@@ -29,7 +29,7 @@ function evLap(kind, p) {
         v += ((1 - k)*Math.min(p.drive*1.12, grip*2000)*(1 - v/top) - HELP.easy.ease*k - v*0.3 - 30)*dt;
       } else {
         const want = Math.min(p.top, safeSpeed(s, p.grip*surf0, p.brake, 0.8, lane, Math.max(200, v)));
-        v = Math.max(20, v + Math.max(-Math.max(p.brake, 900)*1.3*dt, Math.min(p.accel*dt*(1 - v/Math.max(900, p.top*1.18)), want - v)));
+        v = Math.max(20, v + Math.max(-Math.max(p.brake, 900)*1.3*dt, Math.min(p.accel*dt*(1 - v/900), want - v)));
       }
     }
     s += v*dt/road; t += dt; if (!t0 && s >= LEN*0.5) t0 = t;                      // the first half lap is only to get up to speed
