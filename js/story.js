@@ -406,7 +406,7 @@ const Story = (() => {
     const no = chapters().indexOf(chap) + 1, W = REWARDS[no], prizes = W ? [...(W.part ? [W.name] : []), W.paint + " paint", W.kit + " body kit"] : [], shut = ev.min > st.rating, story = STOPS[id];
     const goal = ev.goal ? ev.type === "clock" ? `Finish in <b>${fmt(ev.goal)}</b>` : `Get <b>${ev.goal.toLocaleString("en-US")}</b> points` : "";
     map.classList.add("card");
-    box.innerHTML = `<header><button class="ib bk" aria-label="Back">${I("back")}</button><div class="ttl"><h2>${esc(ev.name)}</h2><p>${esc(track.name)}${ev.rev ? ", backwards" : ""}</p></div>${story ? `<button class="btn tale">${icon("book")}Story</button>` : ""}<span class="cash plate"></span></header>
+    box.innerHTML = `<header><button class="ib bk" aria-label="Back">${I("back")}</button><div class="ttl"><h2>${esc(ev.name)}</h2><p>${esc(track.name)}${ev.rev ? ", backwards" : ""}</p></div>${story ? `<button class="btn tale" aria-label="Story">${icon("book")}Story</button>` : ""}<span class="cash plate"></span></header>
       <div class="cd"><section class="shape" style="--land:${ART[chap.art].land};--dk:${ART[chap.art].dark}">${trackSvg(track)}<ul><li>${I("race")}${ev.laps} laps</li><li>${I(ev.wx)}${ev.storm ? "Storm" : WX[ev.wx]}</li></ul></section>
       <section class="info"><div class="rule">${I(ev.type)}<p><b>${esc(RT.name || RULE[ev.type][0])}</b><span>${esc(RT.how || RULE[ev.type][1])}</span></p></div>
         ${goal ? `<p class="goal">${goal}</p>` : `<ul class="riv">${ev.rivals.map(r => `<li class="${r.boss ? "boss" : ""}">${r.who ? portrait(r.who, "smug") : `<i style="color:${r.color}">${CAR_SVG(r.car)}</i>`}<span>${esc(r.name)}</span></li>`).join("")}</ul>`}
