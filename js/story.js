@@ -145,7 +145,7 @@ const Story = (() => {
     return base + HELP[h] - slow + Math.max(-0.9, Math.min(0.8, n(s.adj[h]))) - Math.min(1, 0.2*n(s.tries[eid(c, i)]));
   }
   // [seconds or points on Easy with only the gas pressed, with a car just good enough for the stop]. Measured with t/goals.py: measure again when a stop, a track or the cars change
-  const TOUR_GOAL = {};
+  const TOUR_GOAL = { "c9-3": 48.6, "c10-2": 1592, "c10-4": 37.3, "c11-2": 35.3, "c11-4": 837, "c12-2": 1689, "c12-4": 51.6, "c13-2": 2282, "c13-3": 50.8, "c14-3": 831, "c15-2": 54.1, "c17-2": 1756, "c17-3": 52.9, "c18-4": 65.4 };
   function buildTour(c, i) {
     const e = c.ev[i], id = eid(c, i), boss = i === c.ev.length - 1, x = e[6] || {}, type = HAS(e[1]) ? e[1] : "race", track = c.tracks ? c.tracks[i] : c.track, car = carFor(c, i), ref = tourRef(c, i, car), r0 = tourRatio(c, i), k = part(2).indexOf(c), wx = typeof setWeather === "function" && e[2] || "clear";
     const rivals = [], n = type === "duel" ? 1 : type === "knock" ? 5 : boss ? 5 : 4, twin = c.mirror && Career.s.cars[car];
