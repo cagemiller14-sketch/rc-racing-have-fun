@@ -105,8 +105,8 @@ function cheer(p) { if (AC && SND && !muted && TRACK.theme === "stadium") { hiss
 // ---------- every frame ----------
 // Called by main.js once a frame. hud.js calls audioFrame itself if main.js does not.
 function updateAudio(dt) { audioCalledAt = performance.now(); audioFrame(dt); }
-const SURF = { farm: [560, 1500, 1], desert: [900, 2300, 0.75], snow: [1300, 3000, 0.45], stadium: [430, 1300, 0.9], beach: [980, 2500, 0.6], city: [500, 1500, 1], docks: [620, 1900, 0.35], touge: [640, 2000, 0.35], airfield: [540, 1700, 0.5] };      // rolling sound: main tone, grit tone, grit amount
-const AMB = { farm: [520, 0.05], desert: [330, 0.13], snow: [620, 0.1], stadium: [300, 0.03], beach: [430, 0.15], city: [120, 0.12], docks: [260, 0.11], touge: [560, 0.09], airfield: [380, 0.13] };
+const SURF = { farm: [560, 1500, 1], desert: [900, 2300, 0.75], snow: [1300, 3000, 0.45], stadium: [430, 1300, 0.9], beach: [980, 2500, 0.6], city: [500, 1500, 1], docks: [620, 1900, 0.35], touge: [640, 2000, 0.35], airfield: [540, 1700, 0.5], dragpark: [640, 2000, 0.3] };      // rolling sound: main tone, grit tone, grit amount
+const AMB = { farm: [520, 0.05], desert: [330, 0.13], snow: [620, 0.1], stadium: [300, 0.03], beach: [430, 0.15], city: [120, 0.12], docks: [260, 0.11], touge: [560, 0.09], airfield: [380, 0.13], dragpark: [420, 0.09] };
 function driveMotor(m, rpm, load, vol, k = 0.05) {
   rpm = Math.max(0, rpm || 0);
   const f = 62 + Math.pow(rpm, 0.85)*360;

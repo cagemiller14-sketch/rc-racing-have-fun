@@ -152,8 +152,10 @@ function applyCarPhysics() {
     const sh = (setup.bal - 0.5)*4; t.a += sh; t.b -= sh;                       // battery position: front or rear weight
   }
   if (typeof Career !== "undefined") Career.phys(t);                                  // upgraded parts, only during a career event
-  // Drag Slicks do their job on the drag strip: a harder launch, the same top speed
-  if (TRACK && TRACK.kind === "drag" && typeof Career !== "undefined" && (Career.ev || Career.quickOn()) && Career.has(me.car) && Career.s.cars[me.car].tire === "drag") { t.slick = 1.1; t.drive *= t.slick; }
+  // Drag Slicks do their job on the drag strip: a harder launch and more top speed
+  if (TRACK && TRACK.kind === "drag" && typeof Career !== "undefined" && (Career.ev || Career.quickOn()) && Career.has(me.car) && Career.s.cars[me.car].tire === "drag") {      // a real RC drag car is a road car built low, with sticky slicks and tall gears: 65 to 70 MPH, when the same car set up for corners does about 50. Tall dirt cars lift their nose and gain less
+    const low = Career.s.cars[me.car].springs === "low" ? 1 : 0.4; t.slick = 1.1; t.drive *= t.slick*(1 + 0.32*low); t.vMax *= 1 + 0.32*low; t.mu *= 1 + 0.3*low;
+  }
   TIRE = t;
 }
 // ---------- racing line ----------

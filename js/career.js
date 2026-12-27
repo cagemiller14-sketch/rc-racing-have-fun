@@ -33,7 +33,7 @@ const TIRE_TYPES = {      // bought once per car, swapped for free
   snow: { name: "Snow King", best: "Best on snow", price: 500, on: { dirt: 0.88, sand: 0.86, snow: 1.14, mud: 0.93, wet: 0.88, slush: 1.14, road: 0.8 } },
   rain: { name: "Rain King", best: "Best in the rain", price: 500, on: { dirt: 0.88, sand: 0.82, snow: 0.84, mud: 1.11, wet: 1.11, slush: 0.84, road: 0.93 } },
   road: { name: "Road slicks", best: "Best for street racing", price: 500, on: { dirt: 0.68, sand: 0.6, snow: 0.52, mud: 0.55, wet: 0.76, slush: 0.52, road: 1.07 } },
-  drag: { name: "Drag Slicks", best: "Best for 1-mile drag & top speed", price: 500, on: { dirt: 0.6, sand: 0.54, snow: 0.45, mud: 0.48, wet: 0.66, slush: 0.45, road: 1.02 } },
+  drag: { name: "Drag Slicks", best: "Best for drag racing and top speed", price: 500, on: { dirt: 0.6, sand: 0.54, snow: 0.45, mud: 0.48, wet: 0.66, slush: 0.45, road: 1.02 } },
   drift: { name: "Drift King", best: "Best for drifting", price: 500, slide: 1.16, on: { dirt: 0.66, sand: 0.6, snow: 0.52, mud: 0.55, wet: 0.78, slush: 0.52, road: 0.97 } },      // slide: bigger angle for the same speed. Drift cars come with them
 };
 // How high the car sits. A real 1/10 road car has about 5 mm under it, a dirt buggy 20 to 26 mm and long springs. Low cars scrape and bounce on rough ground, tall cars only lean more on a road

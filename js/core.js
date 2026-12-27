@@ -46,15 +46,15 @@ const TRACKS = [
   { id: "airfield", name: "Old Airfield", emoji: "✈️",
     ctrl: [[450,1700],[450,1150],[640,640],[1120,400],[1620,540],[1860,940],[2180,1180],[2540,1000],[2700,620],[3010,380],[3330,620],[3340,1180],[3040,1650],[2480,1800],[1920,1690],[1450,1580],[1130,1800],[850,2110],[530,2060]],
     feat: [], theme: "airfield" },
-  // drag strip: 28,000 long, so a mile takes the fastest cars about 25 s, like the real ones. js/drag.js stops the clock at the arch; the return lane is only for normal laps
-  { id: "drag", name: "1 Mile Drag Strip", emoji: "🚦", kind: "drag",
-    ctrl: [...Array.from({ length: 28 }, (_, i) => [900 + i*910, 1200]), [25700,1040], [25700,720], ...Array.from({ length: 28 }, (_, i) => [25470 - i*921, 560]), [320,720], [320,1040], [530,1194], [740,1200]],
-    feat: [], theme: "airfield" },
+  // RC drag strip. Real RC cars race 132 feet (1/4 mile at 1/10 size) or 66 feet; 1 foot = 13.6 here. After the finish there is room to slow down. js/drag.js stops the clock; the return lane is only for normal laps
+  { id: "drag", name: "RC Drag Strip", emoji: "🚦", kind: "drag",
+    ctrl: [...Array.from({ length: 11 }, (_, i) => [900 + i*560, 1200]), [6730,1040], [6730,720], ...Array.from({ length: 11 }, (_, i) => [6500 - i*590, 560]), [320,720], [320,1040], [530,1194], [740,1200]],
+    feat: [], theme: "dragpark" },
 ];
 // every track is this much longer than the points above (and TW below made the road wider). Lap times only count on one size: change SIZE_TAG when this changes
 const BIGGER = 1.2, SIZE_TAG = "_b";
 for (const t of TRACKS) t.ctrl = t.ctrl.map(([x, y]) => [Math.round(400 + (x - 400)*BIGGER), Math.round(330 + (y - 330)*BIGGER)]);
-const trackTag = id => id + SIZE_TAG + (id === "drag" ? "2" : ""), bestKey = (id = TRACK.id) => "rc_best_" + trackTag(id), ghostKey = (id = TRACK.id) => "rc_ghost_" + trackTag(id);      // the drag strip got longer later, so it has its own number
+const trackTag = id => id + SIZE_TAG + (id === "drag" ? "3" : ""), bestKey = (id = TRACK.id) => "rc_best_" + trackTag(id), ghostKey = (id = TRACK.id) => "rc_ghost_" + trackTag(id);      // the drag strip changed length, so it has its own number
 try { for (const t of TRACKS) for (const k of ["rc_best_", "rc_ghost_"]) localStorage.removeItem(k + t.id); } catch {}      // times from the smaller tracks
 const THEMES = {
   farm: { ground: "#557f35", gShades: ["#4b7530","#5f8c3b","#46692b","#6c9845","#53783a","#7a9a4a"], patch: "rgba(120,100,60,.10)",
@@ -80,6 +80,8 @@ const THEMES = {
     sky: ["#3f78bc","#8db8de","#e4e6e2","#f0e6d2","#a08a62"], fog: 0xd9dcd8, fogFar: 1000, hemi: [0xbcd6f6, 0x9a7448, 1.1], sun: [0xffe0b2, 3.9], sunDir: [-0.60, 0.44, 0.30], exposure: 1.02, paved: true, mu: 1.0 },
   airfield: { ground: "#7d8a4a", dirt: "#8c8a80",
     sky: ["#2f72c4","#7fb4e6","#dfe9ee","#eef0e6","#a8a878"], fog: 0xd6e2ea, fogFar: 1100, hemi: [0xc2ddff, 0x9a9a72, 1.0], sun: [0xfff0d2, 4.0], sunDir: [0.35, 0.56, -0.60], exposure: 1.0, paved: true, mu: 1.0 },
+  dragpark: { ground: "#6f8a44", dirt: "#33343a",
+    sky: ["#2f72c4","#7fb4e6","#dfe9ee","#eef0e6","#a8a878"], fog: 0xd6e2ea, fogFar: 1100, hemi: [0xc2ddff, 0x9a9a72, 1.0], sun: [0xfff0d2, 4.0], sunDir: [0.35, 0.56, -0.60], exposure: 1.0, paved: true, mu: 1.0 },
 };
 
 const PHOTO = {      // assets/tex/<name>_diff.webp + _nor.webp, assets/sky/<theme>.webp (top 54% of the sphere, sun already turned to match sunDir)
@@ -92,6 +94,7 @@ const PHOTO = {      // assets/tex/<name>_diff.webp + _nor.webp, assets/sky/<the
   docks:    { track: "aerial_asphalt_01", ground: "dirty_concrete", sky: "docks" },
   touge:    { track: "aerial_asphalt_01", ground: "forest_floor", sky: "touge" },
   airfield: { track: "dirty_concrete",    ground: "grass", sky: "airfield" },
+  dragpark: { track: "aerial_asphalt_01", ground: "grass", sky: "airfield" },
 };
 const texLoader = new THREE.TextureLoader();
 const photoCache = new Map();
@@ -245,7 +248,7 @@ const sstep = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a)/(b - a))); retu
 // height (3D units) of the land at world px (x,y). Flat beside the track, gentle infield hills, big scenery beyond the fence. The cars drive on this too.
 const LAND = { farm: { hill: 3.0, far: 62, kind: "roll" }, desert: { hill: 2.6, far: 92, kind: "mesa" }, snow: { hill: 3.2, far: 185, kind: "alp" }, stadium: { hill: 0.7, far: 30, kind: "roll" },
   beach: { hill: 1.5, far: 58, kind: "shore" }, city: { hill: 0.5, far: 0, kind: "flat" },
-  docks: { hill: 0, far: 0, kind: "quay" }, touge: { hill: 5, far: 120, kind: "alp" }, airfield: { hill: 0.5, far: 20, kind: "roll" } };
+  docks: { hill: 0, far: 0, kind: "quay" }, touge: { hill: 5, far: 120, kind: "alp" }, airfield: { hill: 0.5, far: 20, kind: "roll" }, dragpark: { hill: 0.3, far: 20, kind: "roll" } };
 // sea side of the beach: which y (world px) the sand starts to dip at, for every x. A bay on the left, a rocky headland on the right
 const shoreAt = x => 184 - 10*Math.sin(x/310) + 900*sstep(-150, -3200, x) - 2600*sstep(WORLD.w + 250, WORLD.w + 2600, x);
 function terrainH(x, y) {

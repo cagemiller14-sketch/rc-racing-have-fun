@@ -31,6 +31,7 @@ const LOOK = {
   docks:   { a: 0xf2e6d8, b: 0xd8cabc, dirt: 0xf4e8dc, r1: 0x77736c, r2: 0x8d8880, r3: 0x5b5752, wear: [97, 106], gs: 22, ds: 17, haze: 0.0011, max: 0.84, pipe: [0xd9d4ca, 0xd8261c, 0xf4f1e8] },
   touge:   { a: 0xffe6c0, b: 0xe2c08e, dirt: 0xe8e8ee, r1: 0x6f6a5e, r2: 0x8a8272, r3: 0x4c483e, wear: [97, 106], gs: 15, ds: 17, haze: 0.0013, max: 0.86, pipe: [0xcfcdc6, 0xd8261c, 0xf4f1e8] },
   airfield: { a: 0xc8d684, b: 0xe6d890, dirt: 0xe9e4d6, r1: 0x8a7b62, r2: 0x77684f, r3: 0x9a8a6c, wear: [97, 108], gs: 15, ds: 24, haze: 0.0010, max: 0.88, pipe: [0xd9d6cc, 0xd8261c, 0xf4f1e8] },
+  dragpark: { a: 0xc8d684, b: 0xe6d890, dirt: 0x8f9096, r1: 0x8a7b62, r2: 0x77684f, r3: 0x9a8a6c, wear: [97, 108], gs: 15, ds: 17, haze: 0.0010, max: 0.88, pipe: [0xd9d6cc, 0xd8261c, 0xf4f1e8] },
   city:    { a: 0xa9a59c, b: 0xc0b29c, dirt: 0xf0c8a0, r1: 0x77736c, r2: 0x8d8880, r3: 0x5b5752, wear: [112, 205], gs: 13, ds: 13, haze: 0.0011, max: 0.80, pipe: [0xf2b41a, 0x17181b, 0xf2b41a] },
 };
 const WGLSL = `
@@ -264,9 +265,15 @@ const MAT_PAVED = { vDecl: MAT_TRACK.vDecl, vMain: MAT_TRACK.vMain, fDecl: "vary
   // sealed cracks
   { float cr = abs(texture2D(uN, p*.013 + .7).g - .5 + (n2.b - .5)*.09); c *= 1. - .45*smoothstep(.0045, .0015, cr)*smoothstep(130., 40., cd); }
   // paint
+  #ifdef K_DRAGPARK
+    // sprayed and dragged: smooth black, with two shiny rubber grooves in each lane
+    c = mix(vec3(dot(c, vec3(.33))), c, .3)*.62; float gv = ln(abs(al - .40), .115, .055)*(1. - smoothstep(4600., 6200., s))*step(-1., s); c *= 1. - .55*gv;
+  #endif
   gPnt = ln(al, .945, .016);
   #ifdef K_TOUGE
     { float y = ln(al, .030, .012); gPnt = max(gPnt, y); pc = mix(pc, vec3(.72, .42, .03), step(al, .1)); }
+  #elif defined(K_DRAGPARK)
+    gPnt = max(gPnt, ln(lat, 0., .018)); float ft = s/13.64; if (s < 4600.) { gPnt = max(gPnt, step(.80, al)*step(al, .93)*ln(fract(ft/10. + .5), .5, .02)); for (int i = 0; i < 3; i++) { float m = i == 0 ? 900. : i == 1 ? 1800. : 4500.; gPnt = max(gPnt, step(abs(s - m), 3.)*step(al, .93)); } }
   #elif defined(K_AIRFIELD)
     gPnt = max(gPnt, ln(lat, 0., .034)*step(.42, fract(s/150.))); gPnt = max(gPnt, ln(al, .88, .010));
   #else
@@ -276,8 +283,12 @@ const MAT_PAVED = { vDecl: MAT_TRACK.vDecl, vMain: MAT_TRACK.vMain, fDecl: "vary
   { float o = -lat*sign(vT.z), z = step(.66, o)*step(o, .90)*smoothstep(.26, .30, abs(vT.z)); float st = step(.5, fract(s/46. + o*2.2)); float e = max(ln(o, .66, .010), ln(o, .90, .010))*smoothstep(.26, .30, abs(vT.z)); gPnt = max(gPnt, max(z*st*.75, e)); pc = mix(pc, uP2, max(z*st, 0.)*step(o, .895)*step(.665, o)); }
   c = mix(c, pc, gPnt*wearP*.9);
   // chequered start line and grid boxes
+  #ifdef K_DRAGPARK
+  { float q = s < 40. ? s : s - uLen; c = mix(c, vec3(.86), max(step(abs(q - 2.), 2.2), step(abs(q + 12.), 1.2))*step(al, .93)); float bo = smoothstep(-210., -160., q)*(1. - smoothstep(-40., 20., q))*step(abs(al - .40), .26); c *= 1. - .6*bo; }      // start line, staging line, burnout patch
+  #else
   { float q = s < 40. ? s : s - uLen; if (q > -1. && q < 26.) { float k = mod(floor(q/8.667) + floor((lat + 1.)*11.), 2.); c = mix(c, vec3(k > .5 ? .86 : .03), .92*step(al, .93)); }
     float qb = q < 0. ? -q : 1e5; if (qb < 520.) { float bay = abs(fract(qb/86.) - .5)*86., lx = abs(al - .40); float l = step(lx, .20)*step(abs(bay - 40.), 1.8) + step(abs(lx - .20), .012)*step(26., bay); c = mix(c, vec3(.84), clamp(l, 0., 1.)*.8*wearP); } }
+  #endif
   // rubber: a dark band on the racing line and long curved slides, pairs of tyres swinging across the road
   float g = lat - vT.z; gRub = exp(-pow(abs(g)/(.42 + (n1.g - .5)*.2), 4.))*(.20 + .26*cor);
   for (int i = 0; i < 4; i++) { float fi = float(i), a = (texture2D(uN, vec2(.17*fi + .11, s*(.00036 + .00009*fi) + fi*.31)).g - .5)*(1.5 + .5*fi), w = lat - vT.z*.6 - a, wd = .075 + .05*sin(s*.004 + fi*2.); float r = max(1. - smoothstep(.012, .026, abs(w - wd)), 1. - smoothstep(.012, .026, abs(w + wd))); r *= smoothstep(.50, .60, texture2D(uN, vec2(.3 + fi*.23, s*.0011)).b + cor*.10)*(.6 + .4*n2.g); gRub = max(gRub, r*.62); }
@@ -495,13 +506,25 @@ const nearestIdx = s => { let lo = 0, hi = N; while (hi - lo > 1) { const m = (l
 // ---------- trackside ----------
 let lampMesh = null, lampState = 0, lampOff = 0;
 function setLamps() {
-  if (!lampMesh) return; const n = lampMesh.count/2;
+  if (!lampMesh) return; const n = lampMesh.count/2, tree = TRACK.kind === "drag";
+  if (tree) { for (let i = 0; i < lampMesh.count; i++) { const k = i%n, go = lampState === "go"; if (k === 0) col.setRGB(0.9, 0.9, 1.0); else if (k === 4) go ? col.setRGB(0, 1.1, 0.08) : col.setRGB(0.02, 0.06, 0.02); else !go && k <= lampState ? col.setRGB(1.5, 0.55, 0) : col.setRGB(0.09, 0.05, 0.01); lampMesh.setColorAt(i, col); } lampMesh.instanceColor.needsUpdate = true; return; }
   for (let i = 0; i < lampMesh.count; i++) { const k = i%n; if (lampState === "go") col.setRGB(0, 0.62, 0.02); else if (k < lampState*2 - 1) col.setRGB(1.1, 0, 0); else col.setRGB(0.05, 0.035, 0.035); lampMesh.setColorAt(i, col); }
   lampMesh.instanceColor.needsUpdate = true;
 }
 on("count", n => { const k = typeof n === "number" ? n : (n && n.n) || 0; lampState = k >= 3 ? 1 : k === 2 ? 2 : 3; lampOff = 0; setLamps(); });
 on("go", () => { lampState = "go"; lampOff = 4; setLamps(); });
+// the starting tree of an RC drag strip: 3 feet tall, between the lanes. White = car in place, three yellow, green
+function buildTree() {
+  const p = trackAt(46), t = T[0]; at(p.x*S, 0, p.y*S, -t.a - Math.PI/2); const F = frameM.clone(), pts = [];
+  box(K.matte, 2.0, 0.25, 1.6, 0, 0.18, 0, 0x23262c); beam(K.metal, [0, 0.2, 0], [0, 4.5, 0], 0.13, 0xb9bec4, 8); box(K.matte, 0.62, 3.6, 0.42, 0, 2.7, 0, 0x121316);
+  sign("rush", 1.9, 0.5, 0, 4.75, 0.12); box(K.matte, 2.0, 0.6, 0.2, 0, 4.75, 0, 0x1b1d22);
+  for (const s of [-1, 1]) for (let k = 0; k < 5; k++) { const y = 4.15 - k*0.68; pts.push([s*0.62, y, 0.2]); K.matte.add(new THREE.CylinderGeometry(0.33, 0.33, 0.4, 14, 1, true, Math.PI/2, Math.PI), mtx(s*0.62, y, 0.34, 0, Math.PI/2), 0x0b0c0e); box(K.matte, 0.62, 0.6, 0.3, s*0.62, y, 0, 0x17191d); }
+  // the light beams that see the car: two little boxes at the start line, each side
+  for (const sd of [-1, 1]) for (const q of [0, 14]) { const e = trackAt(q), w = edge(T[0], sd*(TW/2 - 6), 0); at((w[0] + e.x - t.x)*S, 0, w[2]*S); box(K.matte, 0.45, 0.6, 0.45, 0, 0.36, 0, 0xf2b41a); K.glow.add(new THREE.SphereGeometry(0.1, 6, 5), mtx(0, 0.5, -sd*0.25), 0xff2a18, { gain: 3 }); }
+  lampMesh = inst(new THREE.SphereGeometry(0.27, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }), 10, false); pts.forEach((q, i) => { dummy.position.set(...q).applyMatrix4(F); lampMesh.setMatrixAt(i, _m.makeTranslation(dummy.position.x, dummy.position.y, dummy.position.z)); }); lampState = 0; setLamps(); lampMesh.computeBoundingSphere();
+}
 function buildGantry() {
+  if (TRACK.kind === "drag") return buildTree();
   const t = T[0], half = TW*S/2 + 7.4, H = 12.5, steel = 0xb9bec4, z0 = 1.6;
   at(t.x*S, 0, t.y*S, -t.a - Math.PI/2);          // local -z = driving direction, so +z faces the cars
   for (const s of [-1, 1]) {

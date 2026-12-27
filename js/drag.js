@@ -1,16 +1,18 @@
 "use strict";
-// Drag Strip: 1/4 Mile & 1 Mile straight-line drag races and top-speed runs.
+// RC Drag Strip: 66, 132 and 330 feet, and top-speed runs.
 // Starts straight and finishes straight through a 3D finish arch — no U-turn required.
 
 const Drag = (() => {
+  // real RC distances: 132 feet is the 1/4 mile at 1/10 size, 66 feet is half of it
   const DIST = {
-    quarter: { id: "quarter", name: "1/4 Mile", tag: "1/4 MILE", sub: "Quick sprint, about 9 seconds", dist: 7000, prize: 400, first: 200, skill: 1.8 },
-    mile:    { id: "mile",    name: "1 Mile",   tag: "1 MILE",   sub: "Full top-speed run, 30 to 45 seconds", dist: 28000, prize: 700, first: 350, skill: 2.1 },
+    half:  { id: "half",  name: "66 Feet",  tag: "66 FEET",  sub: "Half track. All about the launch", dist: 900, ft: 66, prize: 150, first: 100, skill: 1.8 },
+    full:  { id: "full",  name: "132 Feet", tag: "132 FEET", sub: "The real RC drag race", dist: 1800, ft: 132, prize: 300, first: 200, skill: 1.8 },
+    speed: { id: "speed", name: "330 Feet", tag: "330 FEET", sub: "Long run for top speed", dist: 4500, ft: 330, prize: 400, first: 250, skill: 2.1 },
   };
-  const RIVAL = { top: 0.835, accel: 0.86 };      // a real car never quite reaches its top number because of the air
-  let pick = "quarter", fromCareer = false, gate = null;
+  const RIVAL = { top: 0.835, accel: 0.755 };      // a real car never quite reaches its top number because of the air
+  let pick = "full", fromCareer = false, gate = null;
 
-  const recKey = id => "rc_drag2_" + id;
+  const recKey = id => "rc_drag3_" + id;
   function getRec(id) {
     try { const r = JSON.parse(localStorage.getItem(recKey(id)) || "null"); if (r && typeof r === "object") return r; } catch {}
     return { time: 0, mph: 0, car: "" };
@@ -42,14 +44,14 @@ const Drag = (() => {
 
     // Checkered finish stripe across the asphalt
     const stripeTex = canvasTex(64, 512, (c, w, h) => {
-      const sq = 32;
+      const sq = 16;
       for (let y = 0; y < h; y += sq) for (let x = 0; x < w; x += sq) {
         c.fillStyle = ((x / sq + y / sq) & 1) ? "#111317" : "#f5f3ef";
         c.fillRect(x, y, sq, sq);
       }
     });
     const strip = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.2, halfW * 2),
+      new THREE.PlaneGeometry(1.8, TW * S * 0.94),
       new THREE.MeshBasicMaterial({ map: stripeTex, polygonOffset: true, polygonOffsetFactor: -2 })
     );
     strip.rotation.x = -Math.PI / 2;
@@ -59,8 +61,8 @@ const Drag = (() => {
     // Finish arch pillars + overhead banner
     const postMat = new THREE.MeshStandardMaterial({ color: 0xff5a1f, roughness: 0.4, metalness: 0.35 });
     for (const s of [-1, 1]) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(1.1, 11, 1.1), postMat);
-      post.position.set(0, 5.5, s * (halfW + 1.2));
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.7, 6.6, 0.7), postMat);
+      post.position.set(0, 3.3, s * (halfW + 1.2));
       g.add(post);
     }
     const banTex = canvasTex(512, 96, (c, w, h) => {
@@ -70,10 +72,10 @@ const Drag = (() => {
       c.fillText(label + " FINISH", w / 2, h / 2 + 2);
     });
     const banner = new THREE.Mesh(
-      new THREE.BoxGeometry(1.0, 2.8, (halfW + 1.8) * 2),
+      new THREE.BoxGeometry(0.6, 1.7, (halfW + 1.8) * 2),
       new THREE.MeshBasicMaterial({ map: banTex })
     );
-    banner.position.set(0, 10.2, 0);
+    banner.position.set(0, 6.4, 0);
     g.add(banner);
 
     scene.add(g);
@@ -90,7 +92,7 @@ const Drag = (() => {
       start(ev) {
         LAPS = 99;
         document.body.classList.add("ev-nolap");
-        const cfg = DIST[ev.distId] || DIST.quarter;
+        const cfg = DIST[ev.distId] || DIST.full;
         const p0 = trackAt(0);
         EV.drag = {
           distId: cfg.id,
@@ -106,7 +108,7 @@ const Drag = (() => {
         buildGate(cfg.dist, cfg.tag);
         // the rival drives a car as fast as yours (never faster), so a drag race stays close. It keeps to its own lane
         const pace = (0.975 + Math.random()*0.03)*(assist === "easy" ? 0.92 : 1);
-        for (const o of others.values()) if (o.bot && o.lvl) { o.hold = 0.03; o.keep = o.lane; o.lvl = { ...o.lvl, top: TIRE.vMax*RIVAL.top*pace, accel: TIRE.drive/(TIRE.slick || 1)*RIVAL.accel*pace, ceil: TIRE.vMax*1.17, wobble: 2, mistakes: 0, band: 0 }; }
+        for (const o of others.values()) if (o.bot && o.lvl) { o.hold = assist === "easy" ? 0.32 : 0.17; o.keep = o.lane; o.lvl = { ...o.lvl, top: TIRE.vMax*RIVAL.top*pace, accel: Math.min(TIRE.drive*1.12, TIRE.mu*2000)*RIVAL.accel*(TIRE.slick ? 0.92 : 1)*pace, ceil: TIRE.vMax*1.17, wobble: 2, mistakes: 0, band: 0 }; }
       },
       tick(dt, ev) {
         const d = EV.drag;
@@ -140,7 +142,7 @@ const Drag = (() => {
         if (!d) return null;
         const myDist = Math.max(0, me.x - d.startX);
         const pct = Math.min(1, myDist / d.dist);
-        const leftFt = Math.max(0, Math.round((1 - pct) * (d.distId === "quarter" ? 1320 : 5280)));
+        const leftFt = Math.max(0, Math.round((1 - pct) * DIST[d.distId].ft));
         let sub = leftFt > 0 ? leftFt.toLocaleString("en-US") + " ft left" : "FINISH!";
         let tone = "gold";
         if (ev.mode === "duel") {
@@ -148,7 +150,7 @@ const Drag = (() => {
           if (bot) {
             const gap = myDist - Math.max(0, (bot.dx || 0) - d.startX);
             tone = gap >= 0 ? "good" : "bad";
-            sub = (gap >= 0 ? "Lead " : "Behind ") + Math.abs(gap / 100).toFixed(1) + " m · " + leftFt + " ft";
+            sub = (gap >= 0 ? "Lead " : "Behind ") + Math.abs(gap/13.64).toFixed(0) + " ft · " + leftFt + " ft left";
           }
         }
         return { label: d.tag + " · TOP SPEED", big: d.topMph + " MPH", sub, tone, bar: pct };
@@ -179,7 +181,7 @@ const Drag = (() => {
     #dragScreen .sheet { width:min(540px,94vw); gap:14px; }
     #dragScreen .dg-head { display:flex; align-items:center; gap:12px; }
     #dragScreen .dg-head h2 { flex:1; font-size:44px; }
-    #dragScreen .dg-cards { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    #dragScreen .dg-cards { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
     #dragScreen .dg-card { display:grid; gap:4px; text-align:left; padding:14px 14px 12px; background:var(--ink2); border-top:4px solid var(--line); transition:background .12s, border-color .12s; }
     #dragScreen .dg-card.on { background:var(--ink3); border-color:var(--hot); }
     #dragScreen .dg-card b { font:italic 900 32px/1 var(--display); text-transform:uppercase; }
@@ -206,7 +208,7 @@ const Drag = (() => {
       <h2>Drag Strip</h2>
       <span class="cash plate" id="dgCash"></span>
     </div>
-    <p class="hint">Pick your distance. Both runs start straight and end straight through the finish arch.</p>
+    <p class="hint">RC cars race 132 feet. That is a quarter mile at their size.</p>
     <div class="dg-cards" id="dgCards" role="group" aria-label="Distance"></div>
     <div class="dg-car" id="dgCar"></div>
     <div class="dg-acts">
@@ -232,7 +234,7 @@ const Drag = (() => {
         <b>${d.name}</b><small>${d.sub}</small><em>${recTxt}</em>
       </button>`;
     }).join("");
-    $("dgCar").innerHTML = `<div><b>${esc(car.name)}</b><small>Tires: ${esc(tireName)}${mine && mine.tire !== "drag" ? " · Tip: Equip Drag Slicks in Garage for max launch" : " · Max straight-line launch grip!"}</small></div>` +
+    $("dgCar").innerHTML = `<div><b>${esc(car.name)}</b><small>Tires: ${esc(tireName)}${mine && mine.tire !== "drag" ? " · Put on Drag Slicks in the Garage to go much faster" : mine && mine.springs !== "low" ? " · Low springs would make it even faster" : " · Built for the drag strip!"}</small></div>` +
       (typeof openGarage === "function" ? `<button type="button" class="btn sm" id="dgGar">Garage</button>` : "");
     const gb = $("dgGar");
     if (gb) gb.onclick = () => { show("dragScreen", false); openGarage(); };
@@ -271,7 +273,7 @@ const Drag = (() => {
       first: mode === "duel" ? cfg.first : 0,
       cap: 3,
       car: carId,
-      rivals: mode === "duel" ? [{ name: pick === "quarter" ? "Quick Launch" : "Nitro Boss", color: "#ff5a26", car: carId, skill: cfg.skill, boss: pick === "mile" }] : [],
+      rivals: mode === "duel" ? [{ name: pick === "speed" ? "Nitro Boss" : "Quick Launch", color: "#ff5a26", car: carId, skill: cfg.skill, boss: pick === "speed" }] : [],
       done: () => open(fromCareer),
       back: () => open(fromCareer),
     });

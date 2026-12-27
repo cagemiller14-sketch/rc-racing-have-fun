@@ -246,7 +246,7 @@ const Story = (() => {
     if (typeof openGarage === "function") doors.push(["garage", "Garage", "Parts, cars, colors", leave(() => openGarage())]);
     if (typeof openLeagues === "function") doors.push(["cup", "Leagues", "Win cups", leave(() => openLeagues())]);
     if (typeof openDrift === "function") doors.push(["drift", "Drift", "Slide for points", leave(() => openDrift())]);
-    if (typeof openDrag === "function") doors.push(["drag", "Drag Strip", "1/4 mile & 1 mile straight", leave(() => openDrag(true))]);
+    if (typeof openDrag === "function") doors.push(["drag", "Drag Strip", "66, 132 and 330 feet", leave(() => openDrag(true))]);
     if (typeof openDaily === "function") doors.push(["day", "Daily challenge", "New every day", leave(() => openDaily())]);
     const box = home.querySelector(".sheet");
     box.innerHTML = `<div class="hd"><h2>Career</h2><label class="team"><span>Team name</span><input type="text" id="teamName" maxlength="18" autocomplete="off" spellcheck="false" enterkeyhint="done"></label></div>

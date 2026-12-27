@@ -123,7 +123,7 @@ function renderQuickBar() {
   const map = { parts: { tab: "parts" }, tires: { tab: "parts", part: "tires" }, paint: { tab: "looks", look: "paint" }, kit: { tab: "looks", look: "kit" } };
   for (const b of box.querySelectorAll("[data-q]")) b.onclick = go(map[b.dataset.q]);
   if ($("dockCar")) $("dockCar").textContent = carById(id).name;
-  if ($("dockCarSub")) $("dockCarSub").textContent = "Rating " + r + (own && TIRE_TYPES[own.tire] ? " · " + TIRE_TYPES[own.tire].name : "");
+  if ($("dockCarSub")) $("dockCarSub").textContent = Career.fits(id, Career.ground(TRACK.id, typeof WX !== "undefined" ? WX : "clear"), Career.quick(id) === "basic").say || "Rating " + r + (own && TIRE_TYPES[own.tire] ? " · " + TIRE_TYPES[own.tire].name : "");
 }
 PANELS.push("carPanel", "trackPanel", "wxPanel");
 if ($("bPickCar")) $("bPickCar").onclick = () => show("carPanel", true);
@@ -147,7 +147,7 @@ COLORS.forEach((c, i) => {
   sw.appendChild(d);
 });
 renderCarPicker();
-const trackKind = t => t.kind === "drag" ? "1-Mile Drag" : t.kind === "drift" ? "Drift" : t.theme === "snow" ? "Snow race" : THEMES[t.theme].paved ? "Street race" : "Dirt race";      // what it says under each track name
+const trackKind = t => t.kind === "drag" ? "Drag race" : t.kind === "drift" ? "Drift" : t.theme === "snow" ? "Snow race" : THEMES[t.theme].paved ? "Street race" : "Dirt race";      // what it says under each track name
 function renderTrackPickers() {
   const canPick = !channel || solo || (isHost() && !isPublic);
   for (const id of ["trackPick", "lTrackPick"]) {
@@ -293,7 +293,7 @@ function menuCarOffset() {
   if (!$("menu").classList.contains("show") && !PANELS.some(p => $(p).classList.contains("show"))) { menuOff.x = menuOff.y = 0; return menuOff; }
   const R = q => document.querySelector(q).getBoundingClientRect(), portrait = getComputedStyle(document.querySelector(".col")).display === "contents";
   const panel = PANELS.find(p => $(p).classList.contains("show")), inMenu = $("menu").classList.contains("show");
-  let x0 = panel ? R("#" + panel + " .sheet").right : portrait ? 0 : R(".col").right, y0 = inMenu ? (portrait ? R(".brand").bottom : R(".tracksel").bottom) : 0, y1 = inMenu ? (portrait ? Math.min(R(".garage").top, R(".modes").top) : R(".garage").top) : H;
+  let x0 = panel ? R("#" + panel + " .sheet").right : portrait ? 0 : R(".col").right, y0 = inMenu ? (portrait ? R(".brand").bottom : 0) : 0, y1 = inMenu ? (portrait ? Math.min(R(".showdock").top, R(".modes").top) : R(".showdock").top) : H;
   if (x0 > W*0.8) x0 = 0;
   menuOff.x = (x0 + W)/2/W - 0.5; menuOff.y = Math.max(-0.4, Math.min(0.4, (y0 + y1)/2/H - 0.5)); return menuOff;
 }

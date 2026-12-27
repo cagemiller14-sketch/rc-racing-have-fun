@@ -381,6 +381,29 @@ function oldLiner(x, z, ry, c2 = 0xc8371c) {      // retired twin-engine airline
 }
 function windsock(x, z) { at(x, gy(x, z), z); beam(K.metal, [0, 0, 0], [0, 19, 0], 0.26, 0xf4f1e8, 6); for (let k = 0; k < 5; k++) K.cloth.add(new THREE.CylinderGeometry(1.7 - k*0.24, 1.46 - k*0.24, 2.6, 10, 1, true), mtx(1.5 + k*2.6, 18.2 - k*0.35, 0, 0, 0, Math.PI/2 - 0.13), k%2 ? 0xf4f1e8 : 0xf0601a, { uv: SG.spare, wave: () => 0.10 + k*0.10 }); claim(x/S, z/S, 24, 8); }
 function fuelTruck(x, z, ry) { at(x, gy(x, z), z, ry); const y = 0xf2c21a; for (const a of [9, -3, -8]) for (const s of [-1, 1]) K.matte.add(new THREE.CylinderGeometry(1.9, 1.9, 1.8, 14), mtx(a, 1.9, s*3.4, 0, Math.PI/2), 0x1a1b1e); box(K.matte, 26, 1.2, 5, 0, 3.4, 0, 0x23262c); box(K.matte, 6.4, 7.4, 7.6, 10, 7, 0, y); box(K.glass, 0.3, 3, 6.8, 13.3, 8.8, 0, 0x7fb0c4); box(K.glass, 4, 2.8, 7.8, 10.6, 8.8, 0, 0x7fb0c4); loft(K.matte, [[5.6, 7.6, 0.4, 0.4], [5.4, 7.6, 3.7, 3.3], [-12.4, 7.6, 3.7, 3.3], [-12.6, 7.6, 0.4, 0.4]], 2.6, 0xe9e7e2); for (const a of [2, -4, -10]) loft(K.matte, [[a, 7.6, 3.8, 3.4], [a - 0.7, 7.6, 3.8, 3.4]], 2.6, 0xc8371c); }
+// RC club drag strip: canopies and pit tables along the strip, people standing at the rail, foot boards. Nothing full size
+function footBoard(s, txt, sd) { const t = T[0], p = trackAt(s), e = sd*(TW/2 + 26), x = (p.x - Math.sin(t.a)*e)*S, z = (p.y + Math.cos(t.a)*e)*S, y = gy(x, z); at(x, y, z, -Math.PI/2); for (const q of [-1.1, 1.1]) beam(K.metal, [q, 0, -0.1], [q, 2.2, -0.1], 0.08, 0xb9bec4, 5); box(K.matte, 3.4, 1.5, 0.16, 0, 1.75, -0.12, 0x12161e);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.3), new THREE.MeshBasicMaterial({ fog: false, map: canvasTex(256, 104, (c, w, h) => { c.fillStyle = "#12161e"; c.fillRect(0, 0, w, h); c.fillStyle = "#ff6a1f"; c.fillRect(0, 0, w, 8); c.fillStyle = "#fff"; c.font = "900 italic 64px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(txt, w/2, h/2 + 6); }) })); m.position.set(0, 1.75, 0).applyMatrix4(frameM); m.rotation.y = -Math.PI/2; world.add(m); }
+PLACES.dragpark = {
+  noTree: (x, z) => x > -75 && x < WORLD.w*S + 12 && z > -16 && z < WORLD.h*S + 60,
+  props() {
+    const w = WORLD.w*S, z0 = T[0].y*S, x0 = T[0].x*S, out = z0 + TW/2*S, col = [0xe8450f, 0x1f5fd0, 0xf2f2ee, 0x23262c, 0xf2c21a];
+    for (const [ft, tx] of [[33, "33 FT"], [66, "66 FT"], [132, "132 FT"], [200, "200 FT"], [330, "330 FT"]]) for (const sd of [-1, 1]) footBoard(ft*13.64, tx, sd);
+    // people at the rail: outside the strip and on the grass in the middle
+    for (const [a, b] of [[8, 118], [128, 230]]) { crowdLine(x0 + a, out + 13, x0 + b, out + 13, Math.PI, LOW ? 6 : 20); crowdLine(x0 + a, z0 - TW/2*S - 13, x0 + b, z0 - TW/2*S - 13, 0, LOW ? 4 : 14); }
+    for (const zz of [out + 9.6, z0 - TW/2*S - 9.6]) for (let x = x0 - 6; x < x0 + 250; x += 9) { at(x, gy(x, zz), zz); beam(K.metal, [0, 0, 0], [0, 4.2, 0], 0.16, 0x2a2f38, 6); for (const q of [2.1, 4.1]) beam(K.metal, [0, q, 0], [9, q, 0], q > 3 ? 0.16 : 0.09, q > 3 ? 0xff5a1f : 0x8f98a3, 5); }
+    for (let x = x0 - 10; x < x0 + 270; x += 12) for (const zz of [out + 11, z0 - TW/2*S - 11]) claim(x/S, zz/S, 60);
+    // pits: a row of canopies behind the people
+    for (let k = 0; k < (LOW ? 5 : 9); k++) { const x = x0 + 14 + k*(LOW ? 52 : 29); tent(x, z0 - TW/2*S - 27, 0, col[k%5]); claim(x/S, (z0 - TW/2*S - 27)/S, 130); }
+  },
+  fence(x0, z0, x1, z1, c, st, ry) { for (let k = 0; k < c; k++) { const f = (k + 0.5)/c, x = x0 + (x1 - x0)*f, z = z0 + (z1 - z0)*f; at(x, gy(x, z), z, ry); beam(K.metal, [-st/2, 0, 0], [-st/2, 4.6, 0], 0.22, 0x2a2f38, 6); box(K.matte, st + 0.1, 0.36, 0.24, 0, 4.45, 0, k%3 ? 0x23272e : 0xff5a1f); for (const q of [1.5, 3]) beam(K.metal, [-st/2, q, 0], [st/2, q, 0], 0.08, 0x8f98a3, 4); if (k%5 === 0) sign(SPON[k%6], st - 0.8, 2.8, 0, 2.3, 0.22); } },
+  nature() {
+    natBegin();
+    buildTrees({ n: 14, gap: 260, seed: 5.1, lo: 0.44, hi: 0.62, warm: 0.5, near: 260, nFar: 260, far: 340, gapFar: 120, mix: [["jaca", 0.5, 20, 28], ["small", 0.5, 16, 22]], farMix: [["jaca", 0.36, 20, 30], ["small", 0.30, 16, 24], ["firt", 0.34, 28, 40]], nBush: 50, bushMix: [["bush", 0.5, 3, 6], ["bush2", 0.5, 2.4, 4]] });
+    natRnd = 4242; natGrassBuild({ file: "g_farm", cells: [0.4, 0.36, 0.14, 0.10], n: [700, 2800, 6500], size: 1.3, root: 0x6a7030, tint: 0xf6f0a8, boost: 1.95, dens: (x, y) => x < 25 ? 0 : 0.35 + 0.6*sstep(0.36, 0.56, fbm(x/170 + 5, y/170, 3)) });
+    natEnd();
+  },
+};
 PLACES.airfield = {
   noTree: (x, z) => x < 4 && x > -165 && z > -75 && z < WORLD.h*S + 45 || z > WORLD.h*S && z < WORLD.h*S + 105 && x > WORLD.w*S*0.40 && x < WORLD.w*S*0.95 || z < 0 && z > -110 && x > WORLD.w*S*0.36 && x < WORLD.w*S*0.88,
   props() {

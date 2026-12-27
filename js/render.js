@@ -54,14 +54,16 @@ function autoResolution() {
     Auto.scale = Math.min(1, Auto.scale/0.86); Auto.slow = Auto.fast = Auto.n = 0; renderer.setPixelRatio(Auto.base*Auto.scale); renderer.setSize(W, H, false);
   }
 }
+// a road car without tires of its own in the model shows the road tires it comes with
+const stockGear = id => typeof homeTire === "function" && SHOP[id] && homeTire(id) === "road" && !carById(id).trF ? { tire: "road", tireLv: 0, springs: "" } : null;
 function myGear() {
-  if (typeof Career === "undefined" || !Career.has(me.car)) return null;
-  if (Career.ev) { if (Career.ev.cap === 0) return null; const c = Career.mine(me.car), cap = Career.ev.cap ?? 3; return { tire: Career.ev.type === "drift" ? "drift" : c.tire, tireLv: Math.min(Career.worn(c).tires, cap), springs: Career.ev.type === "drift" ? "" : c.springs }; }
-  if (!Career.quickOn()) return null;
+  if (typeof Career === "undefined" || !Career.has(me.car)) return stockGear(me.car);
+  if (Career.ev) { if (Career.ev.cap === 0) return stockGear(me.car); const c = Career.mine(me.car), cap = Career.ev.cap ?? 3; return { tire: Career.ev.type === "drift" ? "drift" : c.tire, tireLv: Math.min(Career.worn(c).tires, cap), springs: Career.ev.type === "drift" ? "" : c.springs }; }
+  if (!Career.quickOn()) return stockGear(me.car);
   const c = Career.mine(me.car); return { tire: c.tire, tireLv: Career.worn(c).tires, springs: c.springs };
 }
 // a computer driver in a road car on a dirt track has it set up for dirt
-const botGear = o => o.bot && typeof homeSprings === "function" && SHOP[o.car || "sct"] && homeSprings(o.car || "sct") === "low" && !THEMES[TRACK.theme].paved ? { tire: "dirt", tireLv: 0, springs: "tall" } : null;
+const botGear = o => o.bot && typeof homeSprings === "function" && SHOP[o.car || "sct"] && homeSprings(o.car || "sct") === "low" && !THEMES[TRACK.theme].paved ? { tire: "dirt", tireLv: 0, springs: "tall" } : stockGear(o.car || "sct");
 let camD = 12, menuT = 0, rush = 0;
 function render(dt) {
   U.time.value += dt;
