@@ -36,8 +36,8 @@ function evLap(kind, p) {
   }
   return t - t0;
 }
-// this car with its main parts at one level (above level 3: every part), middle gears and dirt tires
-function evRefCar(lv, id = me.car) { return Career.tune({ ...TIRE_BASE, ...carById(id).phys }, { parts: Object.fromEntries(PARTS.map((p, i) => [p.id, i < 6 || lv > 3 ? lv : 0])), gear: 0.5, tire: "dirt" }, Career.ground(TRACK.id, EV.ev && EV.ev.wx)); }
+// this car with its main parts at one level (above level 3: every part), middle gears and the tires and springs it comes with
+function evRefCar(lv, id = me.car) { return Career.tune({ ...TIRE_BASE, ...carById(id).phys }, { parts: Object.fromEntries(PARTS.map((p, i) => [p.id, i < 6 || lv > 3 ? lv : 0])), gear: 0.5, tire: homeTire(id), springs: homeSprings(id) }, Career.ground(TRACK.id, EV.ev && EV.ev.wx), id); }
 const evRefTime = (lv, laps, id) => evLap("you", evRefCar(lv, id))*laps + 1.6;     // 1.6 s to get going
 // make a computer driver of any level exactly this much slower (or faster) than the reference car
 function evTuneBot(lvl, lap) {

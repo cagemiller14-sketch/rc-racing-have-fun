@@ -530,6 +530,7 @@ function landed(c, impact, angErr) {
   }
   if (c.airT > 0.12 || impact > 6) emit("land", { impact, clean, airT: c.airT });
   if (impact > 6) { landingDust(c.x, c.y, c.gh, c.vx, c.vy, Math.min(10, Math.round(impact/2))); shake = Math.min(0.6, impact*(assist === "pro" ? 0.03 : 0.018)); }
+  if (TIRE.scrape && impact > 8 && racing) { c.vx *= 0.86; c.vy *= 0.86; shake = Math.max(shake, 0.35); if (c.airT > 0.25) flash("TOO LOW! IT HIT THE GROUND", 900); }      // no room under the car: it slams down
   if (angErr > 0.55) { const k = assist === "pro" ? 0.6 : 0.85; c.vx *= k; c.vy *= k; if (racing && c.airT > 0.25) flash("ROUGH LANDING", 700); }
   else if (clean && c.airT > 0.35) { if (racing) flash(c.airT > 0.8 ? "BIG AIR – CLEAN!" : "CLEAN LANDING", 700); }
   else if (impact > 16 && assist === "pro") { c.vx *= 0.9; c.vy *= 0.9; }

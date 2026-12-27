@@ -56,11 +56,11 @@ if (!COLORS.includes(me.color)) me.color = COLORS[0];
 function recolorMine() { if (myMesh) { myMesh.dispose(); myMesh = null; } if (ghostMesh) { ghostMesh.dispose(); ghostMesh = null; } }
 me.car = lsGet("rc_car") || "sct"; if (!CARS.some(c => c.id === me.car)) me.car = "sct";
 applyCarPhysics();
-const FULL = () => ({ parts: Object.fromEntries(PARTS.map(p => [p.id, PART_MAX])), gear: 0.75, tire: "dirt" });      // a full bar = the best car with the best parts
+const FULL = () => ({ parts: Object.fromEntries(PARTS.map(p => [p.id, PART_MAX])), gear: 0.75, tire: "dirt", springs: "tall" });      // a full bar = the best car with the best parts
 function carStats(id) {                                                 // 0..1 compared with the other cars, from the real physics numbers
   const P = c => ({ ...TIRE_BASE, ...c.phys }), get = { Speed: p => p.vMax, Grip: p => p.mu + p.muOff*0.35, Handling: p => (p.mu + (p.rearSteer || 0)*0.1)/(p.I*Math.sqrt(p.h)) };
-  const own = typeof Career !== "undefined" && Career.quick(id) !== "basic" && Career.mine(id), mine = P(carById(id)), out = {}; if (own) Career.tune(mine, { ...own, parts: Career.worn(own) }, null);      // with the parts that are on
-  for (const k in get) { const all = CARS.map(c => get[k](P(c))), lo = Math.min(...all), hi = typeof Career === "undefined" ? Math.max(...all) : Math.max(...CARS.map(c => get[k](Career.tune(P(c), FULL(), null)))); out[k] = Math.min(1, 0.3 + 0.7*(hi > lo ? (get[k](mine) - lo)/(hi - lo) : 0.5)); }
+  const own = typeof Career !== "undefined" && Career.quick(id) !== "basic" && Career.mine(id), mine = P(carById(id)), out = {}, gnd = typeof Career !== "undefined" && typeof WX !== "undefined" ? Career.ground(TRACK.id, WX) : null; if (own) Career.tune(mine, { ...own, parts: Career.worn(own) }, gnd, id); else if (gnd) Career.stock(mine, id, gnd);      // with the parts that are on
+  for (const k in get) { const all = CARS.map(c => get[k](P(c))), lo = Math.min(...all), hi = typeof Career === "undefined" ? Math.max(...all) : Math.max(...CARS.map(c => get[k](Career.tune(P(c), FULL(), null)))); out[k] = Math.max(0.05, Math.min(1, 0.3 + 0.7*(hi > lo ? (get[k](mine) - lo)/(hi - lo) : 0.5))); }
   return out;
 }
 $("cStats").innerHTML = ["Speed", "Grip", "Handling"].map(k => `<div><dt>${k}</dt><dd><i></i></dd></div>`).join("");
@@ -79,7 +79,7 @@ function renderParts(msg) {
 }
 $("mParts").onclick = e => {
   const k = e.target.dataset.p, id = me.car; if (!k) return;
-  if (SETUPS[k]) { const t = SETUPS[k].tire; if (!Career.mine(id).tires.includes(t)) return renderParts("You need " + TIRE_TYPES[t].name.toLowerCase() + ". " + money(TIRE_TYPES[t].price) + " in the Garage."); Career.setUp(id, k); } else Career.setQuick(k === "mine", id);
+  if (SETUPS[k]) { const t = SETUPS[k].tire, need = Career.setUpNeeds(id, k); if (need) return renderParts("You need " + (need === "tires" ? TIRE_TYPES[t].name.toLowerCase() : "tall springs") + ". " + money(need === "tires" ? tirePrice(id, t) : springPrice(id)) + " in the Garage."); Career.setUp(id, k); } else Career.setQuick(k === "mine", id);
   applyCarPhysics(); recolorMine(); renderCarPicker();
 };
 // the first six cars are free for everyone; the cooler ones show up here once they are bought in the career
@@ -95,7 +95,7 @@ function renderCarPicker() {
   for (const b of $("carPick").children) { const on = b.dataset.id === me.car; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }
   renderParts(); $("carPick").style.setProperty("--mine", c.fixedColor ? "#19d3f3" : me.color);
   $("swatches").hidden = !!c.fixedColor;
-  $("cName").textContent = c.name; $("cDesc").textContent = c.desc;
+  $("cName").textContent = c.name; const bad = typeof Career !== "undefined" && typeof WX !== "undefined" ? Career.fits(me.car, Career.ground(TRACK.id, WX), Career.quick(me.car) === "basic").say : ""; $("cDesc").textContent = bad || c.desc; $("cDesc").classList.toggle("bad", !!bad);
   [...$("cStats").querySelectorAll("i")].forEach((e, i) => e.style.transform = "scaleX(" + Object.values(st)[i].toFixed(2) + ")");
   renderQuickBar();
 }

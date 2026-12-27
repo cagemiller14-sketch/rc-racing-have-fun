@@ -56,10 +56,12 @@ function autoResolution() {
 }
 function myGear() {
   if (typeof Career === "undefined" || !Career.has(me.car)) return null;
-  if (Career.ev) { if (Career.ev.cap === 0) return null; const c = Career.mine(me.car), cap = Career.ev.cap ?? 3; return { tire: Career.ev.type === "drift" ? "drift" : c.tire, tireLv: Math.min(Career.worn(c).tires, cap) }; }
+  if (Career.ev) { if (Career.ev.cap === 0) return null; const c = Career.mine(me.car), cap = Career.ev.cap ?? 3; return { tire: Career.ev.type === "drift" ? "drift" : c.tire, tireLv: Math.min(Career.worn(c).tires, cap), springs: Career.ev.type === "drift" ? "" : c.springs }; }
   if (!Career.quickOn()) return null;
-  const c = Career.mine(me.car); return { tire: c.tire, tireLv: Career.worn(c).tires };
+  const c = Career.mine(me.car); return { tire: c.tire, tireLv: Career.worn(c).tires, springs: c.springs };
 }
+// a computer driver in a road car on a dirt track has it set up for dirt
+const botGear = o => o.bot && typeof homeSprings === "function" && SHOP[o.car || "sct"] && homeSprings(o.car || "sct") === "low" && !THEMES[TRACK.theme].paved ? { tire: "dirt", tireLv: 0, springs: "tall" } : null;
 let camD = 12, menuT = 0, rush = 0;
 function render(dt) {
   U.time.value += dt;
@@ -71,7 +73,7 @@ function render(dt) {
     try { drew = Garage.frame(dt); } finally { if (typeof WU !== "undefined") { WU.uWxOn.value = wxOn; WU.uWxLens.value = wxLens; } }
     if (drew) return;
   }
-  const g0 = myGear(), gk = g0 ? g0.tire + ":" + g0.tireLv : "";
+  const g0 = myGear(), gk = gearKeyOf(g0);
   if (!myMesh || myMesh.plate !== myPlate() || (myMesh.gearKey || "") !== gk) { if (myMesh) myMesh.dispose(); myMesh = makeCar(me.color, null, me.car, me.look, myPlate(), g0); }
   myMesh.k = 110 + 130*(1 - setup.susp);
   myMesh.accLat = me.air ? 0 : (me.ay || 0); myMesh.accLong = me.air ? 0 : (me.ax || 0);
@@ -82,7 +84,8 @@ function render(dt) {
     let m = carMeshes.get(id);
     if (o.dx == null) { if (m) { m.dispose(); carMeshes.delete(id); } continue; }
     const lk = o.look ? JSON.stringify(o.look) : "";
-    if (!m || m.color !== o.color || m.name !== o.name || m.car !== (o.car || "sct") || m.lookKey !== lk || m.plate !== (o.plate || "")) { if (m) m.dispose(); m = makeCar(o.color, o.name, o.car, o.look, o.plate); m.lookKey = lk; m.color = o.color; m.name = o.name; m.car = o.car || "sct"; carMeshes.set(id, m); }
+    const bg = botGear(o);
+    if (!m || m.gearKey !== gearKeyOf(bg) || m.color !== o.color || m.name !== o.name || m.car !== (o.car || "sct") || m.lookKey !== lk || m.plate !== (o.plate || "")) { if (m) m.dispose(); m = makeCar(o.color, o.name, o.car, o.look, o.plate, bg); m.lookKey = lk; m.color = o.color; m.name = o.name; m.car = o.car || "sct"; carMeshes.set(id, m); }
     const n = nearest(o.dx, o.dy, o.idx ?? -1); o.idx = n.i;
     const gh = groundAt(o.dx, o.dy, n.i, n.d);
     const z = Math.max(gh, o.dz || 0), air = z > gh + 0.12;

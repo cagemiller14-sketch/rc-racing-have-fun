@@ -1322,6 +1322,7 @@ const CarKit = (() => {
       const hoop = (r, w, z, c, k) => S1.add(new THREE.CylinderGeometry(r, r, w, 32, 1, true), { m: T(0, 0, z, HP), c, k });
       const ring = (r, t, z, c) => S1.add(new THREE.RingGeometry(r - t, r + t, 32), { m: T(0, 0, z), c, k: "satin" });
       if (lv) ring(0.79, 0.028, 0.512, [0, 0xffffff, 0xffd21f, 0xff3b2a, 0xb45cff, 0x19e3d2][lv] || 0xffffff);
+      if (type === "pins") { hoop(1.0, 0.98, 0, 0x17181a, "rubber"); for (let i = 0; i < 26; i++) for (let j = 0; j < 4; j++) { const a = (i + (j & 1)*0.5)/26*Math.PI*2; S1.add(new THREE.BoxGeometry(0.1, 0.09, 0.15), { m: T(Math.cos(a)*1.03, Math.sin(a)*1.03, -0.36 + j*0.24, 0, 0, a - HP), c: 0x232426, k: "rubber" }); } }      // dirt pins on a road car's wheels
       if (type === "sand") for (let i = 0; i < 14; i++) { const a = i/14*Math.PI*2; S1.add(new THREE.BoxGeometry(0.09, 0.16, 0.92), { m: T(Math.cos(a)*1.02, Math.sin(a)*1.02, 0, 0, 0, a - HP), c: 0x4a4036, k: "rubber" }); }
       if (type === "snow") for (let i = 0; i < 48; i++) { const a = i/48*Math.PI*2; S1.add(new THREE.CylinderGeometry(0.018, 0.012, 0.09, 6), { m: T(Math.cos(a)*1.02, Math.sin(a)*1.02, [-0.36, 0.02, 0.3][i % 3], 0, 0, a - HP), c: 0xf2f6fa, k: "steel" }); }
       if (type === "rain") { hoop(1.012, 0.98, 0, 0x16181b, "gloss"); for (const z of [-0.26, 0, 0.26]) hoop(1.02, 0.05, z, 0x2f8dff, "satin"); for (let i = 0; i < 24; i++) { const a = i/24*Math.PI*2; S1.add(new THREE.BoxGeometry(0.03, 0.02, 0.42), { m: T(Math.cos(a)*1.013, Math.sin(a)*1.013, i & 1 ? 0.25 : -0.25, 0, 0, a - HP), c: 0x050607, k: "rubber" }); } }
@@ -1333,7 +1334,7 @@ const CarKit = (() => {
   }
   function make(color, label, carId, look, plate, gear) {
     plate = plate || "";
-    const gTire = gear && gear.tire || "dirt", gLv = gear && gear.tireLv || 0, gearKey = gear ? gTire + ":" + gLv : "";
+    const gTire = gear ? pinsFor(carId, gear.tire) : "dirt", gLv = gear && gear.tireLv || 0, gearKey = gearKeyOf(gear);
     look = cleanLook(look); const rs = look.wheels, s = carById(carId), D = Q === 0 ? 0 : Q === 2 && label == null ? 2 : 1, md = model(s, D, look), g = new THREE.Group(); g.rotation.order = "YZX";
     const num = numOf(label || (typeof me !== "undefined" && me.name) || "RUSH"), SZ = Q === 2 && label == null ? 2048 : Q === 0 && label != null ? 512 : 1024;
     let dead = false; const liv = canvasTex(SZ, SZ, (c, w, h) => drawLivery(c, w, h, s.id, color, num, look, plate)); liv.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -1373,12 +1374,14 @@ const CarKit = (() => {
     // other racers switch to the light model when they are far away
     let far = false; const lod = d => { const f = d > (far ? 0.9 : 1)*(Q === 2 ? 48 : 24); if (f === far || D === 0 || label == null) return; far = f; const e = f ? 0 : D, k = model(s, e, look); M1.geometry = k.paint; M2.geometry = k.trim; M3.geometry = k.tail; wmA.geometry = wg(true, e); if (!same) wmB.geometry = wg(false, e); arms.geometry = ag(e); shocks.geometry = kg(e); if (rods) rods.visible = !f; };
     if (label != null && D > 0) { model(s, 0, look); wg(true, 0); wg(false, 0); ag(0); kg(0); }
-    return { plate, gearKey, tread, g, lod, lm, body, blob, wheels, cy: md.cy, rearSteer: s.rearSteer || 0, shockH: s.shockH ?? 0.95, spin: 0, sus: 0, susV: 0, pitchA: 0, roll: 0, lastZ: null, lastVz: 0, lastAir: false, lastSpeed: 0,
+    return { plate, gearKey, lift: gear && gear.springs ? springLift(s.id, gear.springs) : 0, tread, g, lod, lm, body, blob, wheels, cy: md.cy, rearSteer: s.rearSteer || 0, shockH: s.shockH ?? 0.95, spin: 0, sus: 0, susV: 0, pitchA: 0, roll: 0, lastZ: null, lastVz: 0, lastAir: false, lastSpeed: 0,
       spec: s, arms, shocks, rods, ant, tailMat, blobL: [len + 2.9, s.wz[0]*2 + 1.6], ax: 0, az: 0, avx: 0, avz: 0, brk: 0, rough: 0,
       dispose() { if (dead) return; dead = true; scene.remove(g); scene.remove(blob); blob.material.dispose(); liv.dispose(); paint.dispose(); if (pMat) { pTex.dispose(); pMat.dispose(); pGeo.dispose(); } tailMat.dispose(); if (lt) { lt.dispose(); lm.dispose(); } for (const m of [wmA, wmB, tread, arms, shocks, rods]) if (m) m.dispose(); } };
   }
   return { make, model, kitFor, PAINTS, wheelGeo, treadGeo, partMat, cache, cleanLook };
 })();
+const gearKeyOf = g => g ? (g.tire || "dirt") + ":" + (g.tireLv || 0) + ":" + (g.springs || "") : "";
+const pinsFor = (id, t) => (t || "dirt") === "dirt" && typeof homeTire === "function" && SHOP[id] && homeTire(id) !== "dirt" ? "pins" : t || "dirt";
 function makeCar(color, label, carId, look, plate, gear) { return CarKit.make(color, label, carId, look, plate, gear); }
 
 const poseTmp = (() => { const v = () => new THREE.Vector3(); return { a: v(), b: v(), c: v(), s: v(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), m: new THREE.Matrix4(), up: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }; })();
@@ -1405,7 +1408,7 @@ function poseCar(m, x, y, z, a, pitch, steer, speed, air, gh, dt, tumble) {
   // a full shell may only sink until it would touch the tyres
   let by = m.sus < 0 ? m.sus*0.62 : m.sus, ro = m.roll + Math.sin(t*23 + x*0.1)*0.006*buzz, pa = m.pitchA + Math.sin(t*31 + y*0.1)*0.004*buzz;
   if (s.drop) { ro = Math.max(-0.075, Math.min(0.075, ro)); pa = Math.max(-0.05, Math.min(0.05, pa)); by = Math.max(by, -s.drop + Math.abs(ro)*s.wz[0]*0.9 + Math.abs(pa)*s.wx[0]*0.8); }
-  m.body.position.y = by + Math.sin(t*35 + x)*0.012*buzz;
+  m.body.position.y = by + (m.lift || 0) + Math.sin(t*35 + x)*0.012*buzz;
   m.body.rotation.set(ro, 0, pa); m.body.updateMatrix();
   // antenna: a light spring that lags behind the car
   m.avx += (-m.ax*150 - m.avx*5 - accL*0.02 + (Math.random() - .5)*60*buzz)*dt; m.avz += (-m.az*150 - m.avz*5 + (m.accLat || 0)*0.02 + (Math.random() - .5)*60*buzz)*dt;

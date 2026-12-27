@@ -126,7 +126,7 @@ const Story = (() => {
   const HELP = { easy: 0, normal: -1, pro: -1.1 };                 // measured: holding W on Easy drives like skill 1.5, a child steering on Normal like 0.5
   const HAS = t => t === "race" || t === "duel" || typeof EVENT_TYPES !== "undefined" && !!EVENT_TYPES[t];
   const RULE = { race: ["Race", "First over the line wins."], duel: ["Duel", "You against one rival."], clock: ["Beat the clock", "No rivals. Finish before the time runs out."], knock: ["Knockout", "Every lap, the last car is out. Don't be last."], jump: ["Big air", "Long, clean jumps score points."], drift: ["Drift", "Long, smooth slides score points."] };
-  const WX = { clear: "Dry", rain: "Rain", snow: "Snowing", night: "Night" }, GROUND = { dirt: "dirt", sand: "sand", snow: "snow", wet: "wet ground", road: "road" };
+  const WX = { clear: "Dry", rain: "Rain", snow: "Snowing", night: "Night" }, GROUND = { dirt: "dirt", sand: "sand", snow: "snow", slush: "snow", mud: "mud", wet: "a wet road", road: "road" };
   function carFor(c, i) {                                             // the slide chapter needs a slide car: yours if you are in one, or else your best one
     if ((c.tour ? c.ev[i][1] !== "drift" : c.art !== "drift") || SHOP[Career.s.car].cls === "drift") return Career.s.car;
     const own = Object.keys(Career.s.cars).filter(id => SHOP[id].cls === "drift" && Career.exists(id)).sort((a, b) => Career.stats(b).rating - Career.stats(a).rating); return own[0] || Career.s.car;
@@ -397,11 +397,13 @@ const Story = (() => {
   }
   function tireHint(ev) {
     const own = Career.s.cars[ev.car]; if (ev.type === "drift") return own.tire === "drift" ? { t: "Drift King", d: "Best for drifting." } : own.tires.includes("drift") ? { t: TIRE_TYPES[own.tire].name, d: "Drift King tires slide further.", b: "Put them on", f: () => { Career.buyTire(ev.car, "drift"); renderCard(); } } : { t: TIRE_TYPES[own.tire].name, d: "Drift King tires slide further. " + money(TIRE_TYPES.drift.price) + " in the Garage." };
-    const g = Career.ground(ev.track, ev.wx), car = Career.s.cars[ev.car], best = Object.keys(TIRE_TYPES).sort((a, b) => TIRE_TYPES[b].on[g] - TIRE_TYPES[a].on[g])[0], T1 = TIRE_TYPES[best], now = TIRE_TYPES[car.tire];
+    const g = Career.ground(ev.track, ev.wx), car = Career.s.cars[ev.car], sp = bestSprings(car.springSets, !!ROUGH[g]);
+    if (ROUGH[g] && car.springs === "low") return sp !== "low" ? { t: "Low springs", d: "Too low for " + GROUND[g] + ". It will scrape.", b: "Tall ones on", f: () => { Career.fitSprings(ev.car, sp); renderCard(); } } : { t: "Low springs", d: "This car is too low for " + GROUND[g] + ". Tall springs are " + money(springPrice(ev.car)) + " in the Garage, or take a dirt car." };
+    const best = Object.keys(TIRE_TYPES).sort((a, b) => TIRE_TYPES[b].on[g] - TIRE_TYPES[a].on[g])[0], T1 = TIRE_TYPES[best], now = TIRE_TYPES[car.tire];
     if (car.tire === best) return { t: now.name, d: "Just right for " + GROUND[g] + "." };
     if (car.tires.includes(best)) return { t: now.name, d: T1.name + " are better on " + GROUND[g] + ".", b: "Put them on", f: () => { Career.buyTire(ev.car, best); renderCard(); } };
     if (T1.on[g] - now.on[g] < 0.04) return { t: now.name, d: "Fine for " + GROUND[g] + "." };
-    return { t: now.name, d: T1.name + " grip better on " + GROUND[g] + ". " + money(T1.price) + " in the Garage." };
+    return { t: now.name, d: T1.name + " grip better on " + GROUND[g] + ". " + money(tirePrice(ev.car, best)) + " in the Garage." };
   }
   function renderCard() {
     const ev = build(chap, sel), id = ev.id, d = rec(id), track = TRACKS.find(t => t.id === ev.track), st = Career.stats(ev.car), th = tireHint(ev), RT = typeof EVENT_TYPES !== "undefined" && EVENT_TYPES[ev.type] || {}, low = ev.rec - st.rating, pct = v => Math.max(4, Math.min(100, (v - 250)/11)), box = map.querySelector(".sheet");

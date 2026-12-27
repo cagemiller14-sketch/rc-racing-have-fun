@@ -20,7 +20,7 @@ let botLevel = null;
 function makeBots(level) {
   for (const id of [...others.keys()]) if (others.get(id).bot) others.delete(id);
   botLevel = level;
-  const cars = CARS.filter(c => !c.tier && c.id !== "monster").map(c => c.id);
+  const road = THEMES[TRACK.theme].paved, cars = CARS.filter(c => !c.tier && c.id !== "monster" && (homeSprings(c.id) === "low") === !!road).map(c => c.id);      // dirt cars on dirt, road cars on roads
   BOT_NAMES[level].forEach((name, k) => {
     const color = BOT_COLORS.filter(c => c !== me.color)[k];
     others.set("bot" + k, { bot: true, lvl: BOT_LEVELS[level], pace: [1.0, 0.965, 0.93][k], name, color, car: cars[(k*2 + level.length) % cars.length], x: null });

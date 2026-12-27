@@ -270,3 +270,4 @@ body.touch #topbtns { left:auto; bottom:auto; top:calc(10px + var(--st)); right:
 .trow .trk em { display:block; margin-top:3px; font-style:normal; font-weight:600; font-size:14px; line-height:1; color:var(--dim); white-space:nowrap; } .trow .trk.on em { color:#5a5550; }
 @media (max-height:480px), (max-width:760px) { .trow .trk em { margin-top:2px; font-size:12.5px; } }
 @media (min-width:761px) and (max-width:900px) and (max-height:480px), (max-width:760px) and (orientation:portrait) { .tracksel .trk { gap:5px; padding:4px 5px; font-size:14px; } .tracksel .trk svg { width:24px; height:22px; } }
+.cname small.bad { display:block !important; color:var(--gold); font-weight:700; }      /* this car is wrong for the picked track */

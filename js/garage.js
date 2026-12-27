@@ -139,7 +139,7 @@ const Garage = (() => {
     return { sc, cam, key, own, env, pts, vel: new Float32Array(N0*3), life: 0, labMat: std(lab, 0.35), dark: keep(new THREE.MeshBasicMaterial({ color: 0x08090b })), hem, parts: new Map(), car: null, yaw: 0.7, turn: 0.22, pitch: 0.2, dist: 13, look: V(0, 1.1, 0), lift: 0, up: 0, drop: 0, exp: 1, wantExp: 1, focus: null, swap: null, t: 0, rev: 0, spinGo: 0, idle: 9, ux: 0, off: { x: 0, y: 0 } };
   }
   const geoOf = (id, lv, w) => { const k = id + lv + (w || ""); if (!R.parts.has(k)) { const g = partGeo(id, lv, w); R.parts.set(k, g); R.own.push(g); } return R.parts.get(k); };
-  const treadOf = (type, lv) => { const k = "t" + type + lv; if (!R.parts.has(k)) { const g = treadGeo(type, lv); R.parts.set(k, g); R.own.push(g); } return R.parts.get(k); };
+  const treadOf = (type, lv) => { type = pinsFor(R.car ? R.car.id : "sct", type); const k = "t" + type + lv; if (!R.parts.has(k)) { const g = treadGeo(type, lv); R.parts.set(k, g); R.own.push(g); } return R.parts.get(k); };
 
   // ---------- the car ----------
   const cuts = new WeakMap();                              // body and chassis halves of a car's detail mesh. They share the car's own buffers, so they stay with it
@@ -242,21 +242,21 @@ const openGarage = (() => {
   const TABS = [["cars", "Cars"], ["parts", "Parts"], ["looks", "Looks"]], CLS = { dirt: ["Dirt", "Best for dirt racing"], super: ["Super", "The fastest cars"], drift: ["Drift", "Best for drifting"] };
   const PIC = { charger: '<path d="M5 7h14v11H5zM13 9.5L9.5 13h3l-1.5 3.5L15 12h-3zM8 3.5V7M16 3.5V7"/>', motor: '<path d="M4 8h12v9H4zM16 10.5h3v4h-3M19 12.5h3M7 8v9M10 8v9M13 8v9"/>', battery: '<path d="M2.5 8h17v9h-17zM19.5 11H22v3h-2.5M12 9.5l-3 3.5h4l-3 3"/>', gears: '<circle cx="9.5" cy="13.5" r="5"/><circle cx="9.5" cy="13.5" r="1.5"/><path d="M9.5 6v2.5M9.5 18.5V21M2 13.5h2.500M14.500 13.500H17M4.200 8.200L6 10M13 17l1.800 1.800M4.200 18.800L6 17M13 10l1.800-1.800"/><circle cx="18.500" cy="6.500" r="2.500"/>', shocks: '<path d="M12 2v4M8 6h8M8 6l8 3-8 3 8 3-8 3h8M12 18v4"/>', tires: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>', servo: '<path d="M4 9h12v10H4zM2 12h2M16 12h2M10 9V6M10 6h9M19 4.500v3"/>', brakes: '<circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="3"/><path d="M14 3.500h6v7h-3M7 9l.1.1M7 17l.1.1M15 17l.1.1"/>', diff: '<circle cx="12" cy="12" r="5"/><path d="M1.500 12H7M17 12h5.500M12 7V3M9 3h6M12 17v4M9 21h6"/>', esc: '<path d="M5 6h14v12H5zM8 6V3M12 6V3M16 6V3M8 18v3M16 18v3"/><circle cx="12" cy="12" r="3"/>', shell: '<path d="M2 16h20l-1-4-5-1.500L12.500 6H7L4.500 11 2 12z"/><path d="M11 6v5M4.500 11H16"/>' };
   const MORE = { charger: "Fills your drift boost faster and makes every boost hit harder.", motor: "The lower the number, the stronger the motor.", battery: "3S packs have more volts, so the wheels spin faster.", gears: "", shocks: "The springs soak up big jumps.", tires: "Soft rubber sticks to the ground.", servo: "This little motor turns the front wheels.", brakes: "", diff: "It lets the outside wheel turn faster than the inside one.", esc: "It is the box between the battery and the motor.", shell: "A thin body weighs almost nothing." };
-  const GROUND = { dirt: "dirt", sand: "sand", snow: "snow", wet: "rain", road: "pavement" }, STATS = [["speed", "Top speed"], ["power", "Power"], ["grip", "Grip"], ["handling", "Turning"]];
+  const GROUND = { dirt: "dirt", sand: "sand", snow: "snow", mud: "mud", slush: "snow", wet: "rain", road: "pavement" }, STATS = [["speed", "Top speed"], ["power", "Power"], ["grip", "Grip"], ["handling", "Turning"]];
   const SAY = { wheels: ["Wheels", "Stock", "Black", "Fan", "Gold"], body: ["Finish", "Gloss", "Satin", "Metallic", "Carbon"], wing: ["Wing", "Stock", "Sport", "Big"], stripe: ["Stripes", "Factory", "Twin", "Checkers", "Lightning"] };      // what makeCar's look numbers really show
   const WON = { paint: "Paint job", kit: "Body kit" }, wonName = (k, i) => i ? REWARDS[i][k] : k === "paint" ? "Your color" : "None";      // looks that story bosses hand over
   const kindName = k => WON[k] ? WON[k] : SAY[k] ? SAY[k][0] : LOOKS[k].name, lookName = (k, i) => SAY[k] && SAY[k][i + 1] || LOOKS[k].lv[i];
   const nameOf = id => carById(id).name, pic = id => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + PIC[id] + "</svg>";
   const PLATE_SAY = "Up to 8 letters and numbers. Friends see it online, so no real names or phone numbers."; let plateT = 0;
-  let el = null, tab = "cars", car = "sct", part = "motor", look = "color", pick = null, tire = null, back = null, from = null, armed = "", armT = 0, armAt = 0, act = null, shown = "", ownOpen = false, ownTaps = 0, ownTapAt = 0;
+  let el = null, tab = "cars", car = "sct", part = "motor", look = "color", pick = null, tire = null, spr = null, back = null, from = null, armed = "", armT = 0, armAt = 0, act = null, shown = "", ownOpen = false, ownTaps = 0, ownTapAt = 0;
   const OWNER_KEY = "rc_owner";
   const ownerIn = () => { const n = typeof Account !== "undefined" && Account.name; let a = 5381; for (const c of String(n || "").toLowerCase()) a = (a*33 ^ c.charCodeAt(0)) >>> 0; return a === 1141614963; };      // only while the owner is logged in to their own account
   const isOwner = () => { if (!ownerIn()) return false; try { if (new URLSearchParams(location.search).get("owner") === "1") localStorage.setItem(OWNER_KEY, "1"); return localStorage.getItem(OWNER_KEY) === "1"; } catch { return false; } };
   function ownerMaxCar(id) {
-    if (!Career.has(id)) { const c = Career.s.cars[id] = { parts: Object.fromEntries(PARTS.map(p => [p.id, PART_MAX])), fit: {}, gear: 0.75, tire: SHOP[id].cls === "drift" ? "drift" : "drag", tires: Object.keys(TIRE_TYPES), useParts: true, color: COLORS[0], look: { wheels: 0, body: 0, wing: 0, stripe: 0, paint: 0, kit: 0 }, looks: { wheels: [0,1,2,3], body: [0,1,2,3], wing: [0,1,2], stripe: [0,1,2,3] } }; if (!c) return; }
+    if (!Career.has(id)) { const c = Career.s.cars[id] = { parts: Object.fromEntries(PARTS.map(p => [p.id, PART_MAX])), fit: {}, gear: 0.75, tire: SHOP[id].cls === "drift" ? "drift" : homeSprings(id) === "low" ? "road" : "dirt", tires: Object.keys(TIRE_TYPES), springs: homeSprings(id), springSets: Object.keys(SPRINGS), useParts: true, color: COLORS[0], look: { wheels: 0, body: 0, wing: 0, stripe: 0, paint: 0, kit: 0 }, looks: { wheels: [0,1,2,3], body: [0,1,2,3], wing: [0,1,2], stripe: [0,1,2,3] } }; if (!c) return; }
     const c = Career.mine(id);
     for (const p of PARTS) c.parts[p.id] = PART_MAX;
-    c.fit = {}; c.tires = Object.keys(TIRE_TYPES); c.useParts = true;
+    c.fit = {}; c.tires = Object.keys(TIRE_TYPES); c.springSets = Object.keys(SPRINGS); c.useParts = true;
     for (const k in LOOKS) c.looks[k] = LOOKS[k].price.map((_, i) => i);
   }
   function ownerAct(cmd) {
@@ -298,7 +298,8 @@ const openGarage = (() => {
   // ---------- what the player sees on the car ----------
   function wear() { const c = mine(); return { color: c ? pick && pick.k === "color" ? pick.v : c.color : COLORS[(Object.keys(SHOP).indexOf(car)*3 + 1) % COLORS.length], look: { ...(c ? c.look : { wheels: 0, body: 0, wing: 0, stripe: 0, paint: 0, kit: 0 }), ...(pick && pick.k !== "color" ? { [pick.k]: pick.v } : {}) } }; }
   function sync(how) {                                       // rebuild the 3D car only when something on it changed
-    const w = wear(), c = mine(), key = JSON.stringify([car, w, myPlate()]); if (key !== shown || !Garage.R.car) { const swapCar = !Garage.R.car || Garage.R.car.id !== car; shown = key; Garage.setCar(car, w.color, w.look, c ? Career.worn(c) : Object.fromEntries(PARTS.map(p => [p.id, 0])), c ? c.tire : "dirt", swapCar ? "drop" : how || "keep"); }
+    const w = wear(), c = mine(), key = JSON.stringify([car, w, myPlate()]); if (key !== shown || !Garage.R.car) { const swapCar = !Garage.R.car || Garage.R.car.id !== car; shown = key; Garage.setCar(car, w.color, w.look, c ? Career.worn(c) : Object.fromEntries(PARTS.map(p => [p.id, 0])), c ? c.tire : homeTire(car), swapCar ? "drop" : how || "keep"); }
+    if (Garage.R.car) Garage.R.car.m.lift = springLift(car, c ? (tab === "parts" && part === "shocks" && spr) || c.springs : homeSprings(car));
     Garage.dim(!c && Career.s.money < SHOP[car].price);
     Garage.R.back = tab === "looks" && look === "plate";
     if (tab === "parts" && c) { const lv = c.parts[part]; Garage.focus(part, part === "tires" && tire ? { type: tire, lv: Career.worn(c).tires } : lv < PART_MAX ? (part === "tires" ? { type: c.tire, lv: lv + 1 } : lv + 1) : null); } else Garage.focus(null);
@@ -311,7 +312,8 @@ const openGarage = (() => {
     if (tab === "cars") return !c ? buy("car-" + car, "Buy", SHOP[car].price, buyCar) : Career.s.car === car ? { key: "drive", done: "You drive this one" } : { key: "drive", text: "Drive this one", run: () => { Career.s.car = car; me.car = car; lsSet("rc_car", car); Career.save(); recolorMine(); Garage.spin(); uiSound("start"); draw(); } };
     if (!c) return { key: "goto", text: "Buy this car first", run: () => go("cars") };
     if (tab === "parts") {
-      if (part === "tires" && tire && tire !== c.tire) { const t = TIRE_TYPES[tire]; return buy("tire-" + tire, "Buy " + t.name, t.price, () => fitTire(tire)); }
+      if (part === "shocks" && spr && spr !== c.springs) return buy("spr-" + spr, "Buy " + SPRINGS[spr].name.toLowerCase(), springPrice(car), () => fitSprings(spr));
+      if (part === "tires" && tire && tire !== c.tire) { const t = TIRE_TYPES[tire]; return buy("tire-" + tire, "Buy " + t.name, tirePrice(car, tire), () => fitTire(tire)); }
       const lv = c.parts[part]; if (lv < PART_MAX && !Career.stepOpen(lv + 1)) return { key: "wait", no: partById(part).lv[lv + 1] + " opens in " + Career.stepWhere(lv + 1), note: "Keep going in the story." }; return lv >= PART_MAX ? { key: "max", done: Career.worn(c)[part] >= PART_MAX ? "Best part is on" : "You own them all" } : buy(part + lv, "Buy " + partById(part).lv[lv + 1] + " " + ({ servo: "servo", diff: "diff" }[part] || partById(part).name.toLowerCase()), Career.partPrice(car, part, lv + 1), buyPart);
     }
     if (pick && WON[pick.k]) return { key: "won" + pick.v, no: "Beat the chapter " + pick.v + " boss to win it", note: "You are trying it on now." };
@@ -338,7 +340,8 @@ const openGarage = (() => {
       h = `<h3>Best for<small>One press changes the parts</small></h3><div class="g-sets">` + Object.keys(SETUPS).map(k => `<button type="button" data-k="set-${k}" class="${Career.setupIs(car, k) ? "on" : ""}" aria-pressed="${Career.setupIs(car, k)}" aria-label="Best for ${SETUPS[k].name.toLowerCase()}">${SETUPS[k].name}</button>`).join("") + `</div><div class="g-parts">` + PARTS.map(p => { const lv = Career.worn(c)[p.id]; return `<button type="button" data-k="part-${p.id}" class="g-part${p.id === part ? " on" : ""}" aria-pressed="${p.id === part}">${pic(p.id)}<span><b>${esc(p.short || p.name)}</b><small>${esc(p.lv[lv])}</small></span><i class="pips" aria-label="Step ${lv + 1} of ${PART_MAX + 1}">${p.lv.map((_, i) => `<s class="${i <= lv ? "f" : ""}"></s>`).join("")}</i></button>`; }).join("") + "</div>";
       const p = partById(part), lv = c.parts[part], on2 = Career.worn(c)[part]; h += `<div class="g-det"><p class="g-does"><b>${esc(p.does)}.</b> ${esc(MORE[part])}</p><div class="g-steps">` + p.lv.map((n, i) => i <= lv ? `<button type="button" data-k="fit-${i}" class="${i === on2 ? "now on" : "past"}" aria-pressed="${i === on2}"><b>${esc(n)}</b><small>${i === on2 ? "On the car" : "Put on"}</small></button>` : `<div class="${i === lv + 1 ? "next" : ""}"><b>${esc(n)}</b><small>${Career.stepOpen(i) ? money(Career.partPrice(car, part, i)) : esc("In " + Career.stepWhere(i))}</small></div>`).join("") + "</div>" + special(part) + (lv ? `<p class="hint">Swap between the parts you own for free.</p>` : "");
       if (part === "gears") h += `<div class="g-gear"><span>Quick start</span><input type="range" id="gGear" data-k="gear" min="0" max="100" step="5" value="${Math.round(c.gear*100)}" style="--v:${Math.round(c.gear*100)}%" aria-label="Gearing, from quick start to top speed"><span>Top speed</span></div><p class="hint">Free to change. Quick start is good for tight tracks, top speed for long straights.</p>`;
-      if (part === "tires") h += `<h3>Kind of tire<small>Swap for free once you own it</small></h3><div class="g-tires">` + Object.keys(TIRE_TYPES).map(t => { const q = TIRE_TYPES[t], own = c.tires.includes(t), on2 = t === (tire || c.tire); return `<button type="button" data-k="tire-${t}" class="g-tire${on2 ? " on" : ""}" aria-pressed="${on2}"><b>${esc(q.name)}</b><small>${q.best}</small><span>${t === c.tire ? icon("check") + "On" : own ? "Yours" : money(q.price)}</span></button>`; }).join("") + "</div>";
+      if (part === "tires") h += `<h3>Kind of tire<small>Swap for free once you own it</small></h3><div class="g-tires">` + Object.keys(TIRE_TYPES).map(t => { const q = TIRE_TYPES[t], own = c.tires.includes(t), on2 = t === (tire || c.tire); return `<button type="button" data-k="tire-${t}" class="g-tire${on2 ? " on" : ""}" aria-pressed="${on2}"><b>${esc(q.name)}</b><small>${q.best}</small><span>${t === c.tire ? icon("check") + "On" : own ? "Yours" : money(tirePrice(car, t))}</span></button>`; }).join("") + "</div>";
+      if (part === "shocks") h += `<h3>Kind of springs<small>How high the car sits</small></h3><div class="g-tires">` + Object.keys(SPRINGS).map(k => { const q = SPRINGS[k], own = c.springSets.includes(k), on2 = k === (spr || c.springs); return `<button type="button" data-k="spr-${k}" class="g-tire${on2 ? " on" : ""}" aria-pressed="${on2}"><b>${esc(q.name)}</b><small>${q.best}</small><span>${k === c.springs ? icon("check") + "On" : own ? "Yours" : money(springPrice(car))}</span></button>`; }).join("") + `</div><p class="hint">Low cars stick to roads but scrape on dirt. For dirt you need tall springs and dirt tires.</p>`;
       h += "</div>";
     } else {
       const fixed = !!carById(car).fixedColor;
@@ -355,7 +358,7 @@ const openGarage = (() => {
   function drawInfo() {
     const c = mine(), a = Career.stats(car); let b = null; if (tab === "parts" && c && !(part === "tires" && tire && tire !== c.tire) && c.parts[part] < PART_MAX) b = Career.stats(car, { parts: { [part]: c.parts[part] + 1 } });
     if (!$("gInfo").children.length) $("gInfo").innerHTML = `<div class="g-name"><b></b><small></small></div><div class="g-rate"><small>Rating</small><b></b><em></em></div><dl class="g-stats">${STATS.map(s => `<div><dt>${s[1]}</dt><dd><i></i><u></u></dd></div>`).join("")}</dl>`;
-    const I = $("gInfo"), [n, r] = I.children; setText2(n.children[0], nameOf(car)); setText2(n.children[1], bestFor(car) + ". " + carById(car).desc + "."); setText2(r.children[1], String(a.rating)); setText2(r.children[2], b && b.rating > a.rating ? "+" + (b.rating - a.rating) : "");
+    const I = $("gInfo"), [n, r] = I.children; setText2(n.children[0], nameOf(car)); setText2(n.children[1], ((d, r) => "Dirt: " + Career.fitWord(d) + ". Road: " + Career.fitWord(r) + ". ")(Career.fits(car, "dirt").v, Career.fits(car, "road").v) + bestFor(car) + "."); setText2(r.children[1], String(a.rating)); setText2(r.children[2], b && b.rating > a.rating ? "+" + (b.rating - a.rating) : "");
     I.querySelectorAll("dd").forEach((d, i) => { const k = STATS[i][0], v = a[k], w = b ? Math.max(0, b[k] - v) : 0; d.children[0].style.width = v*100 + "%"; d.children[1].style.cssText = `left:${v*100}%;width:${w*100}%`; d.parentElement.classList.toggle("gain", w > 0.002); });
   }
   function draw(how) {
@@ -384,19 +387,21 @@ const openGarage = (() => {
   }
   function setUp(k) {
     const got = Career.setUp(car, k); rattle(0.05); shown = "";      // builds the car again with the new parts
-    if (!got) { part = "tires"; tire = SETUPS[k].tire; } else tire = null; draw(); if (got) { Garage.spin(); Garage.burst(); } else { const b = el.querySelector(`[data-k="tire-${tire}"]`); if (b) b.scrollIntoView({ block: "nearest" }); }
+    const need = Career.setUpNeeds(car, k); tire = spr = null; if (need === "springs") { part = "shocks"; spr = "tall"; } else if (need) { part = "tires"; tire = SETUPS[k].tire; } draw(); if (got) { Garage.spin(); Garage.burst(); } else { const b = el.querySelector(`[data-k="${spr ? "spr-" + spr : "tire-" + tire}"]`); if (b) b.scrollIntoView({ block: "nearest" }); }
   }
   function fitTire(t) { const had = mine().tires.includes(t); if (!Career.buyTire(car, t)) return draw(); if (!had) flashBuy(); rattle(0.3); tire = null; const lv = Career.worn(mine()).tires; Garage.swap("tires", { type: t, lv }, () => { if (Garage.on && tab === "parts" && part === "tires") sync(); }); drawList(); drawAct(); drawInfo(); cash(); }
+  function fitSprings(k) { const had = mine().springSets.includes(k); if (!Career.fitSprings(car, k)) return draw(); if (!had) flashBuy(); rattle(0.1); spr = null; draw(); Garage.spin(); }
   function buyLook() { const { k, v } = pick; if (!Career.buyLook(car, k, v)) return draw(); pick = null; flashBuy(); hiss(3500, 5200, 0.45, 0.2, 0.8, 0, "bandpass", 0.1); draw(); Garage.spin(); Garage.burst(); }
 
   // ---------- input ----------
-  function go(t) { Garage.finishSwap(); disarm(); pick = null; tire = null; if (t !== tab) { tab = t; $("gList").scrollTop = 0; } draw(); const s = el.querySelector(".g-list .on"); if (s) s.scrollIntoView({ block: "nearest" }); Garage.refit(); }
+  function go(t) { Garage.finishSwap(); disarm(); pick = null; tire = spr = null; if (t !== tab) { tab = t; $("gList").scrollTop = 0; } draw(); const s = el.querySelector(".g-list .on"); if (s) s.scrollIntoView({ block: "nearest" }); Garage.refit(); }
   function click(e) {
     const b = e.target.closest("button"); if (!b || !Garage.on) return; const [k, ...r] = (b.dataset.k || "").split("-"), v = r.join("-"), again = e.detail === 0 && b.classList.contains("on");      // Enter on something already picked = the big button
     if (k === "back") return leave(); if (k === "act") return press(); if (k === "tab") return go(v); if (k === "own") return ownerAct(v);
-    if (again && act && act.run && ((k === "car") || (k === "part" && !tire) || k === "tire" || k === "opt")) return press();
-    if (k === "car") { disarm(); car = v; pick = null; tire = null; draw(); }
-    else if (k === "part") { Garage.finishSwap(); disarm(); part = v; tire = null; draw(); }
+    if (again && act && act.run && ((k === "car") || (k === "part" && !tire) || k === "tire" || k === "spr" || k === "opt")) return press();
+    if (k === "car") { disarm(); car = v; pick = null; tire = spr = null; draw(); }
+    else if (k === "part") { Garage.finishSwap(); disarm(); part = v; tire = spr = null; draw(); }
+    else if (k === "spr") { Garage.finishSwap(); disarm(); const c = mine(); if (c.springSets.includes(v)) { spr = null; if (c.springs !== v) fitSprings(v); else draw(); } else { spr = v; draw(); } }
     else if (k === "set") { Garage.finishSwap(); disarm(); setUp(v); }
     else if (k === "fit") { Garage.finishSwap(); disarm(); tire = null; fitPart(+v); }
     else if (k === "kind") { disarm(); pick = null; look = v; draw(); }
