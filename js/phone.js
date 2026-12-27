@@ -46,8 +46,9 @@ async function askTilt() {                                              // true 
 }
 if (isTouch && phSet.steer === "tilt") { if (tilt.perm === "ok") listenTilt(); else if (tilt.perm === "ask") addEventListener("click", function again() { if (tilt.perm === "ask") askTilt().then(() => { applyPhone(); if (tilt.perm !== "ask") removeEventListener("click", again, true); }); }, true); }
 on("go", () => { centerTilt(); buzz(30); });
-addEventListener("orientationchange", () => { setTimeout(() => { resize(); centerTilt(); }, 400); });      // iPhones report the new size late
-screen.orientation?.addEventListener?.("change", () => { setTimeout(() => { resize(); centerTilt(); }, 200); });
+addEventListener("orientationchange", () => { dropPhone(); setTimeout(() => { resize(); centerTilt(); }, 350); });      // iPhones report the new size late
+screen.orientation?.addEventListener?.("change", () => { dropPhone(); setTimeout(() => { resize(); centerTilt(); }, 180); });
+if (window.visualViewport) window.visualViewport.addEventListener("resize", () => { if (isTouch) setTimeout(resize, 120); });
 
 // ---------- what is on the screen ----------
 const steerNow = () => phSet.steer === "tilt" && !tilt.seen ? "buttons" : phSet.steer;      // no tilt sensor or not allowed: the buttons stay
@@ -96,11 +97,12 @@ on("boost", () => buzz(18)); on("crash", () => buzz([60, 40, 60]));
 on("bump", d => buzz(Math.round(10 + 35*(d.power || 0)))); on("land", d => { if (d.impact > 9) buzz(Math.min(35, Math.round(d.impact*1.6))); });
 
 // ---------- turn your phone, full screen ----------
-let turnSkip = false, phState = "menu", wasPlaying = false, noFull = false, myFull = false;
-$("bTurnAnyway").onclick = () => { turnSkip = true; phoneTick(); };
+// Portrait play works out of the box now (no forced blocking wall). Users can still rotate sideways anytime.
+let turnSkip = phStore("rc_turn_skip") !== "0", phState = "menu", wasPlaying = false, noFull = false, myFull = false;
+$("bTurnAnyway").onclick = () => { turnSkip = true; phStore("rc_turn_skip", "1"); phoneTick(); };
 function goFull() {                                                     // Android and iPad only; an iPhone has no full screen for pages
   const d = document.documentElement; if (!isTouch || INSTALLED || noFull || document.fullscreenElement || !d.requestFullscreen) return;
-  Promise.resolve(d.requestFullscreen({ navigationUI: "hide" })).then(() => { myFull = true; return screen.orientation?.lock?.("landscape"); }).catch(() => {});
+  Promise.resolve(d.requestFullscreen({ navigationUI: "hide" })).then(() => { myFull = true; }).catch(() => {});
 }
 document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && myFull) { myFull = false; if (state !== "menu") noFull = true; } });      // the player left full screen: don't force it again
 addEventListener("pointerup", () => { if (state !== "menu") goFull(); });       // a race that a friend started: full screen comes with the first tap
@@ -148,6 +150,7 @@ if (isTouch) {
   renderPhone();
 }
 applyPhone();
+if (/[?&]touch=1/.test(location.search)) { document.body.classList.add("touch"); setInterval(() => { if (state !== "menu") $("touch")?.classList.add("show"); }, 250); }
 
 // ---------- get the app ----------
 function addPanel(id, label, html) {                                    // a panel like the others: closes with Esc and when a race starts

@@ -1,35 +1,130 @@
-/* RC Rush on phones: touch controls, turn-your-phone screen, phone settings, get the app, move my save. Loaded after ui.css. */
-html { -webkit-touch-callout:none; overscroll-behavior:none; -webkit-text-size-adjust:100%; }
+/* RC Rush on phones: mobile-first touch controls, portrait & landscape HUD, swipeable menu, settings, get the app, move my save. Loaded after ui.css. */
+html { -webkit-touch-callout:none; overscroll-behavior:none; -webkit-text-size-adjust:100%; height:100%; height:100dvh; }
+body { height:100%; height:100dvh; -webkit-tap-highlight-color:transparent; }
+button, a, input, .tb, .trk, .car, .sw, .mode, .ib { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+#menu, .panel .sheet, #gSheet .g-list { -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
 
 /* ---------- touch controls ---------- */
-body { --tb:min(116px,21.5vw,25.6vh); } body.bigbtn { --tb:min(136px,23.5vw,32vh); }
+body { --tb:min(112px,21vw,25vh); }
+body.bigbtn { --tb:min(132px,23vw,30vh); }
+.tb {
+  backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+  background:rgba(16,18,21,.52);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.52), 0 4px 14px rgba(0,0,0,.35);
+}
 .tb::before { content:""; position:absolute; inset:-14px; }                       /* a thumb that lands a bit beside the button still counts */
-.tb .ic { width:calc(var(--tb)*.44); height:calc(var(--tb)*.44); pointer-events:none; } #tD .ic { width:calc(var(--tb)*.34); height:calc(var(--tb)*.34); } #tD span { pointer-events:none; }
-#tReset { width:56px; height:56px; } #tReset::before { inset:-4px; }
-#tG, #tB, #tL, #tR, #tW, #tT { bottom:calc(16px + max(0px,var(--sb) - 8px)); }
-#tD, #tReset { bottom:calc(28px + max(0px,var(--sb) - 8px) + var(--tb)); }
+.tb .ic { width:calc(var(--tb)*.44); height:calc(var(--tb)*.44); pointer-events:none; }
+#tD .ic { width:calc(var(--tb)*.34); height:calc(var(--tb)*.34); }
+#tD span { pointer-events:none; font-size:clamp(12px,2.8vw,15px); }
+#tReset { width:54px; height:54px; border-radius:12px; }
+#tReset::before { inset:-6px; }
+#tG, #tB, #tL, #tR, #tW, #tT { bottom:calc(14px + max(0px,var(--sb) - 4px)); }
+#tD, #tReset { bottom:calc(24px + max(0px,var(--sb) - 4px) + var(--tb)); }
 #tW, #tT { display:none; }
 .st-tilt #tL, .st-tilt #tR, .st-wheel #tL, .st-wheel #tR, .auto #tG { display:none; }
-/* wheel: a wide rail with a knob under the left thumb */
-.st-wheel #tW { display:block; left:calc(16px + var(--sl)); width:calc(var(--tb)*2 + 10px); } #tW::before { inset:-24px; }
-#tW i { position:absolute; left:10%; right:10%; top:50%; height:4px; margin-top:-2px; background:linear-gradient(90deg,rgba(255,255,255,.75) 0 calc(50% - 2px),transparent 0 calc(50% + 2px),rgba(255,255,255,.75) 0); }
-#tW i::before, #tW i::after { content:""; position:absolute; top:50%; width:12px; height:12px; margin-top:-8px; border:solid #fff; border-width:3px 0 0 3px; } #tW i::before { left:0; transform:rotate(-45deg); } #tW i::after { right:0; transform:rotate(135deg); }
-#tW b { position:absolute; left:50%; top:50%; width:calc(var(--tb)*.5); height:calc(var(--tb)*.72); margin:calc(var(--tb)*-.36) 0 0 calc(var(--tb)*-.25); border-radius:10px; background:var(--text); box-shadow:inset 0 0 0 5px var(--ink),inset 0 0 0 7px var(--text); transform:translateX(calc(var(--s,0)*var(--tb)*.8)); }
-#tW.on { background:rgba(16,18,21,.6); color:#fff; transform:none; } #tW.on b { background:var(--hot); }
-/* tilt: the brake goes under the left thumb, next to a small meter */
-.st-tilt #tB { left:calc(16px + var(--sl)); right:auto; }
-.st-tilt #tT { display:block; position:absolute; left:calc(32px + var(--sl) + var(--tb)); width:128px; height:56px; pointer-events:auto; touch-action:none; background:rgba(16,18,21,.62); border-radius:8px; }
-#tT i { position:absolute; left:12px; right:12px; top:20px; height:4px; background:linear-gradient(90deg,#77808b 0 calc(50% - 1px),#fff 0 calc(50% + 1px),#77808b 0); } #tT b { position:absolute; left:50%; top:11px; width:10px; height:22px; margin-left:-5px; border-radius:2px; background:var(--hot); transform:translateX(calc(var(--s,0)*46px)); } #tT span { position:absolute; left:0; right:0; bottom:5px; text-align:center; font-size:14px; line-height:1; color:var(--text); }
-/* auto gas: brake takes the place of gas */
-.auto:not(.st-tilt) #tB { right:calc(16px + var(--sr)); }
-.st-tilt.auto #tD { bottom:calc(16px + max(0px,var(--sb) - 8px)); width:calc(var(--tb)*1.25); height:calc(var(--tb)*1.25); }
-/* big buttons reach higher, so the lap times move under the round buttons at the top */
-@media (max-height:500px) { .bigbtn.touch .laps { top:calc(62px + var(--st)); right:calc(160px + var(--sr)); } }
-@media (orientation:portrait) and (max-width:900px) { body { --tb:min(92px,20.5vw); } body.bigbtn { --tb:min(110px,(100vw - 56px)/4); } .st-tilt #tT { width:min(128px,calc(100vw - 64px - var(--tb)*2)); } }
 
-/* ---------- turn your phone ---------- */
+/* wheel: a wide rail with a knob under the left thumb */
+.st-wheel #tW { display:block; left:calc(14px + var(--sl)); width:calc(var(--tb)*2 + 10px); }
+#tW::before { inset:-24px; }
+#tW i { position:absolute; left:10%; right:10%; top:50%; height:4px; margin-top:-2px; background:linear-gradient(90deg,rgba(255,255,255,.75) 0 calc(50% - 2px),transparent 0 calc(50% + 2px),rgba(255,255,255,.75) 0); }
+#tW i::before, #tW i::after { content:""; position:absolute; top:50%; width:12px; height:12px; margin-top:-8px; border:solid #fff; border-width:3px 0 0 3px; }
+#tW i::before { left:0; transform:rotate(-45deg); }
+#tW i::after { right:0; transform:rotate(135deg); }
+#tW b { position:absolute; left:50%; top:50%; width:calc(var(--tb)*.5); height:calc(var(--tb)*.72); margin:calc(var(--tb)*-.36) 0 0 calc(var(--tb)*-.25); border-radius:10px; background:var(--text); box-shadow:inset 0 0 0 5px var(--ink),inset 0 0 0 7px var(--text); transform:translateX(calc(var(--s,0)*var(--tb)*.8)); transition:background .08s; }
+#tW.on { background:rgba(16,18,21,.68); color:#fff; transform:none; }
+#tW.on b { background:var(--hot); }
+
+/* tilt: the brake goes under the left thumb, next to a small meter */
+.st-tilt #tB { left:calc(14px + var(--sl)); right:auto; }
+.st-tilt #tT { display:block; position:absolute; left:calc(28px + var(--sl) + var(--tb)); width:128px; height:56px; pointer-events:auto; touch-action:none; background:rgba(16,18,21,.68); border-radius:10px; box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35); }
+#tT i { position:absolute; left:12px; right:12px; top:20px; height:4px; background:linear-gradient(90deg,#77808b 0 calc(50% - 1px),#fff 0 calc(50% + 1px),#77808b 0); }
+#tT b { position:absolute; left:50%; top:11px; width:10px; height:22px; margin-left:-5px; border-radius:2px; background:var(--hot); transform:translateX(calc(var(--s,0)*46px)); }
+#tT span { position:absolute; left:0; right:0; bottom:5px; text-align:center; font-size:13px; line-height:1; color:var(--text); }
+
+/* auto gas: brake takes the place of gas */
+.auto:not(.st-tilt) #tB { right:calc(14px + var(--sr)); }
+.st-tilt.auto #tD { bottom:calc(14px + max(0px,var(--sb) - 4px)); width:calc(var(--tb)*1.25); height:calc(var(--tb)*1.25); }
+
+/* ---------- landscape phone polish (modern short-height screens like 852x393) ---------- */
+@media (max-height:500px) and (orientation:landscape) {
+  body.touch #speedo { width:96px; height:96px; margin-left:-48px; bottom:calc(8px + var(--sb)); }
+  body.touch #spd { font-size:42px; top:24px; }
+  body.touch #speedo small { top:62px; font-size:12px; }
+  body.touch #gLabel { bottom:2px; font-size:15px; }
+  body.touch #topbtns { top:calc(8px + var(--st)); right:calc(144px + var(--sr)); gap:6px; }
+  body.touch #topbtns .ib { width:40px; height:40px; }
+  .bigbtn.touch .laps { top:calc(56px + var(--st)); right:calc(150px + var(--sr)); }
+}
+
+/* ---------- portrait phone: true mobile-first layout ---------- */
+@media (orientation:portrait) and (max-width:900px) {
+  body { --tb:min(82px,20vw); }
+  body.bigbtn { --tb:min(92px,22vw); }
+  #touch { --tb:min(82px,20vw); }
+  body.bigbtn #touch { --tb:min(92px,22vw); }
+
+  /* Tighter side margins so all 4 buttons fit comfortably even on 360px phones */
+  #tL { left:calc(10px + var(--sl)); }
+  #tR { left:calc(18px + var(--sl) + var(--tb)); }
+  #tG { right:calc(10px + var(--sr)); }
+  #tB { right:calc(18px + var(--sr) + var(--tb)); }
+  #tD { right:calc(10px + var(--sr)); width:var(--tb); height:calc(var(--tb)*.76); bottom:calc(22px + max(0px,var(--sb) - 4px) + var(--tb)); }
+  #tReset { left:calc(10px + var(--sl)); width:48px; height:48px; bottom:calc(24px + max(0px,var(--sb) - 4px) + var(--tb)); }
+  #tReset .ic { width:22px; height:22px; }
+  .st-wheel #tW { left:calc(10px + var(--sl)); width:calc(var(--tb)*2 + 8px); }
+  .st-tilt #tB { left:calc(10px + var(--sl)); }
+  .st-tilt #tT { left:calc(18px + var(--sl) + var(--tb)); width:min(124px,calc(100vw - 44px - var(--tb)*2)); }
+
+  /* Portrait HUD: zero overlap with controls or track view */
+  body.touch #speedo {
+    width:86px; height:86px; margin-left:-43px;
+    bottom:calc(22px + max(0px,var(--sb) - 4px) + var(--tb) + 4px);
+  }
+  body.touch #spd { font-size:38px; top:21px; }
+  body.touch #speedo small { top:56px; font-size:11px; }
+  body.touch #gLabel { bottom:2px; font-size:14px; }
+
+  /* Put top buttons cleanly along the top-right under the minimap, never colliding with Drift */
+  body.touch #topbtns {
+    top:calc(116px + var(--st)); right:calc(8px + var(--sr)); bottom:auto; left:auto;
+    flex-direction:row; gap:5px;
+  }
+  body.touch #topbtns .ib { width:38px; height:38px; background:rgba(16,18,21,.76); }
+  body.touch #topbtns .ib .ic { width:19px; height:19px; }
+
+  /* Compact lap/tower widgets so the road ahead stays wide open */
+  body.touch .laps { top:calc(160px + var(--st)); right:calc(8px + var(--sr)); padding:4px 8px; }
+  body.touch #hTower { width:152px; top:calc(74px + var(--st)); left:calc(8px + var(--sl)); }
+  body.touch .rw { height:23px; font-size:13.5px; gap:6px; }
+  body.touch .rw em { width:18px; font-size:17px; }
+  body.touch .rw s { font-size:12.5px; padding-right:6px; }
+  body.touch #big { top:calc(168px + var(--st)); font-size:28px; }
+  body.touch #warn { top:calc(210px + var(--st)); font-size:22px; }
+  body.touch #lights { top:calc(164px + var(--st)); }
+
+  /* Portrait Menu: horizontal swipe rails for tracks & cars so "Race now" stays immediately reachable */
+  #menu { grid-template:"brand" auto "gap" minmax(140px,1fr) "garage" auto "tracks" auto "modes" auto "foot" auto / 100%; }
+  #menu .tracksel .trow {
+    flex-wrap:nowrap; overflow-x:auto; scroll-snap-type:x proximity;
+    gap:6px; padding-bottom:6px; scrollbar-width:none;
+  }
+  #menu .tracksel .trow::-webkit-scrollbar { display:none; }
+  #menu .tracksel .trow > * { flex:0 0 auto; min-width:128px; scroll-snap-align:start; }
+  #menu .garage .crow {
+    flex-wrap:nowrap; overflow-x:auto; scroll-snap-type:x proximity;
+    gap:6px; padding-bottom:4px; scrollbar-width:none;
+  }
+  #menu .garage .crow::-webkit-scrollbar { display:none; }
+  #menu .garage .crow > * { flex:0 0 92px; scroll-snap-align:start; }
+  #menu .sw { height:38px; }
+  #menu .modes { padding-bottom:6px; }
+  #menu .mode, #menu .btn { min-height:48px; }
+  #menu .foot button { min-height:44px; padding:0 10px; }
+}
+
+/* ---------- turn your phone (optional / non-blocking unless explicitly triggered) ---------- */
 #turn.show:not(.on) { display:none; }
-#turn.on { display:flex; flex-direction:column; justify-content:center; gap:10px; inset:0; left:0; top:0; z-index:25; transform:none; width:auto; max-width:none; padding:24px calc(24px + var(--sr)) calc(24px + var(--sb)); background:var(--ink); text-align:center; pointer-events:auto; touch-action:none; }
+#turn.on { display:flex; flex-direction:column; justify-content:center; align-items:center; gap:10px; inset:0; left:0; top:0; z-index:25; transform:none; width:auto; max-width:none; padding:24px calc(24px + var(--sr)) calc(24px + var(--sb)); background:var(--ink); text-align:center; pointer-events:auto; touch-action:none; }
 #turn svg.art { width:min(230px,56vw); height:auto; margin-bottom:12px; } #turn .art .body { transform-origin:70px 70px; animation:turnPhone 2.6s var(--ease) infinite; }
 @keyframes turnPhone { 0%,18% { transform:rotate(0); } 48%,100% { transform:rotate(-90deg); } }
 #turn h2 { font-size:clamp(44px,13vw,64px); } #turn p { font-weight:600; font-size:19px; } #turn p.hint { font-weight:500; font-size:16px; max-width:30ch; } #turn .btn { margin-top:26px; }
