@@ -248,16 +248,41 @@ const openGarage = (() => {
   const kindName = k => WON[k] ? WON[k] : SAY[k] ? SAY[k][0] : LOOKS[k].name, lookName = (k, i) => SAY[k] && SAY[k][i + 1] || LOOKS[k].lv[i];
   const nameOf = id => carById(id).name, pic = id => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + PIC[id] + "</svg>";
   const PLATE_SAY = "Up to 8 letters and numbers. Friends see it online, so no real names or phone numbers."; let plateT = 0;
-  let el = null, tab = "cars", car = "sct", part = "motor", look = "color", pick = null, tire = null, back = null, from = null, armed = "", armT = 0, armAt = 0, act = null, shown = "";
+  let el = null, tab = "cars", car = "sct", part = "motor", look = "color", pick = null, tire = null, back = null, from = null, armed = "", armT = 0, armAt = 0, act = null, shown = "", ownOpen = false, ownTaps = 0, ownTapAt = 0;
+  const OWNER_KEY = "rc_owner";
+  const isOwner = () => { try { if (new URLSearchParams(location.search).get("owner") === "1") localStorage.setItem(OWNER_KEY, "1"); return localStorage.getItem(OWNER_KEY) === "1"; } catch { return false; } };
+  function ownerMaxCar(id) {
+    if (!Career.has(id)) { const c = Career.s.cars[id] = { parts: Object.fromEntries(PARTS.map(p => [p.id, PART_MAX])), fit: {}, gear: 0.75, tire: SHOP[id].cls === "drift" ? "drift" : "drag", tires: Object.keys(TIRE_TYPES), useParts: true, color: COLORS[0], look: { wheels: 0, body: 0, wing: 0, stripe: 0, paint: 0, kit: 0 }, looks: { wheels: [0,1,2,3], body: [0,1,2,3], wing: [0,1,2], stripe: [0,1,2,3] } }; if (!c) return; }
+    const c = Career.mine(id);
+    for (const p of PARTS) c.parts[p.id] = PART_MAX;
+    c.fit = {}; c.tires = Object.keys(TIRE_TYPES); c.useParts = true;
+    for (const k in LOOKS) c.looks[k] = LOOKS[k].price.map((_, i) => i);
+  }
+  function ownerAct(cmd) {
+    if (cmd === "toggle") { ownOpen = !ownOpen; drawOwner(); return; }
+    if (cmd === "maxcar") { ownerMaxCar(car); Career.setQuick(true, car); Career.save(); flashBuy(); Garage.spin(); Garage.burst(); draw(); return; }
+    if (cmd === "maxall") { for (const id of Object.keys(SHOP)) if (Career.exists(id)) ownerMaxCar(id); Career.save(); flashBuy(); Garage.spin(); Garage.burst(); draw(); return; }
+    if (cmd === "unlock") { for (let i = 1; i < REWARDS.length; i++) Career.s.got["c" + i] = 1; Career.s.story = { ...Career.s.story, s2: 1, sea: 2 }; Career.save(); flashBuy(); draw(); return; }
+    if (cmd === "cash") { Career.earn(100000); flashBuy(); draw(); return; }
+    if (cmd === "hide") { try { localStorage.removeItem(OWNER_KEY); } catch {} ownOpen = false; drawOwner(); return; }
+  }
+  function drawOwner() {
+    const on = isOwner(), b = $("gOwnBtn"), bar = $("gOwnBar");
+    if (b) { b.hidden = !on; b.classList.toggle("on", ownOpen); }
+    if (bar) bar.hidden = !on || !ownOpen;
+  }
 
   function build() {
     el = document.createElement("div"); el.className = "overlay panel"; el.id = "garageScreen"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Garage");
     el.innerHTML = `<div class="g-stage" id="gStage"></div>
-      <div class="sheet" id="gSheet"><div class="g-tabs" role="tablist">${TABS.map(([k, t]) => `<button type="button" role="tab" data-k="tab-${k}">${t}</button>`).join("")}</div><div class="g-list" id="gList"></div><div class="g-act" id="gAct"></div></div>
-      <div class="g-head" id="gHead"><button type="button" class="ib" data-k="back" aria-label="Back" title="Back (Esc)">${icon("back")}</button><h2>Garage</h2></div>
+      <div class="sheet" id="gSheet"><div class="g-tabs" role="tablist">${TABS.map(([k, t]) => `<button type="button" role="tab" data-k="tab-${k}">${t}</button>`).join("")}</div>
+        <div class="g-ownbar" id="gOwnBar" hidden><button type="button" data-k="own-maxcar">Max This Car</button><button type="button" data-k="own-maxall">Max All Cars</button><button type="button" data-k="own-unlock">Unlock All 1–18</button><button type="button" data-k="own-cash">+$100K</button><button type="button" class="dim" data-k="own-hide">Hide</button></div>
+        <div class="g-list" id="gList"></div><div class="g-act" id="gAct"></div></div>
+      <div class="g-head" id="gHead"><button type="button" class="ib" data-k="back" aria-label="Back" title="Back (Esc)">${icon("back")}</button><h2 id="gTitle">Garage</h2><button type="button" class="g-ownbtn" id="gOwnBtn" data-k="own-toggle" hidden>OWNER</button></div>
       <span class="cash" id="gCash" aria-live="polite"></span>
       <div class="g-info" id="gInfo"></div>`;
     document.body.appendChild(el); PANELS.push("garageScreen");
+    $("gTitle").addEventListener("click", () => { const now = performance.now(); ownTaps = now - ownTapAt < 1200 ? ownTaps + 1 : 1; ownTapAt = now; if (ownTaps >= 5) { ownTaps = 0; try { localStorage.setItem(OWNER_KEY, "1"); } catch {} ownOpen = true; drawOwner(); flashBuy(); } });
     el.addEventListener("click", click); el.addEventListener("input", slide); el.addEventListener("change", e => { if (e.target.id === "gGear") Career.save(); });
     const s = $("gStage"); let p = null; s.addEventListener("pointerdown", e => { if (p) return; p = { id: e.pointerId, x: e.clientX, y: e.clientY }; s.setPointerCapture(e.pointerId); Garage.drag(0, 0, true); });
     s.addEventListener("pointermove", e => { if (!p || e.pointerId !== p.id) return; Garage.drag(e.clientX - p.x, e.clientY - p.y, true); p.x = e.clientX; p.y = e.clientY; });
@@ -333,7 +358,7 @@ const openGarage = (() => {
   }
   function draw(how) {
     el.querySelectorAll(".g-tabs button").forEach(b => { const o = b.dataset.k === "tab-" + tab; b.classList.toggle("on", o); b.setAttribute("aria-selected", o); });
-    el.dataset.tab = tab; el.classList.toggle("locked", !Career.has(car)); drawList(); drawAct(); drawInfo(); cash(); sync(how);
+    el.dataset.tab = tab; el.classList.toggle("locked", !Career.has(car)); drawOwner(); drawList(); drawAct(); drawInfo(); cash(); sync(how);
   }
 
   // ---------- buying ----------
@@ -366,7 +391,7 @@ const openGarage = (() => {
   function go(t) { Garage.finishSwap(); disarm(); pick = null; tire = null; if (t !== tab) { tab = t; $("gList").scrollTop = 0; } draw(); const s = el.querySelector(".g-list .on"); if (s) s.scrollIntoView({ block: "nearest" }); Garage.refit(); }
   function click(e) {
     const b = e.target.closest("button"); if (!b || !Garage.on) return; const [k, ...r] = (b.dataset.k || "").split("-"), v = r.join("-"), again = e.detail === 0 && b.classList.contains("on");      // Enter on something already picked = the big button
-    if (k === "back") return leave(); if (k === "act") return press(); if (k === "tab") return go(v);
+    if (k === "back") return leave(); if (k === "act") return press(); if (k === "tab") return go(v); if (k === "own") return ownerAct(v);
     if (again && act && act.run && ((k === "car") || (k === "part" && !tire) || k === "tire" || k === "opt")) return press();
     if (k === "car") { disarm(); car = v; pick = null; tire = null; draw(); }
     else if (k === "part") { Garage.finishSwap(); disarm(); part = v; tire = null; draw(); }
