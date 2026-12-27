@@ -2,9 +2,9 @@
 // Every car has its own league: Rookie, Pro and Champion cup. And the daily challenge.
 // Saved in Career.s.cups[car] = { best: { rookie: place, ... }, run: the cup you are driving now } and Career.s.daily = { last: "2026-01-31", streak: 3 }.
 const CUPS = [      // ref: the parts level the rivals are tuned for. ratio: how much slower than that car (on Easy, only holding gas) each rival drives
-  { id: "rookie", name: "Rookie cup", cap: 1, ref: 0, laps: 3, races: 3, skill: 0.3, ratio: [1.07, 1.11, 1.15, 1.2, 1.26], pay: 160, prize: 700, wx: ["clear", "rain", "clear"], say: "Easy rivals" },
-  { id: "pro", name: "Pro cup", cap: 2, ref: 1, laps: 3, races: 3, skill: 1.2, ratio: [0.985, 1.015, 1.05, 1.09, 1.14], pay: 280, prize: 1600, wx: ["clear", "night", "rain"], say: "Good rivals" },
-  { id: "champ", name: "Champion cup", cap: 3, ref: 3, laps: 4, races: 4, skill: 2.2, ratio: [0.965, 0.985, 1.01, 1.04, 1.08], pay: 450, prize: 4000, wx: ["clear", "rain", "night", "snow"], say: "The best rivals" },
+  { id: "rookie", name: "Rookie cup", cap: 1, ref: 0, laps: 3, races: 3, skill: 0.3, ratio: [1.07, 1.11, 1.15, 1.2, 1.26], pay: 110, prize: 450, wx: ["clear", "rain", "clear"], say: "Easy rivals" },
+  { id: "pro", name: "Pro cup", cap: 2, ref: 1, laps: 3, races: 3, skill: 1.2, ratio: [0.985, 1.015, 1.05, 1.09, 1.14], pay: 190, prize: 1100, wx: ["clear", "night", "rain"], say: "Good rivals" },
+  { id: "champ", name: "Champion cup", cap: PART_MAX, ref: 4, laps: 4, races: 4, skill: 2.2, ratio: [0.965, 0.985, 1.01, 1.04, 1.08], pay: 300, prize: 2700, wx: ["clear", "rain", "night", "snow"], say: "The best rivals" },
 ];
 const CUP_POINTS = [10, 8, 6, 5, 4, 3], CUP_SHARE = [1, 0.5, 0.3];
 const LEAGUE_DRIVERS = ["Banjo", "Tess", "Gus", "Zippy", "Marble", "Rooster", "Waffles", "Comet Kim", "Jet Jo", "Pickle", "Rusty", "Hopper", "Bolt Betty", "Domino", "Sandy", "Moose", "Twister", "Ziggy", "Peanut", "Clover"];
@@ -75,8 +75,8 @@ const Leagues = (() => {
     run.gain = [0, 0, 0, 0, 0, 0]; order.forEach((who, p) => { run.gain[who] = CUP_POINTS[p] || 0; run.pts[who] += CUP_POINTS[p] || 0; }); run.n++;
     if (run.n >= c.races) {
       const place = table(run).findIndex(x => x.i === 0) + 1, was = d.best[id] || 0, share = CUP_SHARE[place - 1] || 0, full = Math.round(prizeOf(car, c)*share/10)*10, had = was ? Math.round(prizeOf(car, c)*(CUP_SHARE[was - 1] || 0)/10)*10 : 0;
-      // a better place than before pays the difference on top, driving it again pays a quarter
-      const prize = Math.max(full - had, Math.round(full*0.25/10)*10); run.over = { place, prize, isNew: place === 1 && was !== 1 }; d.best[id] = was ? Math.min(was, place) : place;
+      // a better place than before pays the difference on top, driving it again pays a tenth
+      const prize = Math.max(full - had, Math.round(full*0.1/10)*10); run.over = { place, prize, isNew: place === 1 && was !== 1 }; d.best[id] = was ? Math.min(was, place) : place;
       if (prize) Career.earn(prize);
     }
     Career.save();
@@ -110,7 +110,7 @@ const Leagues = (() => {
     const top = own ? Math.max(0, ...Object.values(Career.mine(cur).parts)) : 0, next = CUPS.findIndex((c, i) => openCup(d, i) && d.best[c.id] !== 1);
     CUPS.forEach((c, i) => {
       const open = openCup(d, i), running = d.run && d.run.cup === c.id, best = d.best[c.id], card = document.createElement("article"); card.className = "lg-cup" + (open && own ? "" : " shut") + (best === 1 ? " won" : "");
-      card.innerHTML = `<div class="lg-tr">${trophySvg(i, cur, best === 1)}</div><div class="lg-tx"><h3>${c.name}</h3><p>${best === 1 ? "You won this cup!" : best ? "Best: " + best + ordinal(best).toLowerCase() + " place" : c.say + ", " + c.races + " races"}</p><dl><div><dt>1st prize</dt><dd>${money(prizeOf(cur, c))}</dd></div><div><dt>Parts limit</dt><dd>${c.cap > 2 ? "None" : "Level " + c.cap}</dd></div></dl>${own && top > c.cap ? `<small>Better parts count as level ${c.cap} here.</small>` : ""}</div>`;
+      card.innerHTML = `<div class="lg-tr">${trophySvg(i, cur, best === 1)}</div><div class="lg-tx"><h3>${c.name}</h3><p>${best === 1 ? "You won this cup!" : best ? "Best: " + best + ordinal(best).toLowerCase() + " place" : c.say + ", " + c.races + " races"}</p><dl><div><dt>1st prize</dt><dd>${money(prizeOf(cur, c))}</dd></div><div><dt>Parts limit</dt><dd>${c.cap >= PART_MAX ? "None" : "Level " + c.cap}</dd></div></dl>${own && top > c.cap ? `<small>Better parts count as level ${c.cap} here.</small>` : ""}</div>`;
       const go = !own ? null : !open ? null : running ? btn("hot", d.run.over ? "See the result" : "Go on: race " + (d.run.n + 1) + " of " + c.races, () => screen(cur, "table")) : btn(i === next && !d.run ? "hot" : "", best === 1 ? "Drive again" : best ? "Try again" : "Start", () => { if (d.run && !d.run.over) { ask(card, c); return; } begin(cur, i); screen(cur, "table"); });
       if (go) card.appendChild(go); else card.insertAdjacentHTML("beforeend", `<div class="lg-lock">${own ? "Finish top 3 in the " + CUPS[i - 1].name : "You need this car"}</div>`); grid.appendChild(card);
       function ask(card) { const old = CUPS.find(q => q.id === d.run.cup); card.querySelector(".btn").replaceWith(Object.assign(document.createElement("div"), { className: "lg-ask" })); const a = card.querySelector(".lg-ask"); a.innerHTML = "<p>This stops your " + old.name + ".</p>"; a.append(btn("sm", "OK, start", () => { begin(cur, i); screen(cur, "table"); }), btn("sm quiet", "No", () => draw())); a.querySelector(".btn").focus(); }
@@ -127,7 +127,7 @@ const Leagues = (() => {
       const a = document.createElement("div"); a.className = "lg-acts"; a.append(btn("hot", "Done", () => { d.run = null; Career.save(); screen(cur, "cups"); })); if (p > 1) a.append(btn("", "Try the cup again", () => { begin(cur, ci); screen(cur, "table"); })); right.append(a);
       if (p === 1 && AC) [523.3, 659.3, 784, 1046.5].forEach((f, j) => bell(f, 0.15 + j*0.14, 0.7, 0.1));
     } else {
-      const rd = run.rounds[run.n]; right.innerHTML = `<ol>${run.rounds.map((r, j) => `<li class="${j < run.n ? "did" : j === run.n ? "now" : ""}">${trackSvg(trk(r.track))}<span>${esc(trk(r.track).name)}${wxTag(r.wx)}</span>${j < run.n ? icon("check") : ""}</li>`).join("")}</ol><p class="hint">${c.laps} laps. 1st gets 10 points. ${c.cap < 3 ? "Parts count up to level " + c.cap + "." : "All parts count."}</p>`;
+      const rd = run.rounds[run.n]; right.innerHTML = `<ol>${run.rounds.map((r, j) => `<li class="${j < run.n ? "did" : j === run.n ? "now" : ""}">${trackSvg(trk(r.track))}<span>${esc(trk(r.track).name)}${wxTag(r.wx)}</span>${j < run.n ? icon("check") : ""}</li>`).join("")}</ol><p class="hint">${c.laps} laps. 1st gets 10 points. ${c.cap < PART_MAX ? "Parts count up to level " + c.cap + "." : "All parts count."}</p>`;
       const a = document.createElement("div"); a.className = "lg-acts"; a.append(btn("hot", "Start race " + (run.n + 1), () => race(cur))); if (typeof openGarage === "function") a.append(btn("", "Garage", () => { show("leagues", false); openGarage(cur, () => screen(cur, "table")); })); right.append(a);
     }
     body.append(right, left);
@@ -147,7 +147,7 @@ function openLeagues() { Leagues.open(); }
 const Daily = (() => {
   const key = (d = new Date()) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   const dayNo = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ""); return m ? Math.round(Date.UTC(+m[1], m[2] - 1, +m[3])/864e5) : NaN; };
-  const reward = n => 200 + 100*Math.min(7, Math.max(1, n));
+  const reward = n => 130 + 70*Math.min(7, Math.max(1, n));
   function info(today = key()) {      // streak: days in a row up to now. next: what the streak becomes if you win today
     const q = Career.s.daily, n = Number.isFinite(q.streak) ? Math.max(0, Math.min(7, Math.round(q.streak))) : 0, ago = dayNo(today) - dayNo(q.last), done = ago === 0;
     return { today, done, streak: done || ago === 1 ? n : 0, next: done ? n : ago === 1 ? Math.min(7, n + 1) : 1 };
@@ -157,7 +157,7 @@ const Daily = (() => {
     const r = seededRandom("rc-daily-" + day), types = ["race", "clock", "knock", "jump", "duel"], no = dayNo(day), type = types[((no % 5) + 5) % 5], pool = TRACKS.filter(t => t.kind !== "drift"), t = pool[r()*pool.length | 0], names = seededShuffle(LEAGUE_DRIVERS, r);
     let wx = typeof setWeather === "function" ? ["clear", "clear", "rain", "night"][r()*4 | 0] : "clear"; if (t.theme === "snow" && wx === "rain") wx = "snow";
     const ratio = { race: [1.03, 1.07, 1.11, 1.16], duel: [1.03], knock: [1.04, 1.08, 1.12, 1.17] }[type] || [], cars = seededShuffle(CARS.map(c => c.id).filter(id => (SHOP[id] || {}).cls === "dirt"), r);
-    return { id: "daily_" + day, name: "Daily challenge", type, track: t.id, wx, laps: type === "knock" ? 4 : type === "clock" ? 2 : 3, car: "sct", cap: 0, ref: 0, prize: 100, rivals: ratio.map((q, i) => ({ name: names[i], color: BOT_COLORS[i], car: cars[i % cars.length], skill: 0.8, ratio: q })),
+    return { id: "daily_" + day, name: "Daily challenge", type, track: t.id, wx, laps: type === "knock" ? 4 : type === "clock" ? 2 : 3, car: "sct", cap: 0, ref: 0, prize: 70, rivals: ratio.map((q, i) => ({ name: names[i], color: BOT_COLORS[i], car: cars[i % cars.length], skill: 0.8, ratio: q })),
       extra: win => win && !info(day).done ? [["Daily bonus, day " + info(day).next, reward(info(day).next)]] : [], done() { openDaily(); }, back() { openDaily(); } };
   }
   on("career", d => {

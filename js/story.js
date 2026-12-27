@@ -1,6 +1,7 @@
 "use strict";
 // Career home and the story "Backyard to Champion": characters, talking scenes, chapter maps, race cards, progress.
-// Opens with openCareer(). Progress: Career.s.story = { seen: {scene: 1}, gifts: {id: 1}, tries: {event: times lost}, adj: {easy, normal, pro} } and Career.s.done[event id].
+// Opens with openCareer(). Progress: Career.s.story = { seen: {scene: 1}, gifts: {id: 1}, tries: {event: times lost}, adj: {easy, normal, pro}, s2: 1 = chapters 9 to 18 are open, sea: 1 or 2 = the part of the story last played, news: 1 = tell about the new chapters once } and Career.s.done[event id].
+// Chapters 9 to 18 and the pop-up stories are in js/stops.js.
 
 const Story = (() => {
   // ---------- small pictures ----------
@@ -15,9 +16,9 @@ const Story = (() => {
   const CAST = {
     bolt: { name: "Grandma Bolt", role: "Hobby shop", col: "#1f9d8f" }, milo: { name: "Milo", role: "Mechanic", col: "#2f6fd6" },
     clover: { name: "Clover", role: "Outlaw RC Park champ", col: "#ff6a1f" }, cole: { name: "Cole", role: "Canyon speed king", col: "#d9892b" }, ivy: { name: "Ivy Frost", role: "Ice grip specialist", col: "#5aa7d8" }, max: { name: "Max Volume", role: "Stadium headliner", col: "#e0428f" },
-    coral: { name: "Captain Coral", role: "Coastal circuit boss", col: "#e4584a" }, rivet: { name: "Rivet", role: "Track builder", col: "#e2b11f" }, nova: { name: "Neon Nova", role: "Drift legend", col: "#8d4cf0" }, comet: { name: "The Comet", role: "World Champion", col: "#ff6a1f" },
+    coral: { name: "Captain Coral", role: "Coastal circuit boss", col: "#e4584a" }, rivet: { name: "Rivet", role: "Track builder", col: "#e2b11f" }, nova: { name: "Neon Nova", role: "Drift legend", col: "#8d4cf0" }, comet: { name: "The Comet", role: "World Champion", col: "#ff6a1f" }, ...TOUR.cast,
   };
-  const HELM = {
+  const HELM = { ...TOUR.helm,
     bolt: { sh: "#242a34", sh2: "#161a21", st: "#1f9d8f", vis: "#38d9c8", suit: "#1b2028", suit2: "#11141a" },
     milo: { sh: "#1e3a6e", sh2: "#12254a", st: "#ff6a1f", vis: "#56ccf2", suit: "#1c283d", suit2: "#121a29" },
     clover: { sh: "#1a1e26", sh2: "#101318", st: "#ff5a1f", vis: "#19d3f3", suit: "#1a1e26", suit2: "#11141a" },
@@ -38,21 +39,22 @@ const Story = (() => {
   // event: [name, type, weather, laps, how good the rivals are on Easy help, prize share, goal]
   const DRIFT_TRACKS = ["docks", "touge"];
   const CH = [
-    { id: "c1", name: "Outlaw RC Park", title: "Pro dirt circuit", track: "farm", art: "farm", boss: "clover", bossCar: "monster", pay: 420, rec: [390, 400, 420, 440, 450, 470], names: ["Gravel Gus", "Apex Alex", "Torque", "Rumble"],
+    { id: "c1", name: "Outlaw RC Park", title: "Pro dirt circuit", track: "farm", art: "farm", boss: "clover", bossCar: "monster", pay: 280, rec: [390, 400, 420, 440, 450, 470], names: ["Gravel Gus", "Apex Alex", "Torque", "Rumble"],
       ev: [["First Heat", "race", "", 2, 0.5, 1], ["Trackside Duel", "duel", "", 2, 0.9, 1], ["Wet Clay Run", "race", "rain", 3, 0.9, 1], ["Beat the Clock", "clock", "", 3, 1.1, 1], ["Elimination Heat", "knock", "", 4, 1.1, 1.1], ["Clover's Pro Run", "race", "", 3, 1.3, 1.6]] },
-    { id: "c2", name: "Desert Canyon", title: "Red rock endurance", track: "desert", art: "desert", boss: "cole", bossCar: "baja", pay: 750, rec: [490, 500, 510, 520, 530, 550], names: ["Dune", "Baja Ben", "Mirage", "Sidewinder"],
+    { id: "c2", name: "Desert Canyon", title: "Red rock endurance", track: "desert", art: "desert", boss: "cole", bossCar: "baja", pay: 500, rec: [490, 500, 510, 520, 530, 550], names: ["Dune", "Baja Ben", "Mirage", "Sidewinder"],
       ev: [["Canyon Sprint", "race", "", 3, 1.2, 1], ["Red Rock Big Air", "jump", "", 3, 1.2, 1], ["High Noon Duel", "duel", "", 3, 1.35, 1], ["Midnight Canyon", "race", "night", 3, 1.4, 1], ["Canyon Knockout", "knock", "", 4, 1.45, 1.1], ["Cole's Canyon Final", "race", "", 4, 1.6, 1.6]] },
-    { id: "c3", name: "Snowy Pines", title: "Sub-zero rally", track: "snow", art: "snow", boss: "ivy", bossCar: "rally", pay: 1200, rec: [540, 550, 560, 570, 580, 600], names: ["Glacier", "Blizzard", "Spike", "Frostbite"],
+    { id: "c3", name: "Snowy Pines", title: "Sub-zero rally", track: "snow", art: "snow", boss: "ivy", bossCar: "rally", pay: 800, rec: [540, 550, 560, 570, 580, 600], names: ["Glacier", "Blizzard", "Spike", "Frostbite"],
       ev: [["Alpine Shakedown", "race", "snow", 3, 1.35, 1], ["Frozen Time Attack", "clock", "", 3, 1.35, 1], ["Ice Duel", "duel", "snow", 3, 1.45, 1], ["Snowbank Jumps", "jump", "", 3, 1.5, 1], ["Night Stage", "race", "night", 3, 1.55, 1.1], ["Ivy's Ice Final", "race", "snow", 4, 1.65, 1.6]] },
-    { id: "c4", name: "Sunset Stadium", title: "Under the floodlights", track: "stadium", art: "stadium", boss: "max", bossCar: "stadium", pay: 1800, rec: [580, 590, 600, 610, 620, 640], names: ["Nitro", "Boost", "Apex", "Overdrive"],
+    { id: "c4", name: "Sunset Stadium", title: "Under the floodlights", track: "stadium", art: "stadium", boss: "max", bossCar: "stadium", pay: 1200, rec: [580, 590, 600, 610, 620, 640], names: ["Nitro", "Boost", "Apex", "Overdrive"],
       ev: [["Opening Heat", "race", "night", 3, 1.65, 1], ["Stadium Big Air", "jump", "", 3, 1.65, 1], ["Main Stage Duel", "duel", "", 3, 1.75, 1], ["Lights-Out Knockout", "knock", "night", 4, 1.8, 1], ["Time Attack", "clock", "", 3, 1.85, 1.1], ["Max's Main Event", "race", "night", 4, 1.95, 1.6]] },
-    { id: "c5", name: "Pirate Beach", title: "Coastal speedway", track: "beach", art: "beach", boss: "coral", bossCar: "rail", pay: 2500, rec: [600, 610, 620, 630, 640, 660], names: ["Riptide", "Breaker", "Tide", "Jetty"],
+    { id: "c5", name: "Pirate Beach", title: "Coastal speedway", track: "beach", art: "beach", boss: "coral", bossCar: "rail", pay: 1650, rec: [600, 610, 620, 630, 640, 660], names: ["Riptide", "Breaker", "Tide", "Jetty"],
       ev: [["Low Tide Sprint", "race", "", 3, 1.75, 1], ["Coastline Clock", "clock", "", 3, 1.75, 1], ["Squall Run", "race", "rain", 3, 1.85, 1], ["Dune Launch", "jump", "", 3, 1.9, 1], ["Coastal Knockout", "knock", "", 4, 1.95, 1.1], ["Coral's Beach Final", "race", "", 4, 2.05, 1.6]] },
-    { id: "c6", name: "Night Construction", title: "Steel & clay", track: "city", art: "city", boss: "rivet", bossCar: "muscle", pay: 3200, rec: [640, 650, 660, 670, 680, 700], names: ["Steel", "Grinder", "Spark", "Torque"],
+    { id: "c6", name: "Night Construction", title: "Steel & clay", track: "city", art: "city", boss: "rivet", bossCar: "muscle", pay: 2150, rec: [640, 650, 660, 670, 680, 700], names: ["Steel", "Grinder", "Spark", "Torque"],
       ev: [["Night Shift", "race", "night", 3, 1.9, 1], ["Crane Duel", "duel", "night", 3, 1.9, 1], ["Scaffold Leap", "jump", "", 3, 1.95, 1], ["Wet Concrete Knockout", "knock", "rain", 4, 2, 1], ["Midnight Clock", "clock", "night", 3, 2.05, 1.1], ["Rivet's Pro Heat", "race", "night", 4, 2.15, 1.6]] },
-    { id: "c7", name: "Slide Street", title: "Sideways is faster", track: "touge", tracks: ["docks", "touge", "docks", "airfield", "touge", "docks"], art: "drift", boss: "nova", bossCar: "slide", pay: 3200, rec: [480, 490, 500, 510, 520, 540], names: ["Skid", "Turbo Tess", "Smokey", "Zigzag"],
+    { id: "c7", name: "Slide Street", title: "Sideways is faster", track: "touge", tracks: ["docks", "touge", "docks", "airfield", "touge", "docks"], art: "drift", boss: "nova", bossCar: "slide", pay: 2150, rec: [480, 490, 500, 510, 520, 540], names: ["Skid", "Turbo Tess", "Smokey", "Zigzag"],
       ev: [["Dock Slides", "drift", "", 2, 1.2, 1], ["Mountain Duel", "duel", "", 2, 1.3, 1], ["Harbour Night Drift", "drift", "night", 2, 1.3, 1], ["Runway Sprint", "race", "", 3, 1.4, 1], ["Rain on the Pass", "drift", "rain", 2, 1.4, 1.1], ["Neon Nova Final", "race", "night", 3, 1.5, 1.6]] },
-    { id: "c8", name: "The Grand Final", title: "World Championship", track: "stadium", art: "final", boss: "comet", bossCar: "volt", final: true, pay: 12000, rec: [720], names: [], ev: [["The Grand Final", "race", "night", 5, 2.2, 1]] },
+    { id: "c8", name: "The Grand Final", title: "World Championship", track: "stadium", art: "final", boss: "comet", bossCar: "volt", final: true, pay: 8000, rec: [720], names: [], ev: [["The Grand Final", "race", "night", 5, 2.2, 1]] },
+    ...TOUR.ch.map(c => ({ ...c, tour: true, rec: c.ev.map((_, i) => c.min + 15 + i*9) })),
   ];
   const tap = (keys, touch) => isTouch ? touch : keys;
   const SCENES = {
@@ -99,7 +101,7 @@ const Story = (() => {
     "c8:in": [["milo", "wow", "It's an invitation! The Grand Final! Against EVERYBODY!"], ["bolt", "smug", "And against The Comet, the old champion. Nobody has ever seen the face inside that helmet."], ["milo", "smug", "Grandma Bolt, why are you holding a helmet?"], ["bolt", "wow", "This? This is a... soup pot."]],
     "c8-b:pre": [["comet", "happy", "..."], ["milo", "wow", "The Comet never talks."], ["clover", "happy", "Go on, shop kid! Beat them all!"], ["max", "happy", "BEAT THEM ALL! EXCEPT ME!"]],
     "c8-b:win": [["comet", "happy", "Phew! It's hot in here."], ["milo", "wow", "I know that voice. GRANDMA BOLT?!"], ["bolt", "happy", "Champion for thirty years. I was waiting for somebody good enough to beat me."], ["bolt", "happy", () => "Every champion needs a champion's car. Take mine. You earned it, " + Career.s.team + "."], ["milo", "sad", "So we never had a soup pot?"]],
-    "c8-b:lose": [["comet", "happy", "..."], ["milo", "smug", "I think that means: try again."]],
+    "c8-b:lose": [["comet", "happy", "..."], ["milo", "smug", "I think that means: try again."]], ...TOUR.scenes,
   };
   const GIFTS = {      // given once, after a scene
     "c1-b": { part: "shocks" }, "c2": { tire: "sand" }, "c6-b": { car: "slide" }, "c8-b": { car: "volt", drive: true },
@@ -109,12 +111,14 @@ const Story = (() => {
   const obj = o => o && typeof o === "object" && !Array.isArray(o) ? o : {};
   const S = () => { const s = Career.s.story; for (const k of ["seen", "gifts", "tries", "adj"]) s[k] = obj(s[k]); return s; };
   const chapters = () => CH.filter(c => (c.tracks || [c.track]).some(t => TRACKS.some(q => q.id === t)));
+  const part = n => chapters().filter(c => !!c.tour === (n === 2));      // 1: the way to the Grand Final, 2: Team Zero
   const eid = (c, i) => c.id + "-" + (i === c.ev.length - 1 ? "b" : i + 1);
   const rec = id => obj(Career.s.done[id]), played = id => rec(id).n > 0, won = id => !!rec(id).won, bossId = c => eid(c, c.ev.length - 1);
-  const chOpen = c => { const L = chapters(), k = L.indexOf(c); return k <= 0 || L.slice(0, k).every(q => won(bossId(q))); };
+  const tourOpen = () => !!S().s2 || won("c8-b"), season = () => tourOpen() && S().sea === 2 ? 2 : 1;
+  const chOpen = c => { if (c.tour && !tourOpen()) return false; const L = part(c.tour ? 2 : 1), k = L.indexOf(c); return k <= 0 || L.slice(0, k).every(q => won(bossId(q))); };
   const evOpen = (c, i) => { if (!chOpen(c)) return false; let left = 0; for (let k = 0; k < i; k++) if (!played(eid(c, k))) left++; return left <= 1; };      // in order, but one may be skipped
   function current() {                                            // where the story is now
-    const L = chapters(), c = L.find(q => !won(bossId(q))); if (!c) return { c: L[L.length - 1], i: L[L.length - 1].ev.length - 1, end: true };
+    const L = part(season()), c = L.find(q => !won(bossId(q))); if (!c) return { c: L[L.length - 1], i: L[L.length - 1].ev.length - 1, end: true };
     let i = c.ev.findIndex((e, k) => !played(eid(c, k))); if (i < 0) i = c.ev.length - 1; return { c, i };
   }
 
@@ -123,21 +127,39 @@ const Story = (() => {
   const HAS = t => t === "race" || t === "duel" || typeof EVENT_TYPES !== "undefined" && !!EVENT_TYPES[t];
   const RULE = { race: ["Race", "First over the line wins."], duel: ["Duel", "You against one rival."], clock: ["Beat the clock", "No rivals. Finish before the time runs out."], knock: ["Knockout", "Every lap, the last car is out. Don't be last."], jump: ["Big air", "Long, clean jumps score points."], drift: ["Drift", "Long, smooth slides score points."] };
   const WX = { clear: "Dry", rain: "Rain", snow: "Snowing", night: "Night" }, GROUND = { dirt: "dirt", sand: "sand", snow: "snow", wet: "wet ground", road: "road" };
-  function carFor(c) {                                             // the slide chapter needs a slide car: yours if you are in one, or else your best one
-    if (c.art !== "drift" || SHOP[Career.s.car].cls === "drift") return Career.s.car;
+  function carFor(c, i) {                                             // the slide chapter needs a slide car: yours if you are in one, or else your best one
+    if ((c.tour ? c.ev[i][1] !== "drift" : c.art !== "drift") || SHOP[Career.s.car].cls === "drift") return Career.s.car;
     const own = Object.keys(Career.s.cars).filter(id => SHOP[id].cls === "drift" && Career.exists(id)).sort((a, b) => Career.stats(b).rating - Career.stats(a).rating); return own[0] || Career.s.car;
   }
+  // chapters 9 to 18: rivals are measured against your own car. A better car than the stop asks for helps, but less and less. After 3 lost races in a row they slow down a little
+  const TOUR_HELP = { easy: 1, normal: 1.1, pro: 1.12 };          // how much slower a child drives than the Easy help with only the gas pressed
+  function tourRef(c, i, car) {
+    const s = S(), h = getAssist(), d = Career.stats(car).rating - c.rec[i], adv = d < 40 ? Math.max(-60, d) : 40 + 0.25*(d - 40), adj = Number.isFinite(+s.adj[h]) ? +s.adj[h] : 0, lost = +s.tries[eid(c, i)] || 0;
+    return Math.exp(0.00045*adv)*TOUR_HELP[h]*(1 - 0.02*adj)*(1 + Math.min(0.04, 0.01*Math.max(0, lost - 2)));
+  }
+  const tourRatio = (c, i) => Math.max(0.955, 1.025 - 0.006*part(2).indexOf(c) - 0.003*i - (i === c.ev.length - 1 ? 0.006 : 0));
   function level(c, i) {                                           // rival skill for this player: driving help, their car, how it has been going, and tries at this event
     const s = S(), h = getAssist(), n = v => Number.isFinite(+v) ? +v : 0;
-    let base = c.ev[i][4]; if (c.final) { const L = chapters(), p = L[L.length - 2]; base = Math.min(base, p ? p.ev[p.ev.length - 1][4] + 0.05 : base); }
-    const slow = Math.max(0, Math.min(0.5, 0.002*((c.rec[i] || c.rec[0]) - Career.stats(carFor(c)).rating)));      // just bought a new car without parts? they wait a little
+    let base = c.ev[i][4]; if (c.final) { const L = part(1), p = L[L.length - 2]; base = Math.min(base, p ? p.ev[p.ev.length - 1][4] + 0.05 : base); }
+    const slow = Math.max(0, Math.min(0.5, 0.002*((c.rec[i] || c.rec[0]) - Career.stats(carFor(c, i)).rating)));      // just bought a new car without parts? they wait a little
     return base + HELP[h] - slow + Math.max(-0.9, Math.min(0.8, n(s.adj[h]))) - Math.min(1, 0.2*n(s.tries[eid(c, i)]));
   }
+  // [seconds or points on Easy with only the gas pressed, with a car just good enough for the stop]. Measured with t/goals.py: measure again when a stop, a track or the cars change
+  const TOUR_GOAL = {};
+  function buildTour(c, i) {
+    const e = c.ev[i], id = eid(c, i), boss = i === c.ev.length - 1, x = e[6] || {}, type = HAS(e[1]) ? e[1] : "race", track = c.tracks ? c.tracks[i] : c.track, car = carFor(c, i), ref = tourRef(c, i, car), r0 = tourRatio(c, i), k = part(2).indexOf(c), wx = typeof setWeather === "function" && e[2] || "clear";
+    const rivals = [], n = type === "duel" ? 1 : type === "knock" ? 5 : boss ? 5 : 4, twin = c.mirror && Career.s.cars[car];
+    if (!/clock|jump|drift/.test(type)) for (let q = 0; q < n; q++) { const b = boss && !q, list = c.cars.filter(Career.exists); rivals.push({ name: b ? CAST[c.boss].name : c.names[(q + i) % c.names.length], who: b ? c.boss : undefined, boss: b, color: twin ? twin.color : b ? CAST[c.boss].col : BOT_COLORS[(q*2 + i) % BOT_COLORS.length], car: twin ? car : b ? Career.exists(c.bossCar) ? c.bossCar : "rally" : list[(q + i) % list.length], look: twin ? { ...twin.look } : b ? { paint: k + 9, kit: k + 9 } : undefined, skill: Math.min(2.4, 1.7 + 0.07*k), ratio: r0 + q*0.025 }); }
+    const help = TOUR_HELP[getAssist()], ease = help*(1 + Math.min(0.06, 0.015*Math.max(0, (+S().tries[id] || 0) - 2))), g = TOUR_GOAL[id];
+    const goal = type === "clock" && g ? Math.round(g*r0*ease*2)/2 : type === "jump" && g ? Math.round(g*(0.84 + 0.012*k)/ease/50)*50 : type === "drift" && typeof driftGoal === "function" ? driftGoal(track, e[3], 0.3 + 0.05*i - (ease - 1)*0.9) : 0;
+    return { id, name: e[0], track, rev: !!c.rev, storm: !!x.storm, laps: e[3], type, wx, prize: Math.round(c.pay*e[5]/10)*10, first: boss ? c.bonus || Math.round(c.pay*1.2/50)*50 : 0, car, rivals, goal, adv: ref, min: type === "drift" ? 0 : c.min, boss, story: true, chap: c, idx: i, rec: c.rec[i], done: r => finished(c, i, r), back: () => openStory(c, i) };
+  }
   function build(c, i) {
+    if (c.tour) return buildTour(c, i);
     const e = c.ev[i], id = eid(c, i), boss = i === c.ev.length - 1, want = c.tracks ? c.tracks[i] : c.track, here = t => TRACKS.some(q => q.id === t);
     const track = here(want) ? want : (c.tracks || []).find(here) || c.track, type = HAS(e[1]) ? e[1] : "race", wx = typeof setWeather === "function" && e[2] || "clear", k = level(c, i), cars = ["buggy", "rally", "stadium", "truggy", "sct"];
     let rivals = [];
-    if (c.final) rivals = [{ who: "comet", car: "volt" }, ...chapters().filter(q => !q.final).reverse().map(q => ({ who: q.boss, car: q.bossCar }))].slice(0, 7).map((r, n) => ({ name: CAST[r.who].name, who: r.who, color: CAST[r.who].col, car: Career.exists(r.car) ? r.car : "rally", skill: k - n*0.12, boss: n === 0 }));
+    if (c.final) rivals = [{ who: "comet", car: "volt" }, ...part(1).filter(q => !q.final).reverse().map(q => ({ who: q.boss, car: q.bossCar }))].slice(0, 7).map((r, n) => ({ name: CAST[r.who].name, who: r.who, color: CAST[r.who].col, car: Career.exists(r.car) ? r.car : "rally", skill: k - n*0.12, boss: n === 0 }));
     else {
       if (boss || type === "duel" && i === 2) rivals.push({ name: CAST[c.boss].name, who: c.boss, color: CAST[c.boss].col, car: Career.exists(c.bossCar) ? c.bossCar : "rally", skill: k, boss });
       const n = type === "duel" ? 1 : type === "knock" ? 4 : id === "c1-1" ? 2 : 3;
@@ -145,7 +167,7 @@ const Story = (() => {
     }
     const goal = goalFor(type, c, i, track); if (/clock|jump|drift/.test(type)) rivals = [];
     const prize = Math.round(c.pay*e[5]/10)*10, laps = e[3];
-    return { id, name: e[0], track, laps, type, wx, prize, first: boss ? Math.round(c.pay*(c.final ? 0.5 : 1.2)/50)*50 : 0, car: carFor(c), rivals, goal, boss, story: true, chap: c, idx: i, rec: c.rec[i] || c.rec[0], done: r => finished(c, i, r), back: () => openStory(c, i) };
+    return { id, name: e[0], track, laps, type, wx, prize, first: boss ? Math.round(c.pay*(c.final ? 0.5 : 1.2)/50)*50 : 0, car: carFor(c, i), rivals, goal, boss, story: true, chap: c, idx: i, rec: c.rec[i] || c.rec[0], done: r => finished(c, i, r), back: () => openStory(c, i) };
   }
   // seconds for "clock" (gold; bronze is 12% slower), points for "jump" and "drift". Measured: 3 laps with a car of rating 393 on Easy, only holding gas
   const T0 = { farm: 48, desert: 37.8, snow: 36, stadium: 42.4, beach: 55, city: 43.7 }, J0 = { farm: 1065, desert: 1370, snow: 795, stadium: 1425, beach: 1900, city: 830 };
@@ -158,12 +180,12 @@ const Story = (() => {
   }
 
   // rivals slower than the slowest bots, for children who are just starting on Normal
-  on("career", d => { if (d.why !== "start" || !d.ev.story) return; d.ev.rivals.forEach((r, i) => { const o = others.get("bot" + i); if (o && r.skill < 0) o.pace = Math.max(0.7, 1 + r.skill*0.22); }); });
+  on("career", d => { if (d.why !== "start" || !d.ev.story) return; d.ev.rivals.forEach((r, i) => { const o = others.get("bot" + i); if (o && r.skill < 0 && !r.ratio) o.pace = Math.max(0.7, 1 + r.skill*0.22); }); });
   // every result, also after "Try again": rivals get a little faster when you win and slower when you lose. The next try starts with the new numbers
   on("career", d => {
     if (d.why !== "result" || !d.res.ev.story) return; const r = d.res, ev = r.ev, s = S(), h = getAssist(), a = Number.isFinite(+s.adj[h]) ? +s.adj[h] : 0, podium = r.place <= (r.of > 3 ? 2 : 1);
-    s.adj[h] = +Math.max(-0.9, Math.min(0.8, a + (r.won ? 0.06 : podium ? -0.05 : -0.14))).toFixed(2); if (r.won) delete s.tries[ev.id]; else s.tries[ev.id] = (+s.tries[ev.id] || 0) + 1;
-    Career.save(); const n = build(ev.chap, ev.idx); ev.rivals = n.rivals; ev.goal = n.goal;
+    if (!ev.chap.tour) s.adj[h] = +Math.max(-0.9, Math.min(0.8, a + (r.won ? 0.06 : podium ? -0.05 : -0.14))).toFixed(2); if (r.won) delete s.tries[ev.id]; else s.tries[ev.id] = (+s.tries[ev.id] || 0) + 1;
+    Career.save(); const n = build(ev.chap, ev.idx); ev.rivals = n.rivals; ev.goal = n.goal; ev.adv = n.adv;
   });
   // without js/leagues.js + js/events.js there is no pay-out screen: go on by ourselves
   on("career", d => { if (d.why === "result" && d.res.ev.story && typeof careerResults !== "function") { const e = d.res.ev; setTimeout(() => { if (Career.ev === e) Career.next(); }, 3200); } });
@@ -178,7 +200,7 @@ const Story = (() => {
     }
     s.gifts[id] = 1; const car = Career.s.car;
     if (g.tire) { if (Career.mine().tires.includes(g.tire)) { Career.buyTire(car, g.tire); return ""; } Career.earn(TIRE_TYPES[g.tire].price); Career.buyTire(car, g.tire); return "New: " + TIRE_TYPES[g.tire].name; }
-    const lv = Career.mine().parts[g.part] + 1, p = partById(g.part); if (lv > 2) { Career.earn(400); return "You got " + money(400); }
+    const lv = Career.mine().parts[g.part] + 1, p = partById(g.part); if (lv > 3) { Career.earn(250); return "You got " + money(250); }
     Career.earn(Career.partPrice(car, g.part, lv)); Career.buyPart(car, g.part); return "New part: " + p.lv[lv] + " " + p.name.toLowerCase();
   }
   let resume = null;                                              // what to go on with when the player comes back from the garage
@@ -186,11 +208,11 @@ const Story = (() => {
     show("menu", false); setTimeout(() => { if (PANELS.some(p => p !== "career" && p !== "story" && $(p) && $(p).classList.contains("show")) || state !== "menu") resume = () => after1(c, i, r); else after1(c, i, r); }, 0);
   }
   function after1(c, i, r) {
-    const id = eid(c, i), s = S(), boss = i === c.ev.length - 1;
-    const go = () => { const n = current(); if (r && r.first && boss) { if (n.end) openHome(); else openStory(n.c, n.i); } else openStory(c, n.c === c ? n.i : i); }; if (!r) return go();
+    const id = eid(c, i), s = S(), boss = i === c.ev.length - 1, no = chapters().indexOf(c) + 1, prize = boss && r && r.won ? Career.reward(no) : null; if (r && r.first && id === "c8-b") { s.sea = 2; Career.save(); }
+    const go = () => { const n = current(); if (r && r.first && boss) { if (n.end || c.final) openHome(); else openStory(n.c, n.i); } else openStory(c, n.c === c ? n.i : i); }; if (!r) return go();
     const key2 = boss ? id + (r.won ? ":win" : ":lose") : id + ":post";
     if (boss && !r.won) { SCENES[key2] && s.tries[id] <= 2 ? talk(SCENES[key2], c, go) : go(); }
-    else once(key2, c, () => { const g = r.won || !boss ? gift(id) : ""; if (g) note(g); go(); });
+    else once(key2, c, () => { const g = r.won || !boss ? gift(id) : ""; if (g) note(g); prize ? handOver(no, go) : go(); });
   }
   function once(k, c, then) { const s = S(), L = SCENES[k]; if (!L || s.seen[k]) return then(); s.seen[k] = 1; Career.save(); const wet = typeof setWeather === "function", lines = L.filter(l => !l[3] || wet); lines.length ? talk(lines, c, then) : then(); }
 
@@ -214,6 +236,7 @@ const Story = (() => {
   function openHome() {
     if (state !== "menu") leaveAll(); if (resume) { const f = resume; resume = null; show("menu", false); return f(); }
     if (won("c6-b")) gift("c6-b"); if (won("c8-b")) gift("c8-b");      // presents that were not in the game yet
+    if (S().news) { const s = S(); s.sea = 2; s.seen.hello = 1; delete s.news; Career.save(); view = "home"; showroom(true); renderHome(); show("menu", false); show("story", false); show("career", true); return talk(SCENES.news, null, openHome); }
     show("menu", false); show("story", false); view = "home"; showroom(true); renderHome(); show("career", true);
     once("hello", null, () => { const b = home.querySelector(".btn.hot"); if (b) b.focus({ preventScroll: true }); });
   }
@@ -247,6 +270,7 @@ const Story = (() => {
     beach: { land: "#ecd29a", dark: "#dcbd7e", light: "#f6e3b8", road: "#b98b52", edge: "#97703c", sea: "#2f9fb0", things: ["palm", "palm", "ship", "brolly", "rock", "chest"] },
     city: { land: "#2c3340", dark: "#232936", light: "#374050", road: "#6b5a49", edge: "#4a3e33", things: ["crane", "cones", "digger", "house", "cones", "lamp"] },
     drift: { land: "#28243c", dark: "#1f1c30", light: "#342f4e", road: "#4a4a58", edge: "#ff4fd8", things: ["boxes", "tyres", "lamp", "boxes", "cones", "house"] },
+    ...TOUR.art,
     final: { land: "#4a2f45", dark: "#3b2538", light: "#5e3d57", road: "#b07f4d", edge: "#7d5633", things: ["stand", "lamp", "flags", "stand", "lamp", "flags"] },
   };
   const SPR = {      // small scenery, standing on 0,0. flat, lit from the left
@@ -294,18 +318,19 @@ const Story = (() => {
     return { pos, tall, svg: `<svg class="land" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><rect width="${w}" height="${h}" fill="${a.land}"/>${hills}${sea}<g fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="${d}" stroke="${a.edge}" stroke-width="${rw + 9*k}"/><path d="${d}" stroke="${a.road}" stroke-width="${rw}"/><path d="${d}" stroke="#fff" stroke-width="${3.5*k}" stroke-dasharray="${11*k} ${15*k}" opacity=".32"/>${reach ? `<path d="${reach}" stroke="#ff6a1f" stroke-width="${7*k}" stroke-dasharray="${15*k} ${13*k}"/>` : ""}</g>${put.map(p => `<g transform="translate(${p.x | 0} ${p.y | 0}) scale(${(k*(0.95 + R()*0.25)).toFixed(2)})">${SPR[p.t]}</g>`).join("")}</svg>` };
   }
   function openStory(c, i) {
-    if (state !== "menu") leaveAll(); const n = current(); chap = c && chOpen(c) ? c : n.c; sel = i ?? (chap === n.c ? n.i : 0);
+    if (state !== "menu") leaveAll(); if (c && chOpen(c) && S().sea !== (c.tour ? 2 : 1)) { S().sea = c.tour ? 2 : 1; Career.save(); } const n = current(); chap = c && chOpen(c) ? c : n.c; sel = i ?? (chap === n.c ? n.i : 0);
     show("menu", false); show("career", false); view = "map"; renderMap(); show("story", true); focusNode();
     once(chap.id + ":in", chap, () => { const g = gift(chap.id); if (g) note(g); focusNode(); });
   }
   const focusNode = () => setTimeout(() => { const b = map.querySelector(".go1") || map.querySelector(".nd.open"); if (b && view === "map" && !say.classList.contains("show")) b.focus({ preventScroll: true }); }, 40);
   function renderMap() {
-    const L = chapters(), k = L.indexOf(chap), n = current(), box = map.querySelector(".sheet"), here = n.c === chap && !n.end, beaten = won(bossId(chap)); map.classList.remove("card");
-    box.innerHTML = `<header><button class="ib bk" aria-label="Back">${I("back")}</button><div class="ttl"><h2>${esc(chap.name)}</h2><p>${esc(chap.title)}</p></div><nav aria-label="Chapters">${L.map((c, i) => `<button class="pip${c === chap ? " on" : ""}${won(bossId(c)) ? " won" : ""}" data-c="${i}" ${chOpen(c) ? "" : "disabled"} aria-label="${chOpen(c) ? esc(c.name) : "Closed"}" title="${chOpen(c) ? esc(c.name) : "Beat the boss before this one"}">${chOpen(c) ? c.final ? I("cup") : i + 1 : I("lock")}</button>`).join("")}</nav><span class="cash plate"></span></header>
+    const all = chapters(), L = part(chap.tour ? 2 : 1), n = current(), box = map.querySelector(".sheet"), here = n.c === chap && !n.end, beaten = won(bossId(chap)); map.classList.remove("card");
+    box.innerHTML = `<header><button class="ib bk" aria-label="Back">${I("back")}</button><div class="ttl"><h2>${esc(chap.name)}</h2><p>${esc(chap.title)}</p></div>${tourOpen() ? `<div class="seas" role="group" aria-label="Part of the story">${[1, 2].map(q => `<button data-s="${q}" class="${(chap.tour ? 2 : 1) === q ? "on" : ""}" aria-pressed="${(chap.tour ? 2 : 1) === q}">${q === 1 ? "1–8" : "9–18"}</button>`).join("")}</div>` : ""}<nav aria-label="Chapters">${L.map((c, i) => `<button class="pip${c === chap ? " on" : ""}${won(bossId(c)) ? " won" : ""}" data-c="${i}" ${chOpen(c) ? "" : "disabled"} aria-label="${chOpen(c) ? esc(c.name) : "Closed"}" title="${chOpen(c) ? esc(c.name) : "Beat the boss before this one"}">${chOpen(c) ? c.final || c.id === "c18" ? I("cup") : all.indexOf(c) + 1 : I("lock")}</button>`).join("")}</nav><span class="cash plate"></span></header>
       <div class="field"></div>
       <footer><div class="who">${portrait(chap.boss, beaten ? "happy" : "smug")}<p><b>${esc(CAST[chap.boss].name)}</b><span>${beaten ? "Beaten! You can race here again any time." : esc(CAST[chap.boss].role)}</span></p></div>${typeof openGarage === "function" ? `<button class="btn gar">${I("garage")}Garage</button>` : ""}${here ? `<button class="btn hot go1">Next: ${esc(chap.ev[n.i][0])}</button>` : beaten && !n.end ? `<button class="btn hot go1 fwd">Go to ${esc(n.c.name)}</button>` : ""}</footer>`;
     bind(box, { ".bk": openHome, ".gar": () => toGarage(() => openStory(chap)), ".go1": () => here ? openCard(chap, n.i) : openStory(n.c, n.i) });
     for (const b of box.querySelectorAll(".pip")) b.onclick = () => openStory(L[+b.dataset.c]);
+    for (const b of box.querySelectorAll(".seas button")) b.onclick = () => { S().sea = +b.dataset.s; Career.save(); openStory(); };
     cash(); drawField();
   }
   function drawField() {
@@ -318,7 +343,7 @@ const Story = (() => {
       const id = eid(chap, i), w1 = won(id), next = n.c === chap && n.i === i && !n.end;
       return `<i class="${w1 ? "done" : next ? "cur" : ""}"></i>`;
     }).join("");
-    const banner = `<div class="f1-banner"><div class="f1-meta"><span class="f1-tag">ROUND 0${chNum}</span><span class="f1-sub">${esc(trk.name)}<small>NITRO CHAMPIONSHIP MAP</small></span></div><div class="f1-prog"><div class="f1-segs">${segs}</div><span class="f1-cnt">${cleared}/${total} CLEARED</span></div></div>`;
+    const banner = `<div class="f1-banner"><div class="f1-meta"><span class="f1-tag">ROUND ${chNum < 10 ? "0" + chNum : chNum}</span><span class="f1-sub">${esc(trk.name)}<small>NITRO CHAMPIONSHIP MAP</small></span></div><div class="f1-prog"><div class="f1-segs">${segs}</div><span class="f1-cnt">${cleared}/${total} CLEARED</span></div></div>`;
 
     // S-curve F1/street-racing road waypoints (snakes 1->2->3 across top, hairpin right, 4->5->6 across bottom)
     const snakeOrder = total <= 3 ? chap.ev.map((_, i) => i) : [0, 1, 2, 5, 4, 3].filter(i => i < total);
@@ -353,7 +378,7 @@ const Story = (() => {
         <span class="pin">${stopNum}</span>
         <div class="nd-top"><em class="heat">${heat}</em>${wx !== "clear" ? `<span class="wx">${I(wx)}${esc(WX[wx])}</span>` : ""}${badge}</div>
         <div class="nd-mid"><i class="nd-ic">${boss ? portrait(chap.boss, w1 ? "happy" : "smug") : o ? I(t) : I("lock")}</i><div class="nd-txt"><b>${esc(e[0])}</b><small>${esc(kind)} · ${e[3]} laps</small></div></div>
-        <div class="nd-bot"><span class="pz">${money(w1 ? Math.round(prize/2) : prize)}</span>${boss && !w1 ? `<span class="btag">BOSS SHOWDOWN</span>` : ""}</div>
+        <div class="nd-bot"><span class="pz">${money(Math.round(prize*Career.cutOf(id)/5)*5)}</span>${boss && !w1 ? `<span class="btag">BOSS SHOWDOWN</span>` : ""}</div>
       </button>`;
     };
 
@@ -377,20 +402,39 @@ const Story = (() => {
     return { t: now.name, d: T1.name + " grip better on " + GROUND[g] + ". " + money(T1.price) + " in the Garage." };
   }
   function renderCard() {
-    const ev = build(chap, sel), id = ev.id, d = rec(id), track = TRACKS.find(t => t.id === ev.track), st = Career.stats(ev.car), th = tireHint(ev), RT = typeof EVENT_TYPES !== "undefined" && EVENT_TYPES[ev.type] || {}, low = ev.rec - st.rating, pct = v => Math.max(4, Math.min(100, (v - 250)/6.5)), box = map.querySelector(".sheet");
+    const ev = build(chap, sel), id = ev.id, d = rec(id), track = TRACKS.find(t => t.id === ev.track), st = Career.stats(ev.car), th = tireHint(ev), RT = typeof EVENT_TYPES !== "undefined" && EVENT_TYPES[ev.type] || {}, low = ev.rec - st.rating, pct = v => Math.max(4, Math.min(100, (v - 250)/11)), box = map.querySelector(".sheet");
+    const no = chapters().indexOf(chap) + 1, W = REWARDS[no], prizes = W ? [...(W.part ? [W.name] : []), W.paint + " paint", W.kit + " body kit"] : [], shut = ev.min > st.rating, story = STOPS[id];
     const goal = ev.goal ? ev.type === "clock" ? `Finish in <b>${fmt(ev.goal)}</b>` : `Get <b>${ev.goal.toLocaleString("en-US")}</b> points` : "";
     map.classList.add("card");
-    box.innerHTML = `<header><button class="ib bk" aria-label="Back">${I("back")}</button><div class="ttl"><h2>${esc(ev.name)}</h2><p>${esc(track.name)}</p></div><span class="cash plate"></span></header>
-      <div class="cd"><section class="shape" style="--land:${ART[chap.art].land};--dk:${ART[chap.art].dark}">${trackSvg(track)}<ul><li>${I("race")}${ev.laps} laps</li><li>${I(ev.wx)}${WX[ev.wx]}</li></ul></section>
+    box.innerHTML = `<header><button class="ib bk" aria-label="Back">${I("back")}</button><div class="ttl"><h2>${esc(ev.name)}</h2><p>${esc(track.name)}${ev.rev ? ", backwards" : ""}</p></div>${story ? `<button class="btn tale">${icon("book")}Story</button>` : ""}<span class="cash plate"></span></header>
+      <div class="cd"><section class="shape" style="--land:${ART[chap.art].land};--dk:${ART[chap.art].dark}">${trackSvg(track)}<ul><li>${I("race")}${ev.laps} laps</li><li>${I(ev.wx)}${ev.storm ? "Storm" : WX[ev.wx]}</li></ul></section>
       <section class="info"><div class="rule">${I(ev.type)}<p><b>${esc(RT.name || RULE[ev.type][0])}</b><span>${esc(RT.how || RULE[ev.type][1])}</span></p></div>
         ${goal ? `<p class="goal">${goal}</p>` : `<ul class="riv">${ev.rivals.map(r => `<li class="${r.boss ? "boss" : ""}">${r.who ? portrait(r.who, "smug") : `<i style="color:${r.color}">${CAR_SVG(r.car)}</i>`}<span>${esc(r.name)}</span></li>`).join("")}</ul>`}
-        <dl><div class="pz"><dt>Prize</dt><dd>${money(d.won ? ev.prize/2 : ev.prize)}${ev.first && !d.won ? `<small>plus ${money(ev.first)} for beating ${esc(CAST[chap.boss].name)}</small>` : d.won ? `<small>You won this one already</small>` : ""}</dd></div>
-        <div class="rt"><dt>Your car</dt><dd><b class="${low > 25 ? "low" : ""}">${st.rating}</b><span class="bar"><i style="width:${pct(st.rating)}%"></i><u style="left:${pct(ev.rec)}%"></u></span><small>${esc(carById(ev.car).name)}. ${low > 60 ? "This will be hard. New parts will help." : low > 25 ? "One more part would help." : "Good for this race."} <em>Aim for ${ev.rec}</em></small></dd></div>
+        <dl><div class="pz"><dt>Prize</dt><dd>${money(Math.round(ev.prize*Career.cutOf(id)/5)*5)}${ev.first && !d.won ? `<small>plus ${money(ev.first)} for beating ${esc(CAST[chap.boss].name)}</small>` : d.won ? `<small>You won this one already</small>` : ""}${ev.boss && prizes.length ? `<small class="gets">${d.won ? "You have" : "You also win"}: ${esc(prizes.join(", "))}</small>` : ""}</dd></div>
+        <div class="rt"><dt>Your car</dt><dd><b class="${shut || low > 25 ? "low" : ""}">${st.rating}</b><span class="bar"><i style="width:${pct(st.rating)}%"></i><u style="left:${pct(ev.rec)}%"></u></span><small>${esc(carById(ev.car).name)}. ${shut ? "Too slow for this race: you need <strong>" + ev.min + "</strong>. Put new parts on, or take a better car." : low > 60 ? "This will be hard. New parts will help." : low > 25 ? "One more part would help." : "Good for this race."} <em>Aim for ${ev.rec}</em></small></dd></div>
         <div class="ti"><dt>Tires</dt><dd>${esc(th.t)}<small>${esc(th.d)}</small>${th.b ? `<button class="btn sm swap">${th.b}</button>` : ""}</dd></div></dl></section></div>
-      <footer><button class="btn quiet bk">Back</button>${typeof openGarage === "function" ? `<button class="btn gar">${I("garage")}Garage</button>` : ""}<button class="btn hot run">Race</button></footer>`;
-    bind(box, { ".bk": back, ".gar": () => toGarage(() => openCard(chap, sel)), ".swap": th.f, ".run": () => run(chap, sel) }); cash();
+      <footer><button class="btn quiet bk">Back</button>${typeof openGarage === "function" ? `<button class="btn gar">${I("garage")}Garage</button>` : ""}${shut ? `<button class="btn hot run" disabled>${icon("lock")}Rating ${ev.min}</button>` : `<button class="btn hot run">Race</button>`}</footer>`;
+    bind(box, { ".bk": back, ".gar": () => toGarage(() => openCard(chap, sel)), ".swap": th.f, ".run": () => run(chap, sel), ".tale": () => tell(id, ev) }); cash();
+    if (story && !S().seen["s:" + id]) tell(id, ev);
   }
   function back() { if (view === "card") { map.dataset.from === "home" ? openHome() : openStory(chap, sel); } else if (view === "map") openHome(); else if (view === "home") toMenu(); }
+  // the pop-up with the story of a stop. Opens by itself the first time
+  const pop = document.createElement("div"); pop.id = "tale"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-modal", "true"); pop.hidden = true; document.body.appendChild(pop); let popEnd = null;
+  function popUp(html, then) { pop.innerHTML = `<div class="tl">${html}</div>`; pop.hidden = false; home.inert = map.inert = true; popEnd = then; const b = pop.querySelector(".btn.hot"); setTimeout(() => { if (!pop.hidden && b) b.focus({ preventScroll: true }); }, 40); }
+  function popShut() { if (pop.hidden) return; const f = popEnd; popEnd = null; pop.hidden = true; pop.innerHTML = ""; home.inert = map.inert = false; if (f) f(); }
+  function tell(id, ev) {
+    const [who, txt] = STOPS[id], c = CAST[who], s = S(); if (!s.seen["s:" + id]) { s.seen["s:" + id] = 1; Career.save(); }
+    pop.setAttribute("aria-label", ev.name); pop.style.setProperty("--c", c.col);
+    popUp(`${portrait(who, "happy")}<div><small>${ev.boss ? "Boss race" : "Stop " + (ev.idx + 1)}</small><h3>${esc(ev.name)}</h3><p>${esc(txt)}</p><em>${esc(c.name)}</em><button class="btn hot ok">Got it</button></div>`, () => { const b = map.querySelector(".run:not(:disabled)") || map.querySelector(".gar"); if (b && view === "card") b.focus({ preventScroll: true }); });
+    pop.querySelector(".ok").onclick = popShut;
+  }
+  // what the boss hands over
+  function handOver(no, then) {
+    const w = REWARDS[no], car = Career.s.car, p = w.part && partById(w.part), swatch = `<i class="hs" style="--no:${no}">${CAR_SVG(car)}</i>`; pop.setAttribute("aria-label", "You won"); pop.style.setProperty("--c", "#ffc93c");
+    popUp(`<div class="ho"><small>Chapter ${no} is yours</small><h3>You won ${w.part ? "three" : "two"} things!</h3><ul>${p ? `<li>${icon("gear")}<span><b>${esc(w.name)}</b>Makes the ${esc((p.short || p.name).toLowerCase())} better on every car you own</span></li>` : ""}<li>${icon("flag")}<span><b>${esc(w.paint)}</b>New paint job</span></li><li>${icon("car")}<span><b>${esc(w.kit)}</b>New body kit</span></li></ul><div class="acts"><button class="btn hot wear">Put them on my ${esc(carById(car).name)}</button><button class="btn ok">Later</button></div></div>`, then);
+    pop.querySelector(".ok").onclick = popShut; pop.querySelector(".wear").onclick = () => { Career.wear(car, "paint", no); Career.wear(car, "kit", no); popShut(); };
+  }
+  pop.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); popShut(); } else if (e.target.closest("button")) e.stopPropagation(); });
   function run(c, i) { once(eid(c, i) + ":pre", c, () => { close(); Career.start(build(c, i)); }); }
 
   // ---------- talking ----------
@@ -409,11 +453,11 @@ const Story = (() => {
   function endTalk() { if (!lines) return; const f = after; lines = after = null; say.classList.remove("show"); for (const p of [home, map]) p.inert = false; if (talkBack && talkBack.offsetParent) talkBack.focus({ preventScroll: true }); if (f) f(); }
   say.addEventListener("click", step);
   addEventListener("keydown", e => { if (lines && !e.repeat && (e.key === "Enter" || e.key === " ") && !say.contains(document.activeElement)) { e.preventDefault(); step(); } });      // when the button could not take the focus yet
-  addEventListener("keydown", e => { if (e.key !== "Escape" || e.defaultPrevented) return; if (lines) endTalk(); else if ($("setup").classList.contains("show")) return; else if (view) { if (document.activeElement && document.activeElement.id === "teamName") document.activeElement.blur(); else back(); } });
+  addEventListener("keydown", e => { if (e.key !== "Escape" || e.defaultPrevented) return; if (!pop.hidden) popShut(); else if (lines) endTalk(); else if ($("setup").classList.contains("show")) return; else if (view) { if (document.activeElement && document.activeElement.id === "teamName") document.activeElement.blur(); else back(); } });
 
   // ---------- main menu button ----------
   const btn = $("bCareer");
   if (btn) btn.onclick = () => { if ($("bPublic").disabled || !readName()) return; initAudio(); openHome(); };
-  return { CH, CAST, SCENES, open: openHome, openStory, openCard, talk, portrait, current, chapters, build, level, gift, eid, played, won, get view() { return view; } };
+  return { CH, CAST, SCENES, TOUR_GOAL, part, season, tell, handOver, tourOpen, open: openHome, openStory, openCard, talk, portrait, current, chapters, build, level, gift, eid, played, won, get view() { return view; } };
 })();
 function openCareer() { Story.open(); }

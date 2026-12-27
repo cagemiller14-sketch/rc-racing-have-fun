@@ -4,7 +4,7 @@
 
 // ---------- the 3D room ----------
 const Garage = (() => {
-  const V = (x, y, z) => new THREE.Vector3(x, y, z), TOP = 0.22, LV = [0x8b9096, 0x2a7fff, 0x9a4dff, 0xffb01f];        // part colours for the four levels
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), TOP = 0.22, LV = [0x8b9096, 0x2a7fff, 0x9a4dff, 0xffb01f, 0xff3b5c, 0x19e3d2];        // part colours for the six steps
   const mat4 = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(sx, sy, sz));
   const M = { rubber: [0.9, 0, 0], satin: [0.55, 0, 0], gloss: [0.22, 0.05, 0], alu: [0.3, 0.85, 0], steel: [0.32, 0.8, 0], glow: [0.3, 0, LOW ? 0.9 : 3.2], led: [0.3, 0, LOW ? 0.9 : 1.6] };
   // merges coloured pieces into one mesh that uses the cars' own material
@@ -36,26 +36,36 @@ const Garage = (() => {
       b.cyl(0.262, 0.262, 0.5, 0, 0, 0, lv ? c : 0x7d8288, lv ? "alu" : "steel", HP, 0, 0, 26); b.cyl(0.268, 0.268, 0.1, 0, 0, 0.23, 0x15171a, "satin", HP, 0, 0, 26); b.cyl(0.268, 0.268, 0.06, 0, 0, -0.23, 0x15171a, "satin", HP, 0, 0, 26);
       for (let i = 0; i < 2 + lv*2; i++) b.cyl(0.3, 0.3, 0.018, 0, 0, -0.17 + i*0.042, lv ? c : 0x9a9fa5, "alu", HP, 0, 0, 26);
       b.cyl(0.035, 0.035, 0.24, 0, 0, -0.33, 0xe2e6ea, "steel", HP); for (let i = 0; i < 3; i++) b.box(0.07, 0.07, 0.1, -0.12 + i*0.12, 0.2, 0.26, 0xe8b84a, "steel");
-      if (lv === 3) { b.box(0.34, 0.1, 0.34, 0, 0.32, 0.02, 0x15171a); b.cyl(0.13, 0.13, 0.03, 0, 0.375, 0.02, c, "alu"); for (let i = 0; i < 5; i++) b.box(0.13, 0.012, 0.045, Math.cos(i*1.257)*0.07, 0.395, 0.02 + Math.sin(i*1.257)*0.07, 0xf2f2f2, "satin", 0.4, -i*1.257, 0); }
+      if (lv > 2) { b.box(0.34, 0.1, 0.34, 0, 0.32, 0.02, 0x15171a); b.cyl(0.13, 0.13, 0.03, 0, 0.375, 0.02, c, "alu"); for (let i = 0; i < 5; i++) b.box(0.13, 0.012, 0.045, Math.cos(i*1.257)*0.07, 0.395, 0.02 + Math.sin(i*1.257)*0.07, 0xf2f2f2, "satin", 0.4, -i*1.257, 0); }
     } else if (id === "battery") {
       const h = lv > 1 ? 0.44 : 0.33; b.box(1.38, h, 0.47, 0, (h - 0.33)/2, 0, lv ? c : 0x3b4148, "gloss"); b.box(0.09, h + 0.02, 0.49, -0.58, (h - 0.33)/2, 0, 0x121417); b.box(0.09, h + 0.02, 0.49, 0.58, (h - 0.33)/2, 0, 0x121417);
       b.cyl(0.03, 0.03, 0.3, 0.72, 0.1, 0.1, 0xd01c1c, "satin", 0, 0, 1.2); b.cyl(0.03, 0.03, 0.3, 0.72, 0.1, -0.06, 0x111111, "satin", 0, 0, 1.2); b.box(0.16, 0.12, 0.26, 0.86, 0.17, 0.02, 0xf2c418, "gloss");
     } else if (id === "gears") {
-      const col = [0xe9e7e0, 0x2f7dff, 0xaab2ba, 0xffb01f][lv], k = lv > 1 ? "steel" : "gloss"; gearGeo(b, 0.31, 30, 0.08, 0.1, 0.4, 0, col, k); gearGeo(b, 0.12, 13, 0.1, 0, -0.01, 0, 0xc9ced4, "steel");
+      const col = [0xe9e7e0, 0x2f7dff, 0xaab2ba, 0xffb01f, 0xff3b5c, 0x19e3d2][lv], k = lv > 1 ? "steel" : "gloss"; gearGeo(b, 0.31, 30, 0.08, 0.1, 0.4, 0, col, k); gearGeo(b, 0.12, 13, 0.1, 0, -0.01, 0, 0xc9ced4, "steel");
     } else if (id === "servo") {
       b.box(0.3, 0.34, 0.44, 0, 0, 0, lv ? 0x17191d : 0x3a3e44, "satin"); b.box(0.31, 0.2, 0.45, 0, -0.02, 0, c, lv ? "gloss" : "satin"); b.box(0.24, 0.03, 0.66, 0, 0.1, 0, 0x17191d); b.cyl(0.07, 0.07, 0.1, 0, 0.2, 0.11, 0xe8b84a, "steel"); b.box(0.09, 0.05, 0.36, 0, 0.25, 0.2, lv > 1 ? c : 0xf2f2f2, lv > 1 ? "alu" : "satin"); b.cyl(0.03, 0.03, 0.08, 0, 0.27, 0.34, 0xe2e6ea, "steel");
     } else if (id === "shocks") {                        // one unit long along y, like the cars' own shocks
-      const f = (lv === 3 ? 1.22 : 1)*(wide || 1), body = lv > 1 ? c : lv ? 0xc8ced5 : 0x55595f;
+      const f = (lv > 2 ? 1.22 : 1)*(wide || 1), body = lv > 1 ? c : lv ? 0xc8ced5 : 0x55595f;
       b.cyl(0.085*f, 0.085*f, 0.46, 0, 0.2, 0, body, lv ? "alu" : "satin"); b.cyl(0.11*f, 0.11*f, 0.1, 0, 0.45, 0, lv ? c : 0x2a2d31, lv ? "alu" : "satin"); b.cyl(0.135*f, 0.135*f, 0.04, 0, 0.29, 0, lv ? c : 0x2a2d31, lv ? "alu" : "satin"); b.cyl(0.03*f, 0.03*f, 0.52, 0, -0.24, 0, 0xe6eaee, "steel", 0, 0, 0, 8); b.cyl(0.135*f, 0.135*f, 0.06, 0, -0.41, 0, 0x1b1c1f);
       const p = [], n = 6, sg = 8; for (let i = 0; i <= n*sg; i++) { const a = i/sg*Math.PI*2; p.push(V(Math.cos(a)*0.125*f, -0.38 + 0.65*i/(n*sg), Math.sin(a)*0.125*f)); }
-      b.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), n*sg, 0.024*f, Q ? 5 : 3), mat4(0, 0, 0), lv ? c : 0x9a9fa5, "gloss"); if (lv === 3) b.cyl(0.06*f, 0.06*f, 0.34, 0.17*f, 0.28, 0, 0x1b1c1f, "gloss");
+      b.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), n*sg, 0.024*f, Q ? 5 : 3), mat4(0, 0, 0), lv ? c : 0x9a9fa5, "gloss"); if (lv > 2) b.cyl(0.06*f, 0.06*f, 0.34, 0.17*f, 0.28, 0, 0x1b1c1f, "gloss");
+    } else if (id === "brakes") {                        // disc with holes, clamp over the top
+      const r = 0.2 + Math.min(lv, 3)*0.018; b.cyl(r, r, 0.03, 0, 0, 0, lv > 2 ? 0x2b2e33 : 0xc9ced4, lv > 2 ? "satin" : "steel", HP, 0, 0, 28); b.cyl(r*0.5, r*0.5, 0.05, 0, 0, 0, lv ? c : 0x7d8288, "alu", HP, 0, 0, 20); if (lv) for (let i = 0; i < 10; i++) { const a = i*Math.PI/5; b.cyl(0.018, 0.018, 0.036, Math.cos(a)*r*0.76, Math.sin(a)*r*0.76, 0, 0x0c0d0f, "satin", HP, 0, 0, 8); }
+      b.cyl(0.03, 0.03, 0.3, 0, 0, 0, 0xe2e6ea, "steel", HP); b.box(0.2, 0.13, 0.14, 0, r*0.86, 0, lv ? c : 0x55595f, lv ? "gloss" : "satin"); b.box(0.22, 0.03, 0.09, 0, r*0.86 + 0.07, 0, 0x17191d);
+    } else if (id === "diff") {                          // case with a ring gear and two outputs
+      b.cyl(0.15, 0.15, 0.2, 0, 0, 0, lv ? c : 0x7d8288, lv ? "alu" : "satin", HP, 0, 0, 22); gearGeo(b, 0.21, 24, 0.05, 0, 0, 0.1, 0xc9ced4, "steel"); b.cyl(0.06, 0.06, 0.52, 0, 0, 0, 0xe2e6ea, "steel", HP, 0, 0, 12); for (const z of [-0.24, 0.24]) b.cyl(0.085, 0.085, 0.09, 0, 0, z, 0x202226, "steel", HP, 0, 0, 14); for (let i = 0; i < 4; i++) b.cyl(0.02, 0.02, 0.03, Math.cos(i*1.571 + 0.8)*0.1, Math.sin(i*1.571 + 0.8)*0.1, -0.105, 0xf2f2f2, "steel", HP, 0, 0, 8);
+    } else if (id === "esc") {                           // box with cooling fins, a fan and wires
+      b.box(0.46, 0.2, 0.36, 0, 0, 0, 0x17191d, "satin"); b.box(0.47, 0.06, 0.37, 0, -0.03, 0, c, lv ? "gloss" : "satin"); for (let i = 0; i < 6; i++) b.box(0.025, 0.09, 0.32, -0.18 + i*0.072, 0.13, 0, lv ? c : 0x8b9096, "alu");
+      if (lv > 1) { b.box(0.27, 0.07, 0.27, 0, 0.2, 0, 0x101114); b.cyl(0.115, 0.115, 0.02, 0, 0.24, 0, lv > 2 ? c : 0x3a3e44, "alu"); for (let i = 0; i < 5; i++) b.box(0.1, 0.012, 0.04, Math.cos(i*1.257)*0.055, 0.255, Math.sin(i*1.257)*0.055, 0xf2f2f2, "satin", 0.4, -i*1.257, 0); } for (let i = 0; i < 3; i++) b.cyl(0.022, 0.022, 0.24, -0.32, 0, -0.1 + i*0.1, [0xd01c1c, 0xf2c418, 0x1f6fe8][i], "satin", 0, 0, HP, 8);
+    } else if (id === "shell") {                         // a spare hood: thinner and fancier with every step
+      const t = 0.07 - lv*0.01, k2 = lv > 2 ? "gloss" : "satin"; for (let i = 0; i < 9; i++) { const a = (i - 4)*0.13; b.box(0.86, t, 0.118, 0, Math.cos(a)*0.9 - 0.9, Math.sin(a)*0.9, lv > 3 ? (i & 1 ? 0x24272c : 0x33363c) : lv ? c : 0x8b9096, k2, a, 0, 0); } for (const z of [-0.2, 0.2]) b.box(0.88, 0.012, 0.05, 0, 0.026 + t*0.3, z, lv ? 0xffffff : 0x55595f, "gloss"); if (lv > 1) for (let i = 0; i < 3; i++) b.box(0.05, 0.03, 0.24, 0.12 - i*0.12, 0.03 + t*0.3, 0, 0x0c0d0f, "satin"); if (lv > 3) b.box(0.88, 0.014, 0.12, 0, 0.026 + t*0.3, 0, c, "gloss");
     }
     return b.geo();
   }
   // what lies over the tyre: a coloured ring for the rubber, and the pattern for the ground. Radius 1, width 1.
   function treadGeo(type, lv) {
     const b = new Bits(), hoop = (r, w, z, c, k) => b.add(new THREE.CylinderGeometry(r, r, w, 40, 1, true), mat4(0, 0, z, HP), c, k), ring = (r, t, z, c) => b.add(new THREE.RingGeometry(r - t, r + t, 40), mat4(0, 0, z), c, "satin");
-    if (lv) ring(0.79, 0.028, 0.512, [0, 0xffffff, 0xffd21f, 0xff3b2a][lv]);
+    if (lv) ring(0.79, 0.028, 0.512, [0, 0xffffff, 0xffd21f, 0xff3b2a, 0xb45cff, 0x19e3d2][lv]);
     if (type === "sand") for (let i = 0; i < 14; i++) { const a = i/14*Math.PI*2; b.box(0.09, 0.16, 0.92, Math.cos(a)*1.02, Math.sin(a)*1.02, 0, 0x4a4036, "rubber", 0, 0, a - HP); }
     if (type === "snow") for (let i = 0; i < 60; i++) { const a = i/60*Math.PI*2; b.cyl(0.018, 0.012, 0.09, Math.cos(a)*1.02, Math.sin(a)*1.02, [-0.36, 0.02, 0.3][i % 3], 0xf2f6fa, "steel", 0, 0, a - HP, 6); }
     if (type === "rain") { hoop(1.012, 0.98, 0, 0x16181b, "gloss"); for (const z of [-0.26, 0, 0.26]) hoop(1.02, 0.05, z, 0x2f8dff, "satin"); for (let i = 0; i < 24; i++) { const a = i/24*Math.PI*2; b.box(0.03, 0.02, 0.42, Math.cos(a)*1.013, Math.sin(a)*1.013, i & 1 ? 0.25 : -0.25, 0x050607, "rubber", 0, 0, a - HP); } }
@@ -117,7 +127,7 @@ const Garage = (() => {
     const sp = carById("sct"), wg = keep(CarKit.wheelGeo(sp, true, Q ? 1 : 0)), ty = keep(new THREE.InstancedMesh(wg, CarKit.partMat, 7)); [[-3.0, 0], [-3.0, 1], [-3.0, 2], [2.3, 0], [2.3, 1], [-4.15, 0], [6.35, 0]].forEach(([x, j], i) => ty.setMatrixAt(i, i > 4 ? mat4(x, 0.78, -4.6, 0.12, i*0.3, 0) : mat4(x + (j & 1)*0.06, 0.34 + j*0.67, -4.9, -HP, 0, i))); ty.castShadow = Q > 0; ty.frustumCulled = false; sc.add(ty);
     // sparks
     const N0 = 46, pg = keep(new THREE.BufferGeometry()); pg.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(N0*3), 3)); const pm = keep(new THREE.PointsMaterial({ color: new THREE.Color(LOW ? 0xffc266 : 0xffb04d).multiplyScalar(LOW ? 1 : 4), size: 0.075, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })), pts = new THREE.Points(pg, pm); pts.frustumCulled = false; pts.visible = false; sc.add(pts);
-    const lab = tex(256, 512, (c, w, h) => { [["2S", "BASIC"], ["2S", "RACE"], ["3S", "SPORT"], ["3S", "RACE"]].forEach(([a, t], i) => { c.fillStyle = ["#565c64", "#1c62d0", "#7a35d8", "#ff9d12"][i]; c.fillRect(0, i*128, w, 128); c.fillStyle = i === 3 ? "#1c0c03" : "#fff"; c.textBaseline = "middle"; c.font = '900 italic 118px "Sofia Sans Extra Condensed",Impact,sans-serif'; c.fillText(a, 14, i*128 + 70); c.font = '900 italic 54px "Sofia Sans Extra Condensed",Impact,sans-serif'; c.fillText(t, 118, i*128 + 72); }); });
+    const lab = tex(256, 768, (c, w, h) => { [["2S", "BASIC"], ["2S", "RACE"], ["3S", "SPORT"], ["3S", "RACE"], ["4S", "PRO"], ["4S", "FACTORY"]].forEach(([a, t], i) => { c.fillStyle = ["#565c64", "#1c62d0", "#7a35d8", "#ff9d12", "#d81f45", "#0ea99b"][i]; c.fillRect(0, i*128, w, 128); c.fillStyle = i === 3 ? "#1c0c03" : "#fff"; c.textBaseline = "middle"; c.font = '900 italic 118px "Sofia Sans Extra Condensed",Impact,sans-serif'; c.fillText(a, 14, i*128 + 70); c.font = '900 italic 54px "Sofia Sans Extra Condensed",Impact,sans-serif'; c.fillText(t, 118, i*128 + 72, 132); }); });
     return { sc, cam, key, own, env, pts, vel: new Float32Array(N0*3), life: 0, labMat: std(lab, 0.35), dark: keep(new THREE.MeshBasicMaterial({ color: 0x08090b })), hem, parts: new Map(), car: null, yaw: 0.7, turn: 0.22, pitch: 0.2, dist: 13, look: V(0, 1.1, 0), lift: 0, up: 0, drop: 0, exp: 1, wantExp: 1, focus: null, swap: null, t: 0, rev: 0, spinGo: 0, idle: 9, ux: 0, off: { x: 0, y: 0 } };
   }
   const geoOf = (id, lv, w) => { const k = id + lv + (w || ""); if (!R.parts.has(k)) { const g = partGeo(id, lv, w); R.parts.set(k, g); R.own.push(g); } return R.parts.get(k); };
@@ -133,8 +143,8 @@ const Garage = (() => {
     // the shell comes off like on a real RC car
     const trim = m.body.children.find(o => o.isMesh && o.geometry.cut > 0); c.shell = new THREE.Group();
     if (trim) { const [hi, lo] = halves(trim.geometry), a = new THREE.Mesh(hi, trim.material), d = new THREE.Mesh(lo, trim.material); for (const o of [a, d]) { o.castShadow = true; o.receiveShadow = Q > 0; } for (const o of [...m.body.children]) if (o !== trim) c.shell.add(o); trim.removeFromParent(); c.shell.add(a); m.body.add(d, c.shell); }
-    const f = s.wx[0], r = s.wx[1], cy = m.cy; c.slot = { motor: V(r + 0.72, cy + 0.26, 0.31), battery: V(0.12, cy + 0.215, -0.275), gears: V(r + 0.72, cy + 0.26, -0.04), servo: V(f - 0.47, cy + 0.2, 0.0) }; for (const p in s.slots) c.slot[p] = V(...s.slots[p]);      // a car may say where its parts sit: slots: { motor: [x, y, z], ... }
-    for (const p of ["motor", "battery", "gears", "servo"]) seat(p, c.parts[p]);
+    const f = s.wx[0], r = s.wx[1], cy = m.cy; c.slot = { motor: V(r + 0.72, cy + 0.26, 0.31), battery: V(0.12, cy + 0.215, -0.275), gears: V(r + 0.72, cy + 0.26, -0.04), servo: V(f - 0.47, cy + 0.2, 0.0), esc: V(0.05, cy + 0.17, 0.3), brakes: V(f - 0.86, cy + 0.27, 0.24), diff: V(r + 0.16, cy + 0.26, 0), shell: V(0.9, cy + 0.75, 0) }; for (const p in s.slots) c.slot[p] = V(...s.slots[p]);      // a car may say where its parts sit: slots: { motor: [x, y, z], ... }
+    for (const p of ["motor", "battery", "gears", "servo", "esc", "brakes", "diff"]) seat(p, c.parts[p]);
     const lay = new THREE.InstancedMesh(treadOf(tire, c.parts.tires), CarKit.partMat, m.wheels.length); lay.frustumCulled = false; m.g.add(lay); c.mine.push(lay); c.tread = lay; seat("shocks", c.parts.shocks);
     if (how === "drop") { R.drop = 1.5; R.up = 0; } if (how === "drop" && old) m.lastAir = true;
   }
@@ -143,11 +153,11 @@ const Garage = (() => {
     if (id === "tires") { const w = c.m.wheels[0]; me2(w.mesh.geometry); me2(treadOf(lv.type || c.tire, lv.lv ?? lv)).scale.set(w.wr, w.wr, w.tw); return g; }
     if (id === "shocks") { me2(geoOf(id, lv, s.wrR > 1 ? 1.45 : 1)); return g; }
     me2(geoOf(id, lv));
-    if (id === "battery") { const k = "label" + lv; if (!R.parts.has(k)) { const p = new THREE.PlaneGeometry(0.84, 0.42), u = p.attributes.uv; for (let i = 0; i < 4; i++) u.setY(i, 1 - (lv + 1 - u.getY(i))/4); R.parts.set(k, p); R.own.push(p); } const h = lv > 1 ? 0.277 : 0.167, a = me2(R.parts.get(k), R.labMat); a.rotation.set(-HP, 0, Math.PI); a.position.y = h; a.castShadow = false; }
+    if (id === "battery") { const k = "label" + lv; if (!R.parts.has(k)) { const p = new THREE.PlaneGeometry(0.84, 0.42), u = p.attributes.uv; for (let i = 0; i < 4; i++) u.setY(i, 1 - (lv + 1 - u.getY(i))/6); R.parts.set(k, p); R.own.push(p); } const h = lv > 1 ? 0.277 : 0.167, a = me2(R.parts.get(k), R.labMat); a.rotation.set(-HP, 0, Math.PI); a.position.y = h; a.castShadow = false; }
     return g;
   }
   function seat(id, lv) {                                  // put a part on the car
-    const c = R.car; c.parts[id] = lv; if (id === "tires") { if (c.tread) c.tread.geometry = treadOf(c.tire, lv); return; } if (id === "shocks") { if (c.m.shocks) c.m.shocks.geometry = geoOf(id, lv, c.m.spec.wrR > 1 ? 1.45 : 1); return; }
+    const c = R.car; c.parts[id] = lv; if (id === "shell") return; if (id === "tires") { if (c.tread) c.tread.geometry = treadOf(c.tire, lv); return; } if (id === "shocks") { if (c.m.shocks) c.m.shocks.geometry = geoOf(id, lv, c.m.spec.wrR > 1 ? 1.45 : 1); return; }
     if (c.on[id]) c.on[id].removeFromParent(); const o = c.on[id] = solid(id, lv); o.position.copy(c.slot[id]); c.m.body.add(o);
   }
   // where a part sits, in the car's own space
@@ -159,7 +169,7 @@ const Garage = (() => {
     else o.position.copy(c.slot[id] || p1.set(c.m.wheels[0].x, c.m.wheels[0].wr*1.6, c.m.wheels[0].z*0.6)).add(c.m.body.position);
   }
   // how to look at each part: car angle, camera height angle, distance, where the loose part floats, shell off
-  const VIEW = { motor: [0.35, 0.62, 5.2, 0, 1.0, 0, 1], battery: [2.75, 0.68, 5.6, 0, 0.95, 0, 1], gears: [3.45, 0.55, 5.6, 0, 0.85, 0, 1], servo: [2.55, 0.85, 5.2, 0, 0.95, 0, 1], shocks: [0.75, 0.34, 6.4, 0.75, 0.3, 1.25, 1], tires: [0.32, 0.2, 7.2, 0.35, 0.75, 1.35, 0] };
+  const VIEW = { motor: [0.35, 0.62, 5.2, 0, 1.0, 0, 1], battery: [2.75, 0.68, 5.6, 0, 0.95, 0, 1], gears: [3.45, 0.55, 5.6, 0, 0.85, 0, 1], servo: [2.55, 0.85, 5.2, 0, 0.95, 0, 1], shocks: [0.75, 0.34, 6.4, 0.75, 0.3, 1.25, 1], tires: [0.32, 0.2, 7.2, 0.35, 0.75, 1.35, 0], esc: [0.55, 0.7, 5.2, 0, 0.95, 0, 1], brakes: [0.7, 0.55, 5.2, 0, 0.95, 0, 1], diff: [3.5, 0.6, 5.4, 0, 0.9, 0, 1], shell: [0.6, 0.3, 7.6, 0.2, 1.1, 0, 0] };
   function focus(id, next) {                               // next = the level (or { type, lv }) that floats beside the car
     const same = R.focus && R.focus.id === id; if (R.focus && R.focus.o) R.focus.o.removeFromParent(); R.focus = null; R.idle = same ? R.idle : 9; if (!same) R.ux = 0; if (!id || !R.car) return;
     let o = null; if (next != null) { o = solid(id, next); R.car.m.g.add(o); o.scale.setScalar(0.001); } R.focus = { id, o, t: 0 };
@@ -191,7 +201,7 @@ const Garage = (() => {
     if (F && F.id === "shocks" && !R.swap && (R.t % 1.9) < dt) c.m.susV -= 2.6;
     const steer = F && F.id === "servo" ? Math.sin(R.t*2.2)*0.75 : F && F.id === "tires" ? -0.35 : 0.28; R.st = ease(R.st ?? 0, steer, 6, dt);
     c.m.brake = 0; poseCar(c.m, 0, 0, TOP + R.drop, R.yaw, 0, R.st, 0, air, TOP, dt, 0); c.m.blob.position.y = TOP + 0.012;
-    R.lift = ease(R.lift, v && v[6] && !air ? 1 : 0, 6, dt); c.shell.position.set(-0.25*R.lift, R.lift*2.7, 0); c.shell.rotation.z = R.lift*0.16; const off = R.lift > 0.4; if (off !== c.off) { c.off = off; c.shell.traverse(o => { if (o.isMesh) o.castShadow = !off; }); } R.hem.intensity = (LOW ? 1.5 : 0.75) + R.lift*(LOW ? 0.4 : 1.7); if (c.on.gears) c.on.gears.visible = R.lift > 0.25;
+    R.lift = ease(R.lift, v && v[6] && !air ? 1 : 0, 6, dt); c.shell.position.set(-0.25*R.lift, R.lift*2.7, 0); c.shell.rotation.z = R.lift*0.16; const off = R.lift > 0.4; if (off !== c.off) { c.off = off; c.shell.traverse(o => { if (o.isMesh) o.castShadow = !off; }); } R.hem.intensity = (LOW ? 1.5 : 0.75) + R.lift*(LOW ? 0.4 : 1.7); for (const p of ["gears", "esc", "brakes", "diff"]) if (c.on[p]) c.on[p].visible = R.lift > 0.25;
     c.m.wheels.forEach((w, i) => { w.mesh.getMatrixAt(w.i, m0); c.tread.setMatrixAt(i, m0.multiply(m1.makeScale(w.wr, w.wr, w.tw))); }); c.tread.instanceMatrix.needsUpdate = true;
     // the part you look at
     if (F && F.o) { F.t = Math.min(1, F.t + dt*3); place(F.id, F.o); const k = st(F.t), z0 = F.o.scale.x, y0 = F.id === "shocks" ? Math.max(0.95, F.o.scale.y) : F.o.scale.y; F.o.scale.set(z0*k, y0*k, z0*k); F.o.position.x += v[3]; F.o.position.y += v[4]*(0.4 + 0.6*k) + Math.sin(R.t*2)*0.04; F.o.position.z += v[5]; if (F.id === "shocks") F.o.quaternion.identity(); F.o.quaternion.premultiply(q0.setFromAxisAngle(s0.set(0, 1, 0), Math.sin(R.t*0.9)*0.5)); }
@@ -222,11 +232,12 @@ const Garage = (() => {
 // ---------- the shop on top of it ----------
 const openGarage = (() => {
   const TABS = [["cars", "Cars"], ["parts", "Parts"], ["looks", "Looks"]], CLS = { dirt: ["Dirt", "Best for dirt racing"], super: ["Super", "The fastest cars"], drift: ["Drift", "Best for drifting"] };
-  const PIC = { motor: '<path d="M4 8h12v9H4zM16 10.5h3v4h-3M19 12.5h3M7 8v9M10 8v9M13 8v9"/>', battery: '<path d="M2.5 8h17v9h-17zM19.5 11H22v3h-2.5M12 9.5l-3 3.5h4l-3 3"/>', gears: '<circle cx="9.5" cy="13.5" r="5"/><circle cx="9.5" cy="13.5" r="1.5"/><path d="M9.5 6v2.5M9.5 18.5V21M2 13.5h2.500M14.500 13.500H17M4.200 8.200L6 10M13 17l1.800 1.800M4.200 18.800L6 17M13 10l1.800-1.800"/><circle cx="18.500" cy="6.500" r="2.500"/>', shocks: '<path d="M12 2v4M8 6h8M8 6l8 3-8 3 8 3-8 3h8M12 18v4"/>', tires: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>', servo: '<path d="M4 9h12v10H4zM2 12h2M16 12h2M10 9V6M10 6h9M19 4.500v3"/>' };
-  const MORE = { motor: "The lower the number, the stronger the motor.", battery: "3S packs have more volts, so the wheels spin faster.", gears: "", shocks: "The springs soak up big jumps.", tires: "Soft rubber sticks to the ground.", servo: "This little motor turns the front wheels." };
+  const PIC = { motor: '<path d="M4 8h12v9H4zM16 10.5h3v4h-3M19 12.5h3M7 8v9M10 8v9M13 8v9"/>', battery: '<path d="M2.5 8h17v9h-17zM19.5 11H22v3h-2.5M12 9.5l-3 3.5h4l-3 3"/>', gears: '<circle cx="9.5" cy="13.5" r="5"/><circle cx="9.5" cy="13.5" r="1.5"/><path d="M9.5 6v2.5M9.5 18.5V21M2 13.5h2.500M14.500 13.500H17M4.200 8.200L6 10M13 17l1.800 1.800M4.200 18.800L6 17M13 10l1.800-1.800"/><circle cx="18.500" cy="6.500" r="2.500"/>', shocks: '<path d="M12 2v4M8 6h8M8 6l8 3-8 3 8 3-8 3h8M12 18v4"/>', tires: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>', servo: '<path d="M4 9h12v10H4zM2 12h2M16 12h2M10 9V6M10 6h9M19 4.500v3"/>', brakes: '<circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="3"/><path d="M14 3.500h6v7h-3M7 9l.1.1M7 17l.1.1M15 17l.1.1"/>', diff: '<circle cx="12" cy="12" r="5"/><path d="M1.500 12H7M17 12h5.500M12 7V3M9 3h6M12 17v4M9 21h6"/>', esc: '<path d="M5 6h14v12H5zM8 6V3M12 6V3M16 6V3M8 18v3M16 18v3"/><circle cx="12" cy="12" r="3"/>', shell: '<path d="M2 16h20l-1-4-5-1.500L12.500 6H7L4.500 11 2 12z"/><path d="M11 6v5M4.500 11H16"/>' };
+  const MORE = { motor: "The lower the number, the stronger the motor.", battery: "3S packs have more volts, so the wheels spin faster.", gears: "", shocks: "The springs soak up big jumps.", tires: "Soft rubber sticks to the ground.", servo: "This little motor turns the front wheels.", brakes: "", diff: "It lets the outside wheel turn faster than the inside one.", esc: "It is the box between the battery and the motor.", shell: "A thin body weighs almost nothing." };
   const GROUND = { dirt: "dirt", sand: "sand", snow: "snow", wet: "rain", road: "pavement" }, STATS = [["speed", "Top speed"], ["power", "Power"], ["grip", "Grip"], ["handling", "Turning"]];
-  const SAY = { wheels: ["Wheels", "Stock", "Black", "Fan", "Gold"], body: ["Paint", "Gloss", "Satin", "Metallic", "Carbon"], wing: ["Wing", "Stock", "Sport", "Big"], stripe: ["Stripes", "Factory", "Twin", "Checkers", "Lightning"] };      // what makeCar's look numbers really show
-  const kindName = k => SAY[k] ? SAY[k][0] : LOOKS[k].name, lookName = (k, i) => SAY[k] && SAY[k][i + 1] || LOOKS[k].lv[i];
+  const SAY = { wheels: ["Wheels", "Stock", "Black", "Fan", "Gold"], body: ["Finish", "Gloss", "Satin", "Metallic", "Carbon"], wing: ["Wing", "Stock", "Sport", "Big"], stripe: ["Stripes", "Factory", "Twin", "Checkers", "Lightning"] };      // what makeCar's look numbers really show
+  const WON = { paint: "Paint job", kit: "Body kit" }, wonName = (k, i) => i ? REWARDS[i][k] : k === "paint" ? "Your color" : "None";      // looks that story bosses hand over
+  const kindName = k => WON[k] ? WON[k] : SAY[k] ? SAY[k][0] : LOOKS[k].name, lookName = (k, i) => SAY[k] && SAY[k][i + 1] || LOOKS[k].lv[i];
   const nameOf = id => carById(id).name, pic = id => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + PIC[id] + "</svg>";
   const PLATE_SAY = "Up to 8 letters and numbers. Friends see it online, so no real names or phone numbers."; let plateT = 0;
   let el = null, tab = "cars", car = "sct", part = "motor", look = "color", pick = null, tire = null, back = null, from = null, armed = "", armT = 0, armAt = 0, act = null, shown = "";
@@ -250,12 +261,12 @@ const openGarage = (() => {
   function cash() { const e = $("gCash"), v = money(Career.s.money); if (e.textContent !== v) { const was = e.textContent; e.textContent = v; if (was) { e.classList.remove("pop"); void e.offsetWidth; e.classList.add("pop"); } } }
 
   // ---------- what the player sees on the car ----------
-  function wear() { const c = mine(); return { color: c ? pick && pick.k === "color" ? pick.v : c.color : COLORS[(Object.keys(SHOP).indexOf(car)*3 + 1) % COLORS.length], look: { ...(c ? c.look : { wheels: 0, body: 0, wing: 0, stripe: 0 }), ...(pick && pick.k !== "color" ? { [pick.k]: pick.v } : {}) } }; }
+  function wear() { const c = mine(); return { color: c ? pick && pick.k === "color" ? pick.v : c.color : COLORS[(Object.keys(SHOP).indexOf(car)*3 + 1) % COLORS.length], look: { ...(c ? c.look : { wheels: 0, body: 0, wing: 0, stripe: 0, paint: 0, kit: 0 }), ...(pick && pick.k !== "color" ? { [pick.k]: pick.v } : {}) } }; }
   function sync(how) {                                       // rebuild the 3D car only when something on it changed
     const w = wear(), c = mine(), key = JSON.stringify([car, w, myPlate()]); if (key !== shown || !Garage.R.car) { const swapCar = !Garage.R.car || Garage.R.car.id !== car; shown = key; Garage.setCar(car, w.color, w.look, c ? Career.worn(c) : Object.fromEntries(PARTS.map(p => [p.id, 0])), c ? c.tire : "dirt", swapCar ? "drop" : how || "keep"); }
     Garage.dim(!c && Career.s.money < SHOP[car].price);
     Garage.R.back = tab === "looks" && look === "plate";
-    if (tab === "parts" && c) { const lv = c.parts[part]; Garage.focus(part, part === "tires" && tire ? { type: tire, lv: Career.worn(c).tires } : lv < 3 ? (part === "tires" ? { type: c.tire, lv: lv + 1 } : lv + 1) : null); } else Garage.focus(null);
+    if (tab === "parts" && c) { const lv = c.parts[part]; Garage.focus(part, part === "tires" && tire ? { type: tire, lv: Career.worn(c).tires } : lv < PART_MAX ? (part === "tires" ? { type: c.tire, lv: lv + 1 } : lv + 1) : null); } else Garage.focus(null);
   }
 
   // ---------- drawing the panel ----------
@@ -266,12 +277,14 @@ const openGarage = (() => {
     if (!c) return { key: "goto", text: "Buy this car first", run: () => go("cars") };
     if (tab === "parts") {
       if (part === "tires" && tire && tire !== c.tire) { const t = TIRE_TYPES[tire]; return buy("tire-" + tire, "Buy " + t.name, t.price, () => fitTire(tire)); }
-      const lv = c.parts[part]; return lv > 2 ? { key: "max", done: Career.worn(c)[part] > 2 ? "Best part is on" : "You own them all" } : buy(part + lv, "Buy " + partById(part).lv[lv + 1] + " " + (part === "servo" ? "servo" : partById(part).name.toLowerCase()), Career.partPrice(car, part, lv + 1), buyPart);
+      const lv = c.parts[part]; if (lv < PART_MAX && !Career.stepOpen(lv + 1)) return { key: "wait", no: partById(part).lv[lv + 1] + " opens in " + Career.stepWhere(lv + 1), note: "Keep going in the story." }; return lv >= PART_MAX ? { key: "max", done: Career.worn(c)[part] >= PART_MAX ? "Best part is on" : "You own them all" } : buy(part + lv, "Buy " + partById(part).lv[lv + 1] + " " + ({ servo: "servo", diff: "diff" }[part] || partById(part).name.toLowerCase()), Career.partPrice(car, part, lv + 1), buyPart);
     }
+    if (pick && WON[pick.k]) return { key: "won" + pick.v, no: "Beat the chapter " + pick.v + " boss to win it", note: "You are trying it on now." };
     if (pick && pick.k !== "color") { const L = LOOKS[pick.k]; return buy("look-" + pick.k + pick.v, "Buy " + lookName(pick.k, pick.v) + " " + kindName(pick.k).toLowerCase(), L.price[pick.v], buyLook, "You are trying it on now."); }
     if (look === "plate") return { key: "look", done: "It goes on all your cars" };
     return { key: "look", done: look === "color" ? "All colors are free" : "This is on your car" };
   }
+  const special = id => { const n = REWARDS.findIndex(q => q && q.part === id), got = Career.special(id); return n < 0 ? "" : `<p class="g-spec${got ? " got" : ""}">${icon(got ? "check" : "lock")}<span><b>${esc(REWARDS[n].name)}</b><small>${got ? "Special part. It works on every car you own." : "Special part. Beat the chapter " + n + " boss to win it."}</small></span></p>`; };
   function drawAct() {
     act = action(); if (armed && armed !== act.key) disarm(); const a = armed === act.key, h = act.done ? `<p class="g-done">${icon("check")}${esc(act.done)}</p>` : act.no ? `<p class="g-no"><b>${esc(act.no)}</b><small>${esc(act.note)}</small></p>`
       : `<button type="button" class="btn hot${a ? " armed" : ""}" data-k="act"><span>${a ? (isTouch ? "Tap again to buy" : "Press again to buy") : esc(act.text)}</span>${act.price ? `<b>${money(act.price)}</b>` : ""}</button>${act.note ? `<small class="g-note">${esc(act.note)}</small>` : ""}`;
@@ -287,24 +300,25 @@ const openGarage = (() => {
     }
     else if (!c) h = `<p class="hint g-empty">The ${esc(nameOf(car))} is not yours yet. Buy it, then you can change its ${tab === "parts" ? "parts" : "looks"}.</p>`;
     else if (tab === "parts") {
-      h = `<h3>Best for<small>One press changes the parts</small></h3><div class="g-sets">` + Object.keys(SETUPS).map(k => `<button type="button" data-k="set-${k}" class="${Career.setupIs(car, k) ? "on" : ""}" aria-pressed="${Career.setupIs(car, k)}" aria-label="Best for ${SETUPS[k].name.toLowerCase()}">${SETUPS[k].name}</button>`).join("") + `</div><div class="g-parts">` + PARTS.map(p => { const lv = Career.worn(c)[p.id]; return `<button type="button" data-k="part-${p.id}" class="g-part${p.id === part ? " on" : ""}" aria-pressed="${p.id === part}">${pic(p.id)}<span><b>${esc(p.name)}</b><small>${esc(p.lv[lv])}</small></span><i class="pips" aria-label="Level ${lv + 1} of 4">${[0, 1, 2, 3].map(i => `<s class="${i <= lv ? "f" : ""}"></s>`).join("")}</i></button>`; }).join("") + "</div>";
-      const p = partById(part), lv = c.parts[part], on2 = Career.worn(c)[part]; h += `<div class="g-det"><p class="g-does"><b>${esc(p.does)}.</b> ${esc(MORE[part])}</p><div class="g-steps">` + p.lv.map((n, i) => i <= lv ? `<button type="button" data-k="fit-${i}" class="${i === on2 ? "now on" : "past"}" aria-pressed="${i === on2}"><b>${esc(n)}</b><small>${i === on2 ? "On the car" : "Put on"}</small></button>` : `<div class="${i === lv + 1 ? "next" : ""}"><b>${esc(n)}</b><small>${money(Career.partPrice(car, part, i))}</small></div>`).join("") + "</div>" + (lv ? `<p class="hint">Swap between the parts you own for free.</p>` : "");
+      h = `<h3>Best for<small>One press changes the parts</small></h3><div class="g-sets">` + Object.keys(SETUPS).map(k => `<button type="button" data-k="set-${k}" class="${Career.setupIs(car, k) ? "on" : ""}" aria-pressed="${Career.setupIs(car, k)}" aria-label="Best for ${SETUPS[k].name.toLowerCase()}">${SETUPS[k].name}</button>`).join("") + `</div><div class="g-parts">` + PARTS.map(p => { const lv = Career.worn(c)[p.id]; return `<button type="button" data-k="part-${p.id}" class="g-part${p.id === part ? " on" : ""}" aria-pressed="${p.id === part}">${pic(p.id)}<span><b>${esc(p.short || p.name)}</b><small>${esc(p.lv[lv])}</small></span><i class="pips" aria-label="Step ${lv + 1} of ${PART_MAX + 1}">${p.lv.map((_, i) => `<s class="${i <= lv ? "f" : ""}"></s>`).join("")}</i></button>`; }).join("") + "</div>";
+      const p = partById(part), lv = c.parts[part], on2 = Career.worn(c)[part]; h += `<div class="g-det"><p class="g-does"><b>${esc(p.does)}.</b> ${esc(MORE[part])}</p><div class="g-steps">` + p.lv.map((n, i) => i <= lv ? `<button type="button" data-k="fit-${i}" class="${i === on2 ? "now on" : "past"}" aria-pressed="${i === on2}"><b>${esc(n)}</b><small>${i === on2 ? "On the car" : "Put on"}</small></button>` : `<div class="${i === lv + 1 ? "next" : ""}"><b>${esc(n)}</b><small>${Career.stepOpen(i) ? money(Career.partPrice(car, part, i)) : esc("In " + Career.stepWhere(i))}</small></div>`).join("") + "</div>" + special(part) + (lv ? `<p class="hint">Swap between the parts you own for free.</p>` : "");
       if (part === "gears") h += `<div class="g-gear"><span>Quick start</span><input type="range" id="gGear" data-k="gear" min="0" max="100" step="5" value="${Math.round(c.gear*100)}" style="--v:${Math.round(c.gear*100)}%" aria-label="Gearing, from quick start to top speed"><span>Top speed</span></div><p class="hint">Free to change. Quick start is good for tight tracks, top speed for long straights.</p>`;
       if (part === "tires") h += `<h3>Kind of tire<small>Swap for free once you own it</small></h3><div class="g-tires">` + Object.keys(TIRE_TYPES).map(t => { const q = TIRE_TYPES[t], own = c.tires.includes(t), on2 = t === (tire || c.tire); return `<button type="button" data-k="tire-${t}" class="g-tire${on2 ? " on" : ""}" aria-pressed="${on2}"><b>${esc(q.name)}</b><small>${q.best}</small><span>${t === c.tire ? icon("check") + "On" : own ? "Yours" : money(q.price)}</span></button>`; }).join("") + "</div>";
       h += "</div>";
     } else {
       const fixed = !!carById(car).fixedColor;
       if (fixed && look === "color") look = "wheels";
-      const kinds = [...(fixed ? [] : [["color", "Color"]]), ...Object.keys(LOOKS).map(k => [k, kindName(k)]), ["plate", "Plate"]];
+      const kinds = [...(fixed ? [] : [["color", "Color"]]), ["paint", "Paint job"], ["kit", "Body kit"], ...Object.keys(LOOKS).map(k => [k, kindName(k)]), ["plate", "Plate"]];
       h = `<div class="g-kinds">` + kinds.map(([k, n]) => `<button type="button" data-k="kind-${k}" class="${k === look ? "on" : ""}" aria-pressed="${k === look}">${esc(n)}</button>`).join("") + "</div>";
-      if (look === "color") h += `<div class="g-colors">` + COLORS.map((q, i) => `<button type="button" data-k="color-${i}" class="sw${q === c.color ? " on" : ""}" style="background:${q}" aria-label="${COLOR_NAMES[i] || "Color"}" title="${COLOR_NAMES[i] || "Color"}" aria-pressed="${q === c.color}"></button>`).join("") + `</div><p class="hint">Pick any color. You can change it whenever you like.</p>`;
+      if (look === "color") h += `<div class="g-colors">` + COLORS.map((q, i) => `<button type="button" data-k="color-${i}" class="sw${q === c.color ? " on" : ""}" style="background:${q}" aria-label="${COLOR_NAMES[i] || "Color"}" title="${COLOR_NAMES[i] || "Color"}" aria-pressed="${q === c.color}"></button>`).join("") + `</div><p class="hint">Pick any color. You can change it whenever you like.${c.look.paint ? " The paint job covers it right now." : ""}</p>`;
       else if (look === "plate") h += `<div class="g-plate"><label for="gPlate">Your license plate</label><input type="text" id="gPlate" maxlength="8" value="${esc(myPlate())}" placeholder="RUSH" autocomplete="off" spellcheck="false" autocapitalize="characters" enterkeyhint="done" aria-describedby="gPlateNote"><p class="hint" id="gPlateNote" role="status">${PLATE_SAY}</p></div>`;
+      else if (WON[look]) { const cur = pick && pick.k === look ? pick.v : c.look[look]; h += `<div class="g-opts">` + REWARDS.map((_, i) => { const own = !i || Career.s.got["c" + i]; return `<button type="button" data-k="opt-${i}" class="g-opt${i === cur ? " on" : ""}${own ? "" : " lock"}" aria-pressed="${i === cur}"><b>${esc(wonName(look, i))}</b><span>${c.look[look] === i ? icon("check") + "On" : own ? "Yours" : icon("lock") + "Chapter " + i}</span></button>`; }).join("") + `</div><p class="hint">Story bosses hand these over. Tap one to try it on.</p>`; }
       else { const L = LOOKS[look], cur = pick && pick.k === look ? pick.v : c.look[look]; h += `<div class="g-opts">` + L.lv.map((_, i) => { const n = lookName(look, i), own = c.looks[look].includes(i); return `<button type="button" data-k="opt-${i}" class="g-opt${i === cur ? " on" : ""}" aria-pressed="${i === cur}"><b>${esc(n)}</b><span>${c.look[look] === i ? icon("check") + "On" : own ? "Yours" : money(L.price[i])}</span></button>`; }).join("") + `</div><p class="hint">Tap one to try it on. Looks never change how the car drives.</p>`; }
     }
     put($("gList"), h);
   }
   function drawInfo() {
-    const c = mine(), a = Career.stats(car); let b = null; if (tab === "parts" && c && !(part === "tires" && tire && tire !== c.tire) && c.parts[part] < 3) b = Career.stats(car, { parts: { [part]: c.parts[part] + 1 } });
+    const c = mine(), a = Career.stats(car); let b = null; if (tab === "parts" && c && !(part === "tires" && tire && tire !== c.tire) && c.parts[part] < PART_MAX) b = Career.stats(car, { parts: { [part]: c.parts[part] + 1 } });
     if (!$("gInfo").children.length) $("gInfo").innerHTML = `<div class="g-name"><b></b><small></small></div><div class="g-rate"><small>Rating</small><b></b><em></em></div><dl class="g-stats">${STATS.map(s => `<div><dt>${s[1]}</dt><dd><i></i><u></u></dd></div>`).join("")}</dl>`;
     const I = $("gInfo"), [n, r] = I.children; setText2(n.children[0], nameOf(car)); setText2(n.children[1], bestFor(car) + ". " + carById(car).desc + "."); setText2(r.children[1], String(a.rating)); setText2(r.children[2], b && b.rating > a.rating ? "+" + (b.rating - a.rating) : "");
     I.querySelectorAll("dd").forEach((d, i) => { const k = STATS[i][0], v = a[k], w = b ? Math.max(0, b[k] - v) : 0; d.children[0].style.width = v*100 + "%"; d.children[1].style.cssText = `left:${v*100}%;width:${w*100}%`; d.parentElement.classList.toggle("gain", w > 0.002); });
@@ -352,7 +366,7 @@ const openGarage = (() => {
     else if (k === "fit") { Garage.finishSwap(); disarm(); tire = null; fitPart(+v); }
     else if (k === "kind") { disarm(); pick = null; look = v; draw(); }
     else if (k === "color") { mine().color = COLORS[+v]; Career.save(); hiss(3500, 5200, 0.3, 0.14, 0.8, 0, "bandpass", 0.08); draw(); }
-    else if (k === "opt") { disarm(); const c = mine(), i = +v; if (c.looks[look].includes(i)) { pick = null; if (c.look[look] !== i) Career.buyLook(car, look, i); } else pick = { k: look, v: i }; draw(); }
+    else if (k === "opt") { disarm(); const c = mine(), i = +v; if (WON[look]) { if (!i || Career.s.got["c" + i]) { pick = null; if (c.look[look] !== i) { Career.wear(car, look, i); hiss(3500, 5200, 0.45, 0.2, 0.8, 0, "bandpass", 0.1); } } else pick = { k: look, v: i }; } else if (c.looks[look].includes(i)) { pick = null; if (c.look[look] !== i) Career.buyLook(car, look, i); } else pick = { k: look, v: i }; draw(); }
     else if (k === "tire") { Garage.finishSwap(); disarm(); const c = mine(); if (c.tires.includes(v)) { if (c.tire !== v) fitTire(v); else { tire = null; draw(); } } else { tire = v; draw(); } }
   }
   function plateTyped(e) {                                  // letters show up on the car while you type; a bad word never does

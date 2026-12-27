@@ -53,7 +53,7 @@ const natReveal = (mesh, ...texs) => { const g = natGen; mesh.visible = false; P
 function natAdd(mesh) { world.add(mesh); natObjs.push(mesh); return mesh; }
 function natBegin() {
   for (const o of natObjs) if (o.isInstancedMesh) o.dispose();          // frees the instance buffers of the old track
-  natObjs = []; natGen++; natGrass = null; natRnd = 1234 + TRACKS.indexOf(TRACK)*777;
+  natObjs = []; natGen++; natGrass = null; natRnd = 1234 + trackNo(TRACK)*777;
 }
 function natEnd() { for (const e of natTexs.values()) if (e.used !== natGen) e.tex.dispose(); }   // free GPU memory of the other tracks' textures, they upload again when needed
 

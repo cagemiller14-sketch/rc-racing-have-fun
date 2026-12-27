@@ -3,11 +3,11 @@
 // ---------- loop ----------
 // ---------- track choice ----------
 let curTrack = Math.min(TRACKS.length - 1, Math.max(0, parseInt(lsGet("rc_track")) || 0));
-function setTrack(k) {
+function setTrack(k, rev) {      // rev: the same track driven the other way round, only in the story
   k = ((k % TRACKS.length) + TRACKS.length) % TRACKS.length;
-  if (k === curTrack && T.length && TRACK === TRACKS[k]) return;
+  if (k === curTrack && T.length && TRACK === (rev ? backwards(TRACKS[k]) : TRACKS[k])) return;
   curTrack = k; lsSet("rc_track", String(k));
-  buildWorld(TRACKS[k]);
+  buildWorld(rev ? backwards(TRACKS[k]) : TRACKS[k]);
   best = parseFloat(lsGet(bestKey())) || 0; ghost = ghostData();
   for (const o of others.values()) { o.idx = -1; o.mx = null; }
   me.mx = null; placeCar(0); camPos.set(0, 0, 0);

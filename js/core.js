@@ -116,9 +116,8 @@ let pmrem = null;
 let TRACK = TRACKS[0], WORLD = { w: 3200, h: 2300 };
 let T = [], N = 0, Ls = new Float64Array(1), LEN = 1, FEAT = [], TS = [];
 const TW = 208;
-function computeTrack(def) {
-  const CTRL = def.ctrl, n = CTRL.length, SEG = 30;
-  T = [];
+function trackPoints(CTRL) {
+  const n = CTRL.length, SEG = 30, T = [];
   for (let i = 0; i < n; i++) {
     const p0 = CTRL[(i-1+n)%n], p1 = CTRL[i], p2 = CTRL[(i+1)%n], p3 = CTRL[(i+2)%n];
     for (let s = 0; s < SEG; s++) {
@@ -127,7 +126,19 @@ function computeTrack(def) {
       T.push({ x: f(0), y: f(1) });
     }
   }
-  N = T.length;
+  return T;
+}
+// a track the other way round: the same road, with the jumps turned to face you. It keeps its id, so the place around it stays the same
+const backs = new Map(), trackNo = d => TRACKS.findIndex(t => t.id === d.id);
+function backwards(d) {
+  if (backs.has(d.id)) return backs.get(d.id);
+  const P = trackPoints(d.ctrl), n = P.length, L = [0]; for (let i = 0; i < n; i++) { const p = P[i], q = P[(i + 1) % n]; L.push(L[i] + Math.hypot(q.x - p.x, q.y - p.y)); }
+  const feat = d.feat.map(([i, type]) => { const end = (L[i] + FEAT_LEN[type]) % L[n]; let k = 0; while (k < n - 1 && L[k + 1] < end) k++; return [(n - k - 1) % n, type]; }).sort((x, y) => x[0] - y[0]);
+  const b = { ...d, rev: true, ctrl: [d.ctrl[0], ...d.ctrl.slice(1).reverse()], feat }; backs.set(d.id, b); return b;
+}
+function computeTrack(def) {
+  const CTRL = def.ctrl;
+  T = trackPoints(CTRL); N = T.length;
   for (let i = 0; i < N; i++) { const a = T[(i-1+N)%N], b = T[(i+1)%N]; T[i].a = Math.atan2(b.y-a.y, b.x-a.x); }
   Ls = new Float64Array(N + 1);
   for (let i = 0; i < N; i++) { const a = T[i], b = T[(i+1)%N]; Ls[i+1] = Ls[i] + Math.hypot(b.x-a.x, b.y-a.y); }
@@ -186,6 +197,7 @@ function doubleH(d) {
 }
 function featH(type, d) { return type === "ramp" ? rampH(d) : type === "table" ? tableH(d) : type === "double" ? doubleH(d) : whoopH(d); }
 function whoopH(d) { if (d < 0 || d > WHOOP_LEN) return 0; const s = Math.sin(Math.PI*d/72); return 0.55*s*s; }
+const FEAT_LEN = { ramp: RAMP_LEN, table: TABLE_LEN, double: DBL_LEN, whoops: WHOOP_LEN };
 function trackH(s) {
   let h = 0;
   for (const f of FEAT) {
@@ -229,7 +241,7 @@ const LAND = { farm: { hill: 3.0, far: 62, kind: "roll" }, desert: { hill: 2.6, 
 // sea side of the beach: which y (world px) the sand starts to dip at, for every x. A bay on the left, a rocky headland on the right
 const shoreAt = x => 184 - 10*Math.sin(x/310) + 900*sstep(-150, -3200, x) - 2600*sstep(WORLD.w + 250, WORLD.w + 2600, x);
 function terrainH(x, y) {
-  const L = LAND[TRACK.theme], d = trackDist(x, y), seed = TRACKS.indexOf(TRACK)*31.7;
+  const L = LAND[TRACK.theme], d = trackDist(x, y), seed = trackNo(TRACK)*31.7;
   let h = d < TW/2 + 90 ? 0 : sstep(TW/2 + 90, TW/2 + 480, d)*L.hill*sstep(0.28, 0.72, fbm(x/520 + seed, y/520, 3));
   const ox = Math.max(0, -x, x - WORLD.w), oy = Math.max(0, -y, y - WORLD.h);
   if (ox + oy > 0) {

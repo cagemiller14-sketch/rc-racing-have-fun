@@ -833,7 +833,7 @@ let wSpin = [];
 function buildWorld(def) {
   world.traverse(o => { if (o.isInstancedMesh) o.dispose(); });
   disposeWorld();
-  rnd = 7 + TRACKS.indexOf(def)*101;
+  rnd = 7 + trackNo(def)*101;
   TRACK = def; computeTrack(def); treeCols = []; keepOut = []; wPlaced = []; wSpin = []; peopleJobs = []; tyreJobs = []; barrierJobs = []; baleJobs = []; lampMesh = null; lampOff = 0; clearPlace();
   const th = wxTheme(def.theme), lk = LOOK[def.theme], ph = PHOTO[def.theme];
   CURV = T.map((_, i) => { let k = 0, w = 0; for (let o = -10; o <= 10; o += 2) { const a = (i + o - 2 + N)%N, b = (i + o + 2 + N)%N, d = (Ls[b] - Ls[a] + LEN)%LEN; k += angDiff(T[b].a, T[a].a); w += d; } return k/w; });
@@ -853,7 +853,7 @@ function buildWorld(def) {
   K = { matte: new Kit(), wood: new Kit(), metal: new Kit(), sign: new Kit(), cloth: new Kit(), glow: new Kit(), glass: new Kit(), rock: new Kit(), cont: new Kit(), blink: new Kit() };
   const st = signsTex(); buildSurface(buildLand()); findCorners();
   buildGantry(); buildDriverStand();
-  if (PLACES[def.theme]) { PLACES[def.theme].props(); rnd = 4242 + TRACKS.indexOf(def); } else if (def.theme === "farm") buildFarmProps(); else if (def.theme === "desert") buildDesertProps(); else if (def.theme === "snow") buildSnowProps(); else buildStadium();
+  if (PLACES[def.theme]) { PLACES[def.theme].props(); rnd = 4242 + trackNo(def); } else if (def.theme === "farm") buildFarmProps(); else if (def.theme === "desert") buildDesertProps(); else if (def.theme === "snow") buildSnowProps(); else buildStadium();
   buildSigns(); buildChevrons(); buildTrackside(); buildMarshals(); buildFlags(); buildPeopleAndPits(); buildFence();
   // merge the kits
   K.matte.mesh(wMat("matte", { vertexColors: true, roughness: 0.82, metalness: 0 }, { color: GRIME }));

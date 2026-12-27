@@ -20,24 +20,25 @@ function prefOk(k, v) {
   return BEST_KEY.test(k) && /^\d{1,4}(\.\d{1,20})?$/.test(v) && +v >= 5;
 }
 const bestKeys = () => { try { return Object.keys(localStorage).filter(k => BEST_KEY.test(k)).slice(0, 100); } catch { return []; } };
+const CAREER_KEYS = ["rc_career2", "rc_career"], careerText = () => lsGet(CAREER_KEYS[0]) ?? lsGet(CAREER_KEYS[1]);      // the second one is from before the new chapters
 function saveCollect() {
-  const c = lsGet("rc_career"), prefs = {};
+  const c = careerText(), prefs = {};
   for (const k of [...SAVE_KEYS, ...bestKeys()]) { const v = lsGet(k); if (v != null && prefOk(k, v)) prefs[k] = v; }
-  return { v: 1, career: c != null && careerOk(c) ? c : null, prefs };
+  return { v: 2, career: c != null && careerOk(c) ? c : null, prefs };
 }
 function saveCheck(o) {                                                 // throws when anything at all looks wrong
   const bad = () => { throw new Error("This save is broken, so nothing was changed. Make a new code and try again."); };
   if (!plainObj(o) || Object.keys(o).some(k => !["v", "career", "prefs"].includes(k)) || !plainObj(o.prefs)) bad();
-  if (o.v !== 1) throw new Error("This save comes from a newer game. Refresh this page and try again.");
+  if (o.v !== 1 && o.v !== 2) throw new Error("This save comes from a newer game. Refresh this page and try again.");
   if (o.career !== null && !careerOk(o.career)) bad();
   const ks = Object.keys(o.prefs); if (ks.length > 110 || ks.some(k => !SAVE_KEYS.includes(k) && !BEST_KEY.test(k) || !prefOk(k, o.prefs[k]))) bad();
   return o;
 }
 function saveApply(obj) {                                               // this device becomes exactly what is in the save, then the game reloads
   saveCheck(obj);
-  const next = { ...obj.prefs }; if (obj.career !== null) next.rc_career = obj.career;
+  const next = { ...obj.prefs }; if (obj.career !== null) next[CAREER_KEYS[0]] = obj.career;
   const ghosts = bestKeys().concat(Object.keys(obj.prefs).filter(k => BEST_KEY.test(k))).filter(k => lsGet(k) !== (next[k] ?? null)).map(k => k.replace("rc_best_", "rc_ghost_"));     // a ghost car belongs to its best lap
-  const old = {}; for (const k of new Set([...SAVE_KEYS, "rc_career", ...bestKeys(), ...ghosts, ...Object.keys(next)])) old[k] = lsGet(k);
+  const old = {}; for (const k of new Set([...SAVE_KEYS, ...CAREER_KEYS, ...bestKeys(), ...ghosts, ...Object.keys(next)])) old[k] = lsGet(k);
   const write = o => { for (const k in o) o[k] == null ? localStorage.removeItem(k) : localStorage.setItem(k, o[k]); };
   try { write({ ...Object.fromEntries(Object.keys(old).map(k => [k, null])), ...next }); }
   catch { try { write(old); } catch {} throw new Error("There is no room on this device, so nothing was changed."); }
@@ -83,7 +84,7 @@ $("mvMake").onclick = async () => {
   mvSay("Making your code…", true); $("mvOut").hidden = true;
   try {
     const typed = $("name").value.trim().slice(0, 12); if (typed) lsSet("rc_name", typed);
-    const c = lsGet("rc_career"); if (c != null && !careerOk(c)) throw new Error("The save on this device can't be read, so no code was made.");
+    const c = careerText(); if (c != null && !careerOk(c)) throw new Error("The save on this device can't be read, so no code was made.");
     const text = JSON.stringify(saveCollect()); if (text.length > SAVE_MAX) throw new Error("Your save is too big for a code.");
     const code = String(await mvCall("rc_save_put", { p_data: text }) ?? "").toUpperCase();
     if (!/^[A-Z0-9]{8}$/.test(code)) throw new Error("That didn't work. Try again in a minute.");

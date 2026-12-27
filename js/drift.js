@@ -268,13 +268,13 @@ const Drift = (() => {
     return { ...r, score: g.total };
   }
   function finish() { const res = Career.finish(outcome()); if (typeof careerResults !== "function") showEnd(res); }      // only without js/events.js, which asks for the result itself
-  if (typeof Career !== "undefined") on("career", d => { if (d.why === "start") { if (d.ev.type === "drift") begin(d.ev); else if (G_) end(); } else if (d.why === "stop") { if (G_) { const g = G_; if (g.ev.mode === "free" && !Career.res) { bank(); const p = Math.min(200, Math.floor(g.total/400/5)*5); g.ev.earned = p > 0 ? Career.earn(p) : 0; g.ev.total = g.total; } end(); } } });
+  if (typeof Career !== "undefined") on("career", d => { if (d.why === "start") { if (d.ev.type === "drift") begin(d.ev); else if (G_) end(); } else if (d.why === "stop") { if (G_) { const g = G_; if (g.ev.mode === "free" && !Career.res) { bank(); const p = Math.min(60, Math.floor(g.total/1200/5)*5); g.ev.earned = p > 0 ? Career.earn(p) : 0; g.ev.total = g.total; } end(); } } });
   const reg = () => { if (typeof registerEventType === "function") registerEventType("drift", { name: "Drift", how: "Slide for points. Hold drift and steer.", icon: "drift", result: () => G_ ? outcome() : {} }); }; if (typeof registerEventType === "function") reg(); else addEventListener("DOMContentLoaded", reg);      // works before or after js/events.js
   // the Leave button goes back to the drift screen when the event came from there
   $("bLeave").addEventListener("click", e => { if (isEvent() && Career.ev.home) { e.stopImmediatePropagation(); Career.quit(); } }, true);
 
   // ---------- HUD ----------
-  const MEDALS = ["Bronze", "Silver", "Gold"], MEDAL_PAY = [150, 300, 600];
+  const MEDALS = ["Bronze", "Silver", "Gold"], MEDAL_PAY = [100, 200, 400];
   const h = document.createElement("div"); h.id = "drHud"; h.setAttribute("aria-hidden", "true");
   h.innerHTML = `<div class="dr-top"><div class="dr-ang"><b id="drAng">0</b><i>&deg;</i></div><div class="dr-run"><b id="drRun">0</b></div><div class="dr-x" id="drXb"><b id="drX">x1</b></div></div>
 <div class="dr-arc"><s></s><i id="drArc"></i></div><div class="dr-keep"><i id="drKeep"></i></div>
@@ -328,12 +328,12 @@ let drPick = null, drFrom = null;
 const drCar = () => { const own = Object.keys(Career.s.cars).filter(Career.exists), cur = Career.s.car; if (carById(cur).kind === "drift") return cur; return own.find(id => carById(id).kind === "drift") || cur; };
 function drRival(id) { let k = 0; while (k < 2 && (Career.s.done["driftb_" + id + "_" + k] || {}).won) k++; return k; }
 function renderDrift() {
-  const L = Drift.list(), t = L.find(x => x.id === drPick) || L[0], pay = 240, m = Drift.medals(t.id), sc = (Career.s.done[Drift.runId(t.id)] || {}).score || 0, k = drRival(t.id), [rn, rc] = DRIFT_RIVALS[k], num = n => n.toLocaleString("en-US"); drPick = t.id;
+  const L = Drift.list(), t = L.find(x => x.id === drPick) || L[0], pay = 160, m = Drift.medals(t.id), sc = (Career.s.done[Drift.runId(t.id)] || {}).score || 0, k = drRival(t.id), [rn, rc] = DRIFT_RIVALS[k], num = n => n.toLocaleString("en-US"); drPick = t.id;
   document.querySelectorAll("#drift .cash").forEach(x => x.textContent = money(Career.s.money));
   $("drList").innerHTML = L.map(x => { const q = Drift.medals(x.id); return `<button type="button" class="trk${x.id === t.id ? " on" : ""}" aria-pressed="${x.id === t.id}" data-id="${esc(x.id)}">${trackSvg(x)}<span>${esc(x.name)}<em>${[0, 1, 2].map(i => drMedal(i, i < q)).join("")}</em></span></button>`; }).join("");
   $("drMap").innerHTML = trackSvg(t); $("drName").textContent = t.name;
   $("drGoals").innerHTML = [0, 1, 2].map(i => `<li class="${i < m ? "got" : ""}">${drMedal(i, i < m)}<span>${Drift.MEDALS[i]}</span><b>${num(Drift.goal(t.id, 2, i))}</b><small>${i < m ? "Done" : "+" + money(Drift.MEDAL_PAY[i])}</small></li>`).join("");
-  $("drBest").textContent = sc ? "Your best: " + num(sc) + " points" : "2 laps. Points for angle, speed and clip zones."; $("drBt").textContent = "Beat " + rn; $("drBs").textContent = num(Math.round(Drift.goal(t.id, 2, -0.3 + DRIFT_RIVALS[k][2]*0.85))) + " points, wins " + money(300 + k*150); $("drBattle").querySelector(".rv").style.background = rc;
+  $("drBest").textContent = sc ? "Your best: " + num(sc) + " points" : "2 laps. Points for angle, speed and clip zones."; $("drBt").textContent = "Beat " + rn; $("drBs").textContent = num(Math.round(Drift.goal(t.id, 2, -0.3 + DRIFT_RIVALS[k][2]*0.85))) + " points, wins " + money(200 + k*100); $("drBattle").querySelector(".rv").style.background = rc;
   const n = Drift.allMedals(), cur = Drift.smokeId, nx = SMOKES.find(q => q.need > n); $("drSmkN").textContent = nx ? n + " of " + nx.need + " medals for " + nx.name.toLowerCase() : "All unlocked";
   $("drSmk").innerHTML = SMOKES.map(q => { const c = q.c ? "rgb(" + q.c.map(v => Math.round(Math.pow(v, 0.45)*255)).join() + ")" : "#eceae6"; return `<button type="button" class="sw${q.id === cur ? " on" : ""}" data-s="${q.id}" style="background:${c}" ${q.need > n ? "disabled" : ""} aria-pressed="${q.id === cur}" aria-label="${q.name} smoke${q.need > n ? ", needs " + q.need + " medals" : ""}" title="${q.need > n ? q.need + " medals" : q.name}">${q.need > n ? "<b>" + q.need + "</b>" : ""}</button>`; }).join("");
 }
@@ -343,7 +343,7 @@ function openDrift(note) {
 function closeDrift() { show("drift", false); if (typeof openCareer === "function") openCareer(); else show("menu", true); }
 function startDrift(mode) {
   const t = TRACKS.find(x => x.id === drPick), k = drRival(t.id), R = DRIFT_RIVALS[k], base = { track: t.id, type: "drift", car: drCar(), wx: "clear", home: true, back: () => openDrift(ev.earned ? "Nice sliding! You earned " + money(ev.earned) + " for " + ev.total.toLocaleString("en-US") + " points." : "") , done: () => openDrift() };
-  const ev = mode === "run" ? { ...base, mode, id: Drift.runId(t.id), name: "Medal run", laps: 2, prize: 240, first: 0 } : mode === "battle" ? { ...base, mode, id: "driftb_" + t.id + "_" + k, name: "Beat " + R[0], laps: 2, prize: 300 + k*150, first: 100, rivals: [{ name: R[0], color: R[1], skill: R[2] }] } : { ...base, mode: "free", id: "driftfree", name: "Free drift", laps: 99, prize: 0 };
+  const ev = mode === "run" ? { ...base, mode, id: Drift.runId(t.id), name: "Medal run", laps: 2, prize: 160, first: 0 } : mode === "battle" ? { ...base, mode, id: "driftb_" + t.id + "_" + k, name: "Beat " + R[0], laps: 2, prize: 200 + k*100, first: 70, rivals: [{ name: R[0], color: R[1], skill: R[2] }] } : { ...base, mode: "free", id: "driftfree", name: "Free drift", laps: 99, prize: 0 };
   Career.start(ev);
 }
 function showEnd(r) {      // only used until js/leagues.js brings the shared results screen

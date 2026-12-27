@@ -104,7 +104,7 @@ function peopleBake(n) {
 // ---------- casting: who stands where ----------
 function flushPeople() {
   const p = PPL; if (p.near) p.near.dispose(); p.cards = p.build = null; p.clusters = []; p.combos = new Map(); const jobs = peopleJobs; peopleJobs = []; if (!jobs.length) { p.queue = []; return; }
-  let sd = 4242 + TRACKS.indexOf(TRACK)*77; const rn = () => (sd = (sd*16807)%2147483647)/2147483647, pick = l => l[(rn()*l.length) | 0], total = p.cols*p.rows; let used = 0;
+  let sd = 4242 + trackNo(TRACK)*77; const rn = () => (sd = (sd*16807)%2147483647)/2147483647, pick = l => l[(rn()*l.length) | 0], total = p.cols*p.rows; let used = 0;
   for (const j of jobs) { j.kind = j.pose === "stand" && !j.own ? "marshal" : j.pose; j.sit = j.pose.startsWith("sit"); }
   const near = new Map(), cellOf = (x, z) => ((x/14) | 0) + "," + ((z/14) | 0), first = { marshal: 0, radio: 1 };
   for (const j of [...jobs].sort((a, b) => (first[a.kind] ?? 2) - (first[b.kind] ?? 2))) {

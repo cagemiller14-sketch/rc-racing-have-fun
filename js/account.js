@@ -5,8 +5,10 @@ const Account = (() => {
   const KEY = "rc_account"; let acc = null, busy = false, found = null, mode = "in";
   try { const o = JSON.parse(localStorage.getItem(KEY)); if (plainObj(o) && /^[0-9a-f]{48}$/.test(o.token) && /^[A-Za-z0-9_]{3,16}$/.test(o.name) && Number.isInteger(o.ver)) acc = { name: o.name, token: o.token, ver: o.ver, sum: String(o.sum || "") }; } catch {}
   const keep = () => { try { acc ? localStorage.setItem(KEY, JSON.stringify(acc)) : localStorage.removeItem(KEY); } catch {} draw(); };
-  const pack = o => JSON.stringify({ v: 1, career: o.career, prefs: Object.fromEntries(Object.keys(o.prefs).sort().map(k => [k, o.prefs[k]])) });
+  const pack = (o, v = 2) => JSON.stringify({ v, career: o.career, prefs: Object.fromEntries(Object.keys(o.prefs).sort().map(k => [k, o.prefs[k]])) });
   const mine = () => pack(saveCollect()), sum = t => { let a = 5381, b = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = (a*33 ^ c) >>> 0; b = (b*31 + c) >>> 0; } return a.toString(36) + b.toString(36) + t.length; };
+  // the career was just changed over to the new chapters and nothing was played since: then this device has nothing new to ask about
+  const only = (() => { const m = acc && typeof Career !== "undefined" && Career.moved; if (!m) return ""; const o = saveCollect(); return o.career === m.to && sum(pack({ ...o, career: m.from }, 1)) === acc.sum ? sum(pack(o)) : ""; })();
   const read = t => { let o = null; if (typeof t === "string" && t.length <= SAVE_MAX) try { o = JSON.parse(t); } catch {} return saveCheck(o); };
   // is there anything on this device worth asking about? a name or a color alone is not progress
   const played = o => { let c = null; try { c = o.career && JSON.parse(o.career); } catch {} return Object.keys(o.prefs).some(k => BEST_KEY.test(k)) || !!c && (c.earned > 0 || c.money !== START_MONEY || (plainObj(c.stats) && c.stats.races > 0) || ["cars", "story", "done"].some((k, i) => plainObj(c[k]) && Object.keys(c[k]).length > (i ? 0 : 1))); };
@@ -26,7 +28,7 @@ const Account = (() => {
   function ask(o, ver) { found = { o, ver }; for (const [id, s] of [["acHere", saveSummary(saveCollect())], ["acThere", saveSummary(o)]]) $(id).innerHTML = [["Driver", s.name], ...s.rows].map(([a, b]) => "<div><dt>" + a + "</dt><dd>" + esc(b) + "</dd></div>").join(""); step("acAsk"); say(""); show("account", true); }
   function meet(r) {                                                     // the account has another save than the one we last saw
     const o = read(r.data), here = mine(); if (pack(o) === here) { acc.ver = r.ver; acc.sum = sum(here); keep(); return; }
-    if (sum(here) === acc.sum || !played(saveCollect())) use(o, r.ver); else ask(o, r.ver);
+    if (sum(here) === acc.sum || sum(here) === only || !played(saveCollect())) use(o, r.ver); else ask(o, r.ver);
   }
   async function sync() {
     if (!acc || busy || found || navigator.onLine === false) return; busy = true;
@@ -53,7 +55,7 @@ const Account = (() => {
   }
   async function out() {                                                 // send the last changes first, then clear this device for the next player
     say("Saving, then logging out…", true); busy = true;
-    try { const t = mine(); if (sum(t) !== acc.sum) { const r = await put(t); if (r.err === "newer") { busy = false; return meet(r); } } await mvCall("rc_acc_logout", { p_token: acc.token }); acc = null; keep(); saveApply({ v: 1, career: null, prefs: {} }); }
+    try { const t = mine(); if (sum(t) !== acc.sum) { const r = await put(t); if (r.err === "newer") { busy = false; return meet(r); } } await mvCall("rc_acc_logout", { p_token: acc.token }); acc = null; keep(); saveApply({ v: 2, career: null, prefs: {} }); }
     catch (e) { say(acc ? "You are still logged in, because your progress could not be saved. " + e.message : TXT.out); if (!acc) step("acForm"); }
     busy = false;
   }

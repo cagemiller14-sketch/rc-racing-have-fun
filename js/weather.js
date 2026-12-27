@@ -3,20 +3,20 @@
 // The look is mostly extra shader code added to the world's own materials when a track is built (wxMat, wxNat), so it costs almost no draw calls.
 // "clear" adds nothing: its shaders are exactly the ones in world.js and nature.js.
 const WXS = [{ id: "clear", name: "Clear", mu: 1 }, { id: "rain", name: "Rain", mu: 0.86 }, { id: "snow", name: "Snow", mu: 0.78 }, { id: "night", name: "Night", mu: 1 }];
-let WX = "clear";
+let WX = "clear", STORM = false;      // STORM: heavier rain for one story chapter, darker and with more lightning. WX is "rain" then
 const wxClean = id => WXS.some(w => w.id === id) ? id : "clear";                    // never trust an id from another computer
-const wxMu = () => WXS.find(w => w.id === WX).mu;
+const wxMu = () => STORM ? 0.8 : WXS.find(w => w.id === WX).mu;
 const trackMu = () => Math.max(0.64, (THEMES[TRACK.theme].mu || 1)*wxMu());          // grip of this track in this weather, for you, the driving help and the bots
 const wxCounts = () => WX === "clear" || WX === "night";                             // rain and snow laps are no records
 const wxRandom = () => { const r = Math.random(); return r < 0.55 ? "clear" : r < 0.72 ? "night" : r < 0.87 ? "rain" : "snow"; };
-function setWeather(id) {
-  id = wxClean(id); if (id === WX) return; WX = id;
+function setWeather(id, storm) {
+  id = wxClean(id); storm = !!storm && id === "rain"; if (id === WX && storm === STORM) return; WX = id; STORM = storm;
   if (T.length) { const at0 = me.idx; buildWorld(TRACK); me.idx = at0; me.mx = null; for (const o of others.values()) o.mx = null; if (state === "menu") camPos.set(0, 0, 0); }
   renderWeatherPicker();
 }
 function wxTrack(k, id) {                                                            // track and weather in one go, so the world is built only once
   id = wxClean(id); if (TRACKS[k % TRACKS.length] === TRACK && T.length) { setWeather(id); return; }
-  WX = id; setTrack(k); renderWeatherPicker();
+  WX = id; STORM = false; setTrack(k); renderWeatherPicker();
 }
 function pickWeather(id) {
   if (channel && !solo && (isPublic || !isHost())) return;
@@ -33,11 +33,11 @@ const WX_LOOK = {
   night: { sunC: 0xa9c2ff, sunAbs: 0.62, hemi: [0x5d7fc4, 0x1c2436, 0.62], exposure: 1.12, fogFar: 760, haze: 1.0, hz: [0.030, 0.050, 0.105], top: [0.0045, 0.0085, 0.026], dir: [-0.5, 0.66, 0.42],
     desert: { hz: [0.050, 0.046, 0.095] }, stadium: { hz: [0.075, 0.055, 0.12], hemi: [0x7f86cf, 0x2c2a35, 0.8] }, snow: { hz: [0.042, 0.072, 0.135], sunAbs: 0.7 } },
 };
-const wxLk = theme => { const l = WX_LOOK[WX]; return l && l[theme] ? { ...l, ...l[theme] } : l; };
+const wxLk = theme => { const l = WX_LOOK[WX], o = l && l[theme] ? { ...l, ...l[theme] } : l; return STORM ? { ...o, sun: 0.1, hemi: [0x93a2c4, 0x4a4c54, 1.15], exposure: 1.05, fogFar: 430, haze: 2.1, hz: o.hz.map((v, i) => v*[0.42, 0.45, 0.56][i]), top: o.top.map((v, i) => v*[0.34, 0.36, 0.46][i]) } : o; };
 let wxThemeC = { key: "" };
 function wxTheme(theme) {                                                            // THEMES[theme] with the light of the weather
   const b = THEMES[theme], l = wxLk(theme); if (!l) return b;
-  if (wxThemeC.key !== WX + theme) wxThemeC = { key: WX + theme, th: { ...b, hemi: l.hemi, sun: [l.sunC, l.sunAbs ?? b.sun[1]*l.sun], sunDir: l.dir || b.sunDir, exposure: l.exposure, fogFar: l.fogFar, snowfall: b.snowfall && WX === "night" } };
+  if (wxThemeC.key !== WX + STORM + theme) wxThemeC = { key: WX + STORM + theme, th: { ...b, hemi: l.hemi, sun: [l.sunC, l.sunAbs ?? b.sun[1]*l.sun], sunDir: l.dir || b.sunDir, exposure: l.exposure, fogFar: l.fogFar, snowfall: b.snowfall && WX === "night" } };
   return wxThemeC.th;
 }
 const wxFxLook = L => {                                                              // dust, clods and tyre marks for fx.js
@@ -354,7 +354,7 @@ function wxFrame(dt) {
   if (wxAir) { const a = wxAir, u = a.u, h = Math.max(dt, 0.001); wxP.copy(camera.position).sub(a.last).divideScalar(h); if (!a.ok || wxP.length() > 140) wxP.set(0, 0, 0); a.ok = true; a.last.copy(camera.position); a.cv.lerp(wxP, Math.min(1, dt*8));
     u.off.value.addScaledVector(a.v, dt); for (const c of ["x", "y", "z"]) u.off.value[c] %= u.box.value[c]; u.cam.value.copy(camera.position); camera.getWorldDirection(u.fwd.value); u.fwd.value.y *= 0.4; u.rel.value.copy(a.v).addScaledVector(a.cv, WX === "rain" ? -0.55 : -0.8);
     u.px.value = 2/(renderer.domElement.height*camera.projectionMatrix.elements[5]); u.asp.value = camera.aspect; u.lens.value = state === "menu" || camMode === 1 ? 0 : 1; }
-  if (WX === "rain") { wxFlash.value *= Math.exp(-dt*5); if ((wxThunder -= dt) < 0) { wxThunder = 14 + Math.random()*22; wxFlash.value = 0.28; wxRumble(); } }
+  if (WX === "rain") { wxFlash.value *= Math.exp(-dt*5); if ((wxThunder -= dt) < 0) { wxThunder = STORM ? 5 + Math.random()*6 : 14 + Math.random()*22; wxFlash.value = STORM ? 0.5 : 0.28; wxRumble(); } }
   wxSound(dt);
 }
 

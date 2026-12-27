@@ -51,11 +51,11 @@ if (!COLORS.includes(me.color)) me.color = COLORS[0];
 function recolorMine() { if (myMesh) { myMesh.dispose(); myMesh = null; } if (ghostMesh) { ghostMesh.dispose(); ghostMesh = null; } }
 me.car = lsGet("rc_car") || "sct"; if (!CARS.some(c => c.id === me.car)) me.car = "sct";
 applyCarPhysics();
-const FULL = { parts: { motor: 3, battery: 3, gears: 3, shocks: 3, tires: 3, servo: 3 }, gear: 0.75, tire: "dirt" };      // a full bar = the best car with the best parts
+const FULL = () => ({ parts: Object.fromEntries(PARTS.map(p => [p.id, PART_MAX])), gear: 0.75, tire: "dirt" });      // a full bar = the best car with the best parts
 function carStats(id) {                                                 // 0..1 compared with the other cars, from the real physics numbers
   const P = c => ({ ...TIRE_BASE, ...c.phys }), get = { Speed: p => p.vMax, Grip: p => p.mu + p.muOff*0.35, Handling: p => (p.mu + (p.rearSteer || 0)*0.1)/(p.I*Math.sqrt(p.h)) };
   const own = typeof Career !== "undefined" && Career.quick(id) !== "basic" && Career.mine(id), mine = P(carById(id)), out = {}; if (own) Career.tune(mine, { ...own, parts: Career.worn(own) }, null);      // with the parts that are on
-  for (const k in get) { const all = CARS.map(c => get[k](P(c))), lo = Math.min(...all), hi = typeof Career === "undefined" ? Math.max(...all) : Math.max(...CARS.map(c => get[k](Career.tune(P(c), FULL, null)))); out[k] = Math.min(1, 0.3 + 0.7*(hi > lo ? (get[k](mine) - lo)/(hi - lo) : 0.5)); }
+  for (const k in get) { const all = CARS.map(c => get[k](P(c))), lo = Math.min(...all), hi = typeof Career === "undefined" ? Math.max(...all) : Math.max(...CARS.map(c => get[k](Career.tune(P(c), FULL(), null)))); out[k] = Math.min(1, 0.3 + 0.7*(hi > lo ? (get[k](mine) - lo)/(hi - lo) : 0.5)); }
   return out;
 }
 $("cStats").innerHTML = ["Speed", "Grip", "Handling"].map(k => `<div><dt>${k}</dt><dd><i></i></dd></div>`).join("");
