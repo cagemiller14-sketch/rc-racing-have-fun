@@ -32,7 +32,7 @@ const CARS = [
   { id: "viking", tier: 3, kind: "drift", name: "Viking One", emoji: "⚡", desc: "A rocket with a giant wing", wrF: 0.6, wrR: 0.67, twF: 0.52, twR: 0.78, trF: "road", trR: "road", lp: 1, wx: [1.72, -1.52], wz: [1.12, 1.08], shockH: 0.2, shockZ: 0.42, visSteer: 0.6, drop: 0.13, labelY: 3.4, phys: { mu: 1.02, muOff: 0.58, drive: 1860, vMax: 860, I: 188, h: 3.2 } },
   { id: "turbo", tier: 3, kind: "drift", name: "Turbo 94", emoji: "🏁", desc: "Smooth 90s shape, big turbo, tall hoop wing", wrF: 0.6, wrR: 0.63, twF: 0.48, twR: 0.64, trF: "road", trR: "road", lp: 1, wx: [1.72, -1.5], wz: [1.14, 1.1], shockH: 0.38, visSteer: 0.7, drop: 0.12, labelY: 3.4, phys: { mu: 1.01, muOff: 0.59, drive: 1810, vMax: 830, I: 184, h: 3.4 } },
   { id: "copper", tier: 3, kind: "drift", name: "Copper", emoji: "💪", desc: "Heavy muscle car with side pipes", wrF: 0.64, wrR: 0.7, twF: 0.5, twR: 0.76, trF: "road", trR: "road", lp: 1, wx: [1.86, -1.6], wz: [1.14, 1.08], shockH: 0.38, visSteer: 0.7, drop: 0.1, labelY: 3.4, phys: { mu: 0.98, muOff: 0.6, drive: 1840, vMax: 815, I: 200, h: 3.7 } },
-  { id: "wedge", tier: 3, kind: "drift", name: "Retro Wedge", emoji: "📐", desc: "Razor-sharp 80s wedge supercar", wrF: 0.58, wrR: 0.66, twF: 0.46, twR: 0.72, trF: "road", trR: "road", lp: 1, wx: [1.7, -1.52], wz: [1.14, 1.12], shockH: 0.22, shockZ: 0.42, visSteer: 0.72, drop: 0.11, labelY: 3.2, phys: { mu: 1.0, muOff: 0.58, drive: 1830, vMax: 840, I: 182, h: 3.1 } },
+  { id: "wedge", tier: 3, kind: "drift", name: "Retro Wedge", emoji: "📐", desc: "Razor-sharp 80s wedge supercar", wrF: 0.54, wrR: 0.62, twF: 0.46, twR: 0.72, trF: "road", trR: "road", lp: 1, wx: [1.7, -1.52], wz: [1.14, 1.12], shockH: 0.22, shockZ: 0.42, visSteer: 0.72, drop: 0.11, labelY: 3.2, phys: { mu: 1.0, muOff: 0.58, drive: 1830, vMax: 840, I: 182, h: 3.1 } },
 ];
 const carById = (id) => CARS.find(c => c.id === id) || CARS[0];
 
@@ -891,11 +891,11 @@ const CarKit = (() => {
       const { D, tr, pa, A } = k; k.bump = 0; k.twW = 0.4; k.chW = 0.5; const cb = D ? CB : { c: 0x0b0c0e };
       const d = { xF: 2.86, xR: -2.56, mid: 0.76, tl: 0.04, tt: 0.04, r: 0.045, crease: 0.05, creaseY: 0.94,
         w: sp([[-2.56, 1.24], [-1.52, 1.44], [-0.45, 1.24], [0.55, 1.2], [1.7, 1.34], [2.4, 1.2], [2.86, 1.06]]),
-        ys: sp([[-2.56, 1.24], [-1.52, 1.28], [-0.4, 1.16], [0.6, 1.08], [1.7, 0.96], [2.4, 0.72], [2.86, 0.52]]),
+        ys: sp([[-2.56, 1.26], [-1.52, 1.42], [-0.4, 1.18], [0.6, 1.1], [1.14, 1.14], [1.68, 1.28], [2.06, 1.18], [2.4, 0.9], [2.86, 0.52]]),   // the fenders rise over the tyres, the hood between them stays low
         yc: sp([[-2.56, 1.24], [-1.4, 1.26], [0.5, 1.08], [1.65, 0.92], [2.4, 0.68], [2.86, 0.48]]),
         b: sp([[-2.56, 0.54], [-2.2, 0.36], [0, 0.28], [2.3, 0.28], [2.86, 0.32]]),
-        arches: [{ x: 1.7, y: 0.58, rx: 0.8, ry: 0.68, fl: 0.12, fw: 0.18 }, { x: -1.52, y: 0.66, rx: 0.86, ry: 0.75, fl: 0.14, fw: 0.18 }],
-        front: { rx: 0.06, ry: 0.03, rw: 0.05, rb: 0.01 }, rear: { rx: 0.04, ry: 0.03, rw: 0.04, rb: 0.02 }, capB: 0.06, q: f => sstep(0.45, 0.85, f), nT: [4, 6, 9] };
+        arches: [{ x: 1.7, y: 0.54, rx: 0.74, ry: 0.65, fl: 0.12, fw: 0.18 }, { x: -1.52, y: 0.62, rx: 0.82, ry: 0.72, fl: 0.14, fw: 0.18 }],
+        front: { rx: 0.06, ry: 0.03, rw: 0.05, rb: 0.01 }, rear: { rx: 0.04, ry: 0.03, rw: 0.04, rb: 0.02 }, capB: 0.06, q: f => sstep(0.38, 0.58, f), nT: [5, 8, 12] };
       loft(pa, tr, A, d, D);
       const P = [[1.56, 0.92], [0.22, 1.62], [-0.58, 1.64], [-2.42, 1.24]], cab = { prof: P, base: 0.9, w: sp([[-2.42, 0.94], [-1.2, 1.02], [-0.3, 1.04], [0.5, 1.0], [1.56, 0.9]]), tum: 0.22, tumC: 0.06, r: 0.04, crown: 0.02, pr: 0.14, bow: sp([[-2.42, 0], [0.22, 0], [1.56, 0.06]]) };
       loft(pa, tr, A, cab, D);
@@ -907,7 +907,7 @@ const CarKit = (() => {
       tr.add(cbox(0.04, 0.24, 0.22, 0.008, null, 0), { m: T(-0.39, 1.22, 1.16), c: 0x060709, mir: true });
       tr.add(skin(k, "z", [[-0.95, 0.52], [-0.32, 0.52], [-0.4, 0.96], [-0.95, 1.02]], 4, 3, 0.014), { ...BLK, mir: true });
       // pop-up headlight panels + front bumper rectangular lamps + carbon splitter + red tow hook
-      if (D) for (const z of [0.68]) tr.add(skin(k, "y", [[2.38, z - 0.18], [1.96, z - 0.18], [1.96, z + 0.18], [2.38, z + 0.18]], 2, 2, 0.012), { c: 0x121418, mir: true });
+      if (D) for (const z of [0.68]) tr.add(skin(k, "y", [[2.38, z - 0.18], [1.96, z - 0.18], [1.96, z + 0.18], [2.38, z + 0.18]], 8, 8, 0.016), { c: 0x121418, mir: true });
       tr.add(skin(k, "X", rect(-0.96, 0.96, 0.36, 0.48), 8, 1, 0.014), BLK);
       for (const z of [0.68]) tr.add(skin(k, "X", rect(z - 0.2, z + 0.2, 0.38, 0.47), 2, 1, 0.026), { c: 0xfff5d6, k: "lamp", mir: true });
       tr.add(cbox(0.54, 0.04, 2.32, 0.012, null, D), { m: T(2.74, 0.27, 0), ...cb });
@@ -1090,7 +1090,7 @@ const CarKit = (() => {
     viking: { sw: 1, x0: -3.8, x1: 3.7, zm: 1.66, y0: 0.24, y1: 1.98, yref: 1.35, zE: 1.2, style: "viking", num: [0.36, 0.74, 0.44], roof: [-0.2, 0.56], hood: [2.2, 0, ""], tail: [-2.3, 0], sides: [[-1.75, 1.34, 0.0, ""]], doors: [-0.3, 0.92, 0.36], arches: [[1.72, 0.6, 0.78, 0.68], [-1.52, 0.67, 0.84, 0.75]] },
     turbo: { sw: 1, x0: -3.8, x1: 3.7, zm: 1.6, y0: 0.24, y1: 2.1, yref: 1.36, zE: 1.16, style: "xturbo", num: [0.02, 0.8, 0.44], roof: [-0.42, 0.62], hood: [2.1, 0.15, "TURBO"], tail: [-2.3, 0], sides: [[-0.62, 0.46, 0.09, "VOLTIK"]], doors: [-0.5, 0.66, 0.42], arches: [[1.72, 0.6, 0.80, 0.70], [-1.5, 0.63, 0.82, 0.73]] },
     copper: { sw: 1, x0: -3.9, x1: 3.8, zm: 1.6, y0: 0.24, y1: 2.1, yref: 1.42, zE: 1.16, style: "xcopper", num: [-0.05, 0.86, 0.42], roof: [-0.4, 0.0], hood: [2.2, 0, ""], tail: [-2.3, 0], sides: [], doors: [-0.62, 0.72, 0.46], arches: [[1.86, 0.64, 0.84, 0.74], [-1.6, 0.7, 0.89, 0.80]] },
-    wedge: { sw: 1, x0: -3.8, x1: 3.8, zm: 1.62, y0: 0.24, y1: 1.88, yref: 1.24, zE: 1.22, style: "retro", num: [0.12, 0.76, 0.44], roof: [-0.15, 0.48], hood: [2.15, 0.14, "WEDGE"], tail: [-2.3, 0], sides: [[-1.6, 1.0, 0.09, "VOLTIK"]], doors: [-0.36, 0.72, 0.4], arches: [[1.7, 0.58, 0.8, 0.68], [-1.52, 0.66, 0.86, 0.75]] },
+    wedge: { sw: 1, x0: -3.8, x1: 3.8, zm: 1.62, y0: 0.24, y1: 1.88, yref: 1.24, zE: 1.22, style: "retro", num: [0.12, 0.76, 0.44], roof: [-0.15, 0.48], hood: [2.15, 0.14, "WEDGE"], tail: [-2.3, 0], sides: [[-1.6, 1.0, 0.09, "VOLTIK"]], doors: [-0.36, 0.72, 0.4], arches: [[1.7, 0.54, 0.74, 0.65], [-1.52, 0.62, 0.82, 0.72]] },
   };
 
   const WINGTXT = { sct: "RC RUSH", buggy: "VOLTIK", truggy: "OHMZILLA", rally: "APEX FUEL", monster: "MUDZILLA", stadium: "GRIZZLY GRIP", layerup: "LAYERUPPRINTS.COM", supra: "LAYERUPPRINTS.COM", jesko: "LAYERUPPRINTS.COM", baja: "OHMZILLA", rail: "DUNE RAIL", muscle: "TORQ", hyper: "APEX FUEL", formula: "RC RUSH", volt: "VOLT X", night: "NIGHT 24", slide: "SIDEWAYS", burnout: "BURNOUT", hauler: "SMOKE", wagon: "WAGON", slayer: "SLAYER", roadster: "SLIP", bigrig: "BIG RIG", ratrod: "RAT ROD", midnight: "MIDNIGHT", viking: "VIKING", turbo: "TURBO", copper: "COPPER", wedge: "WEDGE" };
