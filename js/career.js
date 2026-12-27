@@ -17,6 +17,7 @@ const PARTS = [      // four levels each: 0 = the part the car comes with
   { id: "shocks", name: "Shocks", does: "Softer landings, flatter in turns", lv: ["Basic", "Oil", "Alloy", "Big bore"], price: [0, 200, 600, 1400] },
   { id: "tires", name: "Tires", does: "More grip", lv: ["Worn", "New", "Soft", "Pro soft"], price: [0, 250, 700, 1600] },
   { id: "servo", name: "Steering servo", does: "Turns in quicker and sharper", lv: ["Plastic", "Metal", "Digital", "Brushless"], price: [0, 200, 550, 1300] },
+  { id: "charger", name: "Charger", does: "Faster drift boost & punch", lv: ["Wall Plug", "Fast 4A", "Dual Balance", "Pro Turbo"], price: [0, 250, 650, 1500] },
 ];
 const partById = id => PARTS.find(p => p.id === id);
 const TIRE_TYPES = {      // bought once per car, swapped for free. grip on each kind of ground
@@ -95,11 +96,12 @@ const Career = (() => {
   // what the car is driving on, for tyre choice
   function ground(trackId, wx) { const d = TRACKS.find(t => t.id === trackId) || TRACK, th = THEMES[d.theme]; return wx === "snow" || d.theme === "snow" ? "snow" : wx === "rain" ? "wet" : th.paved || d.kind === "drift" ? "road" : d.theme === "desert" || d.theme === "beach" ? "sand" : "dirt"; }
   function tune(t, c, gnd) {
-    const p = c.parts, g = gnd ? TIRE_TYPES[c.tire].on[gnd] : 1;
-    t.drive *= 1 + p.motor*0.075 + p.gears*0.02; t.vMax *= 1 + p.battery*0.045 + p.gears*0.012;
+    const p = c.parts, ch = p.charger || 0, g = gnd ? TIRE_TYPES[c.tire].on[gnd] : 1;
+    t.drive *= 1 + p.motor*0.075 + p.gears*0.02 + ch*0.035; t.vMax *= 1 + p.battery*0.045 + p.gears*0.012 + ch*0.02;
     t.vMax *= 0.93 + 0.14*c.gear; t.drive *= 1.1 - 0.2*c.gear;
     const m = (1 + p.tires*0.04 + p.shocks*0.012)*g; t.mu *= m; t.muOff *= m; t.slide = TIRE_TYPES[c.tire].slide || 1;
     t.h *= 1 - p.shocks*0.07; t.I *= 1 - p.servo*0.05; t.maxDelta *= 1 + p.servo*0.035; t.brake *= 1 + p.tires*0.03;
+    t.boostMul = 1 + ch*0.16;
     return t;
   }
   // parts outside the career: per-car toggle stored in s.cars[id].useParts (synced in rc_career)
