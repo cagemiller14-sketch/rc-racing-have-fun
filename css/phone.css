@@ -102,17 +102,11 @@ body.bigbtn { --tb:min(132px,23vw,30vh); }
   body.touch #warn { top:calc(210px + var(--st)); font-size:22px; }
   body.touch #lights { top:calc(164px + var(--st)); }
 
-  /* Portrait Menu: clean showroom gap, compact track pill, swipeable car rail */
-  #menu { grid-template:"brand" auto "gap" minmax(160px,1fr) "tracks" auto "garage" auto "modes" auto "foot" auto / 100%; }
-  #menu .tracksel { justify-self:stretch; align-items:stretch; padding:0 12px 6px; }
-  #menu .tbar { width:100%; } #menu .tpill { flex:1; }
-  #menu .garage .crow {
-    display:flex; flex-wrap:nowrap; overflow-x:auto; scroll-snap-type:x proximity;
-    gap:4px; padding-bottom:4px; scrollbar-width:none;
-  }
-  #menu .garage .crow::-webkit-scrollbar { display:none; }
-  #menu .garage .crow > * { flex:0 0 76px; height:48px; scroll-snap-align:start; }
-  #menu .sw { height:38px; }
+  /* Portrait Menu: wide-open 3D showroom + crisp 2x2 Car/Track/Season/Customize dock */
+  #menu { grid-template:"brand" auto "gap" minmax(190px,1fr) "garage" auto "modes" auto "foot" auto / 100%; }
+  #menu .showdock { width:100%; justify-self:stretch; grid-template-columns:1fr 1fr; padding:8px 12px 4px; gap:6px; background:var(--ink); }
+  #menu .dock-btn { min-height:60px; padding:8px 12px; }
+  #menu .dock-btn b { font-size:21px; }
   #menu .modes { padding-bottom:6px; }
   #menu .mode, #menu .btn { min-height:48px; }
   #menu .foot button { min-height:44px; padding:0 10px; }

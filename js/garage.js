@@ -72,13 +72,14 @@ const Garage = (() => {
   // what lies over the tyre: a coloured ring for the rubber, and the pattern for the ground. Radius 1, width 1.
   function treadGeo(type, lv) {
     const b = new Bits(), hoop = (r, w, z, c, k) => b.add(new THREE.CylinderGeometry(r, r, w, 40, 1, true), mat4(0, 0, z, HP), c, k), ring = (r, t, z, c) => b.add(new THREE.RingGeometry(r - t, r + t, 40), mat4(0, 0, z), c, "satin");
-    if (lv) ring(0.79, 0.028, 0.512, [0, 0xffffff, 0xffd21f, 0xff3b2a, 0xb45cff, 0x19e3d2][lv]);
+    if (lv) ring(0.64, 0.02, 0.512, [0, 0xffffff, 0xffd21f, 0xff3b2a, 0xb45cff, 0x19e3d2][lv]);
+    if (type === "pins") { hoop(1.0, 0.98, 0, 0x17181a, "rubber"); for (let i = 0; i < 26; i++) for (let j = 0; j < 4; j++) { const a = (i + (j & 1)*0.5)/26*Math.PI*2; b.box(0.1, 0.09, 0.15, Math.cos(a)*1.03, Math.sin(a)*1.03, -0.36 + j*0.24, 0x232426, "rubber", 0, 0, a - HP); } }      // dirt pins on a road car
     if (type === "sand") for (let i = 0; i < 14; i++) { const a = i/14*Math.PI*2; b.box(0.09, 0.16, 0.92, Math.cos(a)*1.02, Math.sin(a)*1.02, 0, 0x4a4036, "rubber", 0, 0, a - HP); }
     if (type === "snow") for (let i = 0; i < 60; i++) { const a = i/60*Math.PI*2; b.cyl(0.018, 0.012, 0.09, Math.cos(a)*1.02, Math.sin(a)*1.02, [-0.36, 0.02, 0.3][i % 3], 0xf2f6fa, "steel", 0, 0, a - HP, 6); }
     if (type === "rain") { hoop(1.012, 0.98, 0, 0x16181b, "gloss"); for (const z of [-0.26, 0, 0.26]) hoop(1.02, 0.05, z, 0x2f8dff, "satin"); for (let i = 0; i < 24; i++) { const a = i/24*Math.PI*2; b.box(0.03, 0.02, 0.42, Math.cos(a)*1.013, Math.sin(a)*1.013, i & 1 ? 0.25 : -0.25, 0x050607, "rubber", 0, 0, a - HP); } }
-    if (type === "road") { hoop(1.015, 0.98, 0, 0x1d1e20, "satin"); ring(0.99, 0.024, 0.49, 0x1d1e20); ring(0.93, 0.012, 0.512, 0xf2f2f2); }
-    if (type === "drag") { hoop(1.024, 1.0, 0, 0x151619, "gloss"); ring(0.98, 0.032, 0.495, 0x151619); ring(0.91, 0.026, 0.514, 0xffd21f); ring(0.84, 0.014, 0.514, 0xf5f5f5); }
-    if (type === "drift") { hoop(1.012, 0.98, 0, 0x202226, "gloss"); ring(0.9, 0.02, 0.512, 0xff6a1f); for (let i = 0; i < 18; i++) { const a = i/18*Math.PI*2; b.box(0.035, 0.02, 0.5, Math.cos(a)*1.014, Math.sin(a)*1.014, i & 1 ? 0.2 : -0.2, 0x08090a, "rubber", 0, 0, a - HP); } }
+    if (type === "road") { hoop(1.015, 0.98, 0, 0x1d1e20, "satin"); ring(0.99, 0.024, 0.49, 0x1d1e20); ring(0.94, 0.012, 0.512, 0xf2f2f2); }
+    if (type === "drag") { hoop(1.024, 1.0, 0, 0x151619, "gloss"); ring(0.98, 0.028, 0.495, 0x151619); ring(0.94, 0.018, 0.514, 0xffd21f); }
+    if (type === "drift") { hoop(1.012, 0.98, 0, 0x202226, "gloss"); ring(0.93, 0.018, 0.512, 0xff6a1f); for (let i = 0; i < 18; i++) { const a = i/18*Math.PI*2; b.box(0.035, 0.02, 0.5, Math.cos(a)*1.014, Math.sin(a)*1.014, i & 1 ? 0.2 : -0.2, 0x08090a, "rubber", 0, 0, a - HP); } }
     if (!b.p.length) ring(0.5, 0.0001, 0, 0);
     return b.geo();
   }

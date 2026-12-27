@@ -16,8 +16,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:ital,wght@1,800;1,900&family=Sofia+Sans+Semi+Condensed:wght@500..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/ui.css?v=59">
-<link rel="stylesheet" href="css/phone.css?v=59">
+<link rel="stylesheet" href="css/ui.css?v=62">
+<link rel="stylesheet" href="css/phone.css?v=60">
 <link rel="stylesheet" href="css/account.css?v=59">
 <link rel="stylesheet" href="css/leagues.css?v=57">
 <link rel="stylesheet" href="css/weather.css?v=57">
@@ -110,15 +110,18 @@
       <button id="bHelp"><svg class="ic" aria-hidden="true"><use href="#i-keys"/></svg><span>Controls</span></button>
     </nav>
   </div>
-  <section class="tracksel" id="trackSel" aria-label="Track">
-    <div class="tbar">
-      <button type="button" class="tb-arr" id="tPrev" aria-label="Previous track">‹</button>
-      <button type="button" class="tpill" id="tToggle" aria-expanded="false"></button>
-      <button type="button" class="tb-arr" id="tNext" aria-label="Next track">›</button>
-    </div>
-    <div class="tdrawer" id="tDrawer" hidden><div class="trow" id="trackPick"></div><div class="wxPick"></div></div>
+  <section class="showdock" id="showDock" aria-label="Car, Track and Season">
+    <button type="button" class="dock-btn" id="bPickCar"><small>Car</small><b id="dockCar">Short Course</b><em id="dockCarSub">Tap to pick</em></button>
+    <button type="button" class="dock-btn" id="bPickTrack"><small>Track</small><b id="dockTrack">Outlaw RC Park</b><em id="dockTrackSub">Dirt race</em></button>
+    <button type="button" class="dock-btn" id="bPickWx"><small>Season</small><b id="dockWx">Clear</b><em id="dockWxSub">Weather &amp; time</em></button>
+    <button type="button" class="dock-btn cust" id="bDockCust"><small>Garage</small><b>Customize</b><em>Parts · Paint · Kit</em></button>
   </section>
-  <section class="garage" aria-label="Car">
+</main>
+
+<!-- CAR PICKER POPUP -->
+<div class="overlay panel" id="carPanel" role="dialog" aria-label="Pick a car">
+  <div class="sheet">
+    <h2>Cars</h2>
     <div class="crow" id="carPick"></div>
     <div class="mparts"><div id="mParts" role="group" aria-label="Parts"></div><small id="mPartsNote" aria-live="polite"></small></div>
     <div class="spec">
@@ -127,8 +130,28 @@
       <div class="swatches" id="swatches" role="group" aria-label="Car color"></div>
     </div>
     <div class="mquick" id="mQuick"></div>
-  </section>
-</main>
+    <div class="acts"><button type="button" class="btn hot" id="bCarClose">Done</button></div>
+  </div>
+</div>
+
+<!-- TRACK PICKER POPUP -->
+<div class="overlay panel" id="trackPanel" role="dialog" aria-label="Pick a track">
+  <div class="sheet">
+    <h2>Tracks</h2>
+    <div class="trow" id="trackPick"></div>
+    <div class="acts"><button type="button" class="btn hot" id="bTrackClose">Done</button></div>
+  </div>
+</div>
+
+<!-- SEASON / WEATHER POPUP -->
+<div class="overlay panel" id="wxPanel" role="dialog" aria-label="Pick a season or weather">
+  <div class="sheet">
+    <h2>Season &amp; Weather</h2>
+    <p class="hint">Changes the sky, ground grip, and lighting on the track.</p>
+    <div class="wxPick"></div>
+    <div class="acts"><button type="button" class="btn hot" id="bWxClose">Done</button></div>
+  </div>
+</div>
 
 <!-- PANELS -->
 <div class="overlay panel" id="lobby" role="dialog" aria-label="Your room">
@@ -216,7 +239,7 @@
 <script src="js/nature.js?v=57"></script>
 <script src="js/places.js?v=57"></script>
 <script src="js/fx.js?v=57"></script>
-<script src="js/cars.js?v=57"></script>
+<script src="js/cars.js?v=61"></script>
 <script src="js/hud.js?v=57"></script>
 <script src="js/drive.js?v=57"></script>
 <script src="js/audio.js?v=57"></script>
@@ -224,14 +247,14 @@
 <script src="js/render.js?v=57"></script>
 <script src="js/net.js?v=57"></script>
 <script src="js/bots.js?v=57"></script>
-<script src="js/menu.js?v=59"></script>
+<script src="js/menu.js?v=60"></script>
 <script src="js/career.js?v=58"></script>
 <script src="js/phone.js?v=57"></script>
 <script src="js/save.js?v=57"></script>
 <script src="js/account.js?v=57"></script>
 <script src="js/events.js?v=57"></script>
 <script src="js/leagues.js?v=57"></script>
-<script src="js/garage.js?v=57"></script>
+<script src="js/garage.js?v=61"></script>
 <script src="js/stops.js?v=57"></script>
 <script src="js/story.js?v=57"></script>
 <script src="js/drift.js?v=57"></script>

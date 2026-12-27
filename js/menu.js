@@ -122,8 +122,23 @@ function renderQuickBar() {
   </div>`;
   const map = { parts: { tab: "parts" }, tires: { tab: "parts", part: "tires" }, paint: { tab: "looks", look: "paint" }, kit: { tab: "looks", look: "kit" } };
   for (const b of box.querySelectorAll("[data-q]")) b.onclick = go(map[b.dataset.q]);
-  const actCar = $("carPick")?.querySelector(".car.on");
-  if (actCar) actCar.scrollIntoView({ block: "nearest", inline: "nearest" });
+  if ($("dockCar")) $("dockCar").textContent = carById(id).name;
+  if ($("dockCarSub")) $("dockCarSub").textContent = "Rating " + r + (own && TIRE_TYPES[own.tire] ? " · " + TIRE_TYPES[own.tire].name : "");
+}
+PANELS.push("carPanel", "trackPanel", "wxPanel");
+if ($("bPickCar")) $("bPickCar").onclick = () => show("carPanel", true);
+if ($("bPickTrack")) $("bPickTrack").onclick = () => show("trackPanel", true);
+if ($("bPickWx")) $("bPickWx").onclick = () => show("wxPanel", true);
+if ($("bDockCust")) $("bDockCust").onclick = () => { if (typeof openGarage === "function") openGarage(me.car, () => { show("menu", true); recolorMine(); applyCarPhysics(); renderCarPicker(); }, { tab: "parts" }); };
+if ($("bCarClose")) $("bCarClose").onclick = () => show("carPanel", false);
+if ($("bTrackClose")) $("bTrackClose").onclick = () => show("trackPanel", false);
+if ($("bWxClose")) $("bWxClose").onclick = () => show("wxPanel", false);
+$("wxPanel")?.addEventListener("click", e => { if (e.target.closest(".wxPick button")) setTimeout(() => { updateDockWx(); show("wxPanel", false); }, 40); });
+function updateDockWx() {
+  const names = { clear: ["Clear", "Summer · Dry"], rain: ["Rain", "Wet grip"], snow: ["Snow", "Winter · Slippery"], night: ["Night", "Under floodlights"] };
+  const cur = names[typeof WX !== "undefined" ? WX : "clear"] || names.clear;
+  if ($("dockWx")) $("dockWx").textContent = cur[0];
+  if ($("dockWxSub")) $("dockWxSub").textContent = cur[1];
 }
 COLORS.forEach((c, i) => {
   const d = document.createElement("button"); d.type = "button"; d.className = "sw" + (c === me.color ? " on" : ""); d.style.background = c; d.title = COLOR_NAMES[i] || "Color"; d.setAttribute("aria-label", COLOR_NAMES[i] || "Color");
@@ -139,23 +154,19 @@ function renderTrackPickers() {
     const box = $(id); if (!box) continue;
     if (box.children.length !== TRACKS.length) {
       box.innerHTML = "";
-      TRACKS.forEach((t, k) => { const b = document.createElement("button"); b.type = "button"; b.className = "trk"; b.innerHTML = trackSvg(t) + "<span>" + esc(t.name) + "<em>" + trackKind(t) + "</em></span>"; b.onclick = () => { pickTrack(k); if (id === "trackPick" && $("tDrawer")) { $("tDrawer").hidden = true; $("tToggle")?.setAttribute("aria-expanded", "false"); } }; box.appendChild(b); });
+      TRACKS.forEach((t, k) => { const b = document.createElement("button"); b.type = "button"; b.className = "trk"; b.innerHTML = trackSvg(t) + "<span>" + esc(t.name) + "<em>" + trackKind(t) + "</em></span>"; b.onclick = () => { pickTrack(k); if (id === "trackPick") show("trackPanel", false); }; box.appendChild(b); });
     }
     [...box.children].forEach((b, k) => { b.classList.toggle("on", k === curTrack); b.setAttribute("aria-pressed", k === curTrack); b.disabled = !canPick && k !== curTrack; });
   }
-  const tp = $("tToggle"), tr = TRACKS[curTrack];
-  if (tp && tr) {
-    const wxNames = { clear: "Clear", rain: "Rain", snow: "Snow", night: "Night" };
-    tp.innerHTML = trackSvg(tr) + `<span><b>${esc(tr.name)}</b><em>${trackKind(tr)} · ${wxNames[typeof WX !== "undefined" ? WX : "clear"] || "Clear"}</em></span><i>▾</i>`;
+  const tr = TRACKS[curTrack];
+  if (tr) {
+    if ($("dockTrack")) $("dockTrack").textContent = tr.name;
+    if ($("dockTrackSub")) $("dockTrackSub").textContent = trackKind(tr);
   }
-  if ($("tPrev")) $("tPrev").disabled = !canPick;
-  if ($("tNext")) $("tNext").disabled = !canPick;
+  updateDockWx();
   renderWeatherPicker();
   $("lTrackNote").textContent = canPick ? "Track" : "Track (the host picks)";
 }
-if ($("tToggle")) $("tToggle").onclick = () => { const d = $("tDrawer"); if (!d) return; d.hidden = !d.hidden; $("tToggle").setAttribute("aria-expanded", String(!d.hidden)); };
-if ($("tPrev")) $("tPrev").onclick = () => pickTrack(curTrack - 1);
-if ($("tNext")) $("tNext").onclick = () => pickTrack(curTrack + 1);
 
 // ---------- room texts ----------
 function updateLobby() {
