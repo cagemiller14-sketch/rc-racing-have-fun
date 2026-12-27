@@ -429,12 +429,16 @@ const openGarage = (() => {
     const cb = back, m = from; back = null; disarm(); Garage.finishSwap(); uiSound("back"); show("garageScreen", false); Garage.close(); shown = ""; camPos.set(0, 0, 0);
     if (cb) cb(); else if (typeof openCareer === "function") openCareer(); else if (m) show("menu", true);
   }
-  // openGarage("buggy") shows that car. onBack is called instead of the career home when the player goes back.
-  return function openGarage(id, onBack) {
+  // openGarage("buggy", onBack, { tab, part, look }) shows that car and jumps straight to a tab/item if given.
+  return function openGarage(id, onBack, opts) {
     if (!el) build(); if (Garage.on && !el.classList.contains("show")) Garage.close();
     if (typeof Story !== "undefined") for (const k of ["c1-b", "c6-b", "c8-b"]) if (Story.won(k)) Story.gift(k);
     back = typeof onBack === "function" ? onBack : null; from = $("menu").classList.contains("show"); pick = null; tire = null; shown = ""; disarm();
-    const ok = typeof id === "string" && Object.prototype.hasOwnProperty.call(SHOP, id) && Career.exists(id); car = ok ? id : Career.exists(Career.s.car) ? Career.s.car : "sct"; if (ok) tab = Career.has(id) ? "parts" : "cars"; else tab = "cars"; $("gCash").textContent = "";
+    const ok = typeof id === "string" && Object.prototype.hasOwnProperty.call(SHOP, id) && Career.exists(id); car = ok ? id : Career.exists(Career.s.car) ? Career.s.car : "sct";
+    tab = opts && opts.tab ? opts.tab : ok && Career.has(id) ? "parts" : "cars";
+    if (opts && opts.part) part = opts.part;
+    if (opts && opts.look) look = opts.look;
+    $("gCash").textContent = "";
     for (const p of PANELS) if (p !== "garageScreen") show(p, false); show("menu", false); document.body.classList.add("in-garage"); show("garageScreen", true); Garage.open(); draw(); setTimeout(() => { if (Garage.on) focusPicked(); }, 45);
   };
 })();

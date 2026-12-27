@@ -93,6 +93,32 @@ function renderCarPicker() {
   $("swatches").hidden = !!c.fixedColor;
   $("cName").textContent = c.name; $("cDesc").textContent = c.desc;
   [...$("cStats").querySelectorAll("i")].forEach((e, i) => e.style.transform = "scaleX(" + Object.values(st)[i].toFixed(2) + ")");
+  renderQuickBar();
+}
+function renderQuickBar() {
+  const box = $("mQuick"); if (!box || typeof Career === "undefined") return;
+  const id = me.car, own = Career.has(id) ? Career.mine(id) : null;
+  const r = Career.stats(id).rating;
+  let info = `<span>Rating <b>${r}</b></span>`;
+  if (own) {
+    const lvSum = PARTS.reduce((a, p) => a + (own.parts[p.id] || 0), 0), lvMax = PARTS.length * PART_MAX;
+    const tName = TIRE_TYPES[own.tire]?.name || "Dirt pins";
+    const pName = own.look?.paint && REWARDS[own.look.paint] ? REWARDS[own.look.paint].paint : "Stock paint";
+    const kName = own.look?.kit && REWARDS[own.look.kit] ? REWARDS[own.look.kit].kit : "Stock kit";
+    info += `<span>Parts <b>${lvSum >= lvMax ? "MAX" : lvSum + "/" + lvMax}</b></span><span>Tires <b>${esc(tName)}</b></span><span>Paint <b>${esc(pName)}</b></span><span>Kit <b>${esc(kName)}</b></span>`;
+  } else {
+    info += `<span>Not owned yet · <b>${money(SHOP[id]?.price || 0)}</b> in Garage</span>`;
+  }
+  const go = opts => () => { if (typeof openGarage === "function") openGarage(id, () => { show("menu", true); recolorMine(); applyCarPhysics(); renderCarPicker(); }, opts); };
+  box.innerHTML = `<div class="mq-info">${info}</div><div class="mq-btns">
+    <button type="button" data-q="parts">Parts</button>
+    <button type="button" data-q="tires">Tires</button>
+    <button type="button" data-q="paint">Paint</button>
+    <button type="button" data-q="kit">Body Kit</button>
+    <button type="button" data-q="wheels">Wheels &amp; Looks</button>
+  </div>`;
+  const map = { parts: { tab: "parts" }, tires: { tab: "parts", part: "tires" }, paint: { tab: "looks", look: "paint" }, kit: { tab: "looks", look: "kit" }, wheels: { tab: "looks", look: "wheels" } };
+  for (const b of box.querySelectorAll("[data-q]")) b.onclick = go(map[b.dataset.q]);
 }
 COLORS.forEach((c, i) => {
   const d = document.createElement("button"); d.type = "button"; d.className = "sw" + (c === me.color ? " on" : ""); d.style.background = c; d.title = COLOR_NAMES[i] || "Color"; d.setAttribute("aria-label", COLOR_NAMES[i] || "Color");
