@@ -152,6 +152,14 @@ function applyCarPhysics() {
     const sh = (setup.bal - 0.5)*4; t.a += sh; t.b -= sh;                       // battery position: front or rear weight
   }
   if (typeof Career !== "undefined") Career.phys(t);                                  // upgraded parts, only during a career event
+  // Drag Strip speed-run gearing: scales top speed & launch by car class + upgrades without affecting normal circuit tracks
+  if (typeof TRACK !== "undefined" && TRACK && TRACK.kind === "drag") {
+    const cls = typeof SHOP !== "undefined" && SHOP[me.car] ? SHOP[me.car].cls : "dirt";
+    const hyper = /^(chiron|jesko|layerup|volt|formula|hyper|night)$/.test(me.car);
+    const vMul = hyper ? 2.02 : cls === "super" ? 1.80 : cls === "drift" ? 1.66 : 1.48;
+    const dMul = hyper ? 1.82 : cls === "super" ? 1.64 : cls === "drift" ? 1.52 : 1.38;
+    t.vMax *= vMul; t.drive *= dMul; t.mu *= 1.28; t.brake *= 1.35;
+  }
   TIRE = t;
 }
 // ---------- racing line ----------

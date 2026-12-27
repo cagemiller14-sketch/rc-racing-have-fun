@@ -8,6 +8,7 @@ function setTrack(k, rev) {      // rev: the same track driven the other way rou
   if (k === curTrack && T.length && TRACK === (rev ? backwards(TRACKS[k]) : TRACKS[k])) return;
   curTrack = k; lsSet("rc_track", String(k));
   buildWorld(rev ? backwards(TRACKS[k]) : TRACKS[k]);
+  applyCarPhysics();
   best = parseFloat(lsGet(bestKey())) || 0; ghost = ghostData();
   for (const o of others.values()) { o.idx = -1; o.mx = null; }
   me.mx = null; placeCar(0); camPos.set(0, 0, 0);
@@ -21,6 +22,7 @@ function pickTrack(k) {
 }
 $("lbTrack").onclick = () => { pickTrack(curTrack + 1); };
 buildWorld(TRACKS[curTrack]);
+applyCarPhysics();
 best = parseFloat(lsGet(bestKey())) || 0; ghost = ghostData();
 renderTrackPickers();
 $("bCam").onclick = cycleCam;
