@@ -12,7 +12,7 @@ function prefOk(k, v) {
   if (k === "rc_name") return v.length > 0 && v.length <= 12 && v === v.trim() && !/[\u0000-\u001f\u007f]/.test(v);
   if (k === "rc_color") return /^#[0-9a-f]{6}$/i.test(v);
   if (k === "rc_car") return /^[A-Za-z0-9_-]{1,24}$/.test(v);
-  if (k === "rc_plate") return /^[A-Z0-9 ]{1,7}$/.test(v) && v === cleanPlate(v);
+  if (k === "rc_plate") return /^[A-Z0-9 ]{1,8}$/.test(v) && v === cleanPlate(v);
   if (k === "rc_assist") return ["easy", "normal", "pro"].includes(v);
   if (k === "rc_parts") return v === "0" || v === "1";
   if (k === "rc_smoke") return /^[a-z0-9_-]{1,16}$/i.test(v);

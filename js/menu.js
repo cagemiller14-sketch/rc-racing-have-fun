@@ -84,14 +84,15 @@ function renderCarPicker() {
   let shown = 0; CARS.forEach((c, i) => { const b = $("carPick").children[i], o = carOpen(c); b.hidden = !o; if (o) shown++; }); $("carPick").style.setProperty("--n", shown > 6 ? Math.min(10, Math.ceil(shown/Math.ceil(shown/10))) : 6);
   const c = carById(me.car), st = carStats(me.car);
   for (const b of $("carPick").children) { const on = b.dataset.id === me.car; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }
-  renderParts(); $("carPick").style.setProperty("--mine", me.color);
+  renderParts(); $("carPick").style.setProperty("--mine", c.fixedColor ? "#19d3f3" : me.color);
+  $("swatches").hidden = !!c.fixedColor;
   $("cName").textContent = c.name; $("cDesc").textContent = c.desc;
   [...$("cStats").querySelectorAll("i")].forEach((e, i) => e.style.transform = "scaleX(" + Object.values(st)[i].toFixed(2) + ")");
 }
 COLORS.forEach((c, i) => {
   const d = document.createElement("button"); d.type = "button"; d.className = "sw" + (c === me.color ? " on" : ""); d.style.background = c; d.title = COLOR_NAMES[i] || "Color"; d.setAttribute("aria-label", COLOR_NAMES[i] || "Color");
   d.setAttribute("aria-pressed", c === me.color);
-  d.onclick = () => { me.color = c; lsSet("rc_color", c); [...sw.children].forEach(x => { x.classList.toggle("on", x === d); x.setAttribute("aria-pressed", x === d); }); recolorMine(); renderCarPicker(); };
+  d.onclick = () => { if (carById(me.car).fixedColor) return; me.color = c; lsSet("rc_color", c); [...sw.children].forEach(x => { x.classList.toggle("on", x === d); x.setAttribute("aria-pressed", x === d); }); recolorMine(); renderCarPicker(); };
   sw.appendChild(d);
 });
 renderCarPicker();

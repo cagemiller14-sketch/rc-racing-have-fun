@@ -228,7 +228,7 @@ const openGarage = (() => {
   const SAY = { wheels: ["Wheels", "Stock", "Black", "Fan", "Gold"], body: ["Paint", "Gloss", "Satin", "Metallic", "Carbon"], wing: ["Wing", "Stock", "Sport", "Big"], stripe: ["Stripes", "Factory", "Twin", "Checkers", "Lightning"] };      // what makeCar's look numbers really show
   const kindName = k => SAY[k] ? SAY[k][0] : LOOKS[k].name, lookName = (k, i) => SAY[k] && SAY[k][i + 1] || LOOKS[k].lv[i];
   const nameOf = id => carById(id).name, pic = id => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + PIC[id] + "</svg>";
-  const PLATE_SAY = "Up to 7 letters and numbers. Friends see it online, so no real names or phone numbers."; let plateT = 0;
+  const PLATE_SAY = "Up to 8 letters and numbers. Friends see it online, so no real names or phone numbers."; let plateT = 0;
   let el = null, tab = "cars", car = "sct", part = "motor", look = "color", pick = null, tire = null, back = null, from = null, armed = "", armT = 0, armAt = 0, act = null, shown = "";
 
   function build() {
@@ -283,7 +283,7 @@ const openGarage = (() => {
     const c = mine(), P = Career.s.money; let h = "";
     if (tab === "cars") for (const k in CLS) {
       const ids = Object.keys(SHOP).filter(i => SHOP[i].cls === k && Career.exists(i)).sort((a, b) => SHOP[a].price - SHOP[b].price); if (!ids.length) continue;
-      h += `<h3>${CLS[k][0]}<small>${CLS[k][1]}</small></h3><div class="g-cars">` + ids.map(i => { const own = Career.has(i), can = P >= SHOP[i].price; return `<button type="button" data-k="car-${i}" class="g-car${i === car ? " on" : ""}${own ? " own" : can ? "" : " lock"}" aria-pressed="${i === car}" ${own ? `style="--c:${Career.mine(i).color}"` : ""}>${CAR_SVG(i)}<b>${esc(nameOf(i))}</b><span>${own ? i === Career.s.car ? icon("check") + "Driving" : "Yours" : money(SHOP[i].price)}</span></button>`; }).join("") + "</div>";
+      h += `<h3>${CLS[k][0]}<small>${CLS[k][1]}</small></h3><div class="g-cars">` + ids.map(i => { const own = Career.has(i), can = P >= SHOP[i].price; return `<button type="button" data-k="car-${i}" class="g-car${i === car ? " on" : ""}${own ? " own" : can ? "" : " lock"}" aria-pressed="${i === car}" ${own ? `style="--c:${carById(i).fixedColor ? "#19d3f3" : Career.mine(i).color}"` : ""}>${CAR_SVG(i)}<b>${esc(nameOf(i))}</b><span>${own ? i === Career.s.car ? icon("check") + "Driving" : "Yours" : money(SHOP[i].price)}</span></button>`; }).join("") + "</div>";
     }
     else if (!c) h = `<p class="hint g-empty">The ${esc(nameOf(car))} is not yours yet. Buy it, then you can change its ${tab === "parts" ? "parts" : "looks"}.</p>`;
     else if (tab === "parts") {
@@ -293,9 +293,12 @@ const openGarage = (() => {
       if (part === "tires") h += `<h3>Kind of tire<small>Swap for free once you own it</small></h3><div class="g-tires">` + Object.keys(TIRE_TYPES).map(t => { const q = TIRE_TYPES[t], own = c.tires.includes(t), on2 = t === (tire || c.tire); return `<button type="button" data-k="tire-${t}" class="g-tire${on2 ? " on" : ""}" aria-pressed="${on2}"><b>${esc(q.name)}</b><small>${q.best}</small><span>${t === c.tire ? icon("check") + "On" : own ? "Yours" : money(q.price)}</span></button>`; }).join("") + "</div>";
       h += "</div>";
     } else {
-      h = `<div class="g-kinds">` + [["color", "Color"], ...Object.keys(LOOKS).map(k => [k, kindName(k)]), ["plate", "Plate"]].map(([k, n]) => `<button type="button" data-k="kind-${k}" class="${k === look ? "on" : ""}" aria-pressed="${k === look}">${esc(n)}</button>`).join("") + "</div>";
+      const fixed = !!carById(car).fixedColor;
+      if (fixed && look === "color") look = "wheels";
+      const kinds = [...(fixed ? [] : [["color", "Color"]]), ...Object.keys(LOOKS).map(k => [k, kindName(k)]), ["plate", "Plate"]];
+      h = `<div class="g-kinds">` + kinds.map(([k, n]) => `<button type="button" data-k="kind-${k}" class="${k === look ? "on" : ""}" aria-pressed="${k === look}">${esc(n)}</button>`).join("") + "</div>";
       if (look === "color") h += `<div class="g-colors">` + COLORS.map((q, i) => `<button type="button" data-k="color-${i}" class="sw${q === c.color ? " on" : ""}" style="background:${q}" aria-label="${COLOR_NAMES[i] || "Color"}" title="${COLOR_NAMES[i] || "Color"}" aria-pressed="${q === c.color}"></button>`).join("") + `</div><p class="hint">Pick any color. You can change it whenever you like.</p>`;
-      else if (look === "plate") h += `<div class="g-plate"><label for="gPlate">Your license plate</label><input type="text" id="gPlate" maxlength="7" value="${esc(myPlate())}" placeholder="RUSH" autocomplete="off" spellcheck="false" autocapitalize="characters" enterkeyhint="done" aria-describedby="gPlateNote"><p class="hint" id="gPlateNote" role="status">${PLATE_SAY}</p></div>`;
+      else if (look === "plate") h += `<div class="g-plate"><label for="gPlate">Your license plate</label><input type="text" id="gPlate" maxlength="8" value="${esc(myPlate())}" placeholder="RUSH" autocomplete="off" spellcheck="false" autocapitalize="characters" enterkeyhint="done" aria-describedby="gPlateNote"><p class="hint" id="gPlateNote" role="status">${PLATE_SAY}</p></div>`;
       else { const L = LOOKS[look], cur = pick && pick.k === look ? pick.v : c.look[look]; h += `<div class="g-opts">` + L.lv.map((_, i) => { const n = lookName(look, i), own = c.looks[look].includes(i); return `<button type="button" data-k="opt-${i}" class="g-opt${i === cur ? " on" : ""}" aria-pressed="${i === cur}"><b>${esc(n)}</b><span>${c.look[look] === i ? icon("check") + "On" : own ? "Yours" : money(L.price[i])}</span></button>`; }).join("") + `</div><p class="hint">Tap one to try it on. Looks never change how the car drives.</p>`; }
     }
     put($("gList"), h);

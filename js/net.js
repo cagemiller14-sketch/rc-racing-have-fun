@@ -21,7 +21,7 @@ const roomMax = () => isPublic ? PUBLIC_MAX : MAX_PLAYERS;
 function myPhase() { return state === "countdown" || (state === "race" && !me.finished) ? 1 : state === "race" ? 2 : 0; }
 // Never trust what other computers send: only known colors and cars, short names, real numbers.
 const RUDE = /f+u+c+k|sh[i1]t|b[i1]tch|cunt|d[i1]ck|cock|puss[yi]|n[i1]gg|f[a@]g|wh[o0]re|slut|r[a@]pe|porn|penis|vagina|nazi|hitler/i;
-// License plates: up to 7 letters, numbers and spaces. Checked when you type one, when it is loaded and when it arrives from another player.
+// License plates: up to 8 letters, numbers and spaces. Checked when you type one, when it is loaded and when it arrives from another player.
 const PLATE_SAFE = /GRAPE|DRAPE|SCRAPE|PEACOCK|COCKPIT|ESSEX|SUSSEX/g, PLATE_BAD = /fuk|fuc|fck|fuq|fux|phuk|phuck|shit|shyt|bitch|biatch|btch|kunt|pusy|niger|nigr|negro|retard|whor|jizz|boob|penis|pnis|porn|sexy|seks|rapist|milf|dildo|horny|nude|naked|asshol|ashol|badas|dumbas|jackas|fatas|bastard|bastrd|damn|dammit|piss|nazi|hitl|heil|kkk|suicid|murder|cocain|heroin|wtf|stfu|omfg|lmfao|hentai|chink|gook|kike|trany|prick|twat|bollok|mierda|pendej|verga|ching/,
   PLATE_WORD = /^(ass|as+hat|asses|arse|azz|cum|cums|tit|tits|titty|anal|anus|sex|hell|crap|crappy|cnt|cunts?|dik|dick|dck|cok|kok|fag|fags|fgt|gays?|hoe|hoes|vag|isis|kys|meth|weed|coon|spic|spick|dyke|thot|puta|puto|culo|joto|sht|shat|prn|wank|wanker|orgy|nig|pedo|idiot|stupid|die|kill|killu|poo+p?y?)$/;
 function plateOk(v) {
@@ -32,7 +32,7 @@ function plateOk(v) {
   for (const a of [...S]) { S.add(a.replace(/(.)\1+/g, "$1")); S.add(a.replace(/(.)\1{2,}/g, "$1$1")); }
   return ![...S].some(a => RUDE.test(a) || PLATE_BAD.test(a) || PLATE_WORD.test(a));
 }
-const plateText = v => String(v ?? "").toUpperCase().replace(/[^A-Z0-9 ]/g, "").replace(/\s+/g, " ").replace(/^ /, "").slice(0, 7), cleanPlate = v => { const t = plateText(v).trim(); return t && plateOk(t) ? t : ""; };
+const plateText = v => String(v ?? "").toUpperCase().replace(/[^A-Z0-9 ]/g, "").replace(/\s+/g, " ").replace(/^ /, "").slice(0, 8), cleanPlate = v => { const t = plateText(v).trim(); return t && plateOk(t) ? t : ""; };
 let plateRaw = null, plateNow = ""; function myPlate() { let r = ""; try { r = localStorage.getItem("rc_plate") || ""; } catch {} if (r !== plateRaw) { plateRaw = r; plateNow = cleanPlate(r); } return plateNow; }
 const cleanName = n => { n = String(n ?? "").trim().slice(0, 12); return !n || (isPublic && RUDE.test(n.replace(/[\s._\-*]/g, ""))) ? "Racer" : n; };
 const cleanColor = c => COLORS.includes(c) ? c : COLORS[0];
