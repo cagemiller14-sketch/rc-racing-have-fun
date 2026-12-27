@@ -152,7 +152,6 @@ function applyCarPhysics() {
     const sh = (setup.bal - 0.5)*4; t.a += sh; t.b -= sh;                       // battery position: front or rear weight
   }
   if (typeof Career !== "undefined") Career.phys(t);                                  // upgraded parts, only during a career event
-  try { if (me.car === "chiron" && localStorage.getItem("rc_owner") === "1") { t.vMax = Math.max(t.vMax, 2650); t.drive = Math.max(t.drive, 3200); t.mu = Math.max(t.mu, 1.65); t.brake = Math.max(t.brake, 3000); } } catch {}
   TIRE = t;
 }
 // ---------- racing line ----------
