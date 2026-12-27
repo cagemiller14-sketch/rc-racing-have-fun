@@ -1,7 +1,7 @@
 /* RC Rush interface. Look: a race-day timing broadcast. Flat ink plates, one orange, slanted edges, no blur. */
 :root {
-  --ink:#101215; --ink2:#1b1e23; --ink3:#292d34; --line:#3a4048; --text:#f5f3ef; --dim:#b4b9c0;
-  --hot:#ff6a1f; --hot2:#ff8542; --onhot:#1c0c03; --good:#45dc86; --bad:#ff4a3d; --gold:#ffc93c;
+  --ink:#0b0e14; --ink2:#141923; --ink3:#1e2533; --line:#2f3a4d; --text:#f5f7fa; --dim:#9aa6b8;
+  --hot:#ff5a14; --hot2:#ff822e; --cyan:#19d3f3; --onhot:#160802; --good:#3be88a; --bad:#ff453a; --gold:#ffd038;
   --display:"Sofia Sans Extra Condensed","Arial Narrow",Impact,sans-serif; --body:"Sofia Sans Semi Condensed","Segoe UI",system-ui,sans-serif;
   --st:env(safe-area-inset-top,0px); --sr:env(safe-area-inset-right,0px); --sb:env(safe-area-inset-bottom,0px); --sl:env(safe-area-inset-left,0px);
   --col:clamp(350px,29vw,460px); --slant:46px; --ease:cubic-bezier(.2,.8,.2,1);
@@ -31,23 +31,23 @@ input[type=text]:hover { border-color:#59616b; }
 input[type=text]:focus { border-color:var(--hot); outline:none; }
 
 /* buttons */
-.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:46px; padding:0 18px; border-radius:3px; background:var(--ink3); font:700 18px/1.1 var(--body); text-align:center; transition:background .12s, transform .12s var(--ease); }
-body:not(.touch) .btn:hover:not(:disabled) { background:#3b414a; }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:46px; padding:0 18px; border-radius:4px; background:linear-gradient(180deg,#252e40,#181e2b); border:1px solid rgba(255,255,255,.1); font:700 18px/1.1 var(--body); text-align:center; transition:background .14s, border-color .14s, box-shadow .14s, transform .12s var(--ease); }
+body:not(.touch) .btn:hover:not(:disabled) { background:linear-gradient(180deg,#303c52,#202838); border-color:rgba(25,211,243,.45); box-shadow:0 4px 16px rgba(0,0,0,.35); }
 .btn:active:not(:disabled) { transform:scale(.975); }
-.btn.hot { background:var(--hot); color:var(--onhot); font:italic 900 28px/1 var(--display); text-transform:uppercase; min-height:54px; }
-body:not(.touch) .btn.hot:hover:not(:disabled) { background:var(--hot2); }
-.btn.quiet { background:none; color:var(--dim); }
-body:not(.touch) .btn.quiet:hover:not(:disabled) { background:var(--ink3); color:#fff; }
+.btn.hot { background:linear-gradient(135deg,#ff5514 0%,#ff8224 100%); border-color:rgba(255,255,255,.25); color:var(--onhot); font:italic 900 28px/1 var(--display); text-transform:uppercase; min-height:54px; box-shadow:0 6px 22px rgba(255,90,20,.32), inset 0 1px 0 rgba(255,255,255,.35); }
+body:not(.touch) .btn.hot:hover:not(:disabled) { background:linear-gradient(135deg,#ff6a1f 0%,#ff9638 100%); box-shadow:0 8px 26px rgba(255,106,31,.45), inset 0 1px 0 rgba(255,255,255,.4); }
+.btn.quiet { background:none; border-color:transparent; color:var(--dim); box-shadow:none; }
+body:not(.touch) .btn.quiet:hover:not(:disabled) { background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.12); color:#fff; box-shadow:none; }
 .btn.sm { min-height:40px; padding:0 14px; font-size:16px; } .btn.sm.hot { font-size:22px; min-height:40px; }
-.ib { width:44px; height:44px; display:grid; place-items:center; border-radius:3px; background:rgba(16,18,21,.82); transition:background .12s, color .12s; }
-body:not(.touch) .ib:hover { background:var(--hot); color:var(--onhot); }
-.mode { display:flex; align-items:center; gap:14px; width:100%; min-height:58px; padding:7px 16px; background:var(--ink3); border-radius:3px; transition:background .12s, transform .14s var(--ease), color .12s; }
+.ib { width:44px; height:44px; display:grid; place-items:center; border-radius:4px; background:rgba(14,18,26,.86); border:1px solid rgba(255,255,255,.1); transition:background .12s, border-color .12s, color .12s; }
+body:not(.touch) .ib:hover { background:var(--hot); border-color:var(--hot2); color:var(--onhot); }
+.mode { display:flex; align-items:center; gap:14px; width:100%; min-height:58px; padding:7px 16px; background:linear-gradient(180deg,#212938,#161c27); border:1px solid rgba(255,255,255,.09); border-left:3px solid #354157; border-radius:4px; transition:background .14s, border-color .14s, box-shadow .14s, transform .14s var(--ease), color .12s; }
 .mode .ic { width:28px; height:28px; }
 .mode b { display:block; font:italic 900 29px/.95 var(--display); text-transform:uppercase; }
 .mode small { display:block; font-size:15px; line-height:1.2; color:var(--dim); }
-body:not(.touch) .mode:hover:not(:disabled) { background:#f5f3ef; color:var(--ink); transform:translateX(6px); } body:not(.touch) .mode:hover:not(:disabled) small { color:#474c53; }
+body:not(.touch) .mode:hover:not(:disabled) { background:linear-gradient(135deg,#f5f7fa,#dfe6f0); border-color:#fff; border-left-color:var(--cyan); color:var(--ink); transform:translateX(6px); box-shadow:0 6px 20px rgba(0,0,0,.35); } body:not(.touch) .mode:hover:not(:disabled) small { color:#3d4654; }
 .mode:active:not(:disabled) { transform:translateX(2px); }
-.mode.hot { background:var(--hot); color:var(--onhot); min-height:78px; } .mode.hot b { font-size:42px; } .mode.hot small { color:#43200b; font-weight:600; } .mode.hot .ic { width:36px; height:36px; }
+.mode.hot { background:linear-gradient(135deg,#ff5514 0%,#ff8224 100%); border:1px solid rgba(255,255,255,.28); border-left:4px solid #fff3e6; color:var(--onhot); min-height:78px; box-shadow:0 8px 26px rgba(255,90,20,.36), inset 0 1px 0 rgba(255,255,255,.35); } .mode.hot b { font-size:42px; } .mode.hot small { color:#3d1906; font-weight:700; } .mode.hot .ic { width:36px; height:36px; }
 
 /* loading */
 #loading { position:fixed; inset:0; z-index:40; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px; background:var(--ink); transition:opacity .35s, visibility .35s; }
@@ -220,7 +220,7 @@ dt { white-space:nowrap; } .clock dt, .laps dt { font-size:15px; font-weight:600
   :root { --slant:0px; }
   #menu { grid-template:"brand" auto "gap" minmax(120px,1fr) "garage" auto "tracks" auto "modes" auto "foot" auto / 100%; overflow-y:auto; } #menu.show { pointer-events:auto; }
   .col { display:contents; } .col::before, .col::after { display:none; } .brand { grid-area:brand; display:grid; grid-template-columns:1fr 1.05fr; align-items:end; gap:16px; padding:calc(12px + var(--st)) 16px 12px; background:var(--ink); } .driver { margin:0; } .driver span { font-size:15px; margin-bottom:3px; }
-  .garage { margin:0; padding:0 12px 4px; } .car { height:52px; } .car svg { height:32px; } .spec { grid-template-columns:1fr 1fr; gap:10px 16px; padding-top:10px; } .cname b { font-size:32px; } .cname small { font-size:15px; display:block; line-height:1.15; } .swatches { grid-column:1/-1; grid-template-columns:repeat(8,1fr); } .sw { width:100%; height:34px; } .stats dt { line-height:1.25; }
+  .garage { margin:0; padding:0 12px 4px; } .car { height:52px; } .car svg { height:32px; } .spec { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:8px 12px; padding-top:10px; } .cname { min-width:0; } .cname b { font-size:clamp(22px,6vw,32px); overflow-wrap:anywhere; } .cname small { font-size:14px; display:block; line-height:1.15; } .swatches { grid-column:1/-1; grid-template-columns:repeat(8,1fr); } .sw { width:100%; height:34px; } .stats div { grid-template-columns:62px 1fr; gap:6px; } .stats dt { font-size:14px; line-height:1.25; }
   .tracksel { width:100%; background:var(--ink); padding:8px 12px 0; } .trow > * { flex-basis:30%; } .trk { gap:6px; min-height:46px; padding:4px 7px; background:var(--ink2); font-size:15px; line-height:1; } .trk svg { height:26px; width:32px; flex:none; stroke-width:8; }
   .modes { grid-area:modes; margin:0; padding:10px 12px 0; background:var(--ink); grid-template-columns:1fr 1fr; gap:7px; } #bPublic, .friends, .err, .go, .tiny, #bMore { grid-column:1/-1; } .mode { min-height:54px; padding:6px 12px; gap:10px; } #menu .mode small { display:none; } #menu .mode.hot small { display:block; } .mode b { font-size:27px; } .mode.hot { min-height:66px; } .mode.hot b { font-size:38px; }
   .friends { margin:0; grid-template-columns:1fr 1.1fr; } .err:empty { min-height:0; }
