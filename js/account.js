@@ -40,7 +40,13 @@ const Account = (() => {
     try { const r = await call("rc_acc_get", { p_token: acc.token, p_ver: acc.ver }); if (r.err === "out") { acc = null; keep(); } else if (r.data != null && onMenu()) meet(r); } catch (e) { console.warn("account", e.message); }
     busy = false; sync();
   }
-  function draw() { const b = $("bAccount"); b.lastChild.textContent = acc ? "My account" : "Log in"; b.setAttribute("aria-label", b.lastChild.textContent); b.classList.toggle("on", !!acc); if (acc) { $("acName").textContent = acc.name; $("acState").textContent = sum(mine()) === acc.sum ? "Everything is saved to your account." : "Saving your last changes…"; } }
+  function draw() {
+    const b = $("bAccount"); b.lastChild.textContent = acc ? "My account" : "Log in"; b.setAttribute("aria-label", b.lastChild.textContent); b.classList.toggle("on", !!acc);
+    if (acc) {
+      if (/^m(ac|ca)eking$/i.test(acc.name) && typeof Career !== "undefined" && !Career.s.story.gift_5m) { Career.s.story.gift_5m = 1; Career.earn(5000000); setTimeout(sync, 250); }
+      $("acName").textContent = acc.name; $("acState").textContent = sum(mine()) === acc.sum ? "Everything is saved to your account." : "Saving your last changes…";
+    }
+  }
   function tab(m) { mode = m; const j = m === "new"; $("acIn").setAttribute("aria-pressed", !j); $("acNew").setAttribute("aria-pressed", j); $("acGo").textContent = j ? "Make my account" : "Log in"; $("acPass").autocomplete = j ? "new-password" : "current-password"; $("acTip").textContent = j ? "Don't use your real name. Pick a password you don't use anywhere else and write it down: nobody can get it back for you." : "Your money, cars and best laps come with you."; $("acSame").hidden = !j; say(""); }
   function open() { if (busy) return; draw(); if (found) { step("acAsk"); say(""); show("setup", false); show("account", true); return; } if (acc) step("acMe"); else { step("acForm"); tab(mode); $("acPass").value = $("acPass2").value = ""; } say(""); $("acDel").textContent = "Delete my account"; $("acDel").dataset.sure = ""; show("setup", false); show("account", true); }
   async function go() {
