@@ -315,7 +315,7 @@ let frameM = new THREE.Matrix4();          // current local frame for kit parts
 function at(x, y, z, ry = 0) { frameM = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z); }
 const mtx = (x, y, z, ry = 0, rx = 0, rz = 0, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(_v.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz, "YXZ")), _s.set(sx, sy, sz));
 // Split one merged mesh into map tiles that share the same vertex data, so whatever is off screen (or outside the shadow box) costs nothing.
-const tileOf = (x, z) => { const nx = LOW ? 2 : 3, w = WORLD.w*S, h = WORLD.h*S; return Math.max(0, Math.min(nx - 1, Math.floor(x/w*nx))) + nx*Math.max(0, Math.min(1, Math.floor(z/h*2))); };
+const tileOf = (x, z) => { const w = WORLD.w*S, nx = Math.max(LOW ? 2 : 3, Math.ceil(w/700)), h = WORLD.h*S; return Math.max(0, Math.min(nx - 1, Math.floor(x/w*nx))) + nx*Math.max(0, Math.min(1, Math.floor(z/h*2))); };
 function tiled(g, mat, cast, minTris = 900) {
   const ix = g.index.array, P = g.attributes.position.array, sets = new Map(), out = [], add = geo => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = true; world.add(m); out.push(m); };
   if (ix.length/3 < minTris) { add(g); return out; }
@@ -860,7 +860,7 @@ function buildWorld(def) {
   K.wood.mesh(wMat("wood", { vertexColors: true, map: woodTex(), roughness: 0.86, metalness: 0, side: THREE.DoubleSide }, { color: GRIME }));
   K.metal.mesh(wMat("metal", { vertexColors: true, roughness: 0.42, metalness: 0.6 }, { color: GRIME }), !LOW);
   K.sign.mesh(wMat("sign", { vertexColors: true, map: st, roughness: 0.55, metalness: 0 }, { color: "diffuseColor.rgb *= .88 + .16*texture2D(uN, vec2(vWP.x + vWP.z, vWP.y)*.05).r;" }), false);
-  const cl = K.cloth.mesh(wMat("cloth", { vertexColors: true, map: st, roughness: 0.8, metalness: 0, side: THREE.DoubleSide }, { vDecl: "attribute float aW;", vMain: "{ float a = wTime*5.2 + position.x*.75 + position.z*.75 + position.y*.35; transformed += vec3(normal.x, .12, normal.z)*aW*(sin(a)*.42 + sin(a*1.73 + 1.)*.2); }", emissive: "totalEmissiveRadiance += diffuseColor.rgb*.10;" })); if (cl) for (const m of cl) m.geometry.boundingSphere.radius += 2;
+  const cl = K.cloth.mesh(wMat("cloth", { vertexColors: true, map: st, roughness: 0.8, metalness: 0, side: THREE.DoubleSide }, { vDecl: "attribute float aW;", vMain: "{ float a = wTime*5.2 + position.x*.75 + position.z*.75 + position.y*.35; transformed += vec3(normal.x, .12, normal.z)*aW*(sin(a)*.42 + sin(a*1.73 + 1.)*.2); }", emissive: "totalEmissiveRadiance += diffuseColor.rgb*.10;" })); if (cl) for (const m of cl) if (m.geometry.boundingSphere || (m.geometry.computeBoundingSphere(), m.geometry.boundingSphere)) m.geometry.boundingSphere.radius += 2;
   K.glow.mesh(wMat("glow", { vertexColors: true }, { basic: true }), false);
   K.glass.mesh(wMat("glass", { vertexColors: true, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.55 }, {}), false);
   K.rock.mesh(wMat("rock", { roughness: 0.92, metalness: 0 }, { color: "diffuseColor.rgb = wRock(vWP, normalize(vWN)); { float t = smoothstep(.72, .92, normalize(vWN).y); diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(uG, vWP.xz/uScale.x).rgb*uTA*1.05, t*.7); }" }));

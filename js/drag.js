@@ -4,12 +4,13 @@
 
 const Drag = (() => {
   const DIST = {
-    quarter: { id: "quarter", name: "1/4 Mile", tag: "1/4 MILE", sub: "Starts & ends straight · Quick sprint", dist: 2000, prize: 400, first: 200, skill: 1.8 },
-    mile:    { id: "mile",    name: "1 Mile",   tag: "1 MILE",   sub: "Starts & ends straight · Full top-speed run", dist: 7400, prize: 700, first: 350, skill: 2.1 },
+    quarter: { id: "quarter", name: "1/4 Mile", tag: "1/4 MILE", sub: "Quick sprint, about 8 seconds", dist: 7000, prize: 400, first: 200, skill: 1.8 },
+    mile:    { id: "mile",    name: "1 Mile",   tag: "1 MILE",   sub: "Full top-speed run, about 30 seconds", dist: 28000, prize: 700, first: 350, skill: 2.1 },
   };
+  const RIVAL = { top: 0.835, accel: 0.86 };      // a real car never quite reaches its top number because of the air
   let pick = "quarter", fromCareer = false, gate = null;
 
-  const recKey = id => "rc_drag_rec_" + id;
+  const recKey = id => "rc_drag2_" + id;
   function getRec(id) {
     try { const r = JSON.parse(localStorage.getItem(recKey(id)) || "null"); if (r && typeof r === "object") return r; } catch {}
     return { time: 0, mph: 0, car: "" };
@@ -104,11 +105,11 @@ const Drag = (() => {
         };
         buildGate(cfg.dist, cfg.tag);
         // Scale rival bot speed to match the Drag Strip speed-run gearing so 1v1 drag races stay close and exciting
-        const pace = cfg.id === "quarter" ? 0.98 : 1.01;
+        const pace = (0.975 + Math.random()*0.03)*(assist === "easy" ? 0.92 : 1);      // about as fast as your own car driven well, a little different every time
         for (const o of others.values()) {
           if (!o.bot || !o.lvl) continue;
           o.hold = cfg.id === "quarter" ? 0.04 : 0.02;
-          o.lvl = { ...o.lvl, top: TIRE.vMax * pace, accel: TIRE.drive * 1.08 * pace, grip: TIRE.mu * 1750, brake: TIRE.brake, wobble: 2, mistakes: 0, band: 0 };
+          o.lvl = { ...o.lvl, top: TIRE.vMax * RIVAL.top * pace, accel: TIRE.drive * RIVAL.accel * pace, grip: TIRE.mu * 1750, brake: TIRE.brake, wobble: 2, mistakes: 0, band: 0 };
         }
       },
       tick(dt, ev) {
@@ -120,7 +121,7 @@ const Drag = (() => {
         // Track rival bot crossing the straightaway finish line
         for (const o of others.values()) {
           if (!o.bot || o.fin) continue;
-          const bd = Math.max(0, o.x - d.startX);
+          const bd = Math.max(0, (o.dx || 0) - d.startX);
           if (bd >= d.dist) {
             o.fin = true;
             o.time = EV.t;
@@ -149,7 +150,7 @@ const Drag = (() => {
         if (ev.mode === "duel") {
           const bot = [...others.values()].find(o => o.bot);
           if (bot) {
-            const gap = myDist - Math.max(0, bot.x - d.startX);
+            const gap = myDist - Math.max(0, (bot.dx || 0) - d.startX);
             tone = gap >= 0 ? "good" : "bad";
             sub = (gap >= 0 ? "Lead " : "Behind ") + Math.abs(gap / 100).toFixed(1) + " m · " + leftFt + " ft";
           }
@@ -159,7 +160,7 @@ const Drag = (() => {
       result(ev) {
         const d = EV.drag || { topMph: 0, botFin: false, botTime: 0, rec: null };
         const lines = [];
-        if (d.topMph > 0) lines.push(["Top speed (" + d.topMph + " MPH)", Math.round(d.topMph * 2)]);
+        if (d.rec && d.rec.beatMph) lines.push(["New top speed (" + d.topMph + " MPH)", d.topMph * 2]);
         if (d.rec && d.rec.beatTime) lines.push(["New best time!", 100]);
         if (ev.mode === "solo") {
           return { won: true, place: 1, of: 1, share: 0.5, lines };
@@ -293,7 +294,7 @@ const Drag = (() => {
   addEventListener("keydown", e => { if (e.key === "Escape" && $("dragScreen").classList.contains("show")) close(); });
   if (typeof Career !== "undefined") on("career", d => { if (d.why === "save" && $("dragScreen").classList.contains("show")) render(); });
 
-  return { open, close, DIST };
+  return { open, close, DIST, RIVAL };
 })();
 
 function openDrag(fromCareer = false) { Drag.open(fromCareer); }

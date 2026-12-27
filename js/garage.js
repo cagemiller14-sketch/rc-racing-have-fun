@@ -250,7 +250,8 @@ const openGarage = (() => {
   const PLATE_SAY = "Up to 8 letters and numbers. Friends see it online, so no real names or phone numbers."; let plateT = 0;
   let el = null, tab = "cars", car = "sct", part = "motor", look = "color", pick = null, tire = null, back = null, from = null, armed = "", armT = 0, armAt = 0, act = null, shown = "", ownOpen = false, ownTaps = 0, ownTapAt = 0;
   const OWNER_KEY = "rc_owner";
-  const isOwner = () => { try { if (new URLSearchParams(location.search).get("owner") === "1") localStorage.setItem(OWNER_KEY, "1"); return localStorage.getItem(OWNER_KEY) === "1"; } catch { return false; } };
+  const ownerIn = () => { const n = typeof Account !== "undefined" && Account.name; let a = 5381; for (const c of String(n || "").toLowerCase()) a = (a*33 ^ c.charCodeAt(0)) >>> 0; return a === 1141614963; };      // only while the owner is logged in to their own account
+  const isOwner = () => { if (!ownerIn()) return false; try { if (new URLSearchParams(location.search).get("owner") === "1") localStorage.setItem(OWNER_KEY, "1"); return localStorage.getItem(OWNER_KEY) === "1"; } catch { return false; } };
   function ownerMaxCar(id) {
     if (!Career.has(id)) { const c = Career.s.cars[id] = { parts: Object.fromEntries(PARTS.map(p => [p.id, PART_MAX])), fit: {}, gear: 0.75, tire: SHOP[id].cls === "drift" ? "drift" : "drag", tires: Object.keys(TIRE_TYPES), useParts: true, color: COLORS[0], look: { wheels: 0, body: 0, wing: 0, stripe: 0, paint: 0, kit: 0 }, looks: { wheels: [0,1,2,3], body: [0,1,2,3], wing: [0,1,2], stripe: [0,1,2,3] } }; if (!c) return; }
     const c = Career.mine(id);
@@ -259,6 +260,7 @@ const openGarage = (() => {
     for (const k in LOOKS) c.looks[k] = LOOKS[k].price.map((_, i) => i);
   }
   function ownerAct(cmd) {
+    if (!isOwner()) return;
     if (cmd === "toggle") { ownOpen = !ownOpen; drawOwner(); return; }
     if (cmd === "maxcar") { ownerMaxCar(car); Career.setQuick(true, car); Career.save(); flashBuy(); Garage.spin(); Garage.burst(); draw(); return; }
     if (cmd === "maxall") { for (const id of Object.keys(SHOP)) if (Career.exists(id)) ownerMaxCar(id); Career.save(); flashBuy(); Garage.spin(); Garage.burst(); draw(); return; }
@@ -282,7 +284,7 @@ const openGarage = (() => {
       <span class="cash" id="gCash" aria-live="polite"></span>
       <div class="g-info" id="gInfo"></div>`;
     document.body.appendChild(el); PANELS.push("garageScreen");
-    $("gTitle").addEventListener("click", () => { const now = performance.now(); ownTaps = now - ownTapAt < 1200 ? ownTaps + 1 : 1; ownTapAt = now; if (ownTaps >= 5) { ownTaps = 0; try { localStorage.setItem(OWNER_KEY, "1"); } catch {} ownOpen = true; drawOwner(); flashBuy(); } });
+    $("gTitle").addEventListener("click", () => { const now = performance.now(); ownTaps = now - ownTapAt < 1200 ? ownTaps + 1 : 1; ownTapAt = now; if (ownTaps >= 5 && ownerIn()) { ownTaps = 0; try { localStorage.setItem(OWNER_KEY, "1"); } catch {} ownOpen = true; drawOwner(); flashBuy(); } });
     el.addEventListener("click", click); el.addEventListener("input", slide); el.addEventListener("change", e => { if (e.target.id === "gGear") Career.save(); });
     const s = $("gStage"); let p = null; s.addEventListener("pointerdown", e => { if (p) return; p = { id: e.pointerId, x: e.clientX, y: e.clientY }; s.setPointerCapture(e.pointerId); Garage.drag(0, 0, true); });
     s.addEventListener("pointermove", e => { if (!p || e.pointerId !== p.id) return; Garage.drag(e.clientX - p.x, e.clientY - p.y, true); p.x = e.clientX; p.y = e.clientY; });

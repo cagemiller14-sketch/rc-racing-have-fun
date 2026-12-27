@@ -31,7 +31,7 @@ const TIRE_TYPES = {      // bought once per car, swapped for free. grip on each
   snow: { name: "Snow King", best: "Best on snow", price: 500, on: { dirt: 0.96, sand: 0.96, snow: 1.14, wet: 1.0, road: 0.94 } },
   rain: { name: "Rain King", best: "Best in the rain", price: 500, on: { dirt: 0.97, sand: 0.95, snow: 1.0, wet: 1.11, road: 0.98 } },
   road: { name: "Road slicks", best: "Best for street racing", price: 500, on: { dirt: 0.93, sand: 0.9, snow: 0.88, wet: 0.9, road: 1.07 } },
-  drag: { name: "Drag Slicks", best: "Best for 1-mile drag & top speed", price: 500, on: { dirt: 0.9, sand: 0.88, snow: 0.85, wet: 0.88, road: 1.13 } },
+  drag: { name: "Drag Slicks", best: "Best for 1-mile drag & top speed", price: 500, on: { dirt: 0.9, sand: 0.88, snow: 0.85, wet: 0.88, road: 1.02 } },
   drift: { name: "Drift King", best: "Best for drifting", price: 500, slide: 1.16, on: { dirt: 0.93, sand: 0.9, snow: 0.88, wet: 0.92, road: 0.97 } },      // slide: bigger angle for the same speed. Drift cars come with them
 };
 const SETUPS = {      // one press in the garage: the tires and gearing that suit it, and the best parts you own
@@ -160,7 +160,7 @@ const Career = (() => {
     o.rating = Math.round(100 + 900*(r.speed*0.3 + r.power*0.25 + r.grip*0.3 + Math.min(1.1, r.handling)*0.15) + 5*t.stop); return o;
   }
   // the numbers of your car for this race with the right tires and middle gears: what story rivals are measured against
-  function refPhys(id, gnd) { const c = s.cars[id], tire = Object.keys(TIRE_TYPES).filter(k => k !== "drift").sort((a, b) => TIRE_TYPES[b].on[gnd] - TIRE_TYPES[a].on[gnd])[0]; return tune({ ...TIRE_BASE, ...carById(id).phys }, { gear: 0.5, tire, parts: worn(c), extra: true }, gnd); }
+  function refPhys(id, gnd) { const c = s.cars[id], tire = Object.keys(TIRE_TYPES).filter(k => k !== "drift" && k !== "drag").sort((a, b) => TIRE_TYPES[b].on[gnd] - TIRE_TYPES[a].on[gnd])[0]; return tune({ ...TIRE_BASE, ...carById(id).phys }, { gear: 0.5, tire, parts: worn(c), extra: true }, gnd); }
 
   // ---------- one event ----------
   // ev: { id, name, track: TRACKS id, laps, type: "race"|"duel"|"clock"|"knock"|"jump"|"drift", wx: "clear"|"rain"|"snow"|"night", prize, first (bonus for the first win), car (force one owned car),

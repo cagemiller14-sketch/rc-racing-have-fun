@@ -130,7 +130,7 @@ function uiLoop(now) {
   if (typeof updateAudio === "function" && now - audioCalledAt > 400) audioFrame(dt);      // main.js normally calls updateAudio
   if (state === "menu") { if (warnNow) setWarn(""); return; }
   const mph = Math.round(Math.abs(me.speed || 0)/PH.maxF*35);
-  if (mph !== gSpd) { gSpd = mph; $("spd").textContent = mph; const gMax = typeof TRACK !== "undefined" && TRACK && TRACK.kind === "drag" ? 60 : 42; $("gFill").style.strokeDasharray = Math.min(100, mph/gMax*100).toFixed(1) + " 200"; }
+  if (mph !== gSpd) { gSpd = mph; $("spd").textContent = mph; const gMax = typeof TRACK !== "undefined" && TRACK && TRACK.kind === "drag" ? 65 : 42; $("gFill").style.strokeDasharray = Math.min(100, mph/gMax*100).toFixed(1) + " 200"; }
   const bst = me.boost || 0, chg = me.charge || 0, mode = bst > 0.02 ? "bst" : chg >= 2 ? "c2" : chg >= 1 ? "c1" : "", v = Math.round(bst > 0.02 ? Math.min(1, bst)*100 : chg >= 2 ? 100 : chg >= 1 ? 50 : 0);
   if (v !== gChg) { gChg = v; $("gCharge").style.strokeDasharray = v + " 200"; }
   if (mode !== gMode) { gMode = mode; const s = $("speedo").classList; for (const c of ["bst", "c1", "c2"]) s.toggle(c, c === mode); $("gLabel").textContent = mode === "bst" ? "Boost" : mode === "c2" ? "Super" : mode === "c1" ? "Charge" : ""; }
@@ -178,6 +178,7 @@ function startCountdown(ids, rid) {
   raceIds.forEach((id, k) => { const o = others.get(id); if (o && o.bot) initBot(o, k); });
   placeCar(slot); camH = me.a; camPos.set(0, 0, 0);
   for (const p of PANELS) show(p, false); show("menu", false); show("lobbyBar", false);
+  if (!Career.ev) LAPS = TRACK.kind === "drag" ? 1 : 3;      // one lap of the drag strip is long
   state = "countdown"; goAt = performance.now() + 3200; lastCount = -1; setPlayingUI(true); resetHud(); resultsSig = "";
   if (!isTouch) { const n = +(lsGet("rc_tips") || 0); if (n < 6) { lsSet("rc_tips", n + 1); $("tips").classList.add("show"); tipsTimer = setTimeout(() => $("tips").classList.remove("show"), 7000); } }
   else if (H > W) { $("turn").classList.add("show"); turnTimer = setTimeout(() => $("turn").classList.remove("show"), 3600); }

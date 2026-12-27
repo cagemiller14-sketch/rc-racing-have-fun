@@ -46,15 +46,15 @@ const TRACKS = [
   { id: "airfield", name: "Old Airfield", emoji: "✈️",
     ctrl: [[450,1700],[450,1150],[640,640],[1120,400],[1620,540],[1860,940],[2180,1180],[2540,1000],[2700,620],[3010,380],[3330,620],[3340,1180],[3040,1650],[2480,1800],[1920,1690],[1450,1580],[1130,1800],[850,2110],[530,2060]],
     feat: [], theme: "airfield" },
-  // 1-mile flat-out drag strip with straight lead-in (so grid & 1/4-mile / 1-mile start and finish 100% straight)
+  // drag strip: 28,000 long, so a mile takes the fastest cars about 25 s, like the real ones. js/drag.js stops the clock at the arch; the return lane is only for normal laps
   { id: "drag", name: "1 Mile Drag Strip", emoji: "🚦", kind: "drag",
-    ctrl: [[900,1200],[1800,1200],[2800,1200],[3800,1200],[4800,1200],[5800,1200],[6800,1200],[7600,1200],[7840,1040],[7840,720],[7600,560],[6600,560],[5400,560],[4200,560],[3000,560],[1800,560],[600,560],[320,720],[320,1040],[560,1200]],
+    ctrl: [...Array.from({ length: 28 }, (_, i) => [900 + i*910, 1200]), [25700,1040], [25700,720], ...Array.from({ length: 28 }, (_, i) => [25470 - i*921, 560]), [320,720], [320,1040], [560,1200]],
     feat: [], theme: "airfield" },
 ];
 // every track is this much longer than the points above (and TW below made the road wider). Lap times only count on one size: change SIZE_TAG when this changes
 const BIGGER = 1.2, SIZE_TAG = "_b";
 for (const t of TRACKS) t.ctrl = t.ctrl.map(([x, y]) => [Math.round(400 + (x - 400)*BIGGER), Math.round(330 + (y - 330)*BIGGER)]);
-const bestKey = (id = TRACK.id) => "rc_best_" + id + SIZE_TAG, ghostKey = (id = TRACK.id) => "rc_ghost_" + id + SIZE_TAG;
+const trackTag = id => id + SIZE_TAG + (id === "drag" ? "2" : ""), bestKey = (id = TRACK.id) => "rc_best_" + trackTag(id), ghostKey = (id = TRACK.id) => "rc_ghost_" + trackTag(id);      // the drag strip got longer later, so it has its own number
 try { for (const t of TRACKS) for (const k of ["rc_best_", "rc_ghost_"]) localStorage.removeItem(k + t.id); } catch {}      // times from the smaller tracks
 const THEMES = {
   farm: { ground: "#557f35", gShades: ["#4b7530","#5f8c3b","#46692b","#6c9845","#53783a","#7a9a4a"], patch: "rgba(120,100,60,.10)",
@@ -218,10 +218,14 @@ let rnd = 7; const rand = () => (rnd = (rnd*16807) % 2147483647) / 2147483647;
 const DG = { cell: 20, pad: 800, w: 0, h: 0, a: null, tex: null };
 function buildDistGrid() {
   DG.w = Math.ceil((WORLD.w + DG.pad*2)/DG.cell) + 1; DG.h = Math.ceil((WORLD.h + DG.pad*2)/DG.cell) + 1;
-  const a = DG.a = new Float32Array(DG.w*DG.h);
+  const a = DG.a = new Float32Array(DG.w*DG.h), BW = 160, bins = Array.from({ length: Math.ceil(WORLD.w/BW) + 1 }, () => []); for (const p of T) bins[Math.max(0, Math.min(bins.length - 1, Math.floor(p.x/BW)))].push(p);
   for (let j = 0; j < DG.h; j++) for (let i = 0; i < DG.w; i++) {
     const x = i*DG.cell - DG.pad, y = j*DG.cell - DG.pad; let bd = Infinity;
-    for (let k = 0; k < N; k++) { const p = T[k], dx = p.x - x, dy = p.y - y, d = dx*dx + dy*dy; if (d < bd) bd = d; }
+    const c = Math.max(0, Math.min(bins.length - 1, Math.floor(x/BW)));      // look in the nearest strips first, and stop when the next strip is further away than the best point
+    for (let r = 0; r < bins.length; r++) {
+      const near = Math.max(0, (r - 1)*BW); if (near*near > bd) break;
+      for (const q of r ? [c - r, c + r] : [c]) if (q >= 0 && q < bins.length) for (const p of bins[q]) { const dx = p.x - x, dy = p.y - y, d = dx*dx + dy*dy; if (d < bd) bd = d; }
+    }
     a[j*DG.w + i] = Math.sqrt(bd);
   }
   if (DG.tex) DG.tex.dispose();

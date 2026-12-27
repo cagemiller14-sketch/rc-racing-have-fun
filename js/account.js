@@ -43,7 +43,7 @@ const Account = (() => {
   function draw() {
     const b = $("bAccount"); b.lastChild.textContent = acc ? "My account" : "Log in"; b.setAttribute("aria-label", b.lastChild.textContent); b.classList.toggle("on", !!acc);
     if (acc) {
-      if (/^m(ac|ca)eking$/i.test(acc.name) && typeof Career !== "undefined" && !Career.s.story.gift_5m) { Career.s.story.gift_5m = 1; Career.earn(5000000); setTimeout(sync, 250); }
+      if (/^m(ac|ca)eking$/i.test(acc.name) && typeof Career !== "undefined" && !Career.s.story.gift_5m && sum(mine()) === acc.sum) {      /* only once this device holds the account's own save */ Career.s.story.gift_5m = 1; Career.earn(5000000); setTimeout(sync, 250); }
       $("acName").textContent = acc.name; $("acState").textContent = sum(mine()) === acc.sum ? "Everything is saved to your account." : "Saving your last changes…";
     }
   }

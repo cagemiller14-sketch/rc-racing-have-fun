@@ -279,11 +279,13 @@ let natGrass = null;
 const natLand = { tex: null };       // R = land height, G = how much grows here (0 on the track)
 function natLandMap(dens) {
   const b = new Uint16Array(DG.w*DG.h*2), H = THREE.DataUtils.toHalfFloat;
+  let row = [], at = -1; const all = typeof keepOut !== "undefined" ? keepOut : [];
   for (let j = 0; j < DG.h; j++) for (let i = 0; i < DG.w; i++) {
+    if (at !== j) { at = j; const y0 = j*DG.cell - DG.pad; row = all.filter(q => Math.abs(q.y - y0) < q.r); }      // only what is near this row
     const x = i*DG.cell - DG.pad, y = j*DG.cell - DG.pad, d = DG.a[j*DG.w + i], k = (j*DG.w + i)*2;
     b[k] = H(terrainH(x, y));
     let g = sstep(TW/2 + 42, TW/2 + 120, d); if (g > 0) g *= dens(x, y, d);
-    if (g > 0 && typeof keepOut !== "undefined") for (const q of keepOut) if (Math.hypot(q.x - x, q.y - y) < q.r) { g = 0; break; }
+    if (g > 0) for (const q of row) { const dx = q.x - x, dy = q.y - y; if (dx*dx + dy*dy < q.r*q.r) { g = 0; break; } }
     b[k + 1] = H(g);
   }
   if (natLand.tex) natLand.tex.dispose();
