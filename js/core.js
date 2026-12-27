@@ -53,16 +53,16 @@ const TRACKS = [
   // two more street races. Neon Nights: short straights and square corners between the houses. Palm Bay: long, fast bends beside the sea.
   // New tracks go at the end: saves and online rooms remember a track by its place in this list
   { id: "neon", name: "Neon Nights", emoji: "🌃",
-    ctrl: [[420,1750],[420,1200],[420,700],[560,460],[900,420],[1250,420],[1420,560],[1450,850],[1600,1010],[1900,1030],[2060,880],[2080,600],[2240,430],[2600,420],[3000,430],[3160,600],[3170,1000],[3160,1300],[3000,1450],[2650,1470],[2250,1470],[2080,1600],[2060,1800],[1900,1950],[1600,1960],[1450,1800],[1430,1550],[1270,1420],[1000,1430],[870,1580],[850,1850],[720,2020],[540,2000]],
+    ctrl: [[420,1400],[420,1050],[420,700],[560,460],[900,420],[1250,420],[1420,560],[1450,850],[1600,1010],[1900,1030],[2060,880],[2080,600],[2240,430],[2600,420],[3000,430],[3160,600],[3170,1000],[3160,1300],[3000,1450],[2650,1470],[2250,1470],[2080,1600],[2060,1800],[1900,1950],[1600,1960],[1450,1800],[1430,1550],[1300,1420],[1100,1430],[980,1580],[960,1850],[830,2070],[600,2100],[440,1960],[420,1680]],
     feat: [], theme: "neon" },
   { id: "coast", name: "Palm Bay", emoji: "🌴",
-    ctrl: [[420,1800],[420,1250],[450,750],[700,440],[1200,380],[1800,370],[2400,370],[2950,400],[3280,620],[3260,960],[2950,1120],[2550,1050],[2150,900],[1700,840],[1300,900],[1120,1180],[1320,1430],[1750,1440],[2200,1400],[2650,1500],[2900,1760],[2760,2060],[2350,2130],[1900,2010],[1450,1900],[1050,2020],[700,2160],[480,2080]],
+    ctrl: [[420,1480],[420,1100],[450,750],[700,440],[1200,380],[1800,370],[2400,370],[2950,400],[3280,620],[3260,960],[2950,1120],[2550,1050],[2150,900],[1700,840],[1300,900],[1120,1180],[1320,1430],[1750,1440],[2200,1400],[2650,1500],[2900,1760],[2760,2060],[2350,2130],[1900,2010],[1450,1900],[1050,2020],[700,2170],[490,2060],[420,1780]],
     feat: [], theme: "coast" },
 ];
 // every track is this much longer than the points above (and TW below made the road wider). Lap times only count on one size: change SIZE_TAG when this changes
 const BIGGER = 1.2, SIZE_TAG = "_b";
 for (const t of TRACKS) t.ctrl = t.ctrl.map(([x, y]) => [Math.round(400 + (x - 400)*BIGGER), Math.round(330 + (y - 330)*BIGGER)]);
-const trackTag = id => id + SIZE_TAG + (id === "drag" ? "3" : ""), bestKey = (id = TRACK.id) => "rc_best_" + trackTag(id), ghostKey = (id = TRACK.id) => "rc_ghost_" + trackTag(id);      // the drag strip changed length, so it has its own number
+const trackTag = id => id + SIZE_TAG + (id === "drag" ? "3" : id === "neon" || id === "coast" ? "2" : ""), bestKey = (id = TRACK.id) => "rc_best_" + trackTag(id), ghostKey = (id = TRACK.id) => "rc_ghost_" + trackTag(id);      // the drag strip changed length, so it has its own number
 try { for (const t of TRACKS) for (const k of ["rc_best_", "rc_ghost_"]) localStorage.removeItem(k + t.id); } catch {}      // times from the smaller tracks
 const THEMES = {
   farm: { ground: "#557f35", gShades: ["#4b7530","#5f8c3b","#46692b","#6c9845","#53783a","#7a9a4a"], patch: "rgba(120,100,60,.10)",
