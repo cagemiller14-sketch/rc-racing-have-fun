@@ -309,18 +309,24 @@ const Story = (() => {
     cash(); drawField();
   }
   function drawField() {
-    const f = map.querySelector(".field"); if (!f || view !== "map") return; const n = current(), trk = TRACKS.find(t => t.id === chap.track) || TRACKS[0], acc = CAST[chap.boss].col || "#ff6a1f";
+    const f = map.querySelector(".field"); if (!f || view !== "map") return; const n = current(), L = chapters(), chNum = L.indexOf(chap) + 1, trk = TRACKS.find(t => t.id === chap.track) || TRACKS[0], acc = CAST[chap.boss].col || "#ff6a1f";
     f.style.setProperty("--acc", acc);
     f.style.background = "";
     const wm = `<div class="circuit-bg" aria-hidden="true">${trackSvg(trk)}</div>`;
+    const cleared = chap.ev.filter((_, i) => won(eid(chap, i))).length;
+    const segs = chap.ev.map((_, i) => {
+      const id = eid(chap, i), w1 = won(id), next = n.c === chap && n.i === i && !n.end;
+      return `<i class="${w1 ? "done" : next ? "cur" : ""}"></i>`;
+    }).join("");
+    const banner = `<div class="f1-banner"><div class="f1-meta"><span class="f1-tag">ROUND 0${chNum}</span><span class="f1-sub">${esc(trk.name)}<small>NITRO CHAMPIONSHIP</small></span></div><div class="f1-prog"><div class="f1-segs">${segs}</div><span class="f1-cnt">${cleared}/${chap.ev.length} CLEARED</span></div></div>`;
     const cards = chap.ev.map((e, i) => {
       const id = eid(chap, i), o = evOpen(chap, i), boss = i === chap.ev.length - 1, d = rec(id), w1 = won(id), next = n.c === chap && n.i === i && !n.end, t = HAS(e[1]) ? e[1] : "race", wx = e[2] || "clear", prize = Math.round(chap.pay * e[5]);
       const bTxt = esc(String(d.best)), kind = (typeof EVENT_TYPES !== "undefined" && EVENT_TYPES[t] && EVENT_TYPES[t].name) || (RULE[t] && RULE[t][0]) || "Race";
-      const badge = w1 ? `<span class="st won">${I("check")}WON</span>` : next ? `<span class="st nxt">NEXT</span>` : played(id) ? `<span class="st best">${bTxt}${ordinal(d.best)}</span>` : !o ? `<span class="st lk">${I("lock")}</span>` : `<span class="st op">OPEN</span>`;
-      const heat = boss ? "FINAL" : "HEAT 0" + (i + 1);
-      return `<button class="nd ${o ? "open" : "shut"}${boss ? " boss" : ""}${w1 ? " won" : played(id) ? " tried" : ""}${next ? " next" : ""}" data-i="${i}" ${o ? "" : "disabled"} aria-label="${esc(e[0])}, ${o ? w1 ? "won" : played(id) ? "best place " + bTxt : "open" : "closed"}"><div class="nd-top"><em class="heat">${heat}</em>${wx !== "clear" ? `<span class="wx">${I(wx)}${esc(WX[wx])}</span>` : ""}${badge}</div><div class="nd-mid"><i class="nd-ic">${boss ? portrait(chap.boss, w1 ? "happy" : "smug") : o ? I(t) : I("lock")}</i><div class="nd-txt"><b>${esc(e[0])}</b><small>${esc(kind)} · ${e[3]} laps</small></div></div><div class="nd-bot"><span class="pz">${money(w1 ? Math.round(prize/2) : prize)}</span>${boss && !w1 ? `<span class="btag">BOSS</span>` : ""}</div></button>`;
+      const badge = w1 ? `<span class="st won">${I("check")}P1</span>` : next ? `<span class="st nxt">NEXT ▶</span>` : played(id) ? `<span class="st best">${bTxt}${ordinal(d.best)}</span>` : !o ? `<span class="st lk">${I("lock")}</span>` : `<span class="st op">OPEN</span>`;
+      const heat = boss ? "MAIN EVENT" : "HEAT 0" + (i + 1);
+      return `<button class="nd ${o ? "open" : "shut"}${boss ? " boss" : ""}${w1 ? " won" : played(id) ? " tried" : ""}${next ? " next" : ""}" data-i="${i}" ${o ? "" : "disabled"} aria-label="${esc(e[0])}, ${o ? w1 ? "won" : played(id) ? "best place " + bTxt : "open" : "closed"}"><div class="nd-top"><em class="heat">${heat}</em>${wx !== "clear" ? `<span class="wx">${I(wx)}${esc(WX[wx])}</span>` : ""}${badge}</div><div class="nd-mid"><i class="nd-ic">${boss ? portrait(chap.boss, w1 ? "happy" : "smug") : o ? I(t) : I("lock")}</i><div class="nd-txt"><b>${esc(e[0])}</b><small>${esc(kind)} · ${e[3]} laps</small></div></div><div class="nd-bot"><span class="pz">${money(w1 ? Math.round(prize/2) : prize)}</span>${boss && !w1 ? `<span class="btag">BOSS SHOWDOWN</span>` : ""}</div></button>`;
     }).join("");
-    f.innerHTML = wm + `<div class="evgrid${chap.ev.length === 1 ? " single" : ""}">${cards}</div>`;
+    f.innerHTML = wm + banner + `<div class="evgrid${chap.ev.length === 1 ? " single" : ""}">${cards}</div>`;
     for (const b of f.querySelectorAll(".nd")) b.onclick = () => openCard(chap, +b.dataset.i);
   }
   addEventListener("resize", () => { if (view === "map") drawField(); });
@@ -331,7 +337,7 @@ const Story = (() => {
     setTimeout(() => { const b = map.querySelector(".run"); if (b) b.focus({ preventScroll: true }); }, 40);
   }
   function tireHint(ev) {
-    const own = Career.s.cars[ev.car]; if (ev.type === "drift") return own.tire === "drift" ? { t: "Drift tires", d: "Best for drifting." } : own.tires.includes("drift") ? { t: TIRE_TYPES[own.tire].name, d: "Drift tires slide further.", b: "Put them on", f: () => { Career.buyTire(ev.car, "drift"); renderCard(); } } : { t: TIRE_TYPES[own.tire].name, d: "Drift tires slide further. " + money(TIRE_TYPES.drift.price) + " in the Garage." };
+    const own = Career.s.cars[ev.car]; if (ev.type === "drift") return own.tire === "drift" ? { t: "Drift King", d: "Best for drifting." } : own.tires.includes("drift") ? { t: TIRE_TYPES[own.tire].name, d: "Drift King tires slide further.", b: "Put them on", f: () => { Career.buyTire(ev.car, "drift"); renderCard(); } } : { t: TIRE_TYPES[own.tire].name, d: "Drift King tires slide further. " + money(TIRE_TYPES.drift.price) + " in the Garage." };
     const g = Career.ground(ev.track, ev.wx), car = Career.s.cars[ev.car], best = Object.keys(TIRE_TYPES).sort((a, b) => TIRE_TYPES[b].on[g] - TIRE_TYPES[a].on[g])[0], T1 = TIRE_TYPES[best], now = TIRE_TYPES[car.tire];
     if (car.tire === best) return { t: now.name, d: "Just right for " + GROUND[g] + "." };
     if (car.tires.includes(best)) return { t: now.name, d: T1.name + " are better on " + GROUND[g] + ".", b: "Put them on", f: () => { Career.buyTire(ev.car, best); renderCard(); } };
