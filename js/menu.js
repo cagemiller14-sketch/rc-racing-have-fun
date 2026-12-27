@@ -86,6 +86,10 @@ $("mParts").onclick = e => {
 const carOpen = c => !(c.tier > 1) || (typeof Career !== "undefined" && Career.has(c.id));
 function renderCarPicker() {
   if (typeof Career !== "undefined" && !Career.ev && !carOpen(carById(me.car))) { me.car = "sct"; applyCarPhysics(); recolorMine(); }
+  if (typeof Career !== "undefined" && !Career.ev && Career.has(me.car)) {
+    const m = Career.mine(me.car), nextLook = { ...m.look };
+    if (JSON.stringify(me.look || null) !== JSON.stringify(nextLook)) { me.look = nextLook; recolorMine(); }
+  } else if (typeof Career !== "undefined" && !Career.ev && me.look) { me.look = null; recolorMine(); }
   let shown = 0; CARS.forEach((c, i) => { const b = $("carPick").children[i], o = carOpen(c); b.hidden = !o; if (o) shown++; }); $("carPick").style.setProperty("--n", shown > 6 ? Math.min(10, Math.ceil(shown/Math.ceil(shown/10))) : 6);
   const c = carById(me.car), st = carStats(me.car);
   for (const b of $("carPick").children) { const on = b.dataset.id === me.car; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }
