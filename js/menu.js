@@ -115,10 +115,10 @@ function renderQuickBar() {
   }
   const go = opts => () => { if (typeof openGarage === "function") openGarage(id, () => { show("menu", true); recolorMine(); applyCarPhysics(); renderCarPicker(); }, opts); };
   box.innerHTML = `<div class="mq-info">${info}</div><div class="mq-btns">
-    <button type="button" data-q="parts">Parts</button>
-    <button type="button" data-q="tires">Tires</button>
-    <button type="button" data-q="paint">Paint</button>
-    <button type="button" data-q="kit">Kit &amp; Looks</button>
+    <button type="button" data-q="parts"><b>Parts</b><small>Motor, Battery, Gears &amp; more</small></button>
+    <button type="button" data-q="tires"><b>Tires</b><small>Drag Slicks, Drift, Rain &amp; Snow</small></button>
+    <button type="button" data-q="paint"><b>Paint</b><small>Boss paint jobs &amp; colors</small></button>
+    <button type="button" data-q="kit"><b>Kit &amp; Looks</b><small>Body kits, Wheels, Wing &amp; Plate</small></button>
   </div>`;
   const map = { parts: { tab: "parts" }, tires: { tab: "parts", part: "tires" }, paint: { tab: "looks", look: "paint" }, kit: { tab: "looks", look: "kit" } };
   for (const b of box.querySelectorAll("[data-q]")) b.onclick = go(map[b.dataset.q]);

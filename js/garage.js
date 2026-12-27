@@ -303,7 +303,10 @@ const openGarage = (() => {
     if (Garage.R.car) Garage.R.car.m.lift = springLift(car, c ? (tab === "parts" && part === "shocks" && spr) || c.springs : homeSprings(car));
     Garage.dim(!c && Career.s.money < SHOP[car].price);
     Garage.R.back = tab === "looks" && look === "plate";
-    if (tab === "parts" && c) { const lv = c.parts[part]; Garage.focus(part, part === "tires" && tire ? { type: tire, lv: Career.worn(c).tires } : lv < PART_MAX ? (part === "tires" ? { type: c.tire, lv: lv + 1 } : lv + 1) : null); } else Garage.focus(null);
+    if (tab === "parts" && c) {
+      const lv = c.parts[part], showLv = lv < PART_MAX ? lv + 1 : Career.worn(c)[part];
+      Garage.focus(part, part === "tires" ? { type: tire || c.tire, lv: tire ? Career.worn(c).tires : showLv } : showLv);
+    } else Garage.focus(null);
   }
 
   // ---------- drawing the panel ----------
