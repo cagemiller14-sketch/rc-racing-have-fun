@@ -8,22 +8,24 @@
 #gift .gf-days b { font-size:20px; } #gift .gf-days .now b { font-size:22px; }
 
 /* The button is a full row under "Make a room". The place next to Drag Strip is kept for the shop; until then Drag Strip fills it. */
-#menu .modes :is(#bCareer,#bGift,#bDrag) { grid-column:1/-1; } #menu.first .giftbtn { display:none; }
+#menu .modes :is(#bCareer,#bGift,#bCrates,#bDrag) { grid-column:1/-1; } #menu.first .giftbtn { display:none; }
+/* medium computer screens: bots and practice side by side */
+@media (max-height:900px) and (min-height:761px) and (min-width:901px) { #menu .modes { grid-template-columns:repeat(2,minmax(0,1fr)); } #bPublic, .friends, .err, .go, .tiny, #bMore { grid-column:1/-1; } #bBots, #bSolo { gap:9px; padding:7px 10px; } #menu #bBots b, #menu #bSolo b { font-size:25px; white-space:nowrap; } #menu #bBots small, #menu #bSolo small { display:none; } }
 /* short computer screens: two buttons side by side, so everything still fits */
 @media (max-height:760px) and (min-height:501px) and (min-width:901px), (max-height:760px) and (min-height:501px) and (orientation:landscape) {
   #menu .modes { grid-template-columns:repeat(2,minmax(0,1fr)); } #bCareer, #bPublic, .friends, .err, .go, .tiny, #bMore { grid-column:1/-1; } #menu .mode:not(.hot) { min-height:48px; padding:5px 12px; } #menu #bPublic small, #bBots small, #bSolo small, #bDrag small { display:none; } #bBots, #bSolo { gap:8px; } #bBots b, #bSolo b { font-size:clamp(18px,1.7vw,25px); white-space:nowrap; }
 }
-@media (max-height:680px) and (min-height:501px) and (min-width:901px) { #menu:not(.first) .modes { gap:6px; margin-top:9px; } #menu:not(.first) .driver { margin-top:9px; } #menu:not(.first) #nameLbl { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } #menu:not(.first) .mode.hot { min-height:60px; } #menu .mode:not(.hot) { min-height:44px; } #menu :is(#bPublic,#bDrag) b { font-size:23px; } #menu #bGift b { font-size:22px; } }
+@media (max-height:680px) and (min-height:501px) and (min-width:901px) { #menu:not(.first) .modes { gap:6px; margin-top:9px; } #menu:not(.first) .driver { margin-top:9px; } #menu:not(.first) #nameLbl { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } #menu:not(.first) .mode.hot { min-height:60px; } #menu .mode:not(.hot) { min-height:44px; } #menu .modes :is(#bPublic,#bDrag) { grid-column:auto; } #menu :is(#bPublic,#bBots,#bSolo,#bDrag) { gap:7px; padding:5px 8px; } #menu :is(#bPublic,#bBots,#bSolo,#bDrag) b { font-size:clamp(18px,1.6vw,22px); white-space:nowrap; } #menu :is(#bPublic,#bBots,#bSolo,#bDrag) .ic { width:22px; height:22px; } #menu :is(#bGift,#bCrates) b { font-size:22px; } }
 @media (max-height:680px) and (min-height:501px) { .gf-stage { height:215px; } .gf-stage strong { font-size:60px; } #gift .sheet { gap:10px; } }
 @media (max-height:500px) and (orientation:landscape) {
-  #menu .modes :is(#bPublic,#bDrag) { grid-column:auto; } #menu .modes .mode:not(.hot) b { font-size:21px; white-space:nowrap; } #menu #bGift { min-height:42px; padding:2px 10px; } #menu #bGift span { display:flex; align-items:baseline; gap:10px; } #menu #bGift small { display:block; font-size:14px; line-height:1.1; } #menu #bGift img { width:38px; height:30px; margin:0 -7px; } #menu .modes { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #menu .modes :is(#bPublic,#bDrag) { grid-column:auto; } #menu .modes .mode:not(.hot) b { font-size:21px; white-space:nowrap; } #menu :is(#bGift,#bCrates) { min-height:42px; padding:2px 10px; } #menu .modes :is(#bGift,#bCrates) { grid-column:auto; order:1; } #menu .err, #menu.show:not(.first) .modes .tiny { order:2; } #menu .modes #bGift b, #menu .modes #bCrates b { font-size:18px; } #menu :is(#bGift,#bCrates) small { display:block; font-size:14px; line-height:1.1; } #menu :is(#bGift,#bCrates) img { width:38px; height:30px; margin:0 -7px; } #menu .modes { grid-template-columns:repeat(2,minmax(0,1fr)); }
   #gift .sheet { width:min(720px,100%); display:grid; grid-template-columns:270px minmax(0,1fr); grid-template-rows:auto auto auto auto 1fr; align-content:start; gap:6px 18px; } #gift::after { width:min(720px,100%); }
   #gift .sheet > * { grid-column:2; } #gift .gf-stage { grid-column:1; grid-row:1/6; height:240px; align-self:center; } .gf-stage strong { font-size:54px; }
   .gf-say { font-size:17px; } #gift .gf-days { grid-template-columns:repeat(4,1fr); } #gift .gf-days div { height:42px; gap:0; } #gift .gf-days div:last-child { grid-column:span 2; } #gift .hint { font-size:15px; line-height:1.2; }
 }
 @media (orientation:portrait) and (max-width:900px) {
-  #menu #bGift small { display:block; font-size:14px; line-height:1.1; } #menu #bGift img { width:42px; height:33px; margin:0 -8px; } #menu .modes { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #menu :is(#bGift,#bCrates) small { display:block; font-size:14px; line-height:1.1; } #menu :is(#bGift,#bCrates) img { width:42px; height:33px; margin:0 -8px; } #menu .modes { grid-template-columns:repeat(2,minmax(0,1fr)); }
   #gift .gf-days { grid-template-columns:repeat(4,1fr); } #gift .gf-days div { height:54px; } #gift .gf-days div:last-child { grid-column:span 2; }
 }
 @media (max-width:380px) and (orientation:portrait) { #menu #bBots b, #menu #bSolo b { font-size:22px; white-space:nowrap; } }
-@media (max-width:700px) and (max-height:500px) and (orientation:landscape) { #menu .modes .mode:not(.hot) b { font-size:19px; } }
+@media (max-width:700px) and (max-height:500px) and (orientation:landscape) { #menu .modes #bGift b { font-size:16px; } #menu .modes .mode:not(.hot) b { font-size:19px; } }

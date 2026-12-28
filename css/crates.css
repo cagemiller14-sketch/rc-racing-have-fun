@@ -1,0 +1,17 @@
+/* Crates: three crates next to each other, each with its own key. The menu button shares .giftbtn in gift.css. */
+#crates .sheet, #crates::after { width:min(980px,100%); }
+.cb-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.cb { --k:#c3cad4; display:flex; flex-direction:column; padding:0 14px 14px; background:var(--ink2); border-top:3px solid var(--k); min-width:0; } .cb.pro { --k:#3f8dff; } .cb.champ { --k:var(--gold); }
+.cb canvas { display:block; width:100%; height:250px; object-fit:contain; margin:0 auto; } .cb:not(.ready):not(.won) canvas { opacity:.72; }
+.cb-t { display:flex; flex-direction:column; flex:1; gap:10px; min-width:0; } .cb h3 { display:block; margin:0; font:italic 900 31px/1 var(--display); text-transform:uppercase; color:var(--k); }
+.cb-in { flex:1; min-height:92px; } .cb-in em { display:block; font-style:normal; font-size:14px; font-weight:600; color:var(--dim); } .cb-in b { display:block; font:italic 900 32px/1 var(--display); color:var(--gold); } .cb-in span { display:block; font-weight:700; font-size:18px; line-height:1.25; } .cb-in small { display:block; font-size:14px; line-height:1.2; color:var(--dim); } .cb.won .cb-in em { color:var(--good); }
+.cb-key { display:flex; align-items:center; gap:10px; } .cb-key img { flex:none; } .cb:not(.ready) .cb-key img { opacity:.35; } .cb-key span { flex:1; min-width:0; } .cb-key b { display:block; font-size:16px; line-height:1.2; } .cb-key small { display:block; font-size:14px; color:var(--dim); }
+.cb-key i { display:block; height:5px; margin-top:4px; background:var(--ink); overflow:hidden; } .cb-key u { display:block; height:100%; background:var(--k); transform-origin:0 50%; }
+.cb .btn { width:100%; text-align:center; justify-content:center; white-space:nowrap; }
+@media (max-height:760px) and (min-height:501px) { .cb canvas { height:170px; } .cb-in { min-height:84px; } }
+@media (max-height:680px) and (min-height:501px) and (min-width:901px) { #crates .sheet { gap:7px; padding-top:16px; padding-bottom:8px; } #crates .acts { padding-top:0; } .cb canvas { height:138px; } .cb-t { gap:7px; } .cb-in { min-height:80px; } .cb { padding-bottom:10px; } }
+@media (max-height:500px) and (orientation:landscape) {
+  #crates .sheet { gap:6px; } #crates h2 { font-size:28px; } #cbSay { position:absolute; left:calc(130px + var(--sl)); top:calc(18px + var(--st)); font-size:14px; } #crates .acts { position:absolute; right:calc(var(--slant) + 14px); top:calc(4px + var(--st)); bottom:auto; padding:0; background:none; box-shadow:none; }
+  .cb-row { gap:7px; } .cb { padding:0 9px 9px; } .cb canvas { height:96px; } .cb h3 { font-size:23px; } .cb-t { gap:5px; } .cb-in { min-height:66px; } .cb-in em { display:none; } .cb-in b { font-size:23px; } .cb-in span { font-size:15px; } .cb-in small { font-size:12.5px; } .cb-key { gap:6px; } .cb-key img { width:34px; height:28px; } .cb-key b { font-size:14px; } .cb-key small { font-size:12.5px; } .cb .btn { min-height:42px; font-size:20px; }
+}
+@media (orientation:portrait) and (max-width:900px) { .cb-row { grid-template-columns:1fr; } .cb { flex-direction:row; align-items:center; gap:12px; padding:10px 12px 12px 8px; } .cb canvas { width:38%; height:auto; flex:none; margin:0; } .cb-t { gap:7px; } .cb-in { min-height:0; } .cb h3 { font-size:28px; } #crates .sheet { gap:10px; } }
