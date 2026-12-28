@@ -147,5 +147,5 @@ body:not(.touch) .tkeys, body.touch .keys:not(.tkeys) { display:none; } .tkeys d
 body.ph-panel :is(#touch,#topbtns) { visibility:hidden; }
 body.touch .swatches { grid-template-columns:repeat(5,36px); } body.touch .sw { min-height:34px; } body.touch .swatches .sw { width:36px; } body.touch #bSetupReset { min-height:44px; min-width:44px; }
 @media (orientation:portrait) and (max-width:900px) { body.touch:has(#lights.show) .laps { visibility:hidden; } body.touch .swatches { grid-template-columns:repeat(auto-fill,36px); } }
-@media (max-height:500px) and (orientation:landscape) { #cbSay { right:calc(var(--slant) + 124px); top:calc(var(--st) - 2px); height:32px; display:flex; align-items:center; font-size:13px; line-height:1.15; } }
+@media (max-height:500px) and (orientation:landscape) { #cbSay { right:calc(var(--slant) + 124px); top:calc(var(--st) + 6px) !important; height:32px; display:flex; align-items:center; font-size:13px; line-height:1.15; } }
 @media (max-height:500px) and (max-width:900px) and (orientation:landscape) { #menu .dock-btn { padding:6px 8px; } #menu .dock-btn b { font-size:clamp(14px,2.25vw,20px); } }
