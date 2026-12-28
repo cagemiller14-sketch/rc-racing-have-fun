@@ -293,7 +293,8 @@ const CarKit = (() => {
     slayer: { n: 6, c: 0xff5a14, ring: 0xff5a14, k: "gloss", dish: 1, lip: 0x2a2c30 }, roadster: { n: 4, fat: 1, c: 0xf4f4f1, ring: 0xf4f4f1, k: "gloss", dish: 1 }, bigrig: { n: 10, c: 0xdfe3e8, ring: 0xdfe3e8, k: "bright" }, ratrod: { n: 0, c: 0xc62a1e, ring: 0xdfe3e8, k: "gloss" }, midnight: { n: 6, c: 0xb98a4a, ring: 0xc79a58, k: "ano" }, viking: { n: 7, c: 0x1c1f24, ring: 0x2b2f36, k: "gloss", thin: 1 }, turbo: { n: 5, c: 0xdfe3e8, ring: 0xdfe3e8, k: "bright", dish: 1 }, copper: { n: 5, fat: 1, c: 0x4a4e55, ring: 0xdfe3e8, k: "bright", dish: 1 }, wedge: { n: 5, fat: 1, c: 0xd9a832, ring: 0xf2d06b, k: "ano", dish: 1 } };
   // wheel choices 1-3: black split spokes with an orange lip, polished turbine covers, gold six-spokes. 4-6 come out of crates: red line, blue ice, night glow
   const RIMX = [null, { n: 5, twin: 1, c: 0x17191d, ring: 0xff6a14, k: "gloss" }, { n: 0, fan: 1, c: 0xd3d9e0, ring: 0xd3d9e0, k: "gloss" }, { n: 6, c: 0xe2ab2e, ring: 0xe2ab2e, k: "ano" },
-    { n: 10, thin: 1, c: 0x17191d, ring: 0xe3121f, k: "gloss" }, { n: 7, c: 0x1f86ff, ring: 0xd6ecff, k: "ano" }, { n: 0, c: 0x15171c, ring: 0x8a3dff, k: "gloss", glow: 0xb14dff }];
+    { n: 10, thin: 1, c: 0x17191d, ring: 0xe3121f, k: "gloss" }, { n: 7, c: 0x1f86ff, ring: 0xd6ecff, k: "ano" }, { n: 0, c: 0x15171c, ring: 0x8a3dff, k: "gloss", glow: 0xb14dff },
+    { n: 9, thin: 1, c: 0x7a2bff, ring: 0x15161a, k: "ano" }, { n: 5, fat: 1, c: 0x121316, ring: 0xc9101c, k: "gloss", seam: 0xff5a12 }];      // 4 to 8 only come out of crates
   function wheelGeo(s, front, D, rs = 0) {
     const S0 = new Soup(), R = front ? s.wrF : s.wrR, w = front ? s.twF : s.twR, rim = RIMX[rs] || RIMS[s.id], kind = front ? s.trF : s.trR, rib = s.id === "buggy" && front || kind === "rib", slick = kind === "slick", road = s.id === "rally" || kind === "road" || slick, pad = kind === "paddle", kh = slick ? 0.004 : road ? 0.03 : rib ? 0.035 : pad ? R*0.1 : R*0.075, rb = R - kh, br = R*(s.lp ? 0.76 : road ? 0.7 : 0.62);
     const seg = [18, 22, 28][D], half = [[br, 0.36], [br + 0.015, 0.45], [s.lp ? R*0.82 : R*0.75, 0.5], [s.lp ? R*0.89 : R*0.87, 0.495], [rb*0.965, 0.45], [rb, 0.37], [rb*1.004, 0.15]], pr = D ? half : [half[0], half[2], half[4], half[5]];
@@ -321,7 +322,7 @@ const CarKit = (() => {
     } else { const g = new THREE.CylinderGeometry(R, R, w*0.8, seg, 1, true); g.rotateX(Math.PI/2); const id = g.toNonIndexed(), u = id.attributes.uv, q = id.attributes.position; for (let i = 0; i < u.count; i++) { const t3 = Math.floor(i/6); u.setXY(i, cl(q.getZ(i)/(w*0.8) + 0.5), cl(u.getX(i)*seg - t3)); } S0.add(id, { k: "rubber", uv: "tread" }); }
     // rim: barrel, beadlock ring with bolts, spokes or dish, hex nut
     const zo = w*0.44, L2 = (a, sg = seg) => { const g = new THREE.LatheGeometry(a.map(p => new THREE.Vector2(p[0], p[1])), sg); g.rotateX(Math.PI/2); return g; };
-    if (D === 0) { const cg = new THREE.CircleGeometry(br*1.03, seg); S0.add(cg, { m: T(0, 0, zo*0.9), uv: rim.n ? "rim" : null, c: rim.c, k: rim.k }); S0.add(new THREE.CircleGeometry(br, 10), { m: T(0, 0, -zo*0.8, 0, Math.PI), c: 0x17181a }); if (rim.glow) S0.add(new THREE.RingGeometry(br*0.66, br*0.74, seg), { m: T(0, 0, zo*0.9 + 0.01), c: rim.glow, k: "strip" }); if (!rim.n) S0.add(cyl([0, 0, zo*0.9], [0, 0, zo*0.9 + 0.08], 0.1, 6), { c: ANO[s.id], k: "ano" }); return S0.dusty(-9, -8, 0).geo(); }
+    if (D === 0) { const cg = new THREE.CircleGeometry(br*1.03, seg); S0.add(cg, { m: T(0, 0, zo*0.9), uv: rim.n ? "rim" : null, c: rim.c, k: rim.k }); S0.add(new THREE.CircleGeometry(br, 10), { m: T(0, 0, -zo*0.8, 0, Math.PI), c: 0x17181a }); if (rim.glow || rim.seam) S0.add(new THREE.RingGeometry(br*0.66, br*0.74, seg), { m: T(0, 0, zo*0.9 + 0.01), c: rim.glow || rim.seam, k: "strip" }); if (!rim.n) S0.add(cyl([0, 0, zo*0.9], [0, 0, zo*0.9 + 0.08], 0.1, 6), { c: ANO[s.id], k: "ano" }); return S0.dusty(-9, -8, 0).geo(); }
     // profile direction: outer lip to centre gives faces towards +z
     const ringP = [[br*0.86, zo - 0.02], [br*0.88, zo + 0.045], [br*1.03, zo + 0.045], [br*1.05, zo - 0.01]], fix = g => { const n0 = g.attributes.normal; let z = 0; for (let i = 0; i < n0.count; i++) z += n0.getZ(i); if (z < 0) { const id = g.index.array; for (let i = 0; i < id.length; i += 3) { const t = id[i]; id[i] = id[i+1]; id[i+1] = t; } g.computeVertexNormals(); } return g; };
     S0.add(fix(L2(ringP)), { c: rim.ring, k: rim.k === "gloss" ? "alu" : "ano" });
@@ -330,7 +331,8 @@ const CarKit = (() => {
     if (rim.n) {
       S0.add(fix(L2([[0.001, w*0.12], [br*0.5, w*0.12], [br*(dish ? 0.7 : 0.8), w*0.16], [br*(dish ? 0.71 : 0.87), zo - dish]])), { c: 0x14161a, k: "satin" });
       const cnt = rim.n*(rim.twin ? 2 : 1); for (let i = 0; i < cnt; i++) { const a = (rim.twin ? (Math.floor(i/2) + (i & 1 ? 0.17 : -0.17)) : i)/rim.n*Math.PI*2, wd = R*(rim.fat ? 0.22 : rim.thin ? 0.055 : rim.twin ? 0.075 : 0.15), ln = br*0.8*bs;
-        S0.add(cbox(ln, wd, w*0.12, 0.02, v => { const t = v.x/ln + 0.5; v.z += lerp(-w*0.06, 0, t*t); if (!rim.thin) v.y *= lerp(1.25, 0.8, t); }, D), { m: new THREE.Matrix4().makeRotationZ(a).multiply(T(br*0.08 + ln/2, 0, zo - w*0.07 - dish)), c: rim.c, k: rim.k }); }
+        S0.add(cbox(ln, wd, w*0.12, 0.02, v => { const t = v.x/ln + 0.5; v.z += lerp(-w*0.06, 0, t*t); if (!rim.thin) v.y *= lerp(1.25, 0.8, t); }, D), { m: new THREE.Matrix4().makeRotationZ(a).multiply(T(br*0.08 + ln/2, 0, zo - w*0.07 - dish)), c: rim.c, k: rim.k });
+        if (rim.seam) S0.add(cbox(ln*0.74, wd*0.16, 0.014, 0.004, v => { const t = v.x/ln + 0.5; v.z += lerp(-w*0.06, 0, t*t); }, 0), { m: new THREE.Matrix4().makeRotationZ(a).multiply(T(br*0.1 + ln/2, 0, zo - w*0.008 - dish)), c: rim.seam, k: "strip" }); }
       S0.add(cyl([0, 0, w*0.1], [0, 0, zo - w*0.03 - dish], br*0.24, 14, br*0.2), { c: rim.c, k: rim.k });
     } else {
       S0.add(fix(L2([[0.001, zo - w*0.1], [br*0.22, zo - w*0.1], [br*0.3, zo - w*0.02], [br*0.62, zo + 0.02], [br*0.8, zo - w*0.04], [br*0.87, zo]])), { c: rim.c, k: rim.k });
@@ -1138,13 +1140,13 @@ const CarKit = (() => {
   const WINGTXT = { sct: "RC RUSH", buggy: "VOLTIK", truggy: "OHMZILLA", rally: "APEX FUEL", monster: "MUDZILLA", stadium: "GRIZZLY GRIP", layerup: "LAYERUPPRINTS.COM", supra: "LAYERUPPRINTS.COM", jesko: "LAYERUPPRINTS.COM", chiron: "LAYERUPPRINTS.COM", baja: "OHMZILLA", rail: "DUNE RAIL", muscle: "TORQ", hyper: "APEX FUEL", formula: "RC RUSH", volt: "VOLT X", night: "NIGHT 24", slide: "SIDEWAYS", burnout: "BURNOUT", hauler: "SMOKE", wagon: "WAGON", slayer: "SLAYER", roadster: "SLIP", bigrig: "BIG RIG", ratrod: "RAT ROD", midnight: "MIDNIGHT", viking: "VIKING", turbo: "TURBO", copper: "COPPER", wedge: "WEDGE" };
   // ---------- livery ----------
   // look: { wheels 0-3, body 0-3 (factory gloss, satin, metallic, carbon), wing 0-2, stripe 0-3 (factory, twin stripes, checker fade, lightning) }
-  const rnd = i => { const v = Math.sin(i*127.1 + 11.7)*43758.5453; return v - Math.floor(v); }, NOLOOK = { wheels: 0, body: 0, wing: 0, stripe: 0, paint: 0, kit: 0 }, cleanLook = l => { const g = (n, m) => { const v = l && l[n] | 0; return v > 0 && v <= m ? v : 0; }; return l ? { wheels: g("wheels", 6), body: g("body", 3), wing: g("wing", 2), stripe: g("stripe", 3), paint: g("paint", 20), kit: g("kit", 18) } : NOLOOK; };
+  const rnd = i => { const v = Math.sin(i*127.1 + 11.7)*43758.5453; return v - Math.floor(v); }, NOLOOK = { wheels: 0, body: 0, wing: 0, stripe: 0, paint: 0, kit: 0 }, cleanLook = l => { const g = (n, m) => { const v = l && l[n] | 0; return v > 0 && v <= m ? v : 0; }; return l ? { wheels: g("wheels", 8), body: g("body", 3), wing: g("wing", 2), stripe: g("stripe", 3), paint: g("paint", 22), kit: g("kit", 18) } : NOLOOK; };
   // ---------- prizes from the story bosses: paint jobs (look.paint) and body kits (look.kit), both numbered by chapter ----------
   // base, second and extra colour; null = keep the colour the player picked. light: dark letters go on it
   const PAINTS = [null,
     { }, { b: "#e8743b", s: "#4a2a5e", a: "#ffd27a" }, { b: "#8fc7ea", s: "#ffffff", a: "#1c5fa8", light: 1 }, { b: "#121318", s: "#ffffff", a: "#ff2fa0" }, { b: "#5b6f80", s: "#f4f6f7", a: "#c81e2b" }, { b: "#f5b800", s: "#15171c", a: "#15171c", light: 1 }, { b: "#0d0f1c", s: "#22e6ff", a: "#ff2fa0" }, { b: "#f6f4ee", s: "#15171c", a: "#d9a21b", light: 1 },
     { b: "#efe0bd", s: "#5a2d1a", a: "#e0531f", light: 1 }, { b: "#2b3442", s: "#ffe14a", a: "#8fb4e0" }, { b: "#4fb4e6", s: "#ffffff", a: "#0f4f9a" }, { b: "#d8232f", s: "#fff6e2", a: "#f2b61f" }, { b: "#101114", s: "#efeee6", a: "#7a1fd0" }, { b: "#3a3e44", s: "#24272c", a: "#e02d1b" }, { b: "#1c1030", s: "#7dff3a", a: "#c04bff" }, { b: "#0f7a4a", s: "#f0b429", a: "#c81e1e" }, { b: "#0b5a3c", s: "#f0c04a", a: "#ff4a3a" }, { b: "#160a3a", s: "#ffffff", a: "#ff5ad0" },
-    { b: "#141517", s: "#e2b04a", a: "#c98f2c" }, { b: "#5a22e0", s: "#f1f3f6", a: "#15171c" }];      // 19 and 20 come out of crates (CRATE_PAINT)
+    { b: "#141517", s: "#e2b04a", a: "#c98f2c" }, { b: "#5a22e0", s: "#f1f3f6", a: "#15171c" }, { b: "#17141f", s: "#a04bff", a: "#d9b3ff" }, { b: "#151212", s: "#ff7a1a", a: "#ffd257" }];      // 19 to 22 come out of crates (CRATE_PAINT)
   // draws one paint job over the plain colour. top: seen from above, otherwise a side. u runs tail (0) to nose (1), v goes 0-1 across the top or bottom to top on a side
   function drawPaint(c, n, top, A, base, sec, acc) {
     const W = A.x1 - A.x0, h0 = top ? -A.zm : A.y0, HH = top ? 2*A.zm : A.y1 - A.y0, X = u => A.x0 + u*W, Y = v => top ? h0 + v*HH : -(h0 + v*HH), sg = top ? 1 : -1;
@@ -1176,6 +1178,20 @@ const CarKit = (() => {
       for (let i = 0; i < 9; i++) { let u = rnd(i + 41)*1.1 - 0.1, v = rnd(i + 71); const p = [[u, v]]; for (let j = 0; j < 6; j++) p.push([u += 0.025 + rnd(i*9 + j)*0.05, v += (rnd(i*7 + j + 300) - 0.5)*0.24]); L(p, "#8a5f18", 0.028); L(p, sec, 0.015); }
       for (let i = 0; i < 40; i++) chip(i + 5000, i % 3 ? "#e2b04a" : "#a87522", 0.22);
       if (top) { for (const v of [0.3, 0.7]) row(v - 0.008, v + 0.008, sec); } else { row(-0.1, 0.1, "#0c0d0f"); row(0.1, 0.125, sec); }
+    }
+    else if (n === 21) {      // snake scales: dark six sided plates over a purple glow that is strongest at the back
+      const g = c.createLinearGradient(X(0), 0, X(1), 0); g.addColorStop(0, "#b45cff"); g.addColorStop(0.5, "#6d1fd6"); g.addColorStop(1, "#2a1054"); c.fillStyle = g; c.fillRect(-9, -9, 18, 18);
+      const r = 0.125, dx = r*1.5, dy = r*Math.sqrt(3); for (let i = -1; i < W/dx + 1; i++) for (let j = -1; j < HH/dy + 1; j++) {
+        const x = A.x0 + i*dx, y = (top ? -A.zm : -A.y1) + j*dy + (i & 1 ? dy/2 : 0), t = cl((x - A.x0)/W), k = r*(0.8 + t*0.16), z = rnd(i*17 + j*31 + 400), h = c.createLinearGradient(x, y - k, x, y + k), q = 1 + z*0.5; h.addColorStop(0, `rgb(${58*q | 0},${48*q | 0},${84*q | 0})`); h.addColorStop(1, "#0d0a14"); c.fillStyle = h;
+        c.beginPath(); for (let a = 0; a < 6; a++) c.lineTo(x + Math.cos(a*Math.PI/3)*k, y + Math.sin(a*Math.PI/3)*k); c.closePath(); c.fill(); }
+      if (top) { for (const v of [0.34, 0.66]) row(v - 0.008, v + 0.008, sec); } else { row(-0.1, 0.1, "#0c0a12"); row(0.1, 0.125, sec); }
+    }
+    else if (n === 22) {      // black rock that cracked open: plates with lava between them, hottest low down and at the back
+      const g = top ? c.createLinearGradient(X(0), 0, X(1), 0) : c.createLinearGradient(0, Y(0), 0, Y(1)); g.addColorStop(0, "#ffc02e"); g.addColorStop(0.35, "#ff6a12"); g.addColorStop(0.75, "#d42a08"); g.addColorStop(1, "#7a1206"); c.fillStyle = g; c.fillRect(-9, -9, 18, 18);
+      const nx = 15, ny = top ? 7 : 5, pt = (i, j) => [(i + (rnd(i*19 + j*7 + 31) - 0.5)*0.8)/nx, (j + (rnd(i*5 + j*23 + 77) - 0.5)*0.8)/ny], G = ["#1d1918", "#262120", "#151212", "#2e2826", "#1a1615"];
+      for (let i = -1; i <= nx; i++) for (let j = -1; j <= ny; j++) { const e = pt(i, j), q = [e, pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)], cut = rnd(i*11 + j*37) > 0.55, heat = top ? 1 - cl(e[0]) : 1 - cl(e[1]);
+        for (const p of cut ? [[q[0], q[1], q[2]], [q[0], q[2], q[3]]] : [q]) { const mu = p.reduce((a, b) => a + b[0], 0)/p.length, mv = p.reduce((a, b) => a + b[1], 0)/p.length, k = 0.96 - heat*0.13; const s = p.map(([u, v]) => [mu + (u - mu)*k, mv + (v - mv)*k]); P(s, G[Math.floor(rnd(i*29 + j*3 + p.length)*5)]); L([s[0], s[1]], "rgba(255,190,140,.16)", 0.01); } }
+      if (!top) row(-0.1, 0.09, "#100d0c");
     }
     else if (n === 20) { if (top) { for (const v of [0.36, 0.64]) row(v - 0.007, v + 0.007, sec); } else { row(-0.1, 0.12, "#101116"); row(0.12, 0.14, sec); } }      // the changing colour itself is in the material, see FLIP
   }
@@ -1362,6 +1378,9 @@ const CarKit = (() => {
     paint.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n{ float l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb = max(vec3(0.0), mix(vec3(l), diffuseColor.rgb, 1.28)); }\nif (!gl_FrontFacing) diffuseColor.rgb = vec3(0.012);"); }; paint.customProgramCacheKey = () => "rcpaint";
     if (look.paint === 20) {      // colour shift paint: the body colour depends on the angle you see it from. Letters, stripes and dark parts keep their own colour
       const old = paint.onBeforeCompile; paint.onBeforeCompile = sh => { old(sh); sh.fragmentShader = sh.fragmentShader.replace("#include <lights_physical_fragment>", FLIP + "\n#include <lights_physical_fragment>"); }; paint.customProgramCacheKey = () => "rcflip"; paint.roughness = Q === 2 ? 0.34 : 0.26; paint.metalness = Q === 0 ? 0.25 : 0.45;
+    }
+    if (look.paint === 21 || look.paint === 22) {      // the scales and the cracks give off a little light of their own, so they show at night
+      const old = paint.onBeforeCompile, hot = look.paint === 22; paint.onBeforeCompile = sh => { old(sh); sh.fragmentShader = sh.fragmentShader.replace("#include <lights_physical_fragment>", (hot ? "totalEmissiveRadiance += diffuseColor.rgb*smoothstep(0.25, 0.6, diffuseColor.r - diffuseColor.b)*0.85;" : "totalEmissiveRadiance += diffuseColor.rgb*smoothstep(0.12, 0.5, diffuseColor.b - diffuseColor.g)*0.6;") + "\n#include <lights_physical_fragment>"); }; paint.customProgramCacheKey = () => hot ? "rclava" : "rcvenom"; if (hot) paint.roughness = 0.5; else { paint.roughness = 0.3; paint.metalness = Q === 0 ? 0.2 : 0.4; }
     }
     if (Q === 0) { paint.envMap = partMat.envMap = phoneEnv(); paint.envMapIntensity = 0.9; }
     const tailMat = new THREE.MeshBasicMaterial({ color: 0x7a0d08 });

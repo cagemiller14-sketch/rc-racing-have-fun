@@ -24,7 +24,7 @@ const Crates = (() => {
   const about = g => g.t === "cash" ? "" : g.t === "key" ? "You can spin again." : g.t === "car" ? "It's yours! It's in your garage." : g.t === "wheel" ? "They fit all your cars." : g.t === "paint" ? "It works on all your cars." : g.ups ? g.ups.map(u => partById(u).name).join(", ") + " on your " + carById(g.car).name : "For your " + carById(g.car).name;
 
   // ---------- the wheel ----------
-  const COL = { street: ["#20262f", "#39424f"], pro: ["#122a55", "#1c4a9c"], champ: ["#17181c", "#54400f"] };
+  const COL = { street: ["#20262f", "#39424f"], pro: ["#122a55", "#1c4a9c"], champ: ["#17181c", "#54400f"], elite: ["#1a1026", "#4a1d86"], legend: ["#1b0a0c", "#8a0f1a"] };
   function build() {      // slices: a likely prize gets a bigger slice, the real chances are in the list
     const w = all.map(g => Math.max(3.2, Math.sqrt(g.p))), sum = w.reduce((a, b) => a + b); let a = 0; cut = w.map(x => { const r = [a, a + x/sum*TAU]; a = r[1]; return r; });
     face = document.createElement("canvas"); face.width = face.height = N; const c = face.getContext("2d"), R = N*0.418; c.translate(N/2, N/2);

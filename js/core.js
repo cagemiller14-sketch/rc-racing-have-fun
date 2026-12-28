@@ -60,10 +60,10 @@ const TRACKS = [
     feat: [], theme: "coast" },
 ];
 // every track is this much longer than the points above (and TW below made the road wider). Lap times only count on one size: change SIZE_TAG when this changes
-const BIGGER = 1.2, SIZE_TAG = "_b";
+const BIGGER = 1.2, SIZE_TAG = "_c";
 for (const t of TRACKS) t.ctrl = t.ctrl.map(([x, y]) => [Math.round(400 + (x - 400)*BIGGER), Math.round(330 + (y - 330)*BIGGER)]);
 const trackTag = id => id + SIZE_TAG + (id === "drag" ? "3" : id === "neon" || id === "coast" ? "2" : ""), bestKey = (id = TRACK.id) => "rc_best_" + trackTag(id), ghostKey = (id = TRACK.id) => "rc_ghost_" + trackTag(id);      // the drag strip changed length, so it has its own number
-try { for (const t of TRACKS) for (const k of ["rc_best_", "rc_ghost_"]) localStorage.removeItem(k + t.id); } catch {}      // times from the smaller tracks
+try { for (const t of TRACKS) for (const k of ["rc_best_", "rc_ghost_"]) localStorage.removeItem(k + t.id); for (const k of Object.keys(localStorage)) if (/^rc_ghost_.*_b\d?$/.test(k)) localStorage.removeItem(k); } catch {}      // times from the smaller tracks, and ghost cars from before the owner cleared all the times (_b)
 const THEMES = {
   farm: { ground: "#557f35", gShades: ["#4b7530","#5f8c3b","#46692b","#6c9845","#53783a","#7a9a4a"], patch: "rgba(120,100,60,.10)",
     dirt: "#8d6038", dShades: ["#7f5531","#9a6b41","#71492a","#a57a4d","#866039","#5d3c22"], berm: "#77502e", bShades: ["#694526","#8a5e37","#5a3a1f","#9a6d44"], bermFleck: "rgba(80,120,50,.35)",

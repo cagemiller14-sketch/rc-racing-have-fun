@@ -1,7 +1,8 @@
-/* Crates: three crates next to each other, each with its own key and prize wheel. The menu button shares .giftbtn in gift.css. */
-#crates .sheet, #crates::after { width:min(980px,100%); }
-.cb-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
-.cb { --k:#c3cad4; display:flex; flex-direction:column; padding:0 14px 14px; background:var(--ink2); border-top:3px solid var(--k); min-width:0; } .cb.pro { --k:#3f8dff; } .cb.champ { --k:var(--gold); }
+/* Crates: five crates next to each other (three and two on a small screen), each with its own key and prize wheel. The menu button shares .giftbtn in gift.css. */
+#crates .sheet, #crates::after { width:min(1420px,100%); } #crates.spin .sheet, #crates.spin::after { width:min(980px,100%); }
+.cb-row { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; }
+@media (max-width:1240px) { .cb-row { grid-template-columns:repeat(6,minmax(0,1fr)); } .cb { grid-column:span 2; } .cb:nth-child(n+4) { grid-column:span 3; } }
+.cb { --k:#c3cad4; display:flex; flex-direction:column; padding:0 14px 14px; background:var(--ink2); border-top:3px solid var(--k); min-width:0; } .cb.pro { --k:#3f8dff; } .cb.champ { --k:var(--gold); } .cb.elite { --k:#b27bff; } .cb.legend { --k:#ff5562; }
 .cb canvas { display:block; width:100%; height:250px; object-fit:contain; margin:0 auto; } .cb:not(.ready):not(.won) canvas { opacity:.72; }
 .cb-t { display:flex; flex-direction:column; flex:1; gap:10px; min-width:0; } .cb h3 { display:block; margin:0; font:italic 900 31px/1 var(--display); text-transform:uppercase; color:var(--k); }
 .cb-in { flex:1; min-height:92px; } .cb-in em { display:block; font-style:normal; font-size:14px; font-weight:600; color:var(--dim); } .cb-in b { display:block; font:italic 900 32px/1 var(--display); color:var(--gold); } .cb-in span { display:block; font-weight:700; font-size:18px; line-height:1.25; } .cb-in small { display:block; font-size:14px; line-height:1.2; color:var(--dim); } .cb.won .cb-in em { color:var(--good); }
@@ -14,9 +15,9 @@
   #crates .sheet { gap:6px; } #crates h2 { font-size:28px; } #cbSay { position:absolute; left:calc(130px + var(--sl)); top:calc(18px + var(--st)); font-size:14px; } #crates .acts { position:absolute; right:calc(var(--slant) + 14px); top:calc(4px + var(--st)); bottom:auto; padding:0; background:none; box-shadow:none; }
   .cb-row { gap:7px; } .cb { padding:0 9px 9px; } .cb canvas { height:96px; } .cb h3 { font-size:23px; } .cb-t { gap:5px; } .cb-in { min-height:66px; } .cb-in em { display:none; } .cb-in b { font-size:23px; } .cb-in span { font-size:15px; } .cb-in small { font-size:12.5px; } .cb-key { gap:6px; } .cb-key img { width:34px; height:28px; } .cb-key b { font-size:14px; } .cb-key small { font-size:12.5px; } .cb .btn { min-height:42px; font-size:20px; }
 }
-@media (orientation:portrait) and (max-width:900px) { .cb-row { grid-template-columns:1fr; } .cb { flex-direction:row; align-items:center; gap:12px; padding:10px 12px 12px 8px; } .cb canvas { width:38%; height:auto; flex:none; margin:0; } .cb-t { gap:7px; } .cb-in { min-height:0; } .cb h3 { font-size:28px; } #crates .sheet { gap:10px; } }
+@media (orientation:portrait) and (max-width:900px) { .cb-row { grid-template-columns:1fr; } .cb, .cb:nth-child(n+4) { grid-column:auto; } .cb { flex-direction:row; align-items:center; gap:12px; padding:10px 12px 12px 8px; } .cb canvas { width:38%; height:auto; flex:none; margin:0; } .cb-t { gap:7px; } .cb-in { min-height:0; } .cb h3 { font-size:28px; } #crates .sheet { gap:10px; } }
 /* the prize wheel of one crate */
-.cw { display:none; --k:#c3cad4; } .cw.pro { --k:#3f8dff; } .cw.champ { --k:var(--gold); } #crates.spin .cb-row, #crates.spin #cbSay { display:none; }
+.cw { display:none; --k:#c3cad4; } .cw.pro { --k:#3f8dff; } .cw.champ { --k:var(--gold); } .cw.elite { --k:#b27bff; } .cw.legend { --k:#ff5562; } #crates.spin .cb-row, #crates.spin #cbSay { display:none; }
 #crates.spin .cw { display:grid; grid-template-columns:minmax(0,1.12fr) minmax(0,1fr); gap:22px; align-items:center; }
 .cw-pic { text-align:center; } .cw-pic canvas { display:block; width:min(100%,calc(100vh - 230px),540px); aspect-ratio:1; height:auto; margin:0 auto; }
 .cw-t { display:flex; flex-direction:column; gap:12px; min-width:0; } .cw-top { display:flex; align-items:center; gap:10px; } .cw-top canvas { width:120px; height:128px; flex:none; margin-left:-10px; }

@@ -60,7 +60,7 @@ const SETUPS = {      // one press in the garage: the tires and gearing that sui
 };
 const bestFor = id => { const c = SHOP[id].cls; return "Best for " + (c === "drift" ? "drifting" : c === "dirt" || id === "baja" || id === "rail" ? "dirt racing" : "street racing"); };
 const LOOKS = {      // never changes how the car drives. index = the number given to makeCar's `look`
-  wheels: { name: "Wheels", price: [0, 250, 400, 700, null, null, null], lv: ["Stock", "Style 1", "Style 2", "Style 3", "Red Line", "Blue Ice", "Night Glow"] },      // null: not for sale, only from a crate
+  wheels: { name: "Wheels", price: [0, 250, 400, 700, null, null, null, null, null], lv: ["Stock", "Style 1", "Style 2", "Style 3", "Red Line", "Blue Ice", "Night Glow", "Purple Blade", "Molten"] },      // null: not for sale, only from a crate
   body: { name: "Paint", price: [0, 300, 500, 800], lv: ["Stock", "Style 1", "Style 2", "Style 3"] },
   wing: { name: "Wing", price: [0, 350, 600], lv: ["Stock", "Sport", "Big"] },
   stripe: { name: "Stripes", price: [0, 150, 250, 350], lv: ["None", "One", "Two", "Flames"] },
@@ -78,11 +78,13 @@ const SPECIAL_FX = 0.6;      // steps
 // `spin` is the prize wheel in order: [prize, chance out of 1000, ...]. The chances add up to 1000 and the crate page shows them. `sub`: money instead of a prize you already have. `goal`: a bonus every n crates opened
 const CRATE_CAR = "wedge", CRATE_CAR_PAY = 5000;
 // paint jobs that only come out of a crate (look.paint, after the 18 of the story bosses; drawn in js/cars.js). They fit every car
-const CRATE_PAINT = { 19: { name: "Black Gold", crate: "pro" }, 20: { name: "Color Shift", crate: "champ" } }, PAINT_MAX = 20;
+const CRATE_PAINT = { 19: { name: "Black Gold", crate: "pro" }, 20: { name: "Color Shift", crate: "champ" }, 21: { name: "Purple Venom", crate: "elite" }, 22: { name: "Lava Core", crate: "legend" } }, PAINT_MAX = 22;
 const CRATES = {
   street: { name: "Street Crate", key: "Street Key", wins: 3, free: 1, wheel: 4, sub: 250, goal: { n: 50, key: "pro" }, spin: [["cash", 150, 100], ["look", 130], ["cash", 250, 200], ["wheel", 100], ["cash", 220, 400], ["key", 69], ["cash", 80, 800], ["car", 1]] },
   pro: { name: "Pro Crate", key: "Pro Key", wins: 15, was: 10, free: 0, wheel: 5, paint: 19, sub: 900, goal: { n: 20, key: "champ" }, spin: [["cash", 270, 400], ["tire", 80], ["cash", 240, 700], ["wheel", 100], ["cash", 120, 1200], ["up", 60, 1], ["key", 50], ["cash", 37, 2500], ["paint", 40], ["car", 3]] },
   champ: { name: "Champion Crate", key: "Champion Key", wins: 30, was: 25, free: 0, wheel: 6, paint: 20, sub: 3000, goal: { n: 10, pay: 10000 }, spin: [["cash", 255, 1500], ["springs", 70], ["cash", 225, 2500], ["wheel", 130], ["cash", 120, 4000], ["up", 70, 3], ["key", 40], ["cash", 30, 8000], ["paint", 50], ["car", 10]] },
+  elite: { name: "Elite Crate", key: "Elite Key", wins: 40, free: 0, wheel: 7, paint: 21, sub: 6000, carPay: 15000, goal: { n: 10, key: "legend" }, spin: [["cash", 250, 4000], ["springs", 62], ["cash", 220, 7000], ["wheel", 130], ["cash", 110, 12000], ["up", 80, 5], ["key", 40], ["cash", 28, 25000], ["paint", 60], ["car", 20]] },
+  legend: { name: "Legend Crate", key: "Legend Key", wins: 60, free: 0, wheel: 8, paint: 22, sub: 15000, carPay: 40000, goal: { n: 5, pay: 50000 }, spin: [["cash", 250, 10000], ["wheel", 140], ["cash", 210, 18000], ["up", 90, 8], ["cash", 110, 30000], ["key", 50], ["cash", 30, 75000], ["paint", 80], ["car", 40]] },
 };
 const Career = (() => {
   // wheels out of a crate fit every car you own
@@ -283,7 +285,7 @@ const Career = (() => {
       const cash = pay => ({ t: "cash", p, pay });
       if (t === "cash") return cash(v);
       if (t === "key") return { t, p, key: k };
-      if (t === "car") return has(CRATE_CAR) || !exists(CRATE_CAR) ? cash(CRATE_CAR_PAY) : { t, p, id: CRATE_CAR };
+      if (t === "car") return has(CRATE_CAR) || !exists(CRATE_CAR) ? cash(Q.carPay || CRATE_CAR_PAY) : { t, p, id: CRATE_CAR };
       if (t === "wheel") return s.crate.g[k] ? cash(Q.sub) : { t, p, wheel: Q.wheel };
       if (t === "paint") return s.crate.p[k] ? cash(Q.sub) : { t, p, paint: Q.paint };
       if (t === "look") for (const l of ["stripe", "body", "wing"]) for (let i = 1; i < LOOKS[l].price.length; i++) if (!c.looks[l].includes(i)) return { t, p, car: id, look: l, i };
