@@ -1,7 +1,7 @@
 "use strict";
 // Crates on the main menu. You win keys in career races and every crate needs its own key. A key opens the crate and spins its prize wheel.
 // Prizes and chances: CRATES, Career.prizes and Career.openCrate in js/career.js. The prize is saved before the wheel starts, so closing the page never loses it.
-// Pictures in assets/ui: crate-*.webp (12 of each crate opening, 4 in a row), wheel-*.webp (metal ring and hub), wheel-pin.webp, and the prize cars wedge.webp, rboss.webp and fang.webp.
+// Pictures in assets/ui: crate-*.webp (12 of each crate opening, 4 in a row), wheel-*.webp (metal ring and hub), wheel-pin.webp, and the prize cars wedge.webp, rboss.webp, fang.webp and phantom.webp.
 const Crates = (() => {
   const IDS = Object.keys(CRATES), FR = 12, FW = 354, FH = 378, TAU = Math.PI*2, N = 720, img = {};
   const GOAL = `<div class="cb-goal"><span></span><b></b><i><u></u></i></div>`;
