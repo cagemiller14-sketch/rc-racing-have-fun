@@ -82,8 +82,8 @@ $("mParts").onclick = e => {
   if (SETUPS[k]) { const t = SETUPS[k].tire, need = Career.setUpNeeds(id, k); if (need) return renderParts("You need " + (need === "tires" ? TIRE_TYPES[t].name.toLowerCase() : "tall springs") + ". " + money(need === "tires" ? tirePrice(id, t) : springPrice(id)) + " in the Garage."); Career.setUp(id, k); } else Career.setQuick(k === "mine", id);
   applyCarPhysics(); recolorMine(); renderCarPicker();
 };
-// the first six cars are free for everyone; the cooler ones show up here once they are bought in the career
-const carOpen = c => !(c.tier > 1) || (typeof Career !== "undefined" && Career.has(c.id));
+// the first cars are free for everyone; the cooler ones (tier 2 and 3, or buy: 1) show up here once they are bought in the career
+const carOpen = c => !(c.tier > 1 || c.buy) || (typeof Career !== "undefined" && Career.has(c.id));
 function renderCarPicker() {
   if (typeof Career !== "undefined" && !Career.ev && !carOpen(carById(me.car))) { me.car = "sct"; applyCarPhysics(); recolorMine(); }
   if (typeof Career !== "undefined" && !Career.ev && Career.has(me.car)) {
