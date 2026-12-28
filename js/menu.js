@@ -114,7 +114,7 @@ function renderQuickBar() {
     const kName = own.look?.kit && REWARDS[own.look.kit] ? REWARDS[own.look.kit].kit : "Stock kit";
     info += `<span>Parts <b>${lvSum >= lvMax ? "MAX" : lvSum + "/" + lvMax}</b></span><span>Tires <b>${esc(tName)}</b></span><span>Paint <b>${esc(pName)}</b></span><span>Kit <b>${esc(kName)}</b></span>`;
   } else {
-    info += `<span>Not owned yet · ${SHOP[id]?.crate ? `Only in the <b>${CRATES[SHOP[id].crate].name}</b>` : `<b>${money(SHOP[id]?.price || 0)}</b> in Garage`}</span>`;
+    info += `<span>Not owned yet · ${SHOP[id]?.crate ? `Only by luck in the <b>${CRATES[SHOP[id].crate].name}</b>` : `<b>${money(SHOP[id]?.price || 0)}</b> in Garage`}</span>`;
   }
   const go = opts => () => { if (typeof openGarage === "function") openGarage(id, () => { show("menu", true); recolorMine(); applyCarPhysics(); renderCarPicker(); }, opts); };
   box.innerHTML = `<div class="mq-info">${info}</div><div class="mq-btns">
