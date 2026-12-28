@@ -75,12 +75,12 @@ const REWARDS = [null,
 const SPECIAL_FX = 0.6;      // steps
 
 // Crates (js/crates.js). Every crate has its own key: one for every `wins` career wins, and `free` keys to start with. Keys are only won, never sold.
-// `spin` is the prize wheel in order: [prize, chance out of 1000, ...]. The chances add up to 1000 and the crate page shows them. `sub`: money instead of a prize you already have
+// `spin` is the prize wheel in order: [prize, chance out of 1000, ...]. The chances add up to 1000 and the crate page shows them. `sub`: money instead of a prize you already have. `goal`: a bonus every n crates opened
 const CRATE_CAR = "wedge", CRATE_CAR_PAY = 5000;
 const CRATES = {
-  street: { name: "Street Crate", key: "Street Key", wins: 3, free: 1, wheel: 4, sub: 250, spin: [["cash", 330, 100], ["look", 100], ["cash", 270, 200], ["wheel", 80], ["cash", 130, 400], ["key", 50], ["cash", 39, 800], ["car", 1]] },
-  pro: { name: "Pro Crate", key: "Pro Key", wins: 10, free: 0, wheel: 5, sub: 900, spin: [["cash", 290, 400], ["tire", 80], ["cash", 260, 700], ["wheel", 100], ["cash", 120, 1200], ["up", 60, 1], ["cash", 37, 2500], ["key", 50], ["car", 3]] },
-  champ: { name: "Champion Crate", key: "Champion Key", wins: 25, free: 0, wheel: 6, sub: 3000, spin: [["cash", 280, 1500], ["springs", 70], ["cash", 250, 2500], ["wheel", 130], ["cash", 120, 4000], ["up", 70, 3], ["cash", 30, 8000], ["key", 40], ["car", 10]] },
+  street: { name: "Street Crate", key: "Street Key", wins: 3, free: 1, wheel: 4, sub: 250, goal: { n: 50, key: "pro" }, spin: [["cash", 330, 100], ["look", 100], ["cash", 270, 200], ["wheel", 80], ["cash", 130, 400], ["key", 50], ["cash", 39, 800], ["car", 1]] },
+  pro: { name: "Pro Crate", key: "Pro Key", wins: 10, free: 0, wheel: 5, sub: 900, goal: { n: 20, key: "champ" }, spin: [["cash", 290, 400], ["tire", 80], ["cash", 260, 700], ["wheel", 100], ["cash", 120, 1200], ["up", 60, 1], ["cash", 37, 2500], ["key", 50], ["car", 3]] },
+  champ: { name: "Champion Crate", key: "Champion Key", wins: 25, free: 0, wheel: 6, sub: 3000, goal: { n: 10, pay: 10000 }, spin: [["cash", 280, 1500], ["springs", 70], ["cash", 250, 2500], ["wheel", 130], ["cash", 120, 4000], ["up", 70, 3], ["cash", 30, 8000], ["key", 40], ["car", 10]] },
 };
 const Career = (() => {
   // wheels out of a crate fit every car you own
@@ -296,8 +296,9 @@ const Career = (() => {
     if (g.t === "wheel") { s.crate.g[k] = 1; crateWheels(s); }
     if (g.t === "car") { s.cars[g.id] = newCar(g.id); s.cars[g.id].color = COLORS[Object.keys(s.cars).length % COLORS.length]; crateWheels(s); }
     if (g.look) c.looks[g.look].push(g.i); if (g.tire) c.tires.push(g.tire); if (g.springs) c.springSets.push(g.springs); if (g.ups) for (const u of g.ups) c.parts[u]++;
-    if (g.pay) { s.crate.sum += g.pay; earn(g.pay); } else save();
-    return { ...g, at, all };
+    const G = CRATES[k].goal, bonus = s.crate.n[k] % G.n === 0 ? G : null, cash = (g.pay || 0) + (bonus && bonus.pay || 0); if (bonus && bonus.key) s.crate.b[bonus.key]++;
+    if (cash) { s.crate.sum += cash; earn(cash); } else save();
+    return { ...g, at, all, bonus };
   }
   return { crateKeys, prizes, openCrate, get s() { return s; }, get moved() { return moved; }, KEY, OLD_KEY, hasReward, stepOpen, stepWhere, special, reward, wear, refPhys, stock, fits, fitWord, fitSprings, setUpNeeds, cutOf, get ev() { return ev; }, get res() { return res; }, get watch() { return watch; }, save, has, exists, mine, earn, pay, partPrice, buyCar, buyPart, fitPart, worn, setUp, setupIs, quick, setQuick, quickOn, quickTick, kindOf, buyTire, buyLook, ground, tune, phys, stats, start, finish, retry, stop, quit, next, reset() { s = fresh(); save(); }, clean };
 })();
