@@ -17,10 +17,12 @@ const Shop = (() => {
   const pack = q => `<section class="bd ${q.car}"><img src="assets/ui/bundle-${q.car}.webp" alt="" width="560" height="340" loading="lazy"><h3>${q.name}</h3><ul>${[carById(q.car).name + (/^(monster|bigrig)$/.test(q.car) ? "" : " car"), ...q.has].map(x => `<li>${x}</li>`).join("")}<li>+ ${money(q.cash || 5000)} game money</li></ul><p><b>${q.usd}</b> real money<br>Coming soon</p></section>`;
   const CASH = [["s", 15000, "$1.99"], ["m", 25000, "$2.99"], ["l", 50000, "$4.99"], ["l2", 100000, "$6.99"], ["l3", 200000, "$8.99"], ["l4", 300000, "$11.99"], ["l5", 500000, "$14.99"], ["l6", 1000000, "$24.99"]], stack = ([q, n, usd]) => `<section class="bd mny${n >= 1e6 ? " top" : ""}"><img src="assets/ui/cash-${q}.webp" alt="" width="400" height="213" loading="lazy"><h3>${money(n)}</h3><ul><li>Game money</li></ul><p><b>${usd}</b> real money<br>Coming soon</p></section>`;
   const UPS = `<section class="bd ups"><svg viewBox="0 0 120 64" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => `<path d="M${4 + i*23} ${52 - i*7}v-12l10-9 10 9v12l-10-9z" fill="currentColor" opacity="${0.4 + i*0.15}"/>`).join("")}</svg><div><h3>Upgrade Pack</h3><ul><li>5 part upgrades</li><li id="spUp"></li></ul></div><label class="sp-pick"><span>Pick your car</span><select id="spCar"></select></label><p><b>$2.99</b> real money<br>Coming soon</p></section>`;
+  const NAME = `<section class="bd ups nm"><svg viewBox="0 0 120 64" aria-hidden="true"><path d="M8 14h104v40H8z" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="17" cy="23" r="2.5" fill="currentColor"/><circle cx="103" cy="23" r="2.5" fill="currentColor"/><path d="M28 34h44M28 43h28" stroke="currentColor" stroke-width="5" opacity=".55"/><path d="M74 46l3-9 17-17 6 6-17 17z" fill="currentColor"/></svg><div><h3>Name Change</h3><ul><li>Pick a new username to log in with</li><li>You keep your cars, money and wins</li><li id="spNm"></li></ul></div><p><b>$1.99</b> real money<br>Coming soon</p></section>`;
   document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="shop" role="dialog" aria-label="Shop"><div class="sheet"><div class="sp-top"><h2>Shop</h2><strong class="sp-cash" id="spCash"></strong></div><p class="hint" id="spSay" aria-live="polite"></p>
     <div class="sp-row">${IDS.map(card).join("")}</div>
     <h3 class="bd-h">Bundles</h3><div class="bd-row">${BUNDLES.map(pack).join("")}${UPS}</div>
     <h3 class="bd-h">Money</h3><p class="hint bd-n">Money from packs and bundles is for cars, parts and looks. It can't buy crate keys.</p><div class="bd-row mn-row">${CASH.map(stack).join("")}</div>
+    <h3 class="bd-h">Your name</h3><div class="bd-row">${NAME}</div>
     <div class="acts"><button type="button" class="btn hot" id="spGo">Open crates</button><button type="button" class="btn quiet" id="spBack">${icon("back")}Back</button></div></div></div>`);
   PANELS.push("shop"); const el = $("shop"), btn = $("bShop"); let hold = 0;
   const say = t => { $("spSay").textContent = t; };
@@ -31,7 +33,7 @@ const Shop = (() => {
     const now = Career.stats(id).rating, then = Career.stats(id, { parts }).rating; $("spUp").textContent = ups.length < 5 ? (PARTS.some(p => Career.s.cars[id].parts[p.id] < PART_MAX) ? "Not enough upgrades are open for this car yet. Keep going in the story." : "This car is already maxed out!") : "Rating " + now + " now, about " + then + " after";
   }
   function draw() {
-    drawUps();
+    drawUps(); $("spNm").textContent = typeof Account !== "undefined" && Account.name ? "Your username now: " + Account.name : "";
     $("spCash").textContent = money(Career.s.money);
     for (const c of el.querySelectorAll(".sp")) { const k = c.dataset.k, n = Career.crateKeys(k), left = KEY_PRICE[k] - Career.s.money, b = c.querySelector("button"); c.querySelector("p").textContent = left > 0 ? "You need " + money(left) + " more" : n ? "You have " + n0(n) : "Opens the " + CRATES[k].name; b.textContent = money(KEY_PRICE[k]); b.setAttribute("aria-label", "Buy a " + CRATES[k].key + " for " + money(KEY_PRICE[k])); b.setAttribute("aria-disabled", left > 0); }
   }
