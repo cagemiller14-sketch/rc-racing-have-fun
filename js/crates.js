@@ -8,10 +8,10 @@ const Crates = (() => {
   const card = k => `<section class="cb ${k}" id="cb-${k}"><canvas width="${FW}" height="${FH}" aria-hidden="true"></canvas><div class="cb-t"><h3>${CRATES[k].name}</h3><p class="cb-in"></p><div class="cb-key"><img src="assets/ui/key-${k}.webp" alt="" width="48" height="40"><span><b></b><small></small><i><u></u></i></span></div>${GOAL}<button type="button" class="btn" data-c="${k}">Look inside</button></div></section>`;
   document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="crates" role="dialog" aria-label="Crates"><div class="sheet"><h2>Crates</h2><p class="hint" id="cbSay">Win career races to get keys. Every crate has its own key.</p>
     <div class="cb-row">${IDS.map(card).join("")}</div>
-    <div class="cw" id="cw"><div class="cw-pic"><canvas id="cwWheel" width="${N}" height="${N}" aria-hidden="true"></canvas><canvas id="cwShow" aria-hidden="true"></canvas></div><div class="cw-t"><div class="cw-top"><canvas id="cwCover" aria-hidden="true"></canvas><canvas id="cwBox" width="${FW}" height="${FH}" aria-hidden="true"></canvas><div class="cw-say" id="cwSay" aria-live="polite"></div></div><ul class="cw-list" id="cwList" aria-label="Chances"></ul><div class="cb-key"><img id="cwKey" alt="" width="48" height="40"><span><b></b><small></small></span></div>${GOAL}<div class="cw-btns"><button type="button" class="btn hot" id="cwGo"></button><button type="button" class="btn" id="cwUse"></button></div></div></div>
+    <div class="cw" id="cw"><div class="cw-pic"><canvas id="cwWheel" width="${N}" height="${N}" aria-hidden="true"></canvas><canvas id="cwShow" aria-hidden="true"></canvas></div><div class="cw-t"><div class="cw-top"><canvas id="cwCover" aria-hidden="true"></canvas><canvas id="cwBox" width="${FW}" height="${FH}" aria-hidden="true"></canvas><div class="cw-say" id="cwSay" aria-live="polite"></div></div><ul class="cw-list" id="cwList" aria-label="Chances"></ul><div class="cb-key"><img id="cwKey" alt="" width="48" height="40"><span><b></b><small></small></span></div>${GOAL}<div class="cw-btns"><button type="button" class="btn hot" id="cwGo"></button><button type="button" class="btn" id="cwAll"></button><button type="button" class="btn" id="cwUse"></button></div></div></div>
     <div class="acts"><button type="button" class="btn quiet" id="cbBack">${icon("back")}Back</button></div></div></div>`);
   PANELS.push("crates"); const el = $("crates"), btn = $("bCrates"), calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let cur = null, won = null, all = [], cut = [], rot = 0, spinning = false, raf = 0, boxRaf = 0, hold = 0, late = 0, face = null, kick = 0;
+  let cur = null, won = null, haul = null, all = [], cut = [], rot = 0, spinning = false, raf = 0, boxRaf = 0, hold = 0, late = 0, face = null, kick = 0;
   function pic(name, then) { let q = img[name]; if (!q) { q = img[name] = new Image(); q.src = "assets/ui/" + name + ".webp"; } if (q.complete && q.naturalWidth) return q; q.addEventListener("load", then, { once: true }); return null; }
   function crate(cv, k, n) { const q = pic("crate-" + k, () => { if (cv.id !== "cwBox" || cur === k) crate(cv, k, +cv.dataset.n); }), cx = cv.getContext("2d"); cv.dataset.n = n; cx.clearRect(0, 0, FW, FH); if (q) cx.drawImage(q, n % 4*FW, (n >> 2)*FH, FW, FH, 0, 0, FW, FH); }
   function swing(k) { cancelAnimationFrame(boxRaf); const cv = $("cwBox"); if (calm()) return crate(cv, k, FR - 1); const t0 = performance.now(), go = now => { const n = Math.min(FR - 1, Math.max(0, (now - t0)/62 | 0)); if (n !== +cv.dataset.n) crate(cv, k, n); if (n < FR - 1) boxRaf = requestAnimationFrame(go); }; boxRaf = requestAnimationFrame(go); }
@@ -20,7 +20,7 @@ const Crates = (() => {
   const LOOK = { stripe: ["", "Twin stripes", "Checkers", "Lightning stripes"], body: ["", "Satin finish", "Metallic finish", "Carbon finish"], wing: ["", "Sport wing", "Big wing"] };
   const thing = g => g.t === "cash" ? money(g.pay) : g.t === "key" ? "Bonus " + CRATES[g.key].key : g.t === "car" ? carById(g.id).name : g.t === "wheel" ? LOOKS.wheels.lv[g.wheel] + " wheels" : g.t === "paint" ? CRATE_PAINT[g.paint].name + " paint" : g.t === "look" ? LOOK[g.look][g.i] : g.t === "tire" ? TIRE_TYPES[g.tire].name + (/King$/.test(TIRE_TYPES[g.tire].name) ? " tires" : "") : g.t === "springs" ? SPRINGS[g.springs].name : g.ups.length > 1 ? g.ups.length + " free upgrades" : "Free upgrade";
   const slice = g => g.t === "cash" ? money(g.pay) : ({ key: "Key", car: "Car", wheel: "Wheels", paint: "Paint", look: "Style", tire: "Tires", springs: "Springs" })[g.t] || (g.ups.length > 1 ? g.ups.length + " upgrades" : "Upgrade");
-  const odds = p => p >= 10 ? +(p/10).toFixed(1) + "%" : 1000 % p ? p + " in 1,000" : "1 in " + (1000/p).toLocaleString("en-US");
+  const odds = p => +(p/10).toFixed(1) + "%";
   const about = g => g.t === "cash" ? "" : g.t === "key" ? "You can spin again." : g.t === "car" ? "It's yours! It's in your garage." : g.t === "wheel" ? "They fit all your cars." : g.t === "paint" ? "It works on all your cars." : g.ups ? g.ups.map(u => partById(u).name).join(", ") + " on your " + carById(g.car).name : "For your " + carById(g.car).name;
 
   // ---------- the wheel ----------
@@ -71,17 +71,32 @@ const Crates = (() => {
     const k = cur, n = Career.crateKeys(k), g = won, V = $("cw"); drawKey(V, k); V.classList.toggle("won", !!g && !spinning); V.classList.toggle("bigwin", !!g && g.t === "car" && !spinning); $("cwKey").src = "assets/ui/key-" + k + ".webp";
     $("cwSay").innerHTML = spinning ? `<em>Good luck!</em><b>Spinning...</b>` : g ? `<em>You got</em>${g.t === "car" && !Prize3.ok ? `<img src="assets/ui/${g.id}.webp" alt="" width="640" height="300">` : ""}<b>${esc(thing(g))}</b><span>${esc(about(g))}</span>${g.bonus ? `<strong>${Career.s.crate.n[k]} opened! Bonus: ${gift(g.bonus)}</strong>` : ""}` : `<em>${CRATES[k].name}</em><b>What will you get?</b><span>${esc(under3())}</span>`;
     $("cwList").innerHTML = all.map((x, i) => `<li class="p-${x.t}${g && !spinning && g.at === i ? " on" : ""}"><span>${esc(thing(x))}</span><b>${odds(x.p)}</b></li>`).join("");
+    const A = $("cwAll"); A.hidden = spinning || n < 2; A.textContent = "Open all " + n.toLocaleString("en-US");
+    if (haul && !spinning) { const best = g.t === "cash" ? money(haul.cash) : thing(g); $("cwSay").innerHTML = `<em>You opened ${haul.n.toLocaleString("en-US")} crates! ${g.t === "cash" ? "You got" : "Best prize"}</em><b>${esc(best)}</b><span>${esc(about(g))}</span>`; $("cwList").innerHTML = haul.rows.map(([a, b, t]) => `<li class="p-${t}"><span>${esc(a)}</span><b>${esc(b)}</b></li>`).join(""); }
+    $("cwList").setAttribute("aria-label", haul && !spinning ? "What you got" : "Chances");
     const go = $("cwGo"), use = $("cwUse"); go.disabled = spinning || !n; go.classList.toggle("hot", !go.disabled); go.textContent = spinning ? "Spinning" : !n ? "Needs a key" : g ? "Spin again" : "Use key";
-    const u = !spinning && g ? g.t === "wheel" ? "Put them on" : g.t === "paint" ? "Put it on" : g.t === "car" ? "Drive it" : "" : ""; use.hidden = !u; use.textContent = u;
+    const u = !spinning && g ? g.t === "wheel" ? "Put them on" : g.t === "paint" ? "Put it on" : g.t === "car" ? "Drive it" : "" : ""; use.hidden = !u; use.textContent = u; use.parentNode.classList.toggle("three", !!u && !A.hidden);
   }
-  function view(k) { cur = k; won = null; rot = -0.35; kick = 0; all = Career.prizes(k); build(); el.classList.add("spin"); $("cw").className = "cw " + k; stage(k); crate($("cwBox"), k, 0); drawWheel(); drawView(); $("cwGo").disabled ? $("cbBack").focus({ preventScroll: true }) : $("cwGo").focus({ preventScroll: true }); if (document.fonts && document.fonts.load) document.fonts.load('italic 900 40px "Sofia Sans Extra Condensed"').then(() => { if (cur === k && !spinning) { build(); drawWheel(); } }).catch(() => {}); }
-  function cards() { const k = cur; cancelAnimationFrame(raf); cancelAnimationFrame(boxRaf); clearTimeout(late); Prize3.stop(); spinning = false; won = cur = null; el.classList.remove("spin"); drawCards(); if (k && el.classList.contains("show")) $("cb-" + k).querySelector("button").focus({ preventScroll: true }); }
+  function view(k) { cur = k; won = haul = null; rot = -0.35; kick = 0; all = Career.prizes(k); build(); el.classList.add("spin"); $("cw").className = "cw " + k; stage(k); crate($("cwBox"), k, 0); drawWheel(); drawView(); $("cwGo").disabled ? $("cbBack").focus({ preventScroll: true }) : $("cwGo").focus({ preventScroll: true }); if (document.fonts && document.fonts.load) document.fonts.load('italic 900 40px "Sofia Sans Extra Condensed"').then(() => { if (cur === k && !spinning) { build(); drawWheel(); } }).catch(() => {}); }
+  function cards() { const k = cur; cancelAnimationFrame(raf); cancelAnimationFrame(boxRaf); clearTimeout(late); Prize3.stop(); spinning = false; won = cur = haul = null; el.classList.remove("spin"); drawCards(); if (k && el.classList.contains("show")) $("cb-" + k).querySelector("button").focus({ preventScroll: true }); }
   function open() { initAudio(); cards(); pic("wheel-pin", () => {}); show("crates", true); }
   function close() { show("crates", false); cards(); if (btn.offsetParent) btn.focus({ preventScroll: true }); }
   const back = () => cur ? cards() : close();
+  // all prizes of one go in one list: the same things together, the money added up
+  function sum(k, got) {
+    let cash = 0, keys = {}; const m = new Map(); for (const g of got) { if (g.t === "cash") cash += g.pay; else if (g.t === "key") keys[g.key] = (keys[g.key] || 0) + 1; else { const t = g.ups ? "Free upgrades" : g.t === "look" ? "New styles" : thing(g), o = m.get(t) || [0, g.t]; o[0] += g.ups ? g.ups.length : 1; m.set(t, o); } if (g.bonus) { cash += g.bonus.pay || 0; if (g.bonus.key) keys[g.bonus.key] = (keys[g.bonus.key] || 0) + 1; } }
+    const rows = [...m].sort((a, b) => (b[1][1] === "car") - (a[1][1] === "car")).map(([t, [n, w]]) => [t, w === "car" ? "New car!" : "x" + n, w]); for (const q in keys) rows.push([CRATES[q].key + (keys[q] > 1 ? "s" : ""), "x" + keys[q], "key"]); if (cash) rows.unshift(["Money", money(cash), "cash"]); return { n: got.length, cash, rows };
+  }
+  function useAll() {      // the wheel spins once, to the best thing you got
+    if (spinning || performance.now() < hold || !cur || Career.crateKeys(cur) < 2) return; stage(cur); const got = Career.openCrates(cur); if (!got.length) return;
+    const pick = got.filter(g => g.t !== "key"), rank = g => g.t === "car" ? 0 : g.t === "cash" ? 2000 - Math.min(999, g.pay/1000) : g.p; start((pick.length ? pick : got).reduce((a, g) => rank(g) < rank(a) ? g : a), sum(cur, got));
+  }
   function use() {
     if (spinning || performance.now() < hold || !cur || !Career.crateKeys(cur)) return; stage(cur); const g = Career.openCrate(cur); if (!g) return;      // from here the prize is yours, whatever happens to the page
-    all = g.all; won = g; cancelAnimationFrame(boxRaf); crate($("cwBox"), cur, 0); build(); Prize3.ready(g); swing(cur); tone(1900, 1500, 0.05, 0.08, "triangle"); clack(0.6, 0.07); clack(0.9, 0.2); hiss(300, 900, 0.5, 0.16, 0.7, 0.24, "bandpass", 0.15); spin(g); if (spinning) drawView(); drawBtn();
+    start(g, null);
+  }
+  function start(g, h) {
+    haul = h; all = g.all; won = g; cancelAnimationFrame(boxRaf); crate($("cwBox"), cur, 0); build(); Prize3.ready(g); swing(cur); tone(1900, 1500, 0.05, 0.08, "triangle"); clack(0.6, 0.07); clack(0.9, 0.2); hiss(300, 900, 0.5, 0.16, 0.7, 0.24, "bandpass", 0.15); spin(g); if (spinning) drawView(); drawBtn();
   }
   function wear() {
     const g = won; if (!g || spinning) return;
@@ -90,9 +105,9 @@ const Crates = (() => {
     if (g.t === "car") { Career.s.car = me.car = g.id; me.look = { ...Career.s.cars[g.id].look }; lsSet("rc_car", g.id); Career.save(); recolorMine(); }
     uiSound("start"); renderCarPicker(); close();
   }
-  Prize3.hand($("cwCover")); Prize3.hand($("cwShow")); btn.onclick = open; $("cbBack").onclick = back; $("cwGo").onclick = use; $("cwUse").onclick = wear; el.addEventListener("click", e => { const b = e.target.closest("button[data-c]"); if (b) view(b.dataset.c); });
+  Prize3.hand($("cwCover")); Prize3.hand($("cwShow")); btn.onclick = open; $("cbBack").onclick = back; $("cwGo").onclick = use; $("cwAll").onclick = useAll; $("cwUse").onclick = wear; el.addEventListener("click", e => { const b = e.target.closest("button[data-c]"); if (b) view(b.dataset.c); });
   el.addEventListener("keydown", e => { if (e.repeat && /^(Space|Enter)$/.test(e.code)) e.preventDefault(); if (e.key !== "Escape" && e.target.closest("button")) e.stopPropagation(); });
   addEventListener("keydown", e => { if (e.key === "Escape" && el.classList.contains("show")) { e.stopImmediatePropagation(); back(); } });
   on("career", () => drawBtn()); drawBtn();
-  return { open, close, thing, view, use, get state() { return { cur, spinning, at: won && won.at, under: cut.length ? under() : -1 }; } };
+  return { open, close, thing, view, use, useAll, get state() { return { cur, spinning, at: won && won.at, under: cut.length ? under() : -1 }; } };
 })();

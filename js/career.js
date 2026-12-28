@@ -10,7 +10,7 @@ const SHOP = {      // price, class (for leagues), how much its parts cost compa
   baja: { price: 8500, cls: "super", k: 1.8 }, rail: { price: 11500, cls: "super", k: 2 }, muscle: { price: 15000, cls: "super", k: 2.3 }, hyper: { price: 21000, cls: "super", k: 2.7 }, formula: { price: 28000, cls: "super", k: 3.1 }, volt: { price: 40000, cls: "super", k: 3.6 }, night: { price: 34000, cls: "super", k: 3.3 },
   slide: { price: 6000, cls: "drift", k: 1.5 }, roadster: { price: 7500, cls: "drift", k: 1.6 }, wagon: { price: 9000, cls: "drift", k: 1.7 }, burnout: { price: 12000, cls: "drift", k: 2 }, hauler: { price: 10500, cls: "drift", k: 1.9 }, ratrod: { price: 14000, cls: "drift", k: 2.1 }, bigrig: { price: 18000, cls: "drift", k: 2.4 }, slayer: { price: 26000, cls: "drift", k: 2.9 }, midnight: { price: 16000, cls: "drift", k: 2.3 }, viking: { price: 50000, cls: "drift", k: 3.4 }, turbo: { price: 22000, cls: "drift", k: 2.6 }, copper: { price: 20000, cls: "drift", k: 2.5 }, wedge: { price: 20000, cls: "drift", k: 2.5 },
   fang: { price: 150000, cls: "super", k: 3.4, crate: "elite" }, phantom: { price: 200000, cls: "super", k: 3.5, crate: "legend" },      // crate: not for sale, only a prize in that crate
-  rboss: { price: 60000, cls: "dirt", k: 2.8, crate: "champ" },
+  rboss: { price: 60000, cls: "dirt", k: 2.8, crate: "pro" },
 };
 const PARTS = [      // six steps each: 0 = the part the car comes with. Every step costs a bit more than double the last one
   { id: "motor", name: "Motor", does: "Speeds up faster", lv: ["Stock 21.5", "Sport 17.5", "Race 13.5", "Pro 8.5", "Mod 6.5", "Factory 4.5"], base: 300 },
@@ -83,8 +83,8 @@ const CRATE_CAR = "wedge", CRATE_CAR_PAY = 5000, CRATE_COLOR = { phantom: "#8a3d
 const CRATE_PAINT = { 19: { name: "Black Gold", crate: "pro" }, 20: { name: "Color Shift", crate: "champ" }, 21: { name: "Purple Venom", crate: "elite" }, 22: { name: "Lava Core", crate: "legend" } }, PAINT_MAX = 22;
 const CRATES = {
   street: { name: "Street Crate", key: "Street Key", wins: 5, was: [3, 3], free: 1, wheel: 4, sub: 250, goal: { n: 50, key: "pro" }, spin: [["cash", 150, 100], ["look", 130], ["cash", 250, 200], ["wheel", 100], ["cash", 220, 400], ["key", 69], ["cash", 81, 800]] },
-  pro: { name: "Pro Crate", key: "Pro Key", wins: 20, was: [10, 15], free: 0, wheel: 5, paint: 19, sub: 900, goal: { n: 20, key: "champ" }, spin: [["cash", 270, 400], ["tire", 80], ["cash", 240, 700], ["wheel", 100], ["cash", 120, 1200], ["up", 60, 1], ["key", 50], ["cash", 37, 2500], ["paint", 40], ["car", 3]] },
-  champ: { name: "Champion Crate", key: "Champion Key", wins: 40, was: [25, 30], free: 0, wheel: 6, paint: 20, sub: 3000, car: "rboss", goal: { n: 10, pay: 10000 }, spin: [["cash", 255, 1500], ["springs", 70], ["cash", 225, 2500], ["wheel", 130], ["cash", 120, 4000], ["up", 70, 3], ["key", 40], ["cash", 30, 8000], ["paint", 50], ["car", 10]] },
+  pro: { name: "Pro Crate", key: "Pro Key", wins: 20, was: [10, 15], free: 0, wheel: 5, paint: 19, sub: 900, car: "rboss", goal: { n: 20, key: "champ" }, spin: [["cash", 270, 400], ["tire", 80], ["cash", 240, 700], ["wheel", 100], ["cash", 120, 1200], ["up", 60, 1], ["key", 50], ["cash", 37, 2500], ["paint", 40], ["car", 3]] },
+  champ: { name: "Champion Crate", key: "Champion Key", wins: 40, was: [25, 30], free: 0, wheel: 6, paint: 20, sub: 3000, car: "wedge", goal: { n: 10, pay: 10000 }, spin: [["cash", 255, 1500], ["springs", 70], ["cash", 225, 2500], ["wheel", 130], ["cash", 120, 4000], ["up", 70, 3], ["key", 40], ["cash", 30, 8000], ["paint", 50], ["car", 10]] },
   elite: { name: "Elite Crate", key: "Elite Key", wins: 60, free: 0, wheel: 7, paint: 21, sub: 6000, car: "fang", carPay: 15000, goal: { n: 10, key: "legend" }, spin: [["cash", 250, 4000], ["springs", 62], ["cash", 220, 7000], ["wheel", 130], ["cash", 110, 12000], ["up", 80, 5], ["key", 40], ["cash", 28, 25000], ["paint", 60], ["car", 20]] },
   legend: { name: "Legend Crate", key: "Legend Key", wins: 100, free: 0, wheel: 8, paint: 22, sub: 15000, car: "phantom", carPay: 40000, goal: { n: 5, pay: 50000 }, spin: [["cash", 250, 10000], ["wheel", 140], ["cash", 210, 18000], ["up", 90, 8], ["cash", 110, 30000], ["key", 50], ["cash", 30, 75000], ["paint", 80], ["car", 40]] },
 };
@@ -144,7 +144,8 @@ const Career = (() => {
   let rev = 0;
   let s, moved = null; { const now = lsGet(KEY), old = now == null ? lsGet(OLD_KEY) : null; let o = null; try { o = JSON.parse(now ?? old ?? "null"); } catch {} try { s = clean(o); } catch { s = fresh(); }
     if (o && o.v === 1 && lsSet(KEY, JSON.stringify(s))) moved = { from: now ?? old, to: lsGet(KEY) }; }      // saves from before the new chapters. js/account.js wants to know that nothing was played since
-  function save() { rev++; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} emit("career", { why: "save" }); }
+  let quiet = false;      // openCrates saves once at the end, not once for every crate
+  function save() { if (quiet) return; rev++; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} emit("career", { why: "save" }); }
   const exists = id => CARS.some(c => c.id === id), has = id => own(s.cars, id), mine = id => s.cars[id || s.car];
 
   // ---------- money ----------
@@ -311,7 +312,10 @@ const Career = (() => {
     if (cash) { s.crate.sum += cash; earn(cash); } else save();
     return { ...g, at, all, bonus };
   }
-  return { crateKeys, prizes, openCrate, get s() { return s; }, get moved() { return moved; }, KEY, OLD_KEY, hasReward, hasPaint, stepOpen, stepWhere, special, reward, wear, refPhys, stock, fits, fitWord, fitSprings, setUpNeeds, cutOf, get ev() { return ev; }, get res() { return res; }, get watch() { return watch; }, save, has, exists, mine, earn, pay, partPrice, buyCar, buyPart, fitPart, worn, setUp, setupIs, quick, setQuick, quickOn, quickTick, kindOf, buyTire, buyLook, ground, tune, phys, stats, start, finish, retry, stop, quit, next, reset() { s = fresh(); save(); }, clean };
+  function openCrates(k) {      // every key you have for this crate, with the same chances as one by one
+    const got = []; quiet = true; try { while (got.length < 5000) { const g = openCrate(k); if (!g) break; got.push(g); } } finally { quiet = false; if (got.length) save(); } return got;
+  }
+  return { crateKeys, prizes, openCrate, openCrates, get s() { return s; }, get moved() { return moved; }, KEY, OLD_KEY, hasReward, hasPaint, stepOpen, stepWhere, special, reward, wear, refPhys, stock, fits, fitWord, fitSprings, setUpNeeds, cutOf, get ev() { return ev; }, get res() { return res; }, get watch() { return watch; }, save, has, exists, mine, earn, pay, partPrice, buyCar, buyPart, fitPart, worn, setUp, setupIs, quick, setQuick, quickOn, quickTick, kindOf, buyTire, buyLook, ground, tune, phys, stats, start, finish, retry, stop, quit, next, reset() { s = fresh(); save(); }, clean };
 })();
 const money = n => "$" + Math.round(n).toLocaleString("en-US");
 function careerSummary(c) { c = Career.clean(typeof c === "string" ? JSON.parse(c) : c); return { money: c.money, cars: Object.keys(c.cars).length }; }      // js/save.js shows this before a save is replaced
