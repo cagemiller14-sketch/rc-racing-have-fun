@@ -11,8 +11,10 @@ const Shop = (() => {
     { car: "night", name: "Street Bundle", usd: "$2.99", has: ["Night Glow wheels", "Color Shift paint"] },
     { car: "baja", name: "Dirt Bundle", usd: "$2.99", has: ["Red Line wheels", "Black Gold paint"] },
     { car: "muscle", name: "Muscle Bundle", usd: "$2.99", has: ["Molten wheels", "Lava Core paint"] },
-    { car: "volt", name: "Electric Bundle", usd: "$2.99", has: ["Blue Ice wheels and a sport wing", "Metallic finish, lightning stripes"] }];
-  const pack = q => `<section class="bd ${q.car}"><img src="assets/ui/bundle-${q.car}.webp" alt="" width="560" height="340" loading="lazy"><h3>${q.name}</h3><ul>${[carById(q.car).name + " car", ...q.has].map(x => `<li>${x}</li>`).join("")}</ul><p><b>${q.usd}</b> real money<br>Coming soon</p></section>`;
+    { car: "volt", name: "Electric Bundle", usd: "$2.99", has: ["Blue Ice wheels and a sport wing", "Metallic finish, lightning stripes"] },
+    { car: "monster", name: "Monster Bundle", usd: "$2.99", has: ["Purple Blade wheels", "Metallic finish, lightning stripes"] },
+    { car: "bigrig", name: "Big Rig Bundle", usd: "$2.99", has: ["Gold wheels", "Black Gold paint"] }];
+  const pack = q => `<section class="bd ${q.car}"><img src="assets/ui/bundle-${q.car}.webp" alt="" width="560" height="340" loading="lazy"><h3>${q.name}</h3><ul>${[carById(q.car).name + (/^(monster|bigrig)$/.test(q.car) ? "" : " car"), ...q.has].map(x => `<li>${x}</li>`).join("")}</ul><p><b>${q.usd}</b> real money<br>Coming soon</p></section>`;
   document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="shop" role="dialog" aria-label="Shop"><div class="sheet"><div class="sp-top"><h2>Shop</h2><strong class="sp-cash" id="spCash"></strong></div><p class="hint" id="spSay" aria-live="polite"></p>
     <div class="sp-row">${IDS.map(card).join("")}</div>
     <h3 class="bd-h">Bundles</h3><div class="bd-row">${BUNDLES.map(pack).join("")}</div>
