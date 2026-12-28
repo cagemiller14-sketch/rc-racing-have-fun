@@ -391,7 +391,7 @@ const openGarage = (() => {
   const won = i => SHOP[i].crate && CRATES[SHOP[i].crate], need = n => "You need " + money(n - Career.s.money) + " more";
   function action() {                                       // the one big button at the bottom
     const c = mine(), M = Career.s.money, buy = (key, what, price, run, note) => M < price ? { key, no: need(price), note: "Win races to earn money." } : { key, buy: true, text: what, price, run, note };
-    if (tab === "cars") return !c && won(car) ? { key: "crate-" + car, no: "Not for sale", note: "Only by luck in the " + won(car).name + ". " + won(car).spin.find(q => q[0] === "car")[1]/10 + "% chance each spin." } : !c ? buy("car-" + car, "Buy", SHOP[car].price, buyCar) : Career.s.car === car ? { key: "drive", done: "You drive this one" } : { key: "drive", text: "Drive this one", run: () => { Career.s.car = car; me.car = car; lsSet("rc_car", car); Career.save(); recolorMine(); Garage.spin(); uiSound("start"); draw(); } };
+    if (tab === "cars") return !c && won(car) ? { key: "crate-" + car, no: "Not for sale", note: "Only by luck in the " + won(car).name + ". " + won(car).spin.find(q => q[0] === "car")[1]/10 + "% chance each spin." } : !c ? buy("car-" + car, "Buy", SHOP[car].price, buyCar) : Career.s.car === car ? { key: "drive", done: "You drive this one" } : { key: "drive", text: "Drive this one", run: () => { Career.s.car = car; me.car = car; lsSet("rc_car", car); wearColor(); Career.save(); recolorMine(); Garage.spin(); uiSound("start"); draw(); } };
     if (!c) return { key: "goto", text: won(car) ? "Win this car first" : "Buy this car first", run: () => go("cars") };
     if (tab === "parts") {
       if (part === "shocks" && spr && spr !== c.springs) return buy("spr-" + spr, "Buy " + SPRINGS[spr].name.toLowerCase(), springPrice(car), () => fitSprings(spr));
@@ -426,17 +426,24 @@ const openGarage = (() => {
       if (part === "shocks") h += `<h3>Kind of springs<small>How high the car sits</small></h3><div class="g-tires">` + Object.keys(SPRINGS).map(k => { const q = SPRINGS[k], own = c.springSets.includes(k), on2 = k === (spr || c.springs); return `<button type="button" data-k="spr-${k}" class="g-tire${on2 ? " on" : ""}" aria-pressed="${on2}"><b>${esc(q.name)}</b><small>${q.best}</small><span>${k === c.springs ? icon("check") + "On" : own ? "Yours" : money(springPrice(car))}</span></button>`; }).join("") + `</div><p class="hint">Low cars stick to roads but scrape on dirt. For dirt you need tall springs and dirt tires.</p>`;
       h += "</div>";
     } else {
-      const fixed = !!carById(car).fixedColor;
-      if (fixed && look === "color") look = "wheels";
-      const kinds = [...(fixed ? [] : [["color", "Color"]]), ["paint", "Paint job"], ["kit", "Body kit"], ...Object.keys(LOOKS).map(k => [k, kindName(k)]), ["plate", "Plate"]];
+      const kinds = [["color", "Colors"], ["paint", "Paint job"], ["kit", "Body kit"], ...Object.keys(LOOKS).map(k => [k, kindName(k)]), ["plate", "Plate"]];
       h = `<div class="g-kinds">` + kinds.map(([k, n]) => `<button type="button" data-k="kind-${k}" class="${k === look ? "on" : ""}" aria-pressed="${k === look}">${esc(n)}</button>`).join("") + "</div>";
-      if (look === "color") h += `<div class="g-colors">` + COLORS.map((q, i) => `<button type="button" data-k="color-${i}" class="sw${q === c.color ? " on" : ""}" style="background:${q}" aria-label="${COLOR_NAMES[i] || "Color"}" title="${COLOR_NAMES[i] || "Color"}" aria-pressed="${q === c.color}"></button>`).join("") + `</div><p class="hint">Pick any color. You can change it whenever you like.${c.look.paint ? " The paint job covers it right now." : ""}</p>`;
+      if (look === "color") h += colorRows(c) + (c.look.paint ? `<p class="hint">Your paint job covers these colors. Take it off under Paint job to see them.</p>` : "");
       else if (look === "plate") h += `<div class="g-plate"><label for="gPlate">Your license plate</label><input type="text" id="gPlate" maxlength="8" value="${esc(myPlate())}" placeholder="RUSH" autocomplete="off" spellcheck="false" autocapitalize="characters" enterkeyhint="done" aria-describedby="gPlateNote"><p class="hint" id="gPlateNote" role="status">${PLATE_SAY}</p></div>`;
       else if (WON[look]) { const cur = pick && pick.k === look ? pick.v : c.look[look]; h += `<div class="g-opts">` + [...REWARDS.keys(), ...(look === "paint" ? Object.keys(CRATE_PAINT).map(Number) : [])].map(i => { const own = !i || Career.hasPaint(i); return `<button type="button" data-k="opt-${i}" class="g-opt${i === cur ? " on" : ""}${own ? "" : " lock"}" aria-pressed="${i === cur}"><b>${esc(wonName(look, i))}</b><span>${c.look[look] === i ? icon("check") + "On" : own ? "Yours" : icon("lock") + (CRATE_PAINT[i] ? CRATES[CRATE_PAINT[i].crate].name : "Chapter " + i)}</span></button>`; }).join("") + `</div><p class="hint">Story bosses hand these over.${look === "paint" ? " The last four only come out of crates." : ""} Tap one to try it on.</p>`; }
       else { const L = LOOKS[look], cur = pick && pick.k === look ? pick.v : c.look[look]; h += `<div class="g-opts">` + L.lv.map((_, i) => { const n = lookName(look, i), own = c.looks[look].includes(i); return `<button type="button" data-k="opt-${i}" class="g-opt${i === cur ? " on" : ""}" aria-pressed="${i === cur}"><b>${esc(n)}</b><span>${c.look[look] === i ? icon("check") + "On" : own ? "Yours" : L.price[i] == null ? icon("lock") + "Crate" : money(L.price[i])}</span></button>`; }).join("") + `</div><p class="hint">Tap one to try it on. Looks never change how the car drives.</p>`; }
     }
     put($("gList"), h);
   }
+  // Two colors on every car. Most cars: the body is `color`, the stripes look.trim. Cars that come with their own body color keep it in look.main (0 = as it came), and two of those use `color` for the stripes.
+  const ownBody = id => !!carById(id).fixedColor || id === "phantom" || id === "fang" || id === "rboss", colorStripes = id => id === "phantom" || id === "fang";
+  function colorsOf(c) { const n = COLORS.indexOf(c.color) + 1; return { main: ownBody(car) ? c.look.main | 0 : n, trim: colorStripes(car) ? (c.color === CRATE_COLOR[car] ? 0 : n) : c.look.trim | 0 }; }
+  function colorRows(c) {
+    const now = colorsOf(c), row = (k, title, first) => `<h3 class="g-ch">${title}</h3><div class="g-colors" role="group" aria-label="${title}">` + [first, ...COLOR_NAMES].map((n, i) => !n ? "" : `<button type="button" data-k="${k}-${i}" class="sw${i ? "" : " auto"}${i === now[k] ? " on" : ""}"${i ? ` style="background:${COLORS[i - 1]}"` : ""} aria-label="${title}: ${n}" title="${n}" aria-pressed="${i === now[k]}">${i ? "" : n}</button>`).join("") + "</div>";
+    return row("main", "Main color", ownBody(car) ? "Original" : "") + row("trim", "Stripe color", "Original");
+  }
+  function setColor(k, n) { const c = mine(); if (!Number.isInteger(n) || n < 0 || n > COLORS.length) return; if (k === "main" ? !ownBody(car) : colorStripes(car)) c.color = n ? COLORS[n - 1] : CRATE_COLOR[car] || COLORS[0]; else if (n) c.look[k] = n; else delete c.look[k]; if (me.car === car) wearColor(); }
+  function wearColor() { const c = mine(); if (!c || Career.ev) return; me.color = c.color; lsSet("rc_color", c.color); me.look = { ...c.look }; }      // the same colors on the main menu
   function drawInfo() {
     const c = mine(), a = Career.stats(car); let b = null; if (tab === "parts" && c && !(part === "tires" && tire && tire !== c.tire) && c.parts[part] < PART_MAX) b = Career.stats(car, { parts: { [part]: c.parts[part] + 1 } });
     if (!$("gInfo").children.length) $("gInfo").innerHTML = `<div class="g-name"><b></b><small></small></div><div class="g-rate"><small>Rating</small><b></b><em></em></div><dl class="g-stats">${STATS.map(s => `<div><dt>${s[1]}</dt><dd><i></i><u></u></dd></div>`).join("")}</dl>`;
@@ -487,7 +494,7 @@ const openGarage = (() => {
     else if (k === "set") { Garage.finishSwap(); disarm(); setUp(v); }
     else if (k === "fit") { Garage.finishSwap(); disarm(); tire = null; fitPart(+v); }
     else if (k === "kind") { disarm(); pick = null; look = v; draw(); }
-    else if (k === "color") { mine().color = COLORS[+v]; Career.save(); hiss(3500, 5200, 0.3, 0.14, 0.8, 0, "bandpass", 0.08); draw(); }
+    else if (k === "main" || k === "trim") { setColor(k, +v); Career.save(); hiss(3500, 5200, 0.3, 0.14, 0.8, 0, "bandpass", 0.08); draw(); }
     else if (k === "opt") { disarm(); const c = mine(), i = +v; if (WON[look]) { if (!i || Career.hasPaint(i)) { pick = null; if (c.look[look] !== i) { Career.wear(car, look, i); hiss(3500, 5200, 0.45, 0.2, 0.8, 0, "bandpass", 0.1); } } else pick = { k: look, v: i }; } else if (c.looks[look].includes(i)) { pick = null; if (c.look[look] !== i) Career.buyLook(car, look, i); } else pick = { k: look, v: i }; draw(); }
     else if (k === "tire") { Garage.finishSwap(); disarm(); const c = mine(); if (c.tires.includes(v)) { if (c.tire !== v) fitTire(v); else { tire = null; draw(); } } else { tire = v; draw(); } }
   }

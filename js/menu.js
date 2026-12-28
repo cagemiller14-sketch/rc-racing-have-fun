@@ -92,13 +92,13 @@ function renderCarPicker() {
   if (typeof Career !== "undefined" && !Career.ev && !carOpen(carById(me.car))) { me.car = "sct"; applyCarPhysics(); recolorMine(); }
   if (typeof Career !== "undefined" && !Career.ev && Career.has(me.car)) {
     const m = Career.mine(me.car), nextLook = { ...m.look };
-    if (JSON.stringify(me.look || null) !== JSON.stringify(nextLook)) { me.look = nextLook; recolorMine(); }
+    if (JSON.stringify(me.look || null) !== JSON.stringify(nextLook) || me.color !== m.color) { me.look = nextLook; me.color = m.color; recolorMine(); }      // a car you own always wears its garage colors
   } else if (typeof Career !== "undefined" && !Career.ev && me.look) { me.look = null; recolorMine(); }
   let shown = 0; CARS.forEach((c, i) => { const b = $("carPick").children[i], o = carOpen(c); b.hidden = !o; if (o) shown++; }); $("carPick").style.setProperty("--n", shown > 6 ? Math.min(10, Math.ceil(shown/Math.ceil(shown/10))) : 6);
   const c = carById(me.car), st = carStats(me.car);
   for (const b of $("carPick").children) { const on = b.dataset.id === me.car; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }
   renderParts(); $("carPick").style.setProperty("--mine", c.fixedColor ? "#19d3f3" : seeColor(me.color));
-  $("swatches").hidden = !!c.fixedColor;
+  $("swatches").hidden = !!c.fixedColor; [...$("swatches").children].forEach((b, i) => { b.classList.toggle("on", COLORS[i] === me.color); b.setAttribute("aria-pressed", COLORS[i] === me.color); });
   $("cName").textContent = c.name; const bad = typeof Career !== "undefined" && typeof WX !== "undefined" ? Career.fits(me.car, Career.ground(TRACK.id, WX), Career.quick(me.car) === "basic").say : ""; $("cDesc").textContent = bad || c.desc; $("cDesc").classList.toggle("bad", !!bad);
   [...$("cStats").querySelectorAll("i")].forEach((e, i) => e.style.transform = "scaleX(" + Object.values(st)[i].toFixed(2) + ")");
   renderQuickBar();
@@ -147,7 +147,7 @@ function updateDockWx() {
 COLORS.forEach((c, i) => {
   const d = document.createElement("button"); d.type = "button"; d.className = "sw" + (c === me.color ? " on" : ""); d.style.background = c; d.title = COLOR_NAMES[i] || "Color"; d.setAttribute("aria-label", COLOR_NAMES[i] || "Color");
   d.setAttribute("aria-pressed", c === me.color);
-  d.onclick = () => { if (carById(me.car).fixedColor) return; me.color = c; lsSet("rc_color", c); [...sw.children].forEach(x => { x.classList.toggle("on", x === d); x.setAttribute("aria-pressed", x === d); }); recolorMine(); renderCarPicker(); };
+  d.onclick = () => { if (carById(me.car).fixedColor) return; me.color = c; lsSet("rc_color", c); if (typeof Career !== "undefined" && !Career.ev && Career.has(me.car)) { Career.mine(me.car).color = c; Career.save(); } [...sw.children].forEach(x => { x.classList.toggle("on", x === d); x.setAttribute("aria-pressed", x === d); }); recolorMine(); renderCarPicker(); };
   sw.appendChild(d);
 });
 renderCarPicker();

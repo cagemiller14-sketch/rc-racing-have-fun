@@ -121,6 +121,7 @@ const Career = (() => {
       c.color = COLORS.includes(q.color) ? q.color : COLORS[0];
       for (const k in LOOKS) { const n = LOOKS[k].price.length, L = plain(q.looks)[k]; c.looks[k] = [0]; if (Array.isArray(L)) for (let i = 1; i < n; i++) if (L.includes(i)) c.looks[k].push(i); const w = plain(q.look)[k]; c.look[k] = c.looks[k].includes(w) ? w : 0; }
       for (const k of ["paint", "kit"]) c.look[k] = clampI(plain(q.look)[k], 0, k === "paint" ? PAINT_MAX : REWARDS.length - 1, 0);
+      for (const k of ["main", "trim"]) { const n = clampI(plain(q.look)[k], 0, COLORS.length, 0); if (n) c.look[k] = n; }      // the two colors
       d.cars[id] = c;
     }
     crateWheels(d);
