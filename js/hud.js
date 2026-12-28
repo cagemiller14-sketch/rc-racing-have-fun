@@ -159,6 +159,7 @@ let channel = null, sb = null, roomCode = "", joinedAt = 0, members = [];
 const PANELS = ["lobby", "botMenu", "setup", "board", "help", "results"];
 let panelFrom = null;
 function show(id, on) {
+  if (id === "account" && !on && document.body.classList.contains("must-login")) return;      // nobody plays without an account: the log in page stays (js/account.js)
   const el = $(id), was = el.classList.contains("show"); on = !!on; el.classList.toggle("show", on);
   if (was === on || !(PANELS.includes(id) || id === "menu")) return;
   const open = PANELS.filter(p => $(p).classList.contains("show")); menuOffAt = -1e9;

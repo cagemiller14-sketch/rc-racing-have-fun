@@ -16,16 +16,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:ital,wght@1,800;1,900&family=Sofia+Sans+Semi+Condensed:wght@500..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/ui.css?v=90">
-<link rel="stylesheet" href="css/phone.css?v=90">
-<link rel="stylesheet" href="css/account.css?v=90">
-<link rel="stylesheet" href="css/leagues.css?v=90">
-<link rel="stylesheet" href="css/gift.css?v=90">
-<link rel="stylesheet" href="css/crates.css?v=90">
-<link rel="stylesheet" href="css/weather.css?v=90">
-<link rel="stylesheet" href="css/garage.css?v=90">
-<link rel="stylesheet" href="css/story.css?v=90">
-<link rel="stylesheet" href="css/drift.css?v=90">
+<link rel="stylesheet" href="css/ui.css?v=91">
+<link rel="stylesheet" href="css/phone.css?v=91">
+<link rel="stylesheet" href="css/account.css?v=91">
+<link rel="stylesheet" href="css/leagues.css?v=91">
+<link rel="stylesheet" href="css/gift.css?v=91">
+<link rel="stylesheet" href="css/crates.css?v=91">
+<link rel="stylesheet" href="css/weather.css?v=91">
+<link rel="stylesheet" href="css/garage.css?v=91">
+<link rel="stylesheet" href="css/story.css?v=91">
+<link rel="stylesheet" href="css/drift.css?v=91">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 30 2790 690">
@@ -106,12 +106,12 @@
       </div>
       <button type="button" class="mode giftbtn" id="bGift"><img src="assets/ui/case-s.webp" alt="" width="46" height="36"><span><b>Daily reward</b><small id="gfBtnT"></small></span></button>
       <button type="button" class="mode giftbtn" id="bCrates"><img src="assets/ui/crate-s.webp" alt="" width="46" height="36"><span><b>Crates</b><small id="cbBtnT"></small></span></button>
+      <button type="button" class="mode giftbtn" id="bBoard"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg><span><b>Leaderboard</b><small>Fastest laps, most money</small></span></button>
       <div class="err" id="menuErr" role="alert"></div>
       <p class="tiny">Use a made-up name, not your real one.</p>
     </div>
     <nav class="foot">
       <button id="bSetup"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg><span>Settings</span></button>
-      <button id="bBoard"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg><span>Records</span></button>
       <button id="bHelp"><svg class="ic" aria-hidden="true"><use href="#i-keys"/></svg><span>Controls</span></button>
     </nav>
   </div>
@@ -198,12 +198,13 @@
     <div class="acts"><button class="btn hot" id="bSetupDone">Done</button></div>
   </div>
 </div>
-<div class="overlay panel" id="board" role="dialog" aria-label="Lap records">
+<div class="overlay panel" id="board" role="dialog" aria-label="Leaderboard">
   <div class="sheet">
-    <h2 id="bTitle">Lap records</h2>
-    <p class="hint">The fastest laps by everyone who plays.</p>
+    <h2 id="bTitle">Leaderboard</h2>
+    <div class="seg" id="bTabs"></div>
+    <p class="hint" id="bHint" aria-live="polite"></p>
     <table class="res" id="bTable"></table>
-    <div class="acts"><button class="btn hot" id="bBoardClose">Done</button></div>
+    <div class="acts"><button class="btn" id="bBoardBack" hidden>All tracks</button><button class="btn hot" id="bBoardClose">Done</button></div>
   </div>
 </div>
 <div class="overlay panel" id="help" role="dialog" aria-label="Controls">
@@ -238,35 +239,35 @@
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/core.js?v=90"></script>
-<script src="js/world.js?v=90"></script>
-<script src="js/people.js?v=90"></script>
-<script src="js/nature.js?v=90"></script>
-<script src="js/places.js?v=90"></script>
-<script src="js/fx.js?v=90"></script>
-<script src="js/cars.js?v=90"></script>
-<script src="js/hud.js?v=90"></script>
-<script src="js/drive.js?v=90"></script>
-<script src="js/audio.js?v=90"></script>
-<script src="js/weather.js?v=90"></script>
-<script src="js/render.js?v=90"></script>
-<script src="js/net.js?v=90"></script>
-<script src="js/bots.js?v=90"></script>
-<script src="js/menu.js?v=90"></script>
-<script src="js/career.js?v=90"></script>
-<script src="js/phone.js?v=90"></script>
-<script src="js/save.js?v=90"></script>
-<script src="js/account.js?v=90"></script>
-<script src="js/events.js?v=90"></script>
-<script src="js/leagues.js?v=90"></script>
-<script src="js/gift.js?v=90"></script>
-<script src="js/crates.js?v=90"></script>
-<script src="js/garage.js?v=90"></script>
-<script src="js/stops.js?v=90"></script>
-<script src="js/story.js?v=90"></script>
-<script src="js/drift.js?v=90"></script>
-<script src="js/levels.js?v=90"></script>
-<script src="js/drag.js?v=90"></script>
-<script src="js/main.js?v=90"></script>
+<script src="js/core.js?v=91"></script>
+<script src="js/world.js?v=91"></script>
+<script src="js/people.js?v=91"></script>
+<script src="js/nature.js?v=91"></script>
+<script src="js/places.js?v=91"></script>
+<script src="js/fx.js?v=91"></script>
+<script src="js/cars.js?v=91"></script>
+<script src="js/hud.js?v=91"></script>
+<script src="js/drive.js?v=91"></script>
+<script src="js/audio.js?v=91"></script>
+<script src="js/weather.js?v=91"></script>
+<script src="js/render.js?v=91"></script>
+<script src="js/net.js?v=91"></script>
+<script src="js/bots.js?v=91"></script>
+<script src="js/menu.js?v=91"></script>
+<script src="js/career.js?v=91"></script>
+<script src="js/phone.js?v=91"></script>
+<script src="js/save.js?v=91"></script>
+<script src="js/account.js?v=91"></script>
+<script src="js/events.js?v=91"></script>
+<script src="js/leagues.js?v=91"></script>
+<script src="js/gift.js?v=91"></script>
+<script src="js/crates.js?v=91"></script>
+<script src="js/garage.js?v=91"></script>
+<script src="js/stops.js?v=91"></script>
+<script src="js/story.js?v=91"></script>
+<script src="js/drift.js?v=91"></script>
+<script src="js/levels.js?v=91"></script>
+<script src="js/drag.js?v=91"></script>
+<script src="js/main.js?v=91"></script>
 </body>
 </html>

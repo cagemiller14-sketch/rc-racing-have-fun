@@ -10,3 +10,5 @@
 .acTabs button { text-align:center; } #bAccount svg { display:none; width:24px; height:24px; fill:currentColor; } #menu .driver #bAccount span { display:inline; margin:0; font:inherit; }
 @media (max-height:500px) and (orientation:landscape) { #acForm { gap:7px; grid-template-columns:1fr 1fr; align-items:end; } .acTabs, #acTip { grid-column:1/-1; } #acTip { order:9; } #acGo { justify-self:stretch; } #acForm input { min-height:42px; } .acTabs button { min-height:42px; } }
 @media (max-height:500px) and (orientation:landscape), (orientation:portrait) and (max-width:760px) { #menu .driver input { padding-right:48px; } #menu #bAccount { padding:0; width:40px; display:grid; place-items:center; } #menu #bAccount svg { display:block; } #menu .driver #bAccount span { display:none; } }
+/* nobody plays without an account */
+.must-login #menu { visibility:hidden; } #acClose[hidden] { display:none; }

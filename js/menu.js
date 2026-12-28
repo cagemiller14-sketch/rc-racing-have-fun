@@ -217,7 +217,8 @@ const openSettings = () => { renderSetup(); renderAssist(); renderGfx(); showVol
 $("bSetup").onclick = $("bGameSet").onclick = openSettings;
 $("bSetupDone").onclick = () => show("setup", false);
 $("bSetupReset").onclick = () => { setup = { ...SETUP_DEF }; lsSet("rc_setup", JSON.stringify(setup)); applyCarPhysics(); renderSetup(); };
-$("bBoard").onclick = showBoard;
+$("bBoard").onclick = () => showBoard();
+$("bBoardBack").onclick = () => showBoard("laps");
 $("bBoardClose").onclick = () => show("board", false);
 $("bHelp").onclick = () => show("help", true);
 $("bHelpClose").onclick = () => show("help", false);
@@ -299,17 +300,39 @@ function menuCarOffset() {
   menuOff.x = (x0 + W)/2/W - 0.5; menuOff.y = Math.max(-0.4, Math.min(0.4, (y0 + y1)/2/H - 0.5)); return menuOff;
 }
 
-async function showBoard() {
-  show("board", true);
-  const tid = TRACK.id, box = $("bTable"); $("bTitle").textContent = TRACK.name; box.innerHTML = "<tr><td>Loading…</td></tr>";
+// ---------- leaderboard ----------
+// Laps: the best lap on every track, and the ten best of one track. Money, wins and jumps come from the saves of players with an account (rc_board in the database).
+const BOARDS = { laps: ["Fastest laps", "The fastest driver on every track. Tap a track to see its top 10."], money: ["Money", "Who has the most money right now."], wins: ["Wins", "Who has won the most career races."], jumps: ["Jumps", "Who has done the most jumps in career races."] };
+let boardAsk = 0;
+const boardName = s => { const t = String(s || "").trim().slice(0, 12); return !t || RUDE.test(t.replace(/[\s._\-*]/g, "")) ? "Racer" : t; };
+const boardMine = n => { const typed = $("name").value.trim().toLowerCase(), k = n.toLowerCase(); return k !== "racer" && (k === typed || k === String(me.name || "").trim().toLowerCase()); };
+async function showBoard(tab = "laps", tid = null) {
+  const ask = ++boardAsk, box = $("bTable"), tr = tid && TRACKS.find(t => t.id === tid), late = () => ask !== boardAsk || !$("board").classList.contains("show");
+  show("board", true); $("bBoardBack").hidden = !tr; $("bTitle").textContent = tr ? tr.name : "Leaderboard"; $("bHint").textContent = tr ? "The 10 fastest laps." : BOARDS[tab][1];
+  $("bTabs").innerHTML = Object.keys(BOARDS).map(k => `<button type="button" data-k="${k}" class="${k === tab ? "on" : ""}" aria-pressed="${k === tab}">${BOARDS[k][0]}</button>`).join("");
+  for (const b of $("bTabs").children) b.onclick = () => { showBoard(b.dataset.k); $("bTabs").querySelector(".on").focus({ preventScroll: true }); };
+  box.className = "res" + (tab === "laps" && !tr ? " trks" : ""); box.innerHTML = "<tr><td>Loading…</td></tr>"; $("board").querySelector(".sheet").scrollTop = 0;
+  const line = (i, name, mid, end, mine) => `<tr class="${i === 0 ? "first " : ""}${mine ? "me" : ""}"><td class="p">${i + 1}</td><td class="n">${esc(name)}</td>${mid}<td class="t">${end}</td></tr>`;
   try {
-    const { data, error } = await getSb().from("rc_laps").select("name,car,ms").eq("track", tid).order("ms").limit(60);
-    if (error) throw error;
-    if (TRACK.id !== tid || !$("board").classList.contains("show")) return;
-    const seen = new Set(), rows = [], safeName = s => { const t = String(s || "").trim().slice(0, 12); return !t || RUDE.test(t.replace(/[\s._\-*]/g, "")) ? "Racer" : t; };
-    for (const r of data || []) { const nm = safeName(r.name), k = nm + "|" + r.car; if (seen.has(k)) continue; seen.add(k); rows.push({ ...r, name: nm }); if (rows.length >= 10) break; }
-    const typed = $("name").value.trim();
-    box.innerHTML = rows.length ? rows.map((r, i) => `<tr class="${i === 0 ? "first " : ""}${r.name === me.name || (typed && r.name === typed) ? "me" : ""}"><td class="p">${i + 1}</td><td class="n">${esc(r.name)}</td><td class="c">${CAR_SVG(carById(r.car).id)}</td><td class="t">${fmt(r.ms/1000)}</td></tr>`).join("")
-      : "<tr><td>No times yet. Race a lap to set the first record!</td></tr>";
-  } catch { if (TRACK.id === tid) box.innerHTML = "<tr><td>Could not load the records right now. Try again later.</td></tr>"; }
+    if (tr) {
+      const { data, error } = await getSb().from("rc_laps").select("name,car,ms").eq("track", tid).order("ms").limit(60);
+      if (error) throw error; if (late()) return;
+      const seen = new Set(), rows = [];
+      for (const r of data || []) { const nm = boardName(r.name), k = nm.toLowerCase() + "|" + r.car; if (seen.has(k)) continue; seen.add(k); rows.push({ ...r, name: nm }); if (rows.length >= 10) break; }
+      box.innerHTML = rows.length ? rows.map((r, i) => line(i, r.name, `<td class="c">${CAR_SVG(carById(r.car).id)}</td>`, fmt(r.ms/1000), boardMine(r.name))).join("") : "<tr><td>No times yet. Race a lap here to set the first record!</td></tr>";
+      return;
+    }
+    const { data: d, error } = await getSb().rpc("rc_board", { p_token: Account.token || null });
+    if (error || !d) throw error || new Error("empty"); if (late()) return;
+    if (tab === "laps") {
+      const by = Object.fromEntries((d.laps || []).map(r => [r.track, r]));
+      box.innerHTML = TRACKS.map(t => { const r = by[t.id], n = r && boardName(r.name); return `<tr class="${r && boardMine(n) ? "me" : ""}"><td class="n"><button type="button" data-t="${t.id}">${esc(t.name)}</button><small>${r ? esc(n) : "No time yet"}</small></td><td class="c">${r ? CAR_SVG(carById(r.car).id) : ""}</td><td class="t">${r ? fmt(r.ms/1000) : "–"}</td></tr>`; }).join("");
+      for (const b of box.querySelectorAll("button")) b.closest("tr").onclick = () => { showBoard("laps", b.dataset.t); $("bBoardBack").focus({ preventScroll: true }); };
+      $("bHint").textContent = BOARDS.laps[1] + " Laps with the Basic parts count, in Practice, Race Bots and online.";
+      return;
+    }
+    const val = n => tab === "money" ? money(n) : Math.round(n).toLocaleString("en-US"), rows = d[tab] || [], m = d.me;
+    box.innerHTML = rows.length ? rows.map((r, i) => line(i, boardName(r.name), "", val(r.n), r.me)).join("") + (m && !rows.some(r => r.me) ? line(m["p" + tab] - 1, boardName(m.name), "", val(m[tab]), true) : "") : "<tr><td>Nobody is on this list yet.</td></tr>";
+    $("bHint").textContent = BOARDS[tab][1] + (Account.name ? "" : " Log in to get on this list.");
+  } catch { if (!late()) box.innerHTML = "<tr><td>Could not load the leaderboard right now. Try again later.</td></tr>"; }
 }

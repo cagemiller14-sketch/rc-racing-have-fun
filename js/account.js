@@ -2,9 +2,9 @@
 // Player accounts: a player name and a password, no email (database functions rc_acc_*). Loaded after save.js and uses its checks.
 // The device keeps working without internet; progress is sent up when the menu is open or the page is left, and picked up on the next device.
 const Account = (() => {
-  const KEY = "rc_account"; let acc = null, busy = false, found = null, mode = "in";
+  const KEY = "rc_account"; let acc = null, busy = false, found = null, mode = lsGet("rc_known") ? "in" : "new";
   try { const o = JSON.parse(localStorage.getItem(KEY)); if (plainObj(o) && /^[0-9a-f]{48}$/.test(o.token) && /^[A-Za-z0-9_]{3,16}$/.test(o.name) && Number.isInteger(o.ver)) acc = { name: o.name, token: o.token, ver: o.ver, sum: String(o.sum || "") }; } catch {}
-  const keep = () => { try { acc ? localStorage.setItem(KEY, JSON.stringify(acc)) : localStorage.removeItem(KEY); } catch {} draw(); };
+  const keep = () => { if (acc) lsSet("rc_known", "1"); try { acc ? localStorage.setItem(KEY, JSON.stringify(acc)) : localStorage.removeItem(KEY); } catch {} draw(); };
   const pack = (o, v = 2) => JSON.stringify({ v, career: o.career, prefs: Object.fromEntries(Object.keys(o.prefs).sort().map(k => [k, o.prefs[k]])) });
   const mine = () => pack(saveCollect()), sum = t => { let a = 5381, b = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = (a*33 ^ c) >>> 0; b = (b*31 + c) >>> 0; } return a.toString(36) + b.toString(36) + t.length; };
   // the career was just changed over to the new chapters and nothing was played since: then this device has nothing new to ask about
@@ -49,6 +49,12 @@ const Account = (() => {
       $("acName").textContent = acc.name; $("acState").textContent = sum(mine()) === acc.sum ? "Everything is saved to your account." : "Saving your last changes…";
     }
   }
+  // Everybody needs an account to play. Until then the log in page is open and the menu behind it does nothing. What was played before goes into the new account.
+  function gate() {
+    const on = !acc && (onMenu() || document.body.classList.contains("must-login")); if (on === document.body.classList.contains("must-login")) return;
+    document.body.classList.toggle("must-login", on); $("menu").inert = on; $("acClose").hidden = on; $("account").querySelector("h2").textContent = on ? "Log in to play" : "Account";
+    if (on) { for (const p of PANELS) if (p !== "account") show(p, false); busy = false; found = null; open(); }
+  }
   function tab(m) { mode = m; const j = m === "new"; $("acIn").setAttribute("aria-pressed", !j); $("acNew").setAttribute("aria-pressed", j); $("acGo").textContent = j ? "Make my account" : "Log in"; $("acPass").autocomplete = j ? "new-password" : "current-password"; $("acTip").textContent = j ? "Don't use your real name. Pick a password you don't use anywhere else and write it down: nobody can get it back for you." : "Your money, cars and best laps come with you."; $("acSame").hidden = !j; say(""); }
   function open() { if (busy) return; draw(); if (found) { step("acAsk"); say(""); show("setup", false); show("account", true); return; } if (acc) step("acMe"); else { step("acForm"); tab(mode); $("acPass").value = $("acPass2").value = ""; } say(""); $("acDel").textContent = "Delete my account"; $("acDel").dataset.sure = ""; show("setup", false); show("account", true); }
   async function go() {
@@ -57,7 +63,7 @@ const Account = (() => {
     try {
       const typed = $("name").value.trim().slice(0, 12); if (typed) lsSet("rc_name", typed); const t = mine(); if (j && t.length > SAVE_MAX) throw new Error(TXT.data);
       const r = need(await call(j ? "rc_acc_join" : "rc_acc_login", j ? { p_name: n, p_pass: p, p_data: t } : { p_name: n, p_pass: p }));
-      const o = j ? null : (r.data ? read(r.data) : { v: 2, career: null, prefs: {} }); acc = { name: r.name, token: r.token, ver: r.ver, sum: j ? sum(t) : "" }; keep(); $("acPass").value = $("acPass2").value = ""; $("acDel").dataset.sure = ""; $("acDel").textContent = "Delete my account"; say(""); if (j) step("acMe"); else { step("acMe"); meet({ data: pack(o), ver: r.ver }); }
+      const o = j ? null : (r.data ? read(r.data) : { v: 2, career: null, prefs: {} }); acc = { name: r.name, token: r.token, ver: r.ver, sum: j ? sum(t) : "" }; keep(); $("acPass").value = $("acPass2").value = ""; $("acDel").dataset.sure = ""; $("acDel").textContent = "Delete my account"; say(""); gate(); if (j) { step("acMe"); show("account", false); } else { step("acMe"); meet({ data: pack(o), ver: r.ver }); if (!found) show("account", false); }
     } catch (e) { say(e.message); }
     busy = false; draw();
   }
@@ -69,7 +75,7 @@ const Account = (() => {
   }
   async function del() {
     const b = $("acDel"); if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Really delete it?"; return say("This deletes the account for good. Your progress stays on this device."); }
-    say("Deleting…", true); busy = true; try { need(await call("rc_acc_delete", { p_token: acc.token })); acc = null; found = null; b.dataset.sure = ""; b.textContent = "Delete my account"; keep(); step("acForm"); tab("in"); say("Your account is deleted."); } catch (e) { say(e.message); } busy = false;
+    say("Deleting…", true); busy = true; try { need(await call("rc_acc_delete", { p_token: acc.token })); acc = null; found = null; b.dataset.sure = ""; b.textContent = "Delete my account"; keep(); step("acForm"); tab("in"); gate(); say("Your account is deleted."); } catch (e) { say(e.message); } busy = false;
   }
 
   addPanel("account", "Account", `<h2>Account</h2>
@@ -91,7 +97,7 @@ const Account = (() => {
   addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") sync(); else look(); });
   addEventListener("storage", e => { if (e.key !== KEY) return; try { const o = JSON.parse(e.newValue); acc = plainObj(o) && /^[0-9a-f]{48}$/.test(o.token) && /^[A-Za-z0-9_]{3,16}$/.test(o.name) && Number.isInteger(o.ver) ? { name: o.name, token: o.token, ver: o.ver, sum: String(o.sum || "") } : null; } catch { acc = null; } draw(); });
   on("career", d => { if (d && d.why === "result") setTimeout(sync, 200); });
-  addEventListener("online", look); setInterval(sync, 15000);
-  draw(); setTimeout(look, 1200);
-  return { open, sync, get name() { return acc && acc.name; } };
+  addEventListener("online", look); setInterval(sync, 15000); setInterval(gate, 1000);
+  draw(); gate(); setTimeout(look, 1200);
+  return { open, sync, get name() { return acc && acc.name; }, get token() { return acc && acc.token; } };
 })();
