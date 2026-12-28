@@ -77,6 +77,7 @@ function render(dt) {
     try { drew = Garage.frame(dt); } finally { if (typeof WU !== "undefined") { WU.uWxOn.value = wxOn; WU.uWxLens.value = wxLens; } }
     if (drew) return;
   }
+  if (typeof Prize3 !== "undefined") Prize3.frame(dt);
   const g0 = myGear(), gk = gearKeyOf(g0);
   if (!myMesh || myMesh.plate !== myPlate() || (myMesh.gearKey || "") !== gk) { if (myMesh) myMesh.dispose(); myMesh = makeCar(me.color, null, me.car, me.look, myPlate(), g0); }
   myMesh.k = 110 + 130*(1 - setup.susp);

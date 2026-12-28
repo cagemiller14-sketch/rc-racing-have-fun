@@ -112,6 +112,18 @@ const Garage = (() => {
     return b.geo();
   }
 
+  function studio() {
+    const t = canvasTex(1024, 512, (c, w, h) => { let g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#5a626e"); g.addColorStop(0.45, "#2c3037"); g.addColorStop(0.55, "#2a211b"); g.addColorStop(1, "#15110e"); c.fillStyle = g; c.fillRect(0, 0, w, h); c.filter = "blur(5px)"; c.fillStyle = "#fff"; for (const [x, y, a, b] of [[60, 60, 300, 34], [420, 50, 300, 30], [760, 66, 220, 34], [200, 175, 40, 60], [640, 160, 50, 70]]) c.fillRect(x, y, a, b); c.fillStyle = "#ff7a2f"; c.fillRect(470, 200, 90, 18); c.fillRect(960, 205, 60, 16); c.filter = "none"; });
+    t.mapping = THREE.EquirectangularReflectionMapping; if (!pmrem) pmrem = new THREE.PMREMGenerator(renderer); const e = pmrem.fromEquirectangular(t); t.dispose(); return e;
+  }
+  // a loose part outside the garage (js/prize.js). `own` collects what has to be thrown away later
+  function loose(id, lv, own) {
+    const g = new THREE.Group(), add = (geo, mt) => { own.push(geo); const m = new THREE.Mesh(geo, mt); g.add(m); return m; }; add(partGeo(id, lv, 1), CarKit.partMat);
+    if (STICK[id]) { const map = stickers(), mt = new THREE.MeshStandardMaterial({ map, roughness: 0.42 }); own.push(map, mt); for (const q of STICK[id](lv)) stick(id, add(labelGeo(id, lv, q), mt), q); } return g;
+  }
+  const labelGeo = (id, lv, [w, h, , , , , , , u0, u1]) => { const p = id === "motor" ? new THREE.CylinderGeometry(0.2262, 0.2262, 0.3, 20, 1, true, 0.35, 1.5) : new THREE.PlaneGeometry(w, h), u = p.attributes.uv; for (let i = 0; i < u.count; i++) { const a = id === "motor" ? 1 - u.getY(i) : u.getX(i), v = id === "motor" ? 1 - u.getX(i) : u.getY(i); u.setXY(i, (u0 + 2 + (u1 - u0 - 4)*a)/1536, 1 - (lv*128 + 2 + 124*(1 - v))/768); } return p; };
+  const stick = (id, a, [, , x, y, z, rx, ry, rz]) => { if (id === "motor") a.rotation.set(HP, 0, 0); else { a.rotation.order = "YXZ"; a.rotation.set(rx, ry, rz); a.position.set(x, y, z); } a.castShadow = false; };
+
   // ---------- the room ----------
   let R = null;      // everything that exists only while the garage is open
   function build() {
@@ -120,8 +132,7 @@ const Garage = (() => {
     key.position.set(3.5, 11, 6.5); key.castShadow = true; key.shadow.mapSize.set(LOW ? 512 : 1024, LOW ? 512 : 1024); Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 2, far: 26 }); key.shadow.bias = -0.0008; key.shadow.normalBias = 0.03; sc.add(hem, key, key.target);
     let env = null;
     if (!LOW) {                                            // soft light boxes for the paint to mirror
-      const t = canvasTex(1024, 512, (c, w, h) => { let g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#5a626e"); g.addColorStop(0.45, "#2c3037"); g.addColorStop(0.55, "#2a211b"); g.addColorStop(1, "#15110e"); c.fillStyle = g; c.fillRect(0, 0, w, h); c.filter = "blur(5px)"; c.fillStyle = "#fff"; for (const [x, y, a, b] of [[60, 60, 300, 34], [420, 50, 300, 30], [760, 66, 220, 34], [200, 175, 40, 60], [640, 160, 50, 70]]) c.fillRect(x, y, a, b); c.fillStyle = "#ff7a2f"; c.fillRect(470, 200, 90, 18); c.fillRect(960, 205, 60, 16); c.filter = "none"; });
-      t.mapping = THREE.EquirectangularReflectionMapping; if (!pmrem) pmrem = new THREE.PMREMGenerator(renderer); env = pmrem.fromEquirectangular(t); t.dispose(); sc.environment = env.texture; keep(env);
+      env = studio(); sc.environment = env.texture; keep(env);
     }
     const tex = (w, h, f) => keep(canvasTex(w, h, f)), mesh = (geo, mt, sh, rc) => { const m = new THREE.Mesh(keep(geo), mt); m.castShadow = !!sh; m.receiveShadow = !!rc; sc.add(m); return m; };
     const std = (map, rough, o) => keep(new THREE.MeshStandardMaterial({ map, roughness: rough, ...o }));
@@ -192,8 +203,7 @@ const Garage = (() => {
     if (id === "tires") { const w = c.m.wheels[0]; me2(w.mesh.geometry); me2(treadOf(lv.type || c.tire, lv.lv ?? lv)).scale.set(w.wr, w.wr, w.tw); return g; }
     if (id === "shocks") { me2(geoOf(id, lv, s.wrR > 1 ? 1.45 : 1)); return g; }
     me2(geoOf(id, lv));
-    if (STICK[id]) STICK[id](lv).forEach(([w, h, x, y, z, rx, ry, rz, u0, u1], n) => { const k = "label" + id + lv + n; if (!R.parts.has(k)) { const p = id === "motor" ? new THREE.CylinderGeometry(0.2262, 0.2262, 0.3, 20, 1, true, 0.35, 1.5) : new THREE.PlaneGeometry(w, h), u = p.attributes.uv; for (let i = 0; i < u.count; i++) { const a = id === "motor" ? 1 - u.getY(i) : u.getX(i), v = id === "motor" ? 1 - u.getX(i) : u.getY(i); u.setXY(i, (u0 + 2 + (u1 - u0 - 4)*a)/1536, 1 - (lv*128 + 2 + 124*(1 - v))/768); } R.parts.set(k, p); R.own.push(p); }
-      const a = me2(R.parts.get(k), R.labMat); if (id === "motor") a.rotation.set(HP, 0, 0); else { a.rotation.order = "YXZ"; a.rotation.set(rx, ry, rz); a.position.set(x, y, z); } a.castShadow = false; });
+    if (STICK[id]) STICK[id](lv).forEach((q, n) => { const k = "label" + id + lv + n; if (!R.parts.has(k)) { const p = labelGeo(id, lv, q); R.parts.set(k, p); R.own.push(p); } stick(id, me2(R.parts.get(k), R.labMat), q); });
     return g;
   }
   function seat(id, lv) {                                  // put a part on the car (or on the pit bench for external charger)
@@ -295,7 +305,7 @@ const Garage = (() => {
   function open() { if (!R) { R = build(); R.first = true; boxAt = -1e9; } }
   function close() { if (!R) return; const r = R; document.body.classList.remove("in-garage"); clearSwap(); focus(null); dropCar(); r.key.shadow.map && r.key.shadow.map.dispose(); r.key.dispose(); r.sc.clear(); for (const o of r.own) o.dispose(); R = null; }
   on("resize", () => { boxAt = -1e9; });
-  return { frame, open, close, setCar, focus, swap, finishSwap, get on() { return !!R; }, get R() { return R; }, spin() { R.spinGo = 1; }, rev() { R.rev = 1.5; }, refit() { boxAt = -1e9; },
+  return { Bits, studio, loose, frame, open, close, setCar, focus, swap, finishSwap, get on() { return !!R; }, get R() { return R; }, spin() { R.spinGo = 1; }, rev() { R.rev = 1.5; }, refit() { boxAt = -1e9; },
     dim(on2) { R.wantExp = on2 ? 0.78 : 1; }, burst() { sparks(V(0, 1.6, 0), 1.7); }, drag(dx, dy, down) { if (!R) return; R.drag = down; R.idle = 0; if (R.focus) R.ux = Math.max(-1.6, Math.min(1.6, R.ux - dx*0.008)); else { R.yaw -= dx*0.009; if (down && dx) R.turn = Math.max(-6, Math.min(6, -dx*0.4)); } R.uy = Math.max(-0.2, Math.min(0.75, (R.uy || 0) + dy*0.005)); } };
 })();
 
