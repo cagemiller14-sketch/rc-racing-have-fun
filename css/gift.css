@@ -1,44 +1,25 @@
-/* Daily reward: the button on the main menu and the pit case that opens. Uses the variables and shapes of ui.css. */
-.giftbtn { grid-area:1/2; justify-self:end; align-self:start; z-index:2; display:flex; align-items:center; gap:12px; min-height:60px; margin:calc(18px + var(--st)) calc(22px + var(--sr)) 0 0; padding:7px 18px 7px 12px; background:rgba(16,18,21,.9); border-bottom:3px solid rgba(255,255,255,.16); pointer-events:none; transition:background .12s, transform .12s; }
-#menu.show .giftbtn { pointer-events:auto; } #menu.first .giftbtn { display:none; } #menu.side .giftbtn { visibility:hidden; }
-.giftbtn svg { width:46px; height:40px; flex:none; opacity:.55; } .giftbtn b { display:block; font:italic 900 24px/1 var(--display); text-transform:uppercase; white-space:nowrap; } .giftbtn small { display:block; font-size:14px; font-weight:600; color:var(--dim); white-space:nowrap; }
-.giftbtn.ready { border-bottom-color:var(--gold); } .giftbtn.ready svg { opacity:1; animation:gfnudge 4s 1s infinite; } .giftbtn.ready small { color:var(--gold); }
-body:not(.touch) .giftbtn:hover { background:var(--ink3); transform:translateY(-2px); }
-@keyframes gfnudge { 0%,86%,100% { transform:none; } 89%,95% { transform:rotate(-7deg); } 92%,98% { transform:rotate(7deg); } }
+/* Daily reward: the button in the main menu and the panel with the pit case. Uses the variables and shapes of ui.css. */
+.giftbtn img { width:46px; height:36px; flex:none; margin:0 -9px; opacity:.6; }
+.giftbtn.ready { border-color:rgba(255,208,56,.45); border-left-color:var(--gold); } .giftbtn.ready img { opacity:1; } .giftbtn.ready small { color:var(--gold); font-weight:700; }
 
 .gf-say { font-weight:700; font-size:20px; }
-.gf-stage { position:relative; height:290px; perspective:900px; perspective-origin:50% 20%; }
-.gf-glow { position:absolute; left:50%; top:52%; width:420px; height:240px; transform:translate(-50%,-50%); background:radial-gradient(closest-side,rgba(255,208,56,.34),rgba(255,208,56,0)); opacity:0; transition:opacity .5s .15s; } .gf-stage.open .gf-glow { opacity:1; }
-.gf-case { --w:230px; --d:140px; --h:84px; --l:24px; position:absolute; left:50%; top:150px; width:0; height:0; transform-style:preserve-3d; transform:rotateX(-24deg) rotateY(-24deg); }
-.gf-case .f { position:absolute; display:block; backface-visibility:visible; }
-.gf-case .front, .gf-case .back { left:calc(var(--w)/-2); top:0; width:var(--w); height:var(--h); } .gf-case .left, .gf-case .right { left:calc(var(--d)/-2); top:0; width:var(--d); height:var(--h); }
-.gf-case .front { transform:translateZ(calc(var(--d)/2)); background:linear-gradient(90deg,rgba(255,255,255,.07) 0 9px,transparent 9px calc(100% - 9px),rgba(0,0,0,.25) 0),linear-gradient(180deg,#343b47,#1d222b 70%,#15191f); box-shadow:inset 0 2px 0 #7e8794, inset 0 -5px 0 #0b0d11; } .gf-case .front svg { width:100%; height:100%; color:#f5f7fa; transition:opacity .3s; } .gf-stage.open .front svg { opacity:0; }
-.gf-case .back { transform:translateZ(calc(var(--d)/-2)); background:linear-gradient(180deg,#0f1217,#06070a); }
-.gf-case .left { transform:rotateY(-90deg) translateZ(calc(var(--w)/2)); background:linear-gradient(180deg,#171b22,#0a0c10); } .gf-case .right { transform:rotateY(90deg) translateZ(calc(var(--w)/2)); background:linear-gradient(180deg,#20262f,#11151b); box-shadow:inset 0 2px 0 #59616d, inset 0 -5px 0 #08090c; }
-.gf-case .floor { left:calc(var(--w)/-2); top:calc(var(--d)/-2); width:var(--w); height:var(--d); transform:translateY(var(--h)) rotateX(90deg); background:#07080b; box-shadow:0 0 34px 18px rgba(0,0,0,.6); }
-.wad { position:absolute; left:calc(var(--w)/-2 + 9px + var(--x)*72px); top:-29px; width:68px; height:58px; transform:translateY(16px) translateZ(calc(-32px + var(--z)*64px)) rotateX(90deg); background:linear-gradient(90deg,transparent 40%,#e9dfb8 40% 60%,transparent 60%),radial-gradient(circle at 50% 50%,#d9e6cf 0 13px,transparent 14px),linear-gradient(135deg,#6f9c6b,#4c7a50); border:2px solid #c6d6b8; box-shadow:0 0 0 1px #2f4d33; }
-.gf-lid { position:absolute; left:0; top:0; width:0; height:0; transform-style:preserve-3d; transform-origin:0 0 calc(var(--d)/-2); transition:transform .62s cubic-bezier(.3,1.35,.5,1); }
-.gf-stage.open .gf-lid { transform:rotateX(108deg); }
-.gf-lid .top, .gf-lid .in { left:calc(var(--w)/-2); top:calc(var(--d)/-2); width:var(--w); height:var(--d); } .gf-lid .top { transform:translateY(calc(var(--l)*-1)) rotateX(90deg); background:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 3px,transparent 3px 30px),linear-gradient(180deg,#39414e,#262c36); box-shadow:inset 0 0 0 3px #59616d; }
-.gf-lid .top b { position:absolute; left:50%; top:50%; width:92px; height:22px; transform:translate(-50%,-50%); border:6px solid #0c0e12; border-radius:9px; background:var(--hot); }
-.gf-lid .in { transform:translateY(-1px) rotateX(90deg); background:radial-gradient(circle at 5px 5px,#2b313b 0 2px,transparent 3px) 0 0/12px 12px,#14181e; box-shadow:inset 0 0 0 5px #39414e; }
-.gf-lid .lip { left:calc(var(--w)/-2); top:calc(var(--l)*-1); width:var(--w); height:var(--l); transform:translateZ(calc(var(--d)/2)); background:linear-gradient(180deg,#ff8a2b,#e84a08); box-shadow:inset 0 1px 0 #ffc08a; }
-.gf-lid .lip u { position:absolute; left:34px; bottom:-13px; width:24px; height:27px; background:linear-gradient(180deg,#f3f5f8,#98a1ad 45%,#dfe3e8 55%,#79818c); border-radius:3px; box-shadow:0 2px 4px rgba(0,0,0,.5); } .gf-lid .lip u + u { left:auto; right:34px; }
-.gf-bills { position:absolute; left:50%; top:142px; } .gf-bills i { position:absolute; left:-23px; top:-10px; width:46px; height:20px; opacity:0; background:radial-gradient(circle at 50% 50%,#e3eedb 0 6px,transparent 7px),linear-gradient(135deg,#7fae7a,#4c7a50); border:2px solid #cfdcc3; }
-.gf-stage.burst .gf-bills i { animation:gfbill 1.5s calc(.16s + var(--t)) both; }
-@keyframes gfbill { 0% { opacity:0; transform:scale(.4); animation-timing-function:cubic-bezier(.1,.7,.4,1); } 8% { opacity:1; } 45% { opacity:1; transform:translate(calc(var(--dx)*.7),var(--up)) rotate(var(--r)) rotateX(40deg); animation-timing-function:cubic-bezier(.5,0,.8,.6); } 85% { opacity:1; } 100% { opacity:0; transform:translate(var(--dx),130px) rotate(calc(var(--r)*2.4)) rotateX(300deg); } }
-.gf-stage strong { position:absolute; left:0; right:0; bottom:-4px; text-align:center; font:italic 900 74px/1 var(--display); color:var(--gold); text-shadow:0 3px 0 #000, 0 0 22px rgba(0,0,0,.9); font-variant-numeric:tabular-nums; }
+.gf-stage { position:relative; height:300px; } .gf-stage canvas { display:block; height:100%; width:auto; max-width:100%; object-fit:contain; margin:0 auto; }
+.gf-stage strong { position:absolute; left:0; right:0; bottom:0; text-align:center; font:italic 900 74px/1 var(--display); color:var(--gold); text-shadow:0 3px 0 #000, 0 0 22px rgba(0,0,0,.9); font-variant-numeric:tabular-nums; }
 #gift .gf-days b { font-size:20px; } #gift .gf-days .now b { font-size:22px; }
 
-@media (max-width:1099px) and (min-height:501px) { .giftbtn { min-height:54px; } .giftbtn b { font-size:22px; } }
-@media (max-height:680px) and (min-height:501px) { .gf-stage { height:200px; } .gf-case { top:104px; scale:.8; } .gf-bills { top:98px; } #gift .sheet { gap:10px; } }
+/* short computer screens: two buttons side by side, so "Make a room" still fits */
+@media (max-height:760px) and (min-height:501px) and (min-width:901px), (max-height:760px) and (min-height:501px) and (orientation:landscape) {
+  #menu .modes { grid-template-columns:repeat(2,minmax(0,1fr)); } #bCareer, #bPublic, .friends, .err, .go, .tiny, #bMore { grid-column:1/-1; } #bBots, #bSolo, #bDrag, #bGift { gap:8px; padding:6px 9px; min-width:0; } #bBots b, #bSolo b, #bDrag b, #bGift b { font-size:clamp(17px,1.5vw,22px); white-space:nowrap; } #menu #bGift { gap:6px; padding:4px 5px; } #menu #bPublic small { display:none; } #bBots small, #bSolo small, #bDrag small { display:none; } #bBots .ic, #bSolo .ic, #bDrag .ic { width:22px; height:22px; } #bGift img { width:32px; height:25px; margin:0 -3px; } #bGift small { font-size:14px; }
+}
+@media (max-height:680px) and (min-height:501px) { .gf-stage { height:215px; } .gf-stage strong { font-size:60px; } #gift .sheet { gap:10px; } }
 @media (max-height:500px) and (orientation:landscape) {
-  .giftbtn { min-height:48px; margin:calc(8px + var(--st)) calc(12px + var(--sr)) 0 0; padding:4px 12px 4px 8px; gap:8px; } .giftbtn b { font-size:20px; } .giftbtn svg { width:36px; height:32px; }
+  #menu #bGift { gap:6px; padding:2px 5px; } #menu #bGift b { font-size:18px; white-space:nowrap; } #menu #bGift small { display:block; font-size:13px; line-height:1.1; } #menu #bGift img { width:31px; height:24px; margin:0 -3px; } #menu .modes { grid-template-columns:repeat(2,minmax(0,1fr)); } #menu #bDrag b, #menu #bBots b { white-space:nowrap; font-size:21px; }
   #gift .sheet { width:min(720px,100%); display:grid; grid-template-columns:270px minmax(0,1fr); grid-template-rows:auto auto auto auto 1fr; align-content:start; gap:6px 18px; } #gift::after { width:min(720px,100%); }
-  #gift .sheet > * { grid-column:2; } #gift .gf-stage { grid-column:1; grid-row:1/6; height:240px; align-self:center; } .gf-case { top:132px; scale:.78; } .gf-bills { top:124px; } .gf-stage strong { font-size:56px; } .gf-glow { width:270px; }
+  #gift .sheet > * { grid-column:2; } #gift .gf-stage { grid-column:1; grid-row:1/6; height:240px; align-self:center; } .gf-stage strong { font-size:54px; }
   .gf-say { font-size:17px; } #gift .gf-days { grid-template-columns:repeat(4,1fr); } #gift .gf-days div { height:42px; gap:0; } #gift .gf-days div:last-child { grid-column:span 2; } #gift .hint { font-size:15px; line-height:1.2; }
 }
 @media (orientation:portrait) and (max-width:900px) {
-  .giftbtn { grid-area:gap; min-height:50px; margin:8px 12px 0 0; padding:5px 12px 5px 9px; gap:9px; } .giftbtn b { font-size:20px; } .giftbtn svg { width:38px; height:33px; }
+  #menu #bGift { padding:3px 10px; gap:8px; } #menu #bGift b { font-size:23px; white-space:nowrap; } #menu #bGift small { display:block; font-size:14px; line-height:1.1; } #menu #bGift img { width:40px; height:32px; margin:0 -7px; } #menu .modes { grid-template-columns:repeat(2,minmax(0,1fr)); } #menu #bDrag b, #menu #bBots b { white-space:nowrap; } @media (max-width:380px) { #menu .modes b { font-size:22px; } #menu #bGift b { font-size:20px; } #menu .mode.hot b { font-size:36px; } }
   #gift .gf-days { grid-template-columns:repeat(4,1fr); } #gift .gf-days div { height:54px; } #gift .gf-days div:last-child { grid-column:span 2; }
 }
+@media (max-width:700px) and (max-height:500px) and (orientation:landscape) { #menu #bGift { padding-left:10px; } #menu #bGift img { display:none; } }

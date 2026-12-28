@@ -16,15 +16,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:ital,wght@1,800;1,900&family=Sofia+Sans+Semi+Condensed:wght@500..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/ui.css?v=74">
-<link rel="stylesheet" href="css/phone.css?v=74">
-<link rel="stylesheet" href="css/account.css?v=74">
-<link rel="stylesheet" href="css/leagues.css?v=74">
-<link rel="stylesheet" href="css/gift.css?v=74">
-<link rel="stylesheet" href="css/weather.css?v=74">
-<link rel="stylesheet" href="css/garage.css?v=74">
-<link rel="stylesheet" href="css/story.css?v=74">
-<link rel="stylesheet" href="css/drift.css?v=74">
+<link rel="stylesheet" href="css/ui.css?v=75">
+<link rel="stylesheet" href="css/phone.css?v=75">
+<link rel="stylesheet" href="css/account.css?v=75">
+<link rel="stylesheet" href="css/leagues.css?v=75">
+<link rel="stylesheet" href="css/gift.css?v=75">
+<link rel="stylesheet" href="css/weather.css?v=75">
+<link rel="stylesheet" href="css/garage.css?v=75">
+<link rel="stylesheet" href="css/story.css?v=75">
+<link rel="stylesheet" href="css/drift.css?v=75">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 30 2790 690">
@@ -98,6 +98,7 @@
       <button class="mode" id="bBots"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><span><b>Race bots</b><small>3 rivals, 3 levels</small></span></button>
       <button class="mode" id="bSolo"><svg class="ic" aria-hidden="true"><use href="#i-watch"/></svg><span><b>Practice</b><small>Just you and the clock</small></span></button>
       <button class="mode" id="bDrag"><svg class="ic" aria-hidden="true"><use href="#i-drag"/></svg><span><b>Drag Strip</b><small>66, 132 and 330 feet</small></span></button>
+      <button type="button" class="mode giftbtn" id="bGift"><img src="assets/ui/case-s.webp" alt="" width="46" height="36"><span><b>Daily reward</b><small id="gfBtnT"></small></span></button>
       <div class="friends"><span class="lbl">Race your friends</span>
         <button class="btn" id="bCreate">Make a room</button>
         <div class="join"><input type="text" id="joinCode" maxlength="4" placeholder="CODE" aria-label="Room code" autocomplete="off" spellcheck="false" autocapitalize="characters" enterkeyhint="go"><button class="btn" id="bJoin">Join</button></div>
@@ -117,7 +118,6 @@
     <button type="button" class="dock-btn" id="bPickWx"><small>Season</small><b id="dockWx">Clear</b><em id="dockWxSub">Weather &amp; time</em></button>
     <button type="button" class="dock-btn cust" id="bDockCust"><small>Garage</small><b>Customize</b><em>Parts · Paint · Kit</em></button>
   </section>
-  <button type="button" class="giftbtn" id="bGift"><svg viewBox="0 0 46 40" aria-hidden="true"><path fill="none" stroke="#c3cad4" stroke-width="3" d="M16 9V4h14v5"/><path fill="#ff6a1f" d="M3 9h40v9H3z"/><path fill="#39414e" d="M3 19h40v18H3z"/><path fill="#e8ecf1" d="M9 15h6v8H9zM31 15h6v8h-6z"/><path fill="#ffd038" d="M18 24h10v8H18z"/></svg><span><b>Daily reward</b><small id="gfBtnT"></small></span></button>
 </main>
 
 <!-- CAR PICKER POPUP -->
@@ -235,33 +235,33 @@
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/core.js?v=74"></script>
-<script src="js/world.js?v=74"></script>
-<script src="js/people.js?v=74"></script>
-<script src="js/nature.js?v=74"></script>
-<script src="js/places.js?v=74"></script>
-<script src="js/fx.js?v=74"></script>
-<script src="js/cars.js?v=74"></script>
-<script src="js/hud.js?v=74"></script>
-<script src="js/drive.js?v=74"></script>
-<script src="js/audio.js?v=74"></script>
-<script src="js/weather.js?v=74"></script>
-<script src="js/render.js?v=74"></script>
-<script src="js/net.js?v=74"></script>
-<script src="js/bots.js?v=74"></script>
-<script src="js/menu.js?v=74"></script>
-<script src="js/career.js?v=74"></script>
-<script src="js/phone.js?v=74"></script>
-<script src="js/save.js?v=74"></script>
-<script src="js/account.js?v=74"></script>
-<script src="js/events.js?v=74"></script>
-<script src="js/leagues.js?v=74"></script>
-<script src="js/gift.js?v=74"></script>
-<script src="js/garage.js?v=74"></script>
-<script src="js/stops.js?v=74"></script>
-<script src="js/story.js?v=74"></script>
-<script src="js/drift.js?v=74"></script>
-<script src="js/drag.js?v=74"></script>
-<script src="js/main.js?v=74"></script>
+<script src="js/core.js?v=75"></script>
+<script src="js/world.js?v=75"></script>
+<script src="js/people.js?v=75"></script>
+<script src="js/nature.js?v=75"></script>
+<script src="js/places.js?v=75"></script>
+<script src="js/fx.js?v=75"></script>
+<script src="js/cars.js?v=75"></script>
+<script src="js/hud.js?v=75"></script>
+<script src="js/drive.js?v=75"></script>
+<script src="js/audio.js?v=75"></script>
+<script src="js/weather.js?v=75"></script>
+<script src="js/render.js?v=75"></script>
+<script src="js/net.js?v=75"></script>
+<script src="js/bots.js?v=75"></script>
+<script src="js/menu.js?v=75"></script>
+<script src="js/career.js?v=75"></script>
+<script src="js/phone.js?v=75"></script>
+<script src="js/save.js?v=75"></script>
+<script src="js/account.js?v=75"></script>
+<script src="js/events.js?v=75"></script>
+<script src="js/leagues.js?v=75"></script>
+<script src="js/gift.js?v=75"></script>
+<script src="js/garage.js?v=75"></script>
+<script src="js/stops.js?v=75"></script>
+<script src="js/story.js?v=75"></script>
+<script src="js/drift.js?v=75"></script>
+<script src="js/drag.js?v=75"></script>
+<script src="js/main.js?v=75"></script>
 </body>
 </html>
