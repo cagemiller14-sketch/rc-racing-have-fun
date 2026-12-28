@@ -27,7 +27,7 @@ const Shop = (() => {
     <h3 class="bd-h">Bundles</h3><div class="bd-row">${BUNDLES.map(pack).join("")}${UPS}</div>
     <h3 class="bd-h">Money</h3><p class="hint bd-n">Money from packs and bundles is for cars, parts and looks. It can't buy crate keys.</p><div class="bd-row mn-row">${CASH.map(stack).join("")}</div>
     <h3 class="bd-h">Your name</h3><div class="bd-row">${NAME}</div>
-    <div class="acts"><button type="button" class="btn hot" id="spGo">Open crates</button><button type="button" class="btn quiet" id="spBack">${icon("back")}Back</button></div></div></div>`);
+    <div class="acts"><button type="button" class="btn quiet" id="spBack">${icon("back")}Back</button></div></div></div>`);
   PANELS.push("shop"); const el = $("shop"), btn = $("bShop"); let hold = 0;
   const say = t => { $("spSay").textContent = t; };
   // the Upgrade Pack: pick one of your cars and see what five upgrades would do for it
@@ -48,7 +48,7 @@ const Shop = (() => {
   }
   function open() { initAudio(); hold = 0; $("spCar").dataset.k = ""; $("spCar").replaceChildren(); say("Buy a key with the money you win in races."); draw(); show("shop", true); el.querySelector(".sheet").scrollTop = 0; }
   function close() { show("shop", false); if (btn.offsetParent) btn.focus({ preventScroll: true }); }
-  btn.onclick = open; $("spBack").onclick = close; $("spCar").onchange = drawUps; $("spGo").onclick = () => { show("shop", false); Crates.open(); };
+  btn.onclick = open; $("spBack").onclick = close; $("spCar").onchange = drawUps;
   el.addEventListener("click", e => { const b = e.target.closest("button[data-b]"); if (b) buy(b.dataset.b); const o = e.target.closest("button[data-o]"); if (o && performance.now() >= hold) { show("shop", false); Crates.open(); Crates.view(o.dataset.o); } });
   el.addEventListener("keydown", e => { if (e.repeat && /^(Space|Enter)$/.test(e.code)) e.preventDefault(); if (e.key !== "Escape" && e.target.closest("button,select")) e.stopPropagation(); });
   addEventListener("keydown", e => { if (e.key === "Escape" && el.classList.contains("show")) { e.stopImmediatePropagation(); close(); } });
