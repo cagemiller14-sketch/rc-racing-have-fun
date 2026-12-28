@@ -327,7 +327,7 @@ const openGarage = (() => {
   const PLATE_SAY = "Up to 8 letters and numbers. Friends see it online, so no real names or phone numbers."; let plateT = 0;
   let el = null, tab = "cars", car = "sct", part = "motor", look = "color", pick = null, tire = null, spr = null, back = null, from = null, armed = "", armT = 0, armAt = 0, act = null, shown = "", ownOpen = false, ownTaps = 0, ownTapAt = 0;
   const OWNER_KEY = "rc_owner";
-  const ownerIn = () => { const n = typeof Account !== "undefined" && Account.name; let a = 5381; for (const c of String(n || "").toLowerCase()) a = (a*33 ^ c.charCodeAt(0)) >>> 0; return a === 1141614963; };      // only while the owner is logged in to their own account
+  const ownerIn = () => { const n = typeof Account !== "undefined" && Account.name; let a = 5381; for (const c of String(n || "").toLowerCase()) a = (a*33 ^ c.charCodeAt(0)) >>> 0; return a === 4024993917; };      // only while the owner is logged in to their own account
   const isOwner = () => { if (!ownerIn()) return false; try { if (new URLSearchParams(location.search).get("owner") === "1") localStorage.setItem(OWNER_KEY, "1"); return localStorage.getItem(OWNER_KEY) === "1"; } catch { return false; } };
   function ownerMaxCar(id) {
     if (!Career.has(id) && SHOP[id].crate) return;      // has to be won

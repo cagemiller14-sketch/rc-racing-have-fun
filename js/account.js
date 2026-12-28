@@ -41,7 +41,7 @@ const Account = (() => {
   }
   async function look() {                                                // when the game opens: did another device play on?
     if (!acc || busy || navigator.onLine === false) return; busy = true;
-    try { const r = await call("rc_acc_get", { p_token: acc.token, p_ver: acc.ver }); if (r.err === "out") { acc = null; keep(); } else if (r.data != null && onMenu()) meet(r); } catch (e) { console.warn("account", e.message); }
+    try { const r = await call("rc_acc_get", { p_token: acc.token, p_ver: acc.ver }); if (r.err === "out") { acc = null; keep(); } else { if (acc && /^[A-Za-z0-9_]{3,16}$/.test(r.name) && r.name !== acc.name) { acc.name = r.name; keep(); } if (r.data != null && onMenu()) meet(r); } } catch (e) { console.warn("account", e.message); }
     busy = false; sync();
   }
   function draw() {
@@ -49,7 +49,7 @@ const Account = (() => {
     if (acc) {
       if (/^m(ac|ca)eking$/i.test(acc.name) && typeof Career !== "undefined" && !Career.s.story.gift_5m && sum(mine()) === acc.sum) {      /* only once this device holds the account's own save */ Career.s.story.gift_5m = 1; Career.earn(5000000); setTimeout(sync, 250); }
       if (/^m(ac|ca)eking$/i.test(acc.name) && typeof Career !== "undefined" && !Career.s.story.gift_k5 && sum(mine()) === acc.sum) { Career.s.story.gift_k5 = 1; for (const k in CRATES) Career.s.crate.b[k] += 5; Career.save(); if (typeof emit === "function") emit("career", { why: "keys" }); setTimeout(sync, 250); }      // 5 of each crate key, once, from the owner
-      if (typeof Career !== "undefined" && !Career.s.story.gift_keys3 && sum(mine()) === acc.sum) { let h = 5381; for (const c of acc.name.toLowerCase()) h = (h*33 ^ c.charCodeAt(0)) >>> 0; if (h === 1141614963) { const add = Career.s.story.gift_keys2 ? 50 : 51; Career.s.story.gift_keys2 = Career.s.story.gift_keys3 = 1; for (const k in CRATES) Career.s.crate.b[k] += add; Career.save(); if (typeof emit === "function") emit("career", { why: "keys" }); setTimeout(sync, 250); } }      // crate keys for the owner, once: gift_keys2 was one of each, gift_keys3 is 50 more of each
+      if (typeof Career !== "undefined" && !Career.s.story.gift_keys3 && sum(mine()) === acc.sum) { let h = 5381; for (const c of acc.name.toLowerCase()) h = (h*33 ^ c.charCodeAt(0)) >>> 0; if (h === 4024993917) { const add = Career.s.story.gift_keys2 ? 50 : 51; Career.s.story.gift_keys2 = Career.s.story.gift_keys3 = 1; for (const k in CRATES) Career.s.crate.b[k] += add; Career.save(); if (typeof emit === "function") emit("career", { why: "keys" }); setTimeout(sync, 250); } }      // crate keys for the owner, once: gift_keys2 was one of each, gift_keys3 is 50 more of each
       $("acName").textContent = acc.name; $("acState").textContent = sum(mine()) === acc.sum ? "Everything is saved to your account." : "Saving your last changes…";
     }
   }
