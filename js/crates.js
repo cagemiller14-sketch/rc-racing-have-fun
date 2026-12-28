@@ -1,7 +1,7 @@
 "use strict";
 // Crates on the main menu. You win keys in career races and every crate needs its own key. A key opens the crate and spins its prize wheel.
 // Prizes and chances: CRATES, Career.prizes and Career.openCrate in js/career.js. The prize is saved before the wheel starts, so closing the page never loses it.
-// Pictures in assets/ui: crate-*.webp (12 of each crate opening, 4 in a row), wheel-*.webp (metal ring and hub), wheel-pin.webp, wedge.webp.
+// Pictures in assets/ui: crate-*.webp (12 of each crate opening, 4 in a row), wheel-*.webp (metal ring and hub), wheel-pin.webp, and the prize cars wedge.webp, rboss.webp and fang.webp.
 const Crates = (() => {
   const IDS = Object.keys(CRATES), FR = 12, FW = 354, FH = 378, TAU = Math.PI*2, N = 720, img = {};
   const GOAL = `<div class="cb-goal"><span></span><b></b><i><u></u></i></div>`;
@@ -66,7 +66,7 @@ const Crates = (() => {
   function drawCards() { for (const k of IDS) { const box = $("cb-" + k), P = Career.prizes(k), top = Math.max(...P.filter(g => g.t === "cash").map(g => g.pay)), car = P.find(g => g.t === "car"), b = box.querySelector("button"); box.querySelector(".cb-key u").style.transform = "scaleX(" + drawKey(box, k) + ")"; box.querySelector(".cb-in").innerHTML = `<em>Mystery prize</em><b>Up to ${money(top)}</b>` + (car ? `<span>or a ${esc(carById(car.id).name)}</span><small>Car chance: ${odds(car.p)}</small>` : ""); b.classList.toggle("hot", Career.crateKeys(k) > 0); crate(box.querySelector("canvas"), k, 0); } drawBtn(); }
   function drawView() {
     const k = cur, n = Career.crateKeys(k), g = won, V = $("cw"); drawKey(V, k); V.classList.toggle("won", !!g && !spinning); V.classList.toggle("bigwin", !!g && g.t === "car" && !spinning); $("cwKey").src = "assets/ui/key-" + k + ".webp";
-    $("cwSay").innerHTML = spinning ? `<em>Good luck!</em><b>Spinning...</b>` : g ? `<em>You got</em>${g.t === "car" ? '<img src="assets/ui/wedge.webp" alt="" width="640" height="300">' : ""}<b>${esc(thing(g))}</b><span>${esc(about(g))}</span>${g.bonus ? `<strong>${Career.s.crate.n[k]} opened! Bonus: ${gift(g.bonus)}</strong>` : ""}` : `<em>${CRATES[k].name}</em><b>What will you get?</b>`;
+    $("cwSay").innerHTML = spinning ? `<em>Good luck!</em><b>Spinning...</b>` : g ? `<em>You got</em>${g.t === "car" ? `<img src="assets/ui/${g.id}.webp" alt="" width="640" height="300">` : ""}<b>${esc(thing(g))}</b><span>${esc(about(g))}</span>${g.bonus ? `<strong>${Career.s.crate.n[k]} opened! Bonus: ${gift(g.bonus)}</strong>` : ""}` : `<em>${CRATES[k].name}</em><b>What will you get?</b>`;
     $("cwList").innerHTML = all.map((x, i) => `<li class="p-${x.t}${g && !spinning && g.at === i ? " on" : ""}"><span>${esc(thing(x))}</span><b>${odds(x.p)}</b></li>`).join("");
     const go = $("cwGo"), use = $("cwUse"); go.disabled = spinning || !n; go.classList.toggle("hot", !go.disabled); go.textContent = spinning ? "Spinning" : !n ? "Needs a key" : g ? "Spin again" : "Use key";
     const u = !spinning && g ? g.t === "wheel" ? "Put them on" : g.t === "paint" ? "Put it on" : g.t === "car" ? "Drive it" : "" : ""; use.hidden = !u; use.textContent = u;

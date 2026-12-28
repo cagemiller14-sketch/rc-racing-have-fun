@@ -419,7 +419,7 @@ const Story = (() => {
   // your own cars that belong on this track, the best one first. The car you are in is always in the list
   const fitKind = id => ({ dirt: "dirt", drift: "drift" })[SHOP[id].cls] || (homeSprings(id) === "low" ? "street" : "dirt");
   function carPicks(ev) {
-    const k = surf(ev.track).k, rate = id => Career.stats(id).rating, all = Object.keys(SHOP).filter(Career.exists), fit = all.filter(id => Career.has(id) && fitKind(id) === k).sort((a, b) => rate(b) - rate(a)), next = all.filter(id => !Career.has(id) && fitKind(id) === k && SHOP[id].price > 0).sort((a, b) => SHOP[a].price - SHOP[b].price)[0];
+    const k = surf(ev.track).k, rate = id => Career.stats(id).rating, all = Object.keys(SHOP).filter(Career.exists), fit = all.filter(id => Career.has(id) && fitKind(id) === k).sort((a, b) => rate(b) - rate(a)), next = all.filter(id => !Career.has(id) && fitKind(id) === k && SHOP[id].price > 0 && !SHOP[id].crate).sort((a, b) => SHOP[a].price - SHOP[b].price)[0];
     return { k, fit, list: fit.includes(ev.car) ? fit : [ev.car, ...fit], next };
   }
   function pickCar(id) {

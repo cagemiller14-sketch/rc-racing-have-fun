@@ -116,7 +116,7 @@ const Leagues = (() => {
       function ask(card) { const old = CUPS.find(q => q.id === d.run.cup); card.querySelector(".btn").replaceWith(Object.assign(document.createElement("div"), { className: "lg-ask" })); const a = card.querySelector(".lg-ask"); a.innerHTML = "<p>This stops your " + old.name + ".</p>"; a.append(btn("sm", "OK, start", () => { begin(cur, i); screen(cur, "table"); }), btn("sm quiet", "No", () => draw())); a.querySelector(".btn").focus(); }
     });
     body.appendChild(grid);
-    if (!own) { const p = document.createElement("div"); p.className = "lg-buy"; p.innerHTML = "<span>" + esc(carById(cur).name) + " costs <b>" + money(SHOP[cur].price) + "</b>. Buy it in the garage to drive its league.</span>"; if (typeof openGarage === "function") p.appendChild(btn("hot", "Garage", () => { show("leagues", false); openGarage(cur, () => screen(cur, "cups")); })); body.appendChild(p); }
+    if (!own) { const p = document.createElement("div"); p.className = "lg-buy"; p.innerHTML = "<span>" + esc(carById(cur).name) + (SHOP[cur].crate ? " is only in the <b>" + CRATES[SHOP[cur].crate].name + "</b>. Win it to drive its league.</span>" : " costs <b>" + money(SHOP[cur].price) + "</b>. Buy it in the garage to drive its league.</span>"); if (typeof openGarage === "function") p.appendChild(btn("hot", "Garage", () => { show("leagues", false); openGarage(cur, () => screen(cur, "cups")); })); body.appendChild(p); }
   }
   function standings() {
     const d = data(cur), run = d.run, ci = CUPS.findIndex(q => q.id === run.cup), c = CUPS[ci], rows = table(run), over = run.over; head.textContent = c.name;
@@ -156,7 +156,7 @@ const Daily = (() => {
   function eventFor(day) {
     const r = seededRandom("rc-daily-" + day), types = ["race", "clock", "knock", "jump", "duel"], no = dayNo(day), type = types[((no % 5) + 5) % 5], pool = TRACKS.filter(t => t.kind !== "drift" && t.kind !== "drag"), t = pool[r()*pool.length | 0], names = seededShuffle(LEAGUE_DRIVERS, r);
     let wx = typeof setWeather === "function" ? ["clear", "clear", "rain", "night"][r()*4 | 0] : "clear"; if (t.theme === "snow" && wx === "rain") wx = "snow";
-    const ratio = { race: [1.03, 1.07, 1.11, 1.16], duel: [1.03], knock: [1.04, 1.08, 1.12, 1.17] }[type] || [], cars = seededShuffle(CARS.map(c => c.id).filter(id => (SHOP[id] || {}).cls === "dirt"), r);
+    const ratio = { race: [1.03, 1.07, 1.11, 1.16], duel: [1.03], knock: [1.04, 1.08, 1.12, 1.17] }[type] || [], cars = seededShuffle(CARS.map(c => c.id).filter(id => (SHOP[id] || {}).cls === "dirt" && !SHOP[id].crate), r);
     return { id: "daily_" + day, name: "Daily challenge", type, track: t.id, wx, laps: type === "knock" ? 4 : type === "clock" ? 2 : 3, car: "sct", cap: 0, ref: 0, prize: 70, rivals: ratio.map((q, i) => ({ name: names[i], color: BOT_COLORS[i], car: cars[i % cars.length], skill: 0.8, ratio: q })),
       extra: win => win && !info(day).done ? [["Daily bonus, day " + info(day).next, reward(info(day).next)]] : [], done() { openDaily(); }, back() { openDaily(); } };
   }

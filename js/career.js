@@ -9,6 +9,8 @@ const SHOP = {      // price, class (for leagues), how much its parts cost compa
   sct: { price: 0, cls: "dirt", k: 1 }, buggy: { price: 1500, cls: "dirt", k: 1.1 }, stadium: { price: 2400, cls: "dirt", k: 1.2 }, rally: { price: 3400, cls: "dirt", k: 1.3 }, truggy: { price: 4500, cls: "dirt", k: 1.4 }, monster: { price: 5500, cls: "dirt", k: 1.4 }, layerup: { price: 45000, cls: "super", k: 2.5 }, supra: { price: 0, cls: "drift", k: 2.5 }, jesko: { price: 75000, cls: "super", k: 2.8 }, chiron: { price: 100000, cls: "super", k: 3.0 },
   baja: { price: 8500, cls: "super", k: 1.8 }, rail: { price: 11500, cls: "super", k: 2 }, muscle: { price: 15000, cls: "super", k: 2.3 }, hyper: { price: 21000, cls: "super", k: 2.7 }, formula: { price: 28000, cls: "super", k: 3.1 }, volt: { price: 40000, cls: "super", k: 3.6 }, night: { price: 34000, cls: "super", k: 3.3 },
   slide: { price: 6000, cls: "drift", k: 1.5 }, roadster: { price: 7500, cls: "drift", k: 1.6 }, wagon: { price: 9000, cls: "drift", k: 1.7 }, burnout: { price: 12000, cls: "drift", k: 2 }, hauler: { price: 10500, cls: "drift", k: 1.9 }, ratrod: { price: 14000, cls: "drift", k: 2.1 }, bigrig: { price: 18000, cls: "drift", k: 2.4 }, slayer: { price: 26000, cls: "drift", k: 2.9 }, midnight: { price: 16000, cls: "drift", k: 2.3 }, viking: { price: 50000, cls: "drift", k: 3.4 }, turbo: { price: 22000, cls: "drift", k: 2.6 }, copper: { price: 20000, cls: "drift", k: 2.5 }, wedge: { price: 20000, cls: "drift", k: 2.5 },
+  fang: { price: 150000, cls: "super", k: 3.4, crate: "legend" },      // crate: not for sale, only a prize in that crate
+  rboss: { price: 60000, cls: "dirt", k: 2.8, crate: "elite" },
 };
 const PARTS = [      // six steps each: 0 = the part the car comes with. Every step costs a bit more than double the last one
   { id: "motor", name: "Motor", does: "Speeds up faster", lv: ["Stock 21.5", "Sport 17.5", "Race 13.5", "Pro 8.5", "Mod 6.5", "Factory 4.5"], base: 300 },
@@ -83,8 +85,8 @@ const CRATES = {
   street: { name: "Street Crate", key: "Street Key", wins: 5, was: [3, 3], free: 1, wheel: 4, sub: 250, goal: { n: 50, key: "pro" }, spin: [["cash", 150, 100], ["look", 130], ["cash", 250, 200], ["wheel", 100], ["cash", 220, 400], ["key", 69], ["cash", 80, 800], ["car", 1]] },
   pro: { name: "Pro Crate", key: "Pro Key", wins: 20, was: [10, 15], free: 0, wheel: 5, paint: 19, sub: 900, goal: { n: 20, key: "champ" }, spin: [["cash", 270, 400], ["tire", 80], ["cash", 240, 700], ["wheel", 100], ["cash", 120, 1200], ["up", 60, 1], ["key", 50], ["cash", 37, 2500], ["paint", 40], ["car", 3]] },
   champ: { name: "Champion Crate", key: "Champion Key", wins: 40, was: [25, 30], free: 0, wheel: 6, paint: 20, sub: 3000, goal: { n: 10, pay: 10000 }, spin: [["cash", 255, 1500], ["springs", 70], ["cash", 225, 2500], ["wheel", 130], ["cash", 120, 4000], ["up", 70, 3], ["key", 40], ["cash", 30, 8000], ["paint", 50], ["car", 10]] },
-  elite: { name: "Elite Crate", key: "Elite Key", wins: 60, free: 0, wheel: 7, paint: 21, sub: 6000, carPay: 15000, goal: { n: 10, key: "legend" }, spin: [["cash", 250, 4000], ["springs", 62], ["cash", 220, 7000], ["wheel", 130], ["cash", 110, 12000], ["up", 80, 5], ["key", 40], ["cash", 28, 25000], ["paint", 60], ["car", 20]] },
-  legend: { name: "Legend Crate", key: "Legend Key", wins: 100, free: 0, wheel: 8, paint: 22, sub: 15000, carPay: 40000, goal: { n: 5, pay: 50000 }, spin: [["cash", 250, 10000], ["wheel", 140], ["cash", 210, 18000], ["up", 90, 8], ["cash", 110, 30000], ["key", 50], ["cash", 30, 75000], ["paint", 80], ["car", 40]] },
+  elite: { name: "Elite Crate", key: "Elite Key", wins: 60, free: 0, wheel: 7, paint: 21, sub: 6000, car: "rboss", carPay: 15000, goal: { n: 10, key: "legend" }, spin: [["cash", 250, 4000], ["springs", 62], ["cash", 220, 7000], ["wheel", 130], ["cash", 110, 12000], ["up", 80, 5], ["key", 40], ["cash", 28, 25000], ["paint", 60], ["car", 20]] },
+  legend: { name: "Legend Crate", key: "Legend Key", wins: 100, free: 0, wheel: 8, paint: 22, sub: 15000, car: "fang", carPay: 40000, goal: { n: 5, pay: 50000 }, spin: [["cash", 250, 10000], ["wheel", 140], ["cash", 210, 18000], ["up", 90, 8], ["cash", 110, 30000], ["key", 50], ["cash", 30, 75000], ["paint", 80], ["car", 40]] },
 };
 const Career = (() => {
   // wheels out of a crate fit every car you own
@@ -164,7 +166,7 @@ const Career = (() => {
   const special = part => { const n = REWARDS.findIndex(q => q && q.part === part); return n > 0 && hasReward(n) ? { n, name: REWARDS[n].name } : null; };
   function reward(n) { if (!REWARDS[n] || s.got["c" + n]) return null; s.got["c" + n] = 1; save(); return REWARDS[n]; }
   function wear(id, k, n) { const c = s.cars[id]; if (!c || k !== "paint" && k !== "kit" || !Number.isInteger(n) || n && !(k === "paint" ? hasPaint(n) : hasReward(n))) return false; c.look[k] = n; if (typeof me !== "undefined" && !ev && me.car === id) { me.look = { ...c.look }; if (typeof recolorMine === "function") recolorMine(); } save(); return true; }
-  function buyCar(id) { if (!own(SHOP, id) || !exists(id) || has(id) || s.money < SHOP[id].price) return false; s.cars[id] = newCar(id); crateWheels(s); s.cars[id].color = COLORS[Object.keys(s.cars).length % COLORS.length]; s.car = id; if (typeof me !== "undefined" && !ev) { me.car = id; me.look = { ...s.cars[id].look }; lsSet("rc_car", id); if (typeof recolorMine === "function") recolorMine(); } return pay(SHOP[id].price); }
+  function buyCar(id) { if (!own(SHOP, id) || SHOP[id].crate || !exists(id) || has(id) || s.money < SHOP[id].price) return false; s.cars[id] = newCar(id); crateWheels(s); s.cars[id].color = COLORS[Object.keys(s.cars).length % COLORS.length]; s.car = id; if (typeof me !== "undefined" && !ev) { me.car = id; me.look = { ...s.cars[id].look }; lsSet("rc_car", id); if (typeof recolorMine === "function") recolorMine(); } return pay(SHOP[id].price); }
   function buyPart(id, part) { const c = s.cars[id]; if (!c || !partById(part)) return false; const lv = c.parts[part] + 1; if (lv > PART_MAX || !stepOpen(lv) || s.money < partPrice(id, part, lv)) return false; c.parts[part] = lv; delete c.fit[part]; c.useParts = true; setQuick(true, id); return pay(partPrice(id, part, lv)); }
   function fitPart(id, part, lv) { const c = s.cars[id]; if (!c || !partById(part) || !Number.isInteger(lv) || lv < 0 || lv > c.parts[part]) return false; if (lv === c.parts[part]) delete c.fit[part]; else c.fit[part] = lv; c.useParts = true; setQuick(true, id); save(); return true; }      // swap to any level you own, free
   const setupIs = (id, k) => { const c = s.cars[id], S = SETUPS[k]; return !!c && c.tire === S.tire && c.springs === bestSprings(c.springSets, k === "dirt") && Math.abs(c.gear - S.gear) < 0.01 && !Object.keys(c.fit).length; };
@@ -285,7 +287,7 @@ const Career = (() => {
       const cash = pay => ({ t: "cash", p, pay });
       if (t === "cash") return cash(v);
       if (t === "key") return { t, p, key: k };
-      if (t === "car") return has(CRATE_CAR) || !exists(CRATE_CAR) ? cash(Q.carPay || CRATE_CAR_PAY) : { t, p, id: CRATE_CAR };
+      if (t === "car") { const w = Q.car || CRATE_CAR; return has(w) || !exists(w) ? cash(Q.carPay || CRATE_CAR_PAY) : { t, p, id: w }; }
       if (t === "wheel") return s.crate.g[k] ? cash(Q.sub) : { t, p, wheel: Q.wheel };
       if (t === "paint") return s.crate.p[k] ? cash(Q.sub) : { t, p, paint: Q.paint };
       if (t === "look") for (const l of ["stripe", "body", "wing"]) for (let i = 1; i < LOOKS[l].price.length; i++) if (!c.looks[l].includes(i)) return { t, p, car: id, look: l, i };
@@ -303,7 +305,7 @@ const Career = (() => {
     if (g.t === "key") s.crate.b[k]++;
     if (g.t === "wheel") { s.crate.g[k] = 1; crateWheels(s); }
     if (g.t === "paint") s.crate.p[k] = 1;
-    if (g.t === "car") { s.cars[g.id] = newCar(g.id); s.cars[g.id].color = COLORS[Object.keys(s.cars).length % COLORS.length]; crateWheels(s); }
+    if (g.t === "car") { s.cars[g.id] = newCar(g.id); s.cars[g.id].color = ({ fang: "#1fae5a", rboss: "#f08a1f" })[g.id] || COLORS[Object.keys(s.cars).length % COLORS.length]; crateWheels(s); }
     if (g.look) c.looks[g.look].push(g.i); if (g.tire) c.tires.push(g.tire); if (g.springs) c.springSets.push(g.springs); if (g.ups) for (const u of g.ups) c.parts[u]++;
     const G = CRATES[k].goal, bonus = s.crate.n[k] % G.n === 0 ? G : null, cash = (g.pay || 0) + (bonus && bonus.pay || 0); if (bonus && bonus.key) s.crate.b[bonus.key]++;
     if (cash) { s.crate.sum += cash; earn(cash); } else save();

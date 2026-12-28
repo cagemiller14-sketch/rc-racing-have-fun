@@ -315,6 +315,7 @@ const openGarage = (() => {
   const ownerIn = () => { const n = typeof Account !== "undefined" && Account.name; let a = 5381; for (const c of String(n || "").toLowerCase()) a = (a*33 ^ c.charCodeAt(0)) >>> 0; return a === 1141614963; };      // only while the owner is logged in to their own account
   const isOwner = () => { if (!ownerIn()) return false; try { if (new URLSearchParams(location.search).get("owner") === "1") localStorage.setItem(OWNER_KEY, "1"); return localStorage.getItem(OWNER_KEY) === "1"; } catch { return false; } };
   function ownerMaxCar(id) {
+    if (!Career.has(id) && SHOP[id].crate) return;      // has to be won
     if (!Career.has(id)) { const c = Career.s.cars[id] = { parts: Object.fromEntries(PARTS.map(p => [p.id, PART_MAX])), fit: {}, gear: 0.75, tire: SHOP[id].cls === "drift" ? "drift" : homeSprings(id) === "low" ? "road" : "dirt", tires: Object.keys(TIRE_TYPES), springs: homeSprings(id), springSets: Object.keys(SPRINGS), useParts: true, color: COLORS[0], look: { wheels: 0, body: 0, wing: 0, stripe: 0, paint: 0, kit: 0 }, looks: { wheels: [0,1,2,3], body: [0,1,2,3], wing: [0,1,2], stripe: [0,1,2,3] } }; if (!c) return; }
     const c = Career.mine(id);
     for (const p of PARTS) c.parts[p.id] = PART_MAX;
@@ -324,7 +325,7 @@ const openGarage = (() => {
   function ownerAct(cmd) {
     if (!isOwner()) return;
     if (cmd === "toggle") { ownOpen = !ownOpen; drawOwner(); return; }
-    if (cmd === "maxcar") { ownerMaxCar(car); Career.setQuick(true, car); Career.save(); flashBuy(); Garage.spin(); Garage.burst(); draw(); return; }
+    if (cmd === "maxcar") { if (!Career.has(car) && SHOP[car].crate) return; ownerMaxCar(car); Career.setQuick(true, car); Career.save(); flashBuy(); Garage.spin(); Garage.burst(); draw(); return; }
     if (cmd === "maxall") { for (const id of Object.keys(SHOP)) if (Career.exists(id)) ownerMaxCar(id); Career.save(); flashBuy(); Garage.spin(); Garage.burst(); draw(); return; }
     if (cmd === "unlock") { for (let i = 1; i < REWARDS.length; i++) Career.s.got["c" + i] = 1; Career.s.story = { ...Career.s.story, s2: 1, sea: 2 }; Career.save(); flashBuy(); draw(); return; }
     if (cmd === "cash") { Career.earn(100000); flashBuy(); draw(); return; }
@@ -362,7 +363,7 @@ const openGarage = (() => {
   function sync(how) {                                       // rebuild the 3D car only when something on it changed
     const w = wear(), c = mine(), key = JSON.stringify([car, w, myPlate()]); if (key !== shown || !Garage.R.car) { const swapCar = !Garage.R.car || Garage.R.car.id !== car; shown = key; Garage.setCar(car, w.color, w.look, c ? Career.worn(c) : Object.fromEntries(PARTS.map(p => [p.id, 0])), c ? c.tire : homeTire(car), swapCar ? "drop" : how || "keep"); }
     if (Garage.R.car) Garage.R.car.m.lift = springLift(car, c ? (tab === "parts" && part === "shocks" && spr) || c.springs : homeSprings(car));
-    Garage.dim(!c && Career.s.money < SHOP[car].price);
+    Garage.dim(!c && !SHOP[car].crate && Career.s.money < SHOP[car].price);
     Garage.R.back = tab === "looks" && look === "plate";
     if (tab === "parts" && c) {
       const lv = c.parts[part], showLv = lv < PART_MAX ? lv + 1 : Career.worn(c)[part];
@@ -371,11 +372,11 @@ const openGarage = (() => {
   }
 
   // ---------- drawing the panel ----------
-  const need = n => "You need " + money(n - Career.s.money) + " more";
+  const won = i => SHOP[i].crate && CRATES[SHOP[i].crate], need = n => "You need " + money(n - Career.s.money) + " more";
   function action() {                                       // the one big button at the bottom
     const c = mine(), M = Career.s.money, buy = (key, what, price, run, note) => M < price ? { key, no: need(price), note: "Win races to earn money." } : { key, buy: true, text: what, price, run, note };
-    if (tab === "cars") return !c ? buy("car-" + car, "Buy", SHOP[car].price, buyCar) : Career.s.car === car ? { key: "drive", done: "You drive this one" } : { key: "drive", text: "Drive this one", run: () => { Career.s.car = car; me.car = car; lsSet("rc_car", car); Career.save(); recolorMine(); Garage.spin(); uiSound("start"); draw(); } };
-    if (!c) return { key: "goto", text: "Buy this car first", run: () => go("cars") };
+    if (tab === "cars") return !c && won(car) ? { key: "crate-" + car, no: "Only in the " + won(car).name, note: "Win races to get its key, then spin the wheel." } : !c ? buy("car-" + car, "Buy", SHOP[car].price, buyCar) : Career.s.car === car ? { key: "drive", done: "You drive this one" } : { key: "drive", text: "Drive this one", run: () => { Career.s.car = car; me.car = car; lsSet("rc_car", car); Career.save(); recolorMine(); Garage.spin(); uiSound("start"); draw(); } };
+    if (!c) return { key: "goto", text: won(car) ? "Win this car first" : "Buy this car first", run: () => go("cars") };
     if (tab === "parts") {
       if (part === "shocks" && spr && spr !== c.springs) return buy("spr-" + spr, "Buy " + SPRINGS[spr].name.toLowerCase(), springPrice(car), () => fitSprings(spr));
       if (part === "tires" && tire && tire !== c.tire) { const t = TIRE_TYPES[tire]; return buy("tire-" + tire, "Buy " + t.name, tirePrice(car, tire), () => fitTire(tire)); }
@@ -398,9 +399,9 @@ const openGarage = (() => {
     const c = mine(), P = Career.s.money; let h = "";
     if (tab === "cars") for (const k in CLS) {
       const ids = Object.keys(SHOP).filter(i => SHOP[i].cls === k && Career.exists(i)).sort((a, b) => SHOP[a].price - SHOP[b].price); if (!ids.length) continue;
-      h += `<h3>${CLS[k][0]}<small>${CLS[k][1]}</small></h3><div class="g-cars">` + ids.map(i => { const own = Career.has(i), can = P >= SHOP[i].price; return `<button type="button" data-k="car-${i}" class="g-car${i === car ? " on" : ""}${own ? " own" : can ? "" : " lock"}" aria-pressed="${i === car}" ${own ? `style="--c:${carById(i).fixedColor ? "#19d3f3" : Career.mine(i).color}"` : ""}>${CAR_SVG(i)}<b>${esc(nameOf(i))}</b><span>${own ? i === Career.s.car ? icon("check") + "Driving" : "Yours" : money(SHOP[i].price)}</span></button>`; }).join("") + "</div>";
+      h += `<h3>${CLS[k][0]}<small>${CLS[k][1]}</small></h3><div class="g-cars">` + ids.map(i => { const own = Career.has(i), can = won(i) || P >= SHOP[i].price; return `<button type="button" data-k="car-${i}" class="g-car${i === car ? " on" : ""}${own ? " own" : can ? "" : " lock"}" aria-pressed="${i === car}" ${own ? `style="--c:${carById(i).fixedColor ? "#19d3f3" : Career.mine(i).color}"` : ""}>${CAR_SVG(i)}<b>${esc(nameOf(i))}</b><span>${own ? i === Career.s.car ? icon("check") + "Driving" : "Yours" : won(i) ? won(i).name : money(SHOP[i].price)}</span></button>`; }).join("") + "</div>";
     }
-    else if (!c) h = `<p class="hint g-empty">The ${esc(nameOf(car))} is not yours yet. Buy it, then you can change its ${tab === "parts" ? "parts" : "looks"}.</p>`;
+    else if (!c) h = `<p class="hint g-empty">The ${esc(nameOf(car))} is not yours yet. ${won(car) ? "Win it in the " + won(car).name : "Buy it"}, then you can change its ${tab === "parts" ? "parts" : "looks"}.</p>`;
     else if (tab === "parts") {
       h = `<h3>Best for<small>One press changes the parts</small></h3><div class="g-sets">` + Object.keys(SETUPS).map(k => `<button type="button" data-k="set-${k}" class="${Career.setupIs(car, k) ? "on" : ""}" aria-pressed="${Career.setupIs(car, k)}" aria-label="Best for ${SETUPS[k].name.toLowerCase()}">${SETUPS[k].name}</button>`).join("") + `</div><div class="g-parts">` + PARTS.map(p => { const lv = Career.worn(c)[p.id]; return `<button type="button" data-k="part-${p.id}" class="g-part${p.id === part ? " on" : ""}" aria-pressed="${p.id === part}">${pic(p.id)}<span><b>${esc(p.short || p.name)}</b><small>${esc(p.lv[lv])}</small></span><i class="pips" aria-label="Step ${lv + 1} of ${PART_MAX + 1}">${p.lv.map((_, i) => `<s class="${i <= lv ? "f" : ""}"></s>`).join("")}</i></button>`; }).join("") + "</div>";
       const p = partById(part), lv = c.parts[part], on2 = Career.worn(c)[part]; h += `<div class="g-det"><p class="g-does"><b>${esc(p.does)}.</b> ${esc(MORE[part])}</p><div class="g-steps">` + p.lv.map((n, i) => i <= lv ? `<button type="button" data-k="fit-${i}" class="${i === on2 ? "now on" : "past"}" aria-pressed="${i === on2}"><b>${esc(n)}</b><small>${i === on2 ? "On the car" : "Put on"}</small></button>` : `<div class="${i === lv + 1 ? "next" : ""}"><b>${esc(n)}</b><small>${Career.stepOpen(i) ? money(Career.partPrice(car, part, i)) : esc("In " + Career.stepWhere(i))}</small></div>`).join("") + "</div>" + special(part) + (lv ? `<p class="hint">Swap between the parts you own for free.</p>` : "");
