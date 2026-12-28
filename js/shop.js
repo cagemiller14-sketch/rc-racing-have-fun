@@ -4,8 +4,15 @@
 const Shop = (() => {
   const IDS = Object.keys(KEY_PRICE), n0 = n => n.toLocaleString("en-US");
   const card = k => `<section class="sp ${k}" data-k="${k}"><img src="assets/ui/key-${k}.webp" alt="" width="144" height="120"><div class="sp-t"><h3>${CRATES[k].key}</h3><p></p></div><button type="button" class="btn" data-b="${k}"></button></section>`;
+  // Bundles: only shown for now. They can't be bought until payments are set up and the owner's parent has said yes. No keys or game money in them, because crates are luck.
+  const BUNDLES = [
+    { car: "fang", name: "Nitro Fang Bundle", has: ["Purple Blade wheels", "Purple Venom paint"] },
+    { car: "turbo", name: "Drift Bundle", has: ["Gold wheels and a big wing", "Carbon finish, lightning stripes"] },
+    { car: "hyper", name: "Street Bundle", has: ["White wheels and a sport wing", "Metallic finish, checkers"] }];
+  const pack = q => `<section class="bd ${q.car}"><img src="assets/ui/bundle-${q.car}.webp" alt="" width="560" height="340" loading="lazy"><h3>${q.name}</h3><ul>${[carById(q.car).name + " car", ...q.has].map(x => `<li>${x}</li>`).join("")}</ul><p>Coming soon</p></section>`;
   document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="shop" role="dialog" aria-label="Shop"><div class="sheet"><div class="sp-top"><h2>Shop</h2><strong class="sp-cash" id="spCash"></strong></div><p class="hint" id="spSay" aria-live="polite"></p>
     <div class="sp-row">${IDS.map(card).join("")}</div>
+    <h3 class="bd-h">Bundles</h3><div class="bd-row">${BUNDLES.map(pack).join("")}</div>
     <div class="acts"><button type="button" class="btn hot" id="spGo">Open crates</button><button type="button" class="btn quiet" id="spBack">${icon("back")}Back</button></div></div></div>`);
   PANELS.push("shop"); const el = $("shop"), btn = $("bShop"); let hold = 0;
   const say = t => { $("spSay").textContent = t; };
