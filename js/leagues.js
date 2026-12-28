@@ -103,7 +103,7 @@ const Leagues = (() => {
   function cupsView() {
     head.textContent = "Leagues"; const list = cars().sort((a, b) => Career.has(b) - Career.has(a));
     const row = document.createElement("div"); row.className = "lg-cars"; row.setAttribute("role", "group"); row.setAttribute("aria-label", "Car");
-    for (const id of list) { const d = data(id), b = document.createElement("button"), own = Career.has(id); b.type = "button"; b.className = "lg-car" + (id === cur ? " on" : "") + (own ? "" : " no"); b.setAttribute("aria-pressed", id === cur); b.style.setProperty("--mine", own ? Career.mine(id).color : "#5a626c");
+    for (const id of list) { const d = data(id), b = document.createElement("button"), own = Career.has(id); b.type = "button"; b.className = "lg-car" + (id === cur ? " on" : "") + (own ? "" : " no"); b.setAttribute("aria-pressed", id === cur); b.style.setProperty("--mine", own ? seeColor(Career.mine(id).color) : "#5a626c");
       b.innerHTML = CAR_SVG(id) + "<b>" + esc(carById(id).name) + "</b><span>" + CUPS.map((c, i) => `<i class="t${i}${d.best[c.id] === 1 ? " got" : ""}"></i>`).join("") + "</span>"; b.onclick = () => { cur = id; draw(); const n = body.querySelector(".lg-car.on"); if (n) n.focus({ preventScroll: true }); }; row.appendChild(b); }
     body.appendChild(row); setTimeout(() => { const n = row.querySelector(".on"); if (n) row.scrollLeft = n.offsetLeft - row.clientWidth/2 + n.clientWidth/2; }, 0);
     const d = data(cur), own = Career.has(cur), grid = document.createElement("div"); grid.className = "lg-cups";

@@ -45,7 +45,7 @@ function drawMinimap() {
   c.strokeStyle = "#ff6a1f"; c.lineWidth = 4.5; for (const f of FEAT) { const a = T[(f.i + 2) % N], b = T[(f.i + 12) % N]; c.beginPath(); c.moveTo(X(a.x), Y(a.y)); c.lineTo(X(b.x), Y(b.y)); c.stroke(); }
   const t0 = T[0], nx = -Math.sin(t0.a)*8, ny = Math.cos(t0.a)*8;
   c.strokeStyle = "#101215"; c.lineWidth = 5; c.beginPath(); c.moveTo(X(t0.x) - nx, Y(t0.y) - ny); c.lineTo(X(t0.x) + nx, Y(t0.y) + ny); c.stroke(); c.strokeStyle = "#fff"; c.lineWidth = 2; c.stroke();
-  for (const o of others.values()) if (o.dx != null) { c.fillStyle = o.color; c.strokeStyle = "#101215"; c.lineWidth = 2; c.beginPath(); c.arc(X(o.dx), Y(o.dy), 5, 0, 7); c.fill(); c.stroke(); }
+  for (const o of others.values()) if (o.dx != null) { c.fillStyle = seeColor(o.color); c.strokeStyle = "#101215"; c.lineWidth = 2; c.beginPath(); c.arc(X(o.dx), Y(o.dy), 5, 0, 7); c.fill(); c.stroke(); }
   c.save(); c.translate(X(me.x), Y(me.y)); c.rotate(me.a); c.beginPath(); c.moveTo(11, 0); c.lineTo(-7, 7.5); c.lineTo(-3.5, 0); c.lineTo(-7, -7.5); c.closePath();
   c.strokeStyle = "#101215"; c.lineWidth = 5; c.stroke(); c.strokeStyle = "#fff"; c.lineWidth = 2; c.fillStyle = me.color; c.fill(); c.stroke(); c.restore();
 }
@@ -109,7 +109,7 @@ function hud() {
     if (!e) { const d = document.createElement("div"); d.className = "rw" + (p.id === myId ? " me" : ""); d.innerHTML = "<em></em><u></u><span></span><s></s>"; $("hTower").appendChild(d); const [n, u, s, g] = d.children; e = { d, n, u, s, g, v: {} }; towerRows.set(p.id, e); }
     const put = (k, v, f) => { if (e.v[k] !== v) { e.v[k] = v; f(v); } };
     put("y", i, v => { e.d.style.transform = "translateY(" + v*rowH + "px)"; e.n.textContent = v + 1; });
-    put("nm", p.name || "You", v => e.s.textContent = v); put("c", p.color, v => e.u.style.background = v);
+    put("nm", p.name || "You", v => e.s.textContent = v); put("c", p.color, v => e.u.style.background = seeColor(v));
     put("hide", i >= max && p.id !== myId, v => e.d.hidden = v);
     const gap = p.fin ? fmt(p.time) : i === 0 || p.score < -1e8 || r[0].fin ? "" : "+" + Math.max(0, (r[0].score - p.score)*LEN/N/100).toFixed(1) + " m";     // real metres: the cars are 1/10 scale
     put("g", gap, v => e.g.textContent = v);

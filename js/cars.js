@@ -1284,10 +1284,10 @@ const CarKit = (() => {
   function kitFor(s, n) { return n ? kitGeo(s, n) : null; }
 
   function drawLivery(c, W, H, id, color, num, look = NOLOOK, plate) {
-    const A = LAY[id], hsl = new THREE.Color(color).getHSL({}, THREE.SRGBColorSpace), white = hsl.s < 0.15, PT = look.paint ? PAINTS[look.paint] : null, light = PT && PT.b ? !!PT.light : white || (hsl.h > 0.1 && hsl.h < 0.2 && hsl.l > 0.45);
+    const A = LAY[id], hsl = new THREE.Color(color).getHSL({}, THREE.SRGBColorSpace), black = hsl.l < 0.1, white = hsl.s < 0.15 && !black, PT = look.paint ? PAINTS[look.paint] : null, light = PT && PT.b ? !!PT.light : white || (hsl.h > 0.1 && hsl.h < 0.2 && hsl.l > 0.45);
     const isLu = id === "layerup" || id === "supra" || id === "jesko" || id === "chiron";
-    const base = PT && PT.b ? PT.b : isLu ? "#15181f" : color, shade = (l, s = 1) => "#" + new THREE.Color().setHSL(hsl.h, cl(hsl.s*s), cl(hsl.l*l), THREE.SRGBColorSpace).getHexString(), dark = "#15171c", deep = white ? "#b9bec6" : shade(0.62);
-    const sec = PT && PT.s ? PT.s : isLu ? "#19d3f3" : light ? dark : "#f7f7f4", acc = PT && PT.a ? PT.a : isLu ? "#ff5a26" : white ? "#e02d1b" : light ? "#e8381f" : hsl.h > 0.5 && hsl.h < 0.7 ? "#ff8a1f" : hsl.h > 0.3 && hsl.h < 0.5 ? "#f5e11c" : hsl.h > 0.7 && hsl.h < 0.85 ? "#33e0c8" : hsl.h > 0.85 ? "#35256b" : "#15171c";
+    const base = PT && PT.b ? PT.b : isLu ? "#15181f" : color, shade = (l, s = 1) => "#" + new THREE.Color().setHSL(hsl.h, cl(hsl.s*s), cl(hsl.l*l), THREE.SRGBColorSpace).getHexString(), dark = "#15171c", deep = white ? "#b9bec6" : black ? "#24272d" : shade(0.62);
+    const sec = PT && PT.s ? PT.s : isLu ? "#19d3f3" : light ? dark : "#f7f7f4", acc = PT && PT.a ? PT.a : isLu ? "#ff5a26" : black ? "#ff5a1f" : white ? "#e02d1b" : light ? "#e8381f" : hsl.h > 0.5 && hsl.h < 0.7 ? "#ff8a1f" : hsl.h > 0.3 && hsl.h < 0.5 ? "#f5e11c" : hsl.h > 0.7 && hsl.h < 0.85 ? "#33e0c8" : hsl.h > 0.85 ? "#35256b" : "#15171c";
     let sd = num*7919 + 13; const rr = () => (sd = (sd*16807) % 2147483647)/2147483647;
     const reg = (n, fn) => { const r = RG[n], y = r[0]*H, h = (r[1] - r[0])*H; c.save(); c.beginPath(); c.rect(0, y, W, h); c.clip();
       if (n === "W") { c.translate(0, y); fn(h); } else { const sx = W/(A.x1 - A.x0); if (n === "T") { c.translate(-A.x0*sx, y + h/2); c.scale(sx, h/(2*A.zm)); } else { const sy = h/(A.y1 - A.y0); c.translate(-A.x0*sx, y + A.y1*sy); c.scale(sx, sy); } fn(n === "T", n === "L" ? -1 : 1); } c.restore(); };

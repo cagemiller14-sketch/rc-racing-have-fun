@@ -169,7 +169,7 @@ const Career = (() => {
   const special = part => { const n = REWARDS.findIndex(q => q && q.part === part); return n > 0 && hasReward(n) ? { n, name: REWARDS[n].name } : null; };
   function reward(n) { if (!REWARDS[n] || s.got["c" + n]) return null; s.got["c" + n] = 1; save(); return REWARDS[n]; }
   function wear(id, k, n) { const c = s.cars[id]; if (!c || k !== "paint" && k !== "kit" || !Number.isInteger(n) || n && !(k === "paint" ? hasPaint(n) : hasReward(n))) return false; c.look[k] = n; if (typeof me !== "undefined" && !ev && me.car === id) { me.look = { ...c.look }; if (typeof recolorMine === "function") recolorMine(); } save(); return true; }
-  function buyCar(id) { if (!own(SHOP, id) || SHOP[id].crate || !exists(id) || has(id) || s.money < SHOP[id].price) return false; s.cars[id] = newCar(id); crateWheels(s); s.cars[id].color = COLORS[Object.keys(s.cars).length % COLORS.length]; s.car = id; if (typeof me !== "undefined" && !ev) { me.car = id; me.look = { ...s.cars[id].look }; lsSet("rc_car", id); if (typeof recolorMine === "function") recolorMine(); } return pay(SHOP[id].price); }
+  function buyCar(id) { if (!own(SHOP, id) || SHOP[id].crate || !exists(id) || has(id) || s.money < SHOP[id].price) return false; s.cars[id] = newCar(id); crateWheels(s); s.cars[id].color = COLORS[Object.keys(s.cars).length % FIRST_COLORS]; s.car = id; if (typeof me !== "undefined" && !ev) { me.car = id; me.look = { ...s.cars[id].look }; lsSet("rc_car", id); if (typeof recolorMine === "function") recolorMine(); } return pay(SHOP[id].price); }
   function buyPart(id, part) { const c = s.cars[id]; if (!c || !partById(part)) return false; const lv = c.parts[part] + 1; if (lv > PART_MAX || !stepOpen(lv) || s.money < partPrice(id, part, lv)) return false; c.parts[part] = lv; delete c.fit[part]; c.useParts = true; setQuick(true, id); return pay(partPrice(id, part, lv)); }
   function fitPart(id, part, lv) { const c = s.cars[id]; if (!c || !partById(part) || !Number.isInteger(lv) || lv < 0 || lv > c.parts[part]) return false; if (lv === c.parts[part]) delete c.fit[part]; else c.fit[part] = lv; c.useParts = true; setQuick(true, id); save(); return true; }      // swap to any level you own, free
   const setupIs = (id, k) => { const c = s.cars[id], S = SETUPS[k]; return !!c && c.tire === S.tire && c.springs === bestSprings(c.springSets, k === "dirt") && Math.abs(c.gear - S.gear) < 0.01 && !Object.keys(c.fit).length; };
@@ -309,7 +309,7 @@ const Career = (() => {
     if (g.t === "key") s.crate.b[k]++;
     if (g.t === "wheel") { s.crate.g[k] = 1; crateWheels(s); }
     if (g.t === "paint") s.crate.p[k] = 1;
-    if (g.t === "car") { s.cars[g.id] = newCar(g.id); s.cars[g.id].color = CRATE_COLOR[g.id] || COLORS[Object.keys(s.cars).length % COLORS.length]; crateWheels(s); }
+    if (g.t === "car") { s.cars[g.id] = newCar(g.id); s.cars[g.id].color = CRATE_COLOR[g.id] || COLORS[Object.keys(s.cars).length % FIRST_COLORS]; crateWheels(s); }
     if (g.look) c.looks[g.look].push(g.i); if (g.tire) c.tires.push(g.tire); if (g.springs) c.springSets.push(g.springs); if (g.ups) for (const u of g.ups) c.parts[u]++;
     const G = CRATES[k].goal, bonus = s.crate.n[k] % G.n === 0 ? G : null, cash = (g.pay || 0) + (bonus && bonus.pay || 0); if (bonus && bonus.key) s.crate.b[bonus.key]++;
     if (cash) { s.crate.sum += cash; earn(cash); } else save();

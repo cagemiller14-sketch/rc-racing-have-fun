@@ -54,8 +54,8 @@ const trackSvg = (() => {
 
 // ---------- car, color, track ----------
 const sw = $("swatches");
-const COLOR_NAMES = ["Red", "Blue", "Yellow", "Green", "Purple", "Pink", "Orange", "White"];
-me.color = lsGet("rc_color") || COLORS[(Math.random()*COLORS.length)|0];
+const COLOR_NAMES = ["Red", "Blue", "Yellow", "Green", "Purple", "Pink", "Orange", "White", "Black"];
+me.color = lsGet("rc_color") || COLORS[(Math.random()*FIRST_COLORS)|0];
 if (!COLORS.includes(me.color)) me.color = COLORS[0];
 function recolorMine() { if (myMesh) { myMesh.dispose(); myMesh = null; } if (ghostMesh) { ghostMesh.dispose(); ghostMesh = null; } }
 me.car = lsGet("rc_car") || "sct"; if (!CARS.some(c => c.id === me.car)) me.car = "sct";
@@ -97,7 +97,7 @@ function renderCarPicker() {
   let shown = 0; CARS.forEach((c, i) => { const b = $("carPick").children[i], o = carOpen(c); b.hidden = !o; if (o) shown++; }); $("carPick").style.setProperty("--n", shown > 6 ? Math.min(10, Math.ceil(shown/Math.ceil(shown/10))) : 6);
   const c = carById(me.car), st = carStats(me.car);
   for (const b of $("carPick").children) { const on = b.dataset.id === me.car; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }
-  renderParts(); $("carPick").style.setProperty("--mine", c.fixedColor ? "#19d3f3" : me.color);
+  renderParts(); $("carPick").style.setProperty("--mine", c.fixedColor ? "#19d3f3" : seeColor(me.color));
   $("swatches").hidden = !!c.fixedColor;
   $("cName").textContent = c.name; const bad = typeof Career !== "undefined" && typeof WX !== "undefined" ? Career.fits(me.car, Career.ground(TRACK.id, WX), Career.quick(me.car) === "basic").say : ""; $("cDesc").textContent = bad || c.desc; $("cDesc").classList.toggle("bad", !!bad);
   [...$("cStats").querySelectorAll("i")].forEach((e, i) => e.style.transform = "scaleX(" + Object.values(st)[i].toFixed(2) + ")");
