@@ -164,7 +164,7 @@ function show(id, on) {
   const open = PANELS.filter(p => $(p).classList.contains("show")); menuOffAt = -1e9;
   const col = document.querySelector("#menu .col"); col.inert = open.length > 0; $("menu").classList.toggle("side", open.length > 0);
   if (PANELS.includes(id)) {                                            // move the keyboard into the panel, and back again when it closes
-    if (on) { if (!open.some(p => p !== id)) panelFrom = document.activeElement; el.querySelector(".sheet").scrollTop = 0; const f = el.querySelector(id === "botMenu" ? "#bot_easy" : ".btn.hot"); setTimeout(() => { if (f && f.offsetParent && el.classList.contains("show")) f.focus({ preventScroll: true }); }, 30); }
+    if (on) { if (!open.some(p => p !== id)) panelFrom = document.activeElement; el.querySelector(".sheet").scrollTop = 0; const f = el.querySelector(id === "botMenu" ? ".levels .mode:not(:disabled)" : ".btn.hot"); setTimeout(() => { if (f && f.offsetParent && el.classList.contains("show")) f.focus({ preventScroll: true }); }, 30); }
     else if (!open.length) { if (panelFrom && panelFrom.offsetParent && $("menu").classList.contains("show")) panelFrom.focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur(); }
   } else if (!on && document.activeElement) document.activeElement.blur();
 }
@@ -175,7 +175,7 @@ function startCountdown(ids, rid) {
   raceId = rid || ""; raceBegan = performance.now(); firstFin = 0; autoLeft = -1;
   raceIds = ids.slice(); const slot = Math.max(0, raceIds.indexOf(myId));
   for (const id of raceIds) { const o = others.get(id); if (o) { o.fin = false; o.time = 0; o.prog = -1e9; } }
-  raceIds.forEach((id, k) => { const o = others.get(id); if (o && o.bot) initBot(o, k); });
+  raceIds.forEach((id, k) => { const o = others.get(id); if (o && o.bot) initBot(o, k); }); Levels.tune();
   placeCar(slot); camH = me.a; camPos.set(0, 0, 0);
   for (const p of PANELS) show(p, false); show("menu", false); show("lobbyBar", false);
   if (!Career.ev) LAPS = TRACK.kind === "drag" ? 1 : 3;      // one lap of the drag strip is long

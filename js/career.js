@@ -81,8 +81,8 @@ const CRATE_CAR = "wedge", CRATE_CAR_PAY = 5000;
 const CRATE_PAINT = { 19: { name: "Black Gold", crate: "pro" }, 20: { name: "Color Shift", crate: "champ" } }, PAINT_MAX = 20;
 const CRATES = {
   street: { name: "Street Crate", key: "Street Key", wins: 3, free: 1, wheel: 4, sub: 250, goal: { n: 50, key: "pro" }, spin: [["cash", 330, 100], ["look", 100], ["cash", 270, 200], ["wheel", 80], ["cash", 130, 400], ["key", 50], ["cash", 39, 800], ["car", 1]] },
-  pro: { name: "Pro Crate", key: "Pro Key", wins: 10, free: 0, wheel: 5, paint: 19, sub: 900, goal: { n: 20, key: "champ" }, spin: [["cash", 270, 400], ["tire", 80], ["cash", 240, 700], ["wheel", 100], ["cash", 120, 1200], ["up", 60, 1], ["key", 50], ["cash", 37, 2500], ["paint", 40], ["car", 3]] },
-  champ: { name: "Champion Crate", key: "Champion Key", wins: 25, free: 0, wheel: 6, paint: 20, sub: 3000, goal: { n: 10, pay: 10000 }, spin: [["cash", 255, 1500], ["springs", 70], ["cash", 225, 2500], ["wheel", 130], ["cash", 120, 4000], ["up", 70, 3], ["key", 40], ["cash", 30, 8000], ["paint", 50], ["car", 10]] },
+  pro: { name: "Pro Crate", key: "Pro Key", wins: 15, was: 10, free: 0, wheel: 5, paint: 19, sub: 900, goal: { n: 20, key: "champ" }, spin: [["cash", 270, 400], ["tire", 80], ["cash", 240, 700], ["wheel", 100], ["cash", 120, 1200], ["up", 60, 1], ["key", 50], ["cash", 37, 2500], ["paint", 40], ["car", 3]] },
+  champ: { name: "Champion Crate", key: "Champion Key", wins: 30, was: 25, free: 0, wheel: 6, paint: 20, sub: 3000, goal: { n: 10, pay: 10000 }, spin: [["cash", 255, 1500], ["springs", 70], ["cash", 225, 2500], ["wheel", 130], ["cash", 120, 4000], ["up", 70, 3], ["key", 40], ["cash", 30, 8000], ["paint", 50], ["car", 10]] },
 };
 const Career = (() => {
   // wheels out of a crate fit every car you own
@@ -92,7 +92,9 @@ const Career = (() => {
   const worn = c => Object.fromEntries(PARTS.map(p => [p.id, Math.min(c.parts[p.id], c.fit[p.id] ?? PART_MAX)]));
   const newCar = id => ({ parts: Object.fromEntries(PARTS.map(p => [p.id, 0])), fit: {}, gear: 0.5, tire: homeTire(id), tires: [homeTire(id)], springs: homeSprings(id), springSets: [homeSprings(id)], useParts: true, color: COLORS[0], look: { wheels: 0, body: 0, wing: 0, stripe: 0, paint: 0, kit: 0 }, looks: { wheels: [0], body: [0], wing: [0], stripe: [0] } });
   // w: career wins, n: opened, b: bonus keys, g: 1 when its wheels are won, p: 1 when its paint job is won, sum: money it gave. Saves from before the prize wheel got the wheels with their first crate
-  const crateSave = q => { const each = (o, max, f) => Object.fromEntries(Object.keys(CRATES).map(k => [k, clampI(plain(o)[k], 0, max, f ? f(k) : 0)])), n = each(q.n, 1e6); return { w: clampI(q.w, 0, 1e6, 0), n, b: each(q.b, 1e6), g: each(q.g, 1, k => !q.g && n[k] ? 1 : 0), p: each(q.p, 1), sum: clampI(q.sum, 0, 9999999, 0) }; };
+  const crateSave = q => { const each = (o, max, f) => Object.fromEntries(Object.keys(CRATES).map(k => [k, clampI(plain(o)[k], 0, max, f ? f(k) : 0)])), n = each(q.n, 1e6), w = clampI(q.w, 0, 1e6, 0), b = each(q.b, 1e6);
+    if (q.v !== 2) for (const k in CRATES) if (CRATES[k].was) b[k] += Math.floor(w/CRATES[k].was) - Math.floor(w/CRATES[k].wins);      // keys took fewer wins before (`was`): the ones already earned stay
+    return { w, n, b, g: each(q.g, 1, k => !q.g && n[k] ? 1 : 0), p: each(q.p, 1), sum: clampI(q.sum, 0, 9999999, 0), v: 2 }; };
   const fresh = () => ({ v: 2, got: {}, size: SIZE_TAG, team: "Team Rush", money: START_MONEY, earned: 0, car: "sct", cars: { sct: newCar("sct") }, done: {}, cups: {}, story: {}, daily: {}, gift: {}, crate: crateSave({}), stats: { races: 0, wins: 0, jumps: 0 } });
   const plain = o => o && typeof o === "object" && !Array.isArray(o) ? o : {};
   function clean(raw) {                                  // never trust a save: wrong values turn into sensible ones

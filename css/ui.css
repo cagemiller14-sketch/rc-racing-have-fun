@@ -297,3 +297,6 @@ body.touch #topbtns { left:auto; bottom:auto; top:calc(10px + var(--st)); right:
 @media (max-height:480px), (max-width:760px) { .trow .trk em { margin-top:2px; font-size:12.5px; } }
 @media (min-width:761px) and (max-width:900px) and (max-height:480px), (max-width:760px) and (orientation:portrait) { .tracksel .trk { gap:5px; padding:4px 5px; font-size:14px; } .tracksel .trk svg { width:24px; height:22px; } }
 .cname small.bad { display:block !important; color:var(--gold); font-weight:700; }      /* this car is wrong for the picked track */
+/* levels with a highest car rating (js/levels.js) */
+.levels small em { display:block; font-style:normal; font-weight:700; color:var(--gold); } .levels .shut, .dg-lv button:disabled { opacity:.55; cursor:not-allowed; } .levels small .ic, .dg-lv .ic { width:15px; height:15px; display:inline-block; vertical-align:-2px; margin-right:4px; }
+#dgRaceT small { display:block; font:700 14px/1.1 var(--body, inherit); text-transform:none; }

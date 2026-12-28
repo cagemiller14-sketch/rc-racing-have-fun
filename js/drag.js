@@ -10,7 +10,7 @@ const Drag = (() => {
     speed: { id: "speed", name: "330 Feet", tag: "330 FEET", sub: "Long run for top speed", dist: 4500, ft: 330, prize: 400, first: 250, skill: 2.1 },
   };
   const RIVAL = { top: 0.835, accel: 0.755 };      // a real car never quite reaches its top number because of the air
-  let pick = "full", fromCareer = false, gate = null;
+  let level = "", pick = "full", fromCareer = false, gate = null;
 
   const recKey = id => "rc_drag3_" + id;
   function getRec(id) {
@@ -106,9 +106,9 @@ const Drag = (() => {
           rec: null,
         };
         buildGate(cfg.dist, cfg.tag);
-        // the rival drives a car as fast as yours (never faster), so a drag race stays close. It keeps to its own lane
-        const pace = (0.975 + Math.random()*0.03)*(assist === "easy" ? 0.92 : 1);
-        for (const o of others.values()) if (o.bot && o.lvl) { o.hold = assist === "easy" ? 0.32 : 0.17; o.keep = o.lane; o.lvl = { ...o.lvl, top: TIRE.vMax*RIVAL.top*pace, accel: Math.min(TIRE.drive*1.12, TIRE.mu*2000)*RIVAL.accel*(TIRE.slick ? 0.92 : 1)*pace, ceil: TIRE.vMax*1.17, wobble: 2, mistakes: 0, band: 0 }; }
+        // the rival drives a car about as fast as yours. How fast exactly depends on the level and on how often you win (js/levels.js). It keeps to its own lane
+        if (ev.mode !== "duel") return; const R = Levels.dragRival(ev.level, me.car), pace = R.pace;
+        for (const o of others.values()) if (o.bot && o.lvl) { o.hold = R.hold; o.keep = o.lane; o.lvl = { ...o.lvl, top: TIRE.vMax*RIVAL.top*pace, accel: Math.min(TIRE.drive*1.12, TIRE.mu*2000)*RIVAL.accel*(TIRE.slick ? 0.92 : 1)*pace, ceil: TIRE.vMax*1.17, wobble: 2, mistakes: 0, band: 0 }; }
       },
       tick(dt, ev) {
         const d = EV.drag;
@@ -131,7 +131,7 @@ const Drag = (() => {
         // Player crosses straightaway finish line (no U-turn!)
         const myDist = Math.max(0, me.x - d.startX);
         if (myDist >= d.dist && !d.done) {
-          d.done = true;
+          d.done = true; const o = [...others.values()].find(q => q.bot); d.left = o && !d.botFin ? Math.max(0, d.dist - Math.max(0, (o.dx || 0) - d.startX))/Math.max(200, o.v || 0) : 0;      // how many seconds the rival is behind you
           const t = (performance.now() - raceStart) / 1000;
           d.rec = saveRec(d.distId, t, d.topMph, carById(me.car).name);
           finishRace();
@@ -164,6 +164,9 @@ const Drag = (() => {
           return { won: true, place: 1, of: 1, share: 0.5, lines };
         }
         const won = !d.botFin || me.time <= d.botTime;
+        const left = d.left || 0;
+        Levels.learn("drag", ev.level, won, d.botFin ? 1 - me.time/d.botTime : left/Math.max(1, me.time + left)); const n = Levels.run("drag", ev.level), extra = Math.round(Levels.bonus(n)*Levels.L[ev.level].pay);
+        if (won && extra) lines.push([n + " wins in a row", extra]);
         return { won, place: won ? 1 : 2, of: 2, share: won ? 1 : 0.35, lines };
       },
     });
@@ -193,7 +196,8 @@ const Drag = (() => {
     #dragScreen .dg-acts { display:grid; gap:8px; }
     #dragScreen .dg-acts .btn.hot { min-height:60px; font-size:28px; justify-content:space-between; padding:0 20px; }
     #dragScreen .dg-acts .mode { min-height:60px; }
-    @media (max-width:480px) { #dragScreen .dg-cards { grid-template-columns:1fr; } }
+    @media (max-width:480px), (max-height:500px) { #dragScreen .sheet { gap:8px; width:min(520px,100%); } #dragScreen .cash { font-size:22px; } #dragScreen .hint, #dragScreen .dg-card small { display:none; } #dragScreen .dg-head h2 { font-size:32px; white-space:nowrap; } #dragScreen .dg-card { padding:8px 10px; } #dragScreen .dg-card b { font-size:25px; } #dragScreen .dg-acts .btn.hot, #dragScreen .dg-acts .mode { min-height:50px; font-size:25px; } #dragScreen .dg-acts .mode b { font-size:22px; } #dragScreen .dg-acts .mode small { display:none; } }
+    @media (max-height:500px) { #dragScreen .dg-car { padding:4px 12px; } #dragScreen .dg-car small { display:none; } #dragScreen .dg-acts { grid-template-columns:1fr 1fr; } #dragScreen .dg-lv button { min-height:44px; padding:3px 8px; } }
   `;
   document.head.appendChild(style);
 
@@ -210,6 +214,7 @@ const Drag = (() => {
     </div>
     <p class="hint">RC cars race 132 feet. That is a quarter mile at their size.</p>
     <div class="dg-cards" id="dgCards" role="group" aria-label="Distance"></div>
+    <div class="seg dg-lv" id="dgLevel" role="group" aria-label="Level"></div>
     <div class="dg-car" id="dgCar"></div>
     <div class="dg-acts">
       <button type="button" class="btn hot" id="dgRace"><span id="dgRaceT">Drag Race (1v1)</span><b id="dgRaceP"></b></button>
@@ -219,6 +224,7 @@ const Drag = (() => {
   document.body.appendChild(el);
   PANELS.push("dragScreen");
 
+  const prizeOf = cfg => Math.round(cfg.prize*Levels.L[level].pay/10)*10, raceId = (cfg, mode) => "drag_" + cfg.id + "_" + mode + (mode === "duel" && level !== "easy" ? "_" + level : "");
   function render() {
     const cfg = DIST[pick];
     const hasCareer = typeof Career !== "undefined";
@@ -234,12 +240,15 @@ const Drag = (() => {
         <b>${d.name}</b><small>${d.sub}</small><em>${recTxt}</em>
       </button>`;
     }).join("");
-    $("dgCar").innerHTML = `<div><b>${esc(car.name)}</b><small>Tires: ${esc(tireName)}${mine && mine.tire !== "drag" ? " · Put on Drag Slicks in the Garage to go much faster" : mine && mine.springs !== "low" ? " · Low springs would make it even faster" : " · Built for the drag strip!"}</small></div>` +
+    const rate = Levels.rating("drag", carId); if (!Levels.L[level] || !Levels.ok("drag", level, carId)) level = Levels.first("drag", carId);
+    $("dgLevel").innerHTML = Levels.IDS.map(k => { const yes = Levels.ok("drag", k, carId); return `<button type="button" data-l="${k}" class="${k === level ? "on" : ""}" aria-pressed="${k === level}" ${yes ? "" : "disabled"}>${yes ? "" : icon("lock")}${Levels.L[k].name}<small>${Levels.say(k)}</small></button>`; }).join("");
+    const wins = Levels.run("drag", level);
+    $("dgCar").innerHTML = `<div><b>${esc(car.name)} · ${rate}</b><small>Tires: ${esc(tireName)}${mine && mine.tire !== "drag" ? " · Put on Drag Slicks in the Garage to go much faster" : mine && mine.springs !== "low" ? " · Low springs would make it even faster" : " · Built for the drag strip!"}</small></div>` +
       (typeof openGarage === "function" ? `<button type="button" class="btn sm" id="dgGar">Garage</button>` : "");
     const gb = $("dgGar");
     if (gb) gb.onclick = () => { show("dragScreen", false); openGarage(); };
-    $("dgRaceT").textContent = cfg.name + " Drag Race (1v1)";
-    $("dgRaceP").textContent = money(cfg.prize);
+    $("dgRaceT").innerHTML = Levels.L[level].name + " Drag Race" + (wins > 1 ? `<small>${wins} wins in a row</small>` : "");
+    $("dgRaceP").textContent = money(prizeOf(cfg));
     $("dgSoloT").textContent = cfg.name + " Top Speed Test (Solo)";
   }
 
@@ -259,9 +268,10 @@ const Drag = (() => {
   function launch(mode) {
     const cfg = DIST[pick];
     const carId = Career.has(me.car) ? me.car : Career.s.car;
+    if (mode === "duel" && !Levels.ok("drag", level, carId)) return render();
     show("dragScreen", false);
     Career.start({
-      id: "drag_" + cfg.id + "_" + mode,
+      id: raceId(cfg, mode), level,
       name: cfg.name + (mode === "solo" ? " Speed Test" : " Drag"),
       track: "drag",
       laps: 99,
@@ -269,7 +279,7 @@ const Drag = (() => {
       mode,
       distId: cfg.id,
       wx: "clear",
-      prize: cfg.prize,
+      prize: mode === "duel" ? prizeOf(cfg) : cfg.prize,
       first: mode === "duel" ? cfg.first : 0,
       cap: 3,
       car: carId,
@@ -289,6 +299,7 @@ const Drag = (() => {
     pick = b.dataset.d;
     render();
   });
+  $("dgLevel").addEventListener("click", e => { const b = e.target.closest("[data-l]"); if (!b || b.disabled) return; level = b.dataset.l; render(); const q = $("dgLevel").querySelector(".on"); if (q) q.focus({ preventScroll: true }); });
   addEventListener("keydown", e => { if (e.key === "Escape" && $("dragScreen").classList.contains("show")) close(); });
   if (typeof Career !== "undefined") on("career", d => { if (d.why === "save" && $("dragScreen").classList.contains("show")) render(); });
 

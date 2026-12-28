@@ -230,7 +230,7 @@ $("menu").classList.toggle("first", !$("name").value); $("menu").classList.toggl
 function firstRun(on) { $("menu").classList.toggle("first", on); $("nameLbl").textContent = on ? "What is your driver name?" : "Driver name"; menuOffAt = -1e9; }
 firstRun(!$("name").value);
 if (inviteCode) $("bGoT").textContent = "Join room " + inviteCode;
-$("bGo").onclick = () => { if (inviteCode) { $("joinCode").value = inviteCode; $("bJoin").click(); } else if (readName()) { initAudio(); solo = true; makeBots("easy"); hostStart(); } };
+$("bGo").onclick = () => { if (inviteCode) { $("joinCode").value = inviteCode; $("bJoin").click(); } else if (readName()) { initAudio(); solo = true; makeBots(Levels.first("bots")); hostStart(); } };
 $("bMore").onclick = () => { firstRun(false); $("name").focus(); };
 if (!isTouch && !$("name").value) $("name").focus();
 $("name").addEventListener("keydown", e => { if (e.key !== "Enter") return; if ($("bGo").offsetParent) $("bGo").click(); else { $("name").blur(); $("bPublic").focus(); } });
@@ -262,9 +262,9 @@ $("bJoin").onclick = () => {
 };
 $("joinCode").addEventListener("keydown", e => { if (e.key === "Enter") $("bJoin").click(); });
 $("bSolo").onclick = () => { if (!readName()) return; initAudio(); solo = true; botLevel = null; for (const id of [...others.keys()]) if (others.get(id).bot) others.delete(id); show("menu", false); hostStart(); };
-$("bBots").onclick = () => { if (!readName()) return; renderAssist(); show("botMenu", true); };
+$("bBots").onclick = () => { if (!readName()) return; renderAssist(); Levels.drawBots(); show("botMenu", true); };
 $("bBotsBack").onclick = () => show("botMenu", false);
-for (const lv of ["easy", "medium", "hard"]) $("bot_" + lv).onclick = () => { initAudio(); solo = true; makeBots(lv); show("botMenu", false); show("menu", false); hostStart(); };
+for (const lv of ["easy", "medium", "hard"]) $("bot_" + lv).onclick = () => { if (!Levels.ok("bots", lv)) return Levels.drawBots(); initAudio(); solo = true; makeBots(lv); show("botMenu", false); show("menu", false); hostStart(); };
 $("bLobbyStart").onclick = () => hostStart();
 $("bDrive").onclick = () => { show("lobby", false); toFree(); };
 $("bCopy").onclick = async () => {

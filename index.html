@@ -16,16 +16,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:ital,wght@1,800;1,900&family=Sofia+Sans+Semi+Condensed:wght@500..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/ui.css?v=82">
-<link rel="stylesheet" href="css/phone.css?v=82">
-<link rel="stylesheet" href="css/account.css?v=82">
-<link rel="stylesheet" href="css/leagues.css?v=82">
-<link rel="stylesheet" href="css/gift.css?v=82">
-<link rel="stylesheet" href="css/crates.css?v=82">
-<link rel="stylesheet" href="css/weather.css?v=82">
-<link rel="stylesheet" href="css/garage.css?v=82">
-<link rel="stylesheet" href="css/story.css?v=82">
-<link rel="stylesheet" href="css/drift.css?v=82">
+<link rel="stylesheet" href="css/ui.css?v=83">
+<link rel="stylesheet" href="css/phone.css?v=83">
+<link rel="stylesheet" href="css/account.css?v=83">
+<link rel="stylesheet" href="css/leagues.css?v=83">
+<link rel="stylesheet" href="css/gift.css?v=83">
+<link rel="stylesheet" href="css/crates.css?v=83">
+<link rel="stylesheet" href="css/weather.css?v=83">
+<link rel="stylesheet" href="css/garage.css?v=83">
+<link rel="stylesheet" href="css/story.css?v=83">
+<link rel="stylesheet" href="css/drift.css?v=83">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 30 2790 690">
@@ -176,7 +176,7 @@
 <div class="overlay panel" id="botMenu" role="dialog" aria-label="Race bots">
   <div class="sheet">
     <h2>Race bots</h2>
-    <p class="hint">3 laps against 3 rivals. How fast should they be?</p>
+    <p class="hint">3 laps against 3 rivals. <span id="botCar"></span></p>
     <div class="levels">
       <button class="mode" id="bot_easy"><i class="lv" data-n="1"><s></s><s></s><s></s></i><span><b>Easy</b><small>Slow, and they make mistakes. Good for learning.</small></span></button>
       <button class="mode" id="bot_medium"><i class="lv" data-n="2"><s></s><s></s><s></s></i><span><b>Medium</b><small>Solid drivers. You need clean laps.</small></span></button>
@@ -237,34 +237,35 @@
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/core.js?v=82"></script>
-<script src="js/world.js?v=82"></script>
-<script src="js/people.js?v=82"></script>
-<script src="js/nature.js?v=82"></script>
-<script src="js/places.js?v=82"></script>
-<script src="js/fx.js?v=82"></script>
-<script src="js/cars.js?v=82"></script>
-<script src="js/hud.js?v=82"></script>
-<script src="js/drive.js?v=82"></script>
-<script src="js/audio.js?v=82"></script>
-<script src="js/weather.js?v=82"></script>
-<script src="js/render.js?v=82"></script>
-<script src="js/net.js?v=82"></script>
-<script src="js/bots.js?v=82"></script>
-<script src="js/menu.js?v=82"></script>
-<script src="js/career.js?v=82"></script>
-<script src="js/phone.js?v=82"></script>
-<script src="js/save.js?v=82"></script>
-<script src="js/account.js?v=82"></script>
-<script src="js/events.js?v=82"></script>
-<script src="js/leagues.js?v=82"></script>
-<script src="js/gift.js?v=82"></script>
-<script src="js/crates.js?v=82"></script>
-<script src="js/garage.js?v=82"></script>
-<script src="js/stops.js?v=82"></script>
-<script src="js/story.js?v=82"></script>
-<script src="js/drift.js?v=82"></script>
-<script src="js/drag.js?v=82"></script>
-<script src="js/main.js?v=82"></script>
+<script src="js/core.js?v=83"></script>
+<script src="js/world.js?v=83"></script>
+<script src="js/people.js?v=83"></script>
+<script src="js/nature.js?v=83"></script>
+<script src="js/places.js?v=83"></script>
+<script src="js/fx.js?v=83"></script>
+<script src="js/cars.js?v=83"></script>
+<script src="js/hud.js?v=83"></script>
+<script src="js/drive.js?v=83"></script>
+<script src="js/audio.js?v=83"></script>
+<script src="js/weather.js?v=83"></script>
+<script src="js/render.js?v=83"></script>
+<script src="js/net.js?v=83"></script>
+<script src="js/bots.js?v=83"></script>
+<script src="js/menu.js?v=83"></script>
+<script src="js/career.js?v=83"></script>
+<script src="js/phone.js?v=83"></script>
+<script src="js/save.js?v=83"></script>
+<script src="js/account.js?v=83"></script>
+<script src="js/events.js?v=83"></script>
+<script src="js/leagues.js?v=83"></script>
+<script src="js/gift.js?v=83"></script>
+<script src="js/crates.js?v=83"></script>
+<script src="js/garage.js?v=83"></script>
+<script src="js/stops.js?v=83"></script>
+<script src="js/story.js?v=83"></script>
+<script src="js/drift.js?v=83"></script>
+<script src="js/levels.js?v=83"></script>
+<script src="js/drag.js?v=83"></script>
+<script src="js/main.js?v=83"></script>
 </body>
 </html>
