@@ -3,7 +3,7 @@
 // It has its own small scene. The game's renderer draws it in a corner of the big canvas just before the world is drawn over it, and the picture is copied to the page.
 const Prize3 = (() => {
   const V = (x, y, z) => new THREE.Vector3(x, y, z), HP = Math.PI/2, INK = 0x0b0e14, cl = (v, a, b) => Math.max(a, Math.min(b, v)), st = t => t*t*(3 - 2*t);
-  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches, CLOTH = { street: 0x46505e, pro: 0x174a9c, champ: 0xa5761a, elite: 0x4a1f8c, legend: 0x8a101c };
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches, CLOTH = 0x4a1c78, TRIM = 0xd9a441, GLOW = "160,70,255";
   const colorOf = id => (typeof CRATE_COLOR !== "undefined" && CRATE_COLOR[id]) || "#e3121f";
   let R = null, dead = false, skip = false;
 
@@ -71,7 +71,7 @@ const Prize3 = (() => {
   }
 
   // ---------- the cloth: laid over the real shape of the car, with folds down to the floor ----------
-  function cloth(id, k) {
+  function cloth(id) {
     const s = carById(id), md = CarKit.model(s, Q === 0 ? 0 : 1), C = 0.065, pad = 0.3, bb = new THREE.Box3(); for (const g of [md.paint, md.trim]) { g.computeBoundingBox(); bb.union(g.boundingBox); }
     const zw = s.wz.map((z, i) => z + (i ? s.twR : s.twF)/2), wide = Math.max(bb.max.z, -bb.min.z, ...zw), x0 = Math.min(bb.min.x, s.wx[1] - s.wrR) - pad, z0 = -wide - pad, nx = Math.ceil((Math.max(bb.max.x, s.wx[0] + s.wrF) + pad - x0)/C), nz = Math.ceil((wide + pad - z0)/C), O = new Float32Array(nx*nz);
     const put = (i, j, h) => { if (i >= 0 && j >= 0 && i < nx && j < nz && h > O[j*nx + i]) O[j*nx + i] = h; };
@@ -90,16 +90,22 @@ const Prize3 = (() => {
     // rings of points: over the car, then down the sides
     const NA = LOW ? 120 : 220, NI = LOW ? 16 : 30, NS = LOW ? 9 : 14, rad = []; for (let a = 0; a < NA; a++) { const t = a/NA*Math.PI*2, dx = Math.cos(t), dz = Math.sin(t); let r = 0; while (inside(cx + dx*(r + 0.25), cz + dz*(r + 0.25))) r += 0.25; rad.push(r); }
     let len = 0; const arc = [0]; for (let a = 1; a <= NA; a++) { const t = a/NA*Math.PI*2, u = (a - 1)/NA*Math.PI*2, r = rad[a % NA], q = rad[a - 1]; len += Math.hypot(Math.cos(t)*r - Math.cos(u)*q, Math.sin(t)*r - Math.sin(u)*q); arc.push(len); }
-    const P = [], D = [], I = []; for (let j = 0; j < NI + NS; j++) for (let a = 0; a < NA; a++) {
-      const t = a/NA*Math.PI*2, dx = Math.cos(t), dz = Math.sin(t), w = arc[a]/len*Math.PI*2, fold = Math.sin(w*23 + 1.3*Math.sin(w*3))*0.6 + Math.sin(w*37 + 2)*0.3 + Math.sin(w*9)*0.4; let r = rad[a], y, out = 0; const edge = (() => { for (let q = r; q > 0; q -= 0.5) { const h = at(cx + dx*q, cz + dz*q); if (h >= 0) return h; } return 1; })();
-      if (j < NI) { const f = Math.pow(j/(NI - 1), 0.9); r *= f; y = at(cx + dx*r, cz + dz*r); if (y < 0) y = edge; y += fold*0.012*f*f*f; } else { const f = (j - NI + 1)/NS; y = edge*(1 - f) + 0.015 + (f === 1 ? 0.01 + fold*0.008 : 0); out = 0.07*Math.sqrt(f) + 0.12*f*f + fold*(0.012 + 0.075*f); if (f === 1) out += 0.07; }
-      P.push(x0 + (cx + dx*r)*C + dx*out, y, z0 + (cz + dz*r)*C + dz*out); D.push(j/(NI + NS - 1)); }
+    const P = [], D = [], I = [], K = [], UV = [], base0 = new THREE.Color(CLOTH), trim = new THREE.Color(TRIM), col = new THREE.Color(); for (let j = 0; j < NI + NS; j++) for (let a = 0; a < NA; a++) {
+      const t = a/NA*Math.PI*2, dx = Math.cos(t), dz = Math.sin(t), w = arc[a]/len*Math.PI*2, big = Math.abs(Math.sin(w*9.5 + 1.1*Math.sin(w*2 + 1) + 0.6*Math.sin(w*5))), fine = Math.abs(Math.sin(w*21 + 1.7*Math.sin(w*4))), fold = (Math.pow(big, 0.75)*1.5 - 0.95)*(0.8 + 0.3*Math.sin(w*3 + 2)) + (fine - 0.6)*0.35;      // wide round folds with tight valleys, none like the next
+      let r = rad[a], y, out = 0; const edge = (() => { for (let q = r; q > 0; q -= 0.5) { const h = at(cx + dx*q, cz + dz*q); if (h >= 0) return h; } return 1; })();
+      if (j < NI) { const f = Math.pow(j/(NI - 1), 0.9); r *= f; y = at(cx + dx*r, cz + dz*r); if (y < 0) y = edge; y += fold*0.02*Math.pow(f, 5); } else { const f = (j - NI + 1)/NS; y = edge*(1 - f) + 0.015 + (f === 1 ? 0.01 + fold*0.008 : 0); out = 0.08*Math.sqrt(f) + 0.14*f*f + fold*(0.02 + 0.13*Math.pow(f, 0.8)); if (f === 1) out += 0.08; }
+      const s1 = j < NI ? 0 : (j - NI + 1)/NS, dark = j < NI ? 1 : 1 - (0.3 + 0.35*s1)*cl(0.55 - fold, 0, 1)*Math.min(1, s1*3) - 0.18*s1; col.copy(j >= NI + NS - 2 ? trim : base0).multiplyScalar(cl(dark, 0.2, 1)); K.push(col.r, col.g, col.b);
+      P.push(x0 + (cx + dx*r)*C + dx*out, y, z0 + (cz + dz*r)*C + dz*out); D.push(j/(NI + NS - 1)); UV.push(((cx + dx*r)*C + x0)/6 + 0.5, 0.5 - ((cz + dz*r)*C + z0)/6); }
     for (let j = 0; j < NI + NS - 1; j++) for (let a = 0; a < NA; a++) { const b = (a + 1) % NA, p = j*NA + a, q = j*NA + b; I.push(p, q, p + NA, q, q + NA, p + NA); }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I); geo.computeVertexNormals();
-    const mat = Q === 2 ? new THREE.MeshPhysicalMaterial({ color: CLOTH[k], roughness: 0.62, side: THREE.DoubleSide, sheen: 0.6, sheenRoughness: 0.45, sheenColor: new THREE.Color(CLOTH[k]).lerp(new THREE.Color(0xffffff), 0.35) }) : new THREE.MeshStandardMaterial({ color: CLOTH[k], roughness: 0.6, side: THREE.DoubleSide });
-    const m = new THREE.Mesh(geo, mat), base = new Float32Array(P), g = new THREE.Group(); m.castShadow = true; m.receiveShadow = Q > 0; m.frustumCulled = false; g.add(m); const mid = x0 + cx*C;
-    return { g, r: 3.35, h: top + 0.1, car: true, tick(dt, yaw) { g.rotation.y = -yaw; }, free() { g.removeFromParent(); geo.dispose(); mat.dispose(); },
-      pull(t) {      // pulled up by the middle, the hem follows and closes behind it
+    const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute("color", new THREE.Float32BufferAttribute(K, 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(UV, 2)); geo.setIndex(I); geo.computeVertexNormals();
+    // a big X sewn on the hood and the roof
+    const mark = canvasTex(1024, 1024, (c, w) => { c.fillStyle = "#000"; c.fillRect(0, 0, w, w); c.translate(w*0.6, w/2); c.rotate(HP); c.textAlign = "center"; c.textBaseline = "middle"; c.font = '900 330px "Sofia Sans Extra Condensed",Impact,sans-serif'; c.fillStyle = "#fff"; c.fillText("X", 0, 0); });
+    const opt = { color: 0xffffff, vertexColors: true, side: THREE.DoubleSide, emissive: 0xe0a83a, emissiveMap: mark, emissiveIntensity: 0.6 }, mat = Q === 2 ? new THREE.MeshPhysicalMaterial({ ...opt, roughness: 0.4, sheen: 0.5, sheenRoughness: 0.35, sheenColor: new THREE.Color(0x9a62e0) }) : new THREE.MeshStandardMaterial({ ...opt, roughness: 0.42 });
+    let fade = 1; const m = new THREE.Mesh(geo, mat), base = new Float32Array(P), g = new THREE.Group(); m.castShadow = true; m.receiveShadow = Q > 0; m.frustumCulled = false; g.add(m); const mid = x0 + cx*C;
+    // light that leaks out from below
+    const gt = canvasTex(256, 256, (c, w) => { const q = c.createRadialGradient(w/2, w/2, w*0.2, w/2, w/2, w/2); q.addColorStop(0, `rgba(${GLOW},1)`); q.addColorStop(0.55, `rgba(${GLOW},.45)`); q.addColorStop(1, `rgba(${GLOW},0)`); c.fillStyle = q; c.fillRect(0, 0, w, w); }), gm = new THREE.MeshBasicMaterial({ map: gt, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), glow = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 5.2), gm); glow.rotation.x = -HP; glow.position.set(mid, 0.012, 0); g.add(glow);
+    return { g, r: 3.35, h: top + 0.1, car: true, tick(dt, yaw, t = 0) { g.rotation.y = -yaw; gm.opacity = fade*(calm() ? 0.8 : 0.75 + 0.25*Math.sin(t*2)); }, free() { g.removeFromParent(); for (const q of [geo, mat, mark, gt, gm, glow.geometry]) q.dispose(); },
+      pull(t) { fade = 1 - t;      // pulled up by the middle, the hem follows and closes behind it
         const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const d = D[i], q = Math.max(0, t - 0.3*d*d)/0.7, up = 11*q*q, n = st(cl((up - 2.7*d - 0.2)/4, 0, 1))*0.72, f = Math.sin(t*16 + base[i*3]*2.2 + base[i*3+2]*3)*0.09*n; p.setXYZ(i, mid + (base[i*3] - mid)*(1 - n) + f, base[i*3+1] + up, base[i*3+2]*(1 - n) + f); } p.needsUpdate = true; geo.computeVertexNormals(); } };
   }
 
@@ -108,16 +114,16 @@ const Prize3 = (() => {
   function drop(n) { if (R && R[n]) { R[n].free(); R[n] = null; } }
   function add(n, o) { drop(n); R[n] = o; R.sc.add(o.g); return o; }
   // the car of a crate, before you open it
-  const stage = guard((k, id) => { if (!R) R = room(); drop("a"); drop("b"); drop("c"); R.big = false; R.t = 0; R.yaw = 0.7; R.cv = $("cwCover"); add("a", !id ? thing({ t: "wheel", wheel: CRATES[k].wheel }, k) : k === "legend" && !Career.has(id) ? cloth(id, k) : car(id, Career.has(id) && Career.s.car === id ? me.color : colorOf(id), Career.has(id) ? Career.s.cars[id].look : null)); R.k = k; });
+  const stage = guard((k, id) => { if (!R) R = room(); drop("a"); drop("b"); drop("c"); R.big = false; R.t = 0; R.yaw = 0.7; R.cv = $("cwCover"); add("a", !id ? thing({ t: "wheel", wheel: CRATES[k].wheel }, k) : k === "legend" && !Career.has(id) ? cloth(id) : car(id, Career.has(id) && Career.s.car === id ? me.color : colorOf(id), Career.has(id) ? Career.s.cars[id].look : null)); R.k = k; });
   // the prize is built while the wheel gets going, and shown later
-  const ready = guard(g => { if (!R) return false; add("b", thing(g, R.k)); R.b.g.visible = false; R.b.tick(0.016, R.yaw, 0); if (g.t === "car" && R.k === "legend" && !calm()) { add("c", cloth(g.id, R.k)); R.c.g.visible = false; } if (renderer.compile) { R.b.g.visible = true; renderer.compile(R.sc, R.cam); R.b.g.visible = false; } });
+  const ready = guard(g => { if (!R) return false; add("b", thing(g, R.k)); R.b.g.visible = false; R.b.tick(0.016, R.yaw, 0); if (g.t === "car" && R.k === "legend" && !calm()) { add("c", cloth(g.id)); R.c.g.visible = false; } if (renderer.compile) { R.b.g.visible = true; renderer.compile(R.sc, R.cam); R.b.g.visible = false; } });
   const reveal = guard(() => { if (!R || !R.b) return false; R.a.g.visible = false; R.b.g.visible = true; R.big = true; R.cv = $("cwShow"); R.t = 0; R.yaw = 0.7; R.turn = calm() ? 0 : 0.35; if (R.c) R.c.g.visible = true; });
   function stop() { if (!R) return; const r = R; drop("a"); drop("b"); drop("c"); R = null; if (r.key.shadow.map) r.key.shadow.map.dispose(); r.key.dispose(); for (const o of r.own) o.dispose(); }
   const draw = guard(dt => {
     const c = R.cv, box = c.getBoundingClientRect(); if (box.width < 8 || box.height < 8) return; R.t += dt; R.idle += dt; if (LOW && !R.drag && (skip = !skip)) { R.late = dt; return; } dt += R.late || 0; R.late = 0;
     const o = R.big ? R.b : R.a, T = R.big ? R.c ? Math.max(0, R.t - 0.9) : R.t : 1; if (!R.drag && R.idle > 1.2 && !calm()) R.yaw += R.turn*dt; o.tick(dt, R.yaw, R.t);
     if (R.big && !R.c && !calm()) { const q = Math.min(1, R.t/0.45), k = 1 - Math.pow(1 - q, 3); o.g.scale.setScalar(o.k0 = (o.k0 || o.g.scale.x)); if (q < 1) { o.g.scale.multiplyScalar(0.55 + 0.45*k); } }
-    if (R.c) { const q = T/1.5; R.c.tick(dt, R.yaw); if (q > 0) R.c.pull(Math.min(1, q)); if (q >= 1) drop("c"); }
+    if (R.c) { const q = T/1.5; R.c.tick(dt, R.yaw, R.t); if (q > 0) R.c.pull(Math.min(1, q)); if (q >= 1) drop("c"); }
     const dpr = Math.min(window.devicePixelRatio || 1, LOW ? 1.4 : 2), f = Math.min(1, cv.width/(box.width*dpr), cv.height/(box.height*dpr)), w = Math.max(2, Math.floor(box.width*dpr*f)), h = Math.max(2, Math.floor(box.height*dpr*f)); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const cam = R.cam, tan = Math.tan(cam.fov*Math.PI/360), as = w/h, H = o.h + 0.5; R.disc.scale.setScalar(o.car ? 1 : 0.66); cam.aspect = as; const d = Math.max((o.car ? 3.4 : 2.35)/(tan*as) + (o.car ? 0.6 : 0.4), (H/2 + (o.car ? 0.95 : 0.55))/tan + 1), p = 0.24, y = o.h*0.42 - 0.12; cam.position.set(0, y + Math.sin(p)*d, Math.cos(p)*d); cam.lookAt(0, y, 0); cam.updateProjectionMatrix();
     const pr = renderer.getPixelRatio(), ex = renderer.toneMappingExposure, wx = typeof WU !== "undefined" ? [WU.uWxOn.value, WU.uWxLens.value] : null; if (wx) { WU.uWxOn.value = 0; WU.uWxLens.value = 1; } renderer.toneMappingExposure = 1;
