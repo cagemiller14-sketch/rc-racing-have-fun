@@ -191,7 +191,7 @@ function updateLobby() {
 function publicText() {
   const n = members.length, seats = n + " of " + PUBLIC_MAX + " players";
   if (!online()) return "Reconnecting…";
-  if (n < 2) return "Looking for players. Drive around!";
+  if (n < 2) return "Nobody else is racing online yet. Drive around!";
   if (autoLeft >= 0) return seats + ". Next race in " + autoLeft + " s";
   return seats + ". Race on, you are in the next one";
 }

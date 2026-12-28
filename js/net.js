@@ -125,16 +125,16 @@ function leaveRoom() {
 }
 
 // ---------- random online rooms (up to 5 people) ----------
-// The host of every random room listens on one shared "lobby" channel. Quick match joins the fullest room with a free seat, or opens a new one.
+// Everybody in a random room listens on one shared "lobby" channel. Quick match joins the fullest room with a free seat, or opens a new one.
 const rooms = new Map();
-let lobby = null, lastLook = 0, matching = false, autoAt = 0, raceSeen = 0, lastInput = performance.now();
+let lobby = null, lastLook = 0, matching = false, autoAt = 0, raceSeen = 0, aloneDone = 0, lastInput = performance.now();
 for (const ev of ["keydown", "pointerdown"]) addEventListener(ev, () => lastInput = performance.now(), { passive: true });
 async function openLobby() {
   if (lobby && lobby.state === "joined") return;
   if (!window.supabase) throw new Error("Couldn't load the online part. Check your internet and refresh.");
   closeLobby();
   const ch = lobby = getSb().channel("rcrush2-public-lobby", { config: { broadcast: { self: false } } });
-  ch.on("broadcast", { event: "who" }, () => { if (isPublic && joinedAt && isHost() && online() && ch.state === "joined") ch.send({ type: "broadcast", event: "room", payload: { code: roomCode, n: members.length } }); });
+  ch.on("broadcast", { event: "who" }, () => { if (isPublic && joinedAt && online() && ch.state === "joined") ch.send({ type: "broadcast", event: "room", payload: { code: roomCode, n: members.length } }); });
   ch.on("broadcast", { event: "room" }, ({ payload: r }) => { if (r && /^[A-Z]{4}$/.test(r.code) && r.n >= 1) rooms.set(r.code, { code: r.code, n: r.n }); });
   await new Promise((resolve, reject) => {
     const to = setTimeout(() => reject(new Error("Couldn't connect. Try again.")), 10000);
@@ -146,10 +146,14 @@ async function openLobby() {
   });
 }
 function closeLobby() { if (lobby) { const l = lobby; lobby = null; sb.removeChannel(l); } }
-async function findRooms() {       // ask every room host "who has a free seat?" and wait a moment for the answers
+async function findRooms() {       // ask everybody online "which room are you in?". Everyone answers, not only the host: the host may be slow or just gone
   rooms.clear(); if (!lobby || lobby.state !== "joined") return [];
   lobby.send({ type: "broadcast", event: "who", payload: {} });
   await new Promise(r => setTimeout(r, 900));
+  for (let i = 0; i < 8 && ![...rooms.values()].some(r => r.n < PUBLIC_MAX && r.code !== roomCode); i++) {      // slow computers get up to 2.5 seconds
+    if (i === 2 && lobby && lobby.state === "joined") lobby.send({ type: "broadcast", event: "who", payload: {} });
+    await new Promise(r => setTimeout(r, 200));
+  }
   return [...rooms.values()].filter(r => r.n < PUBLIC_MAX).sort((a, b) => b.n - a.n || (a.code < b.code ? -1 : 1));
 }
 async function quickMatch(first) {
@@ -186,7 +190,8 @@ async function publicTick() {
   if (!online()) { updateLobby(); return; }
   if (!lobby || lobby.state !== "joined") { if (!lobby || lobby.state === "closed" || lobby.state === "errored") { matching = true; try { await openLobby(); } catch {} matching = false; } return; }
   // Alone, and somebody else is waiting too? Go to them (only one of the two moves).
-  if (members.length === 1 && state === "free" && now - lastLook > 4000) {
+  if (members.length > 1 || !(state === "race" && me.finished)) aloneDone = 0; else if (!aloneDone) aloneDone = now;      // everyone left and the race is over: look for others too, after a moment with the results
+  if (members.length === 1 && (state === "free" || (aloneDone && now - aloneDone > 6000)) && now - lastLook > 4000) {
     matching = true; lastLook = now;
     try {
       const mine = roomCode, r = (await findRooms()).find(r => r.code !== mine && (r.n > 1 || r.code < mine));
