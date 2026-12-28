@@ -15,9 +15,9 @@ const Present = (() => {
     const w = to(); $("prM").setAttribute("aria-pressed", kind === "money"); $("prC").setAttribute("aria-pressed", kind === "car"); $("prMoneyBox").hidden = kind !== "money"; $("prCarBox").hidden = kind !== "car";
     const t = w && what(), k = w ? w.id + "|" + t : ""; if (sure && sure !== k) sure = ""; $("prGo").disabled = busy || !t; $("prGo").textContent = !t ? "Give it" : sure ? "Yes, give it!" : "Give " + t;
   }
-  function cars() {      // only cars they don't have. Crate cars can only be won
-    const w = to(), had = $("prCar").value, no = w ? [...w.cars, ...w.coming] : [], l = Object.keys(SHOP).filter(id => Career.exists(id) && !SHOP[id].crate && !no.includes(id)).sort((a, b) => SHOP[a].price - SHOP[b].price);
-    $("prCar").innerHTML = l.length ? l.map(id => `<option value="${id}">${esc(carById(id).name)} (${money(SHOP[id].price)})</option>`).join("") : '<option value="">They have every car</option>'; if (l.includes(had)) $("prCar").value = had;
+  function cars() {      // every car they don't have, crate cars at the end
+    const w = to(), had = $("prCar").value, no = w ? [...w.cars, ...w.coming] : [], l = Object.keys(SHOP).filter(id => Career.exists(id) && !no.includes(id)).sort((a, b) => !!SHOP[a].crate - !!SHOP[b].crate || SHOP[a].price - SHOP[b].price);
+    $("prCar").innerHTML = l.length ? l.map(id => `<option value="${id}">${esc(carById(id).name)} (${SHOP[id].crate ? "crate car" : money(SHOP[id].price)})</option>`).join("") : '<option value="">They have every car</option>'; if (l.includes(had)) $("prCar").value = had;
   }
   async function load() {
     busy = true; draw(); try { const had = $("prWho").value; who = (await call("rc_gift_who")).who; $("prWho").innerHTML = who.length ? who.map(w => `<option value="${+w.id}">${esc(w.name)}${w.driver && w.driver.toLowerCase() !== w.name.toLowerCase() ? " (driver " + esc(w.driver) + ")" : ""}</option>`).join("") : '<option value="">No other players yet</option>'; if (who.some(w => String(w.id) === had)) $("prWho").value = had; } catch (e) { say(e.message); }
@@ -36,7 +36,7 @@ const Present = (() => {
   async function check() {
     if (asking || !Account.token || navigator.onLine === false || !free()) return; asking = true; at = performance.now(); const key = Account.token;
     try {
-      const l = (await call("rc_gift_list")).gifts, last = () => Math.max(0, Math.round(+Career.s.story.og) || 0); if (key !== Account.token || !l.length || !free()) return;
+      const l = (await call("rc_gift_list", { p_v: 2 })).gifts, last = () => Math.max(0, Math.round(+Career.s.story.og) || 0); if (key !== Account.token || !l.length || !free()) return;
       if (!Account.same) { Account.sync(); at -= 55000; return; }      // only into a save that is the account's own, and safely sent up
       if (l.some(g => g.id <= last())) await call("rc_gift_done", { p_upto: last() });
       if (key !== Account.token || !free() || !Account.same) return;
