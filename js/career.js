@@ -79,7 +79,7 @@ const Career = (() => {
   // parts = the best level you own. fit = a lower level you put back on; a part that is not in fit has its best level on the car
   const worn = c => Object.fromEntries(PARTS.map(p => [p.id, Math.min(c.parts[p.id], c.fit[p.id] ?? PART_MAX)]));
   const newCar = id => ({ parts: Object.fromEntries(PARTS.map(p => [p.id, 0])), fit: {}, gear: 0.5, tire: homeTire(id), tires: [homeTire(id)], springs: homeSprings(id), springSets: [homeSprings(id)], useParts: true, color: COLORS[0], look: { wheels: 0, body: 0, wing: 0, stripe: 0, paint: 0, kit: 0 }, looks: { wheels: [0], body: [0], wing: [0], stripe: [0] } });
-  const fresh = () => ({ v: 2, got: {}, size: SIZE_TAG, team: "Team Rush", money: START_MONEY, earned: 0, car: "sct", cars: { sct: newCar("sct") }, done: {}, cups: {}, story: {}, daily: {}, stats: { races: 0, wins: 0, jumps: 0 } });
+  const fresh = () => ({ v: 2, got: {}, size: SIZE_TAG, team: "Team Rush", money: START_MONEY, earned: 0, car: "sct", cars: { sct: newCar("sct") }, done: {}, cups: {}, story: {}, daily: {}, gift: {}, stats: { races: 0, wins: 0, jumps: 0 } });
   const plain = o => o && typeof o === "object" && !Array.isArray(o) ? o : {};
   function clean(raw) {                                  // never trust a save: wrong values turn into sensible ones
     const r = plain(raw), d = fresh(); if (r.v !== 1 && r.v !== 2) return d;
@@ -101,7 +101,7 @@ const Career = (() => {
       d.cars[id] = c;
     }
     d.car = own(d.cars, r.car) ? r.car : "sct";
-    for (const k of ["cups", "story", "daily"]) d[k] = plain(r[k]);
+    for (const k of ["cups", "story", "daily", "gift"]) d[k] = plain(r[k]); d.gift.sum = clampI(d.gift.sum, 0, 9999999, 0);
     const rawDone = plain(r.done);
     for (const id of Object.keys(rawDone)) {
       const v = plain(rawDone[id]);

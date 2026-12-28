@@ -176,7 +176,7 @@ const Daily = (() => {
   }
   $("dyGo").onclick = () => { const d = key(); if (shownDay && d !== shownDay) { draw(); return; } const ev = eventFor(shownDay || d); show("daily", false); Career.start(ev); };
   $("dyBack").onclick = back; function back() { show("daily", false); if (typeof openCareer === "function") openCareer(); }
-  return { open() { draw(); show("daily", true); }, back, info, eventFor, reward, key, el };
+  return { open() { draw(); show("daily", true); }, back, info, eventFor, reward, key, dayNo, el };
 })();
 function openDaily() { Daily.open(); }
 for (const q of [Leagues, Daily]) q.el.addEventListener("keydown", e => { if (e.key !== "Escape" && e.target.closest("button")) e.stopPropagation(); });
