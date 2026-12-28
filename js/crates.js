@@ -18,10 +18,10 @@ const Crates = (() => {
 
   // ---------- words ----------
   const LOOK = { stripe: ["", "Twin stripes", "Checkers", "Lightning stripes"], body: ["", "Satin finish", "Metallic finish", "Carbon finish"], wing: ["", "Sport wing", "Big wing"] };
-  const thing = g => g.t === "cash" ? money(g.pay) : g.t === "key" ? "Bonus " + CRATES[g.key].key : g.t === "car" ? carById(g.id).name : g.t === "wheel" ? LOOKS.wheels.lv[g.wheel] + " wheels" : g.t === "look" ? LOOK[g.look][g.i] : g.t === "tire" ? TIRE_TYPES[g.tire].name + (/King$/.test(TIRE_TYPES[g.tire].name) ? " tires" : "") : g.t === "springs" ? SPRINGS[g.springs].name : g.ups.length > 1 ? g.ups.length + " free upgrades" : "Free upgrade";
-  const slice = g => g.t === "cash" ? money(g.pay) : ({ key: "Key", car: "Car", wheel: "Wheels", look: "Style", tire: "Tires", springs: "Springs" })[g.t] || (g.ups.length > 1 ? g.ups.length + " upgrades" : "Upgrade");
+  const thing = g => g.t === "cash" ? money(g.pay) : g.t === "key" ? "Bonus " + CRATES[g.key].key : g.t === "car" ? carById(g.id).name : g.t === "wheel" ? LOOKS.wheels.lv[g.wheel] + " wheels" : g.t === "paint" ? CRATE_PAINT[g.paint].name + " paint" : g.t === "look" ? LOOK[g.look][g.i] : g.t === "tire" ? TIRE_TYPES[g.tire].name + (/King$/.test(TIRE_TYPES[g.tire].name) ? " tires" : "") : g.t === "springs" ? SPRINGS[g.springs].name : g.ups.length > 1 ? g.ups.length + " free upgrades" : "Free upgrade";
+  const slice = g => g.t === "cash" ? money(g.pay) : ({ key: "Key", car: "Car", wheel: "Wheels", paint: "Paint", look: "Style", tire: "Tires", springs: "Springs" })[g.t] || (g.ups.length > 1 ? g.ups.length + " upgrades" : "Upgrade");
   const odds = p => p >= 20 ? +(p/10).toFixed(1) + "%" : 1000 % p ? p + " in 1,000" : "1 in " + (1000/p).toLocaleString("en-US");
-  const about = g => g.t === "cash" ? "" : g.t === "key" ? "You can spin again." : g.t === "car" ? "It's yours! It's in your garage." : g.t === "wheel" ? "They fit all your cars." : g.ups ? g.ups.map(u => partById(u).name).join(", ") + " on your " + carById(g.car).name : "For your " + carById(g.car).name;
+  const about = g => g.t === "cash" ? "" : g.t === "key" ? "You can spin again." : g.t === "car" ? "It's yours! It's in your garage." : g.t === "wheel" ? "They fit all your cars." : g.t === "paint" ? "It works on all your cars." : g.ups ? g.ups.map(u => partById(u).name).join(", ") + " on your " + carById(g.car).name : "For your " + carById(g.car).name;
 
   // ---------- the wheel ----------
   const COL = { street: ["#20262f", "#39424f"], pro: ["#122a55", "#1c4a9c"], champ: ["#17181c", "#54400f"] };
@@ -69,7 +69,7 @@ const Crates = (() => {
     $("cwSay").innerHTML = spinning ? `<em>Good luck!</em><b>Spinning...</b>` : g ? `<em>You got</em>${g.t === "car" ? '<img src="assets/ui/wedge.webp" alt="" width="640" height="300">' : ""}<b>${esc(thing(g))}</b><span>${esc(about(g))}</span>${g.bonus ? `<strong>${Career.s.crate.n[k]} opened! Bonus: ${gift(g.bonus)}</strong>` : ""}` : `<em>${CRATES[k].name}</em><b>What will you get?</b>`;
     $("cwList").innerHTML = all.map((x, i) => `<li class="p-${x.t}${g && !spinning && g.at === i ? " on" : ""}"><span>${esc(thing(x))}</span><b>${odds(x.p)}</b></li>`).join("");
     const go = $("cwGo"), use = $("cwUse"); go.disabled = spinning || !n; go.classList.toggle("hot", !go.disabled); go.textContent = spinning ? "Spinning" : !n ? "Needs a key" : g ? "Spin again" : "Use key";
-    const u = !spinning && g ? g.t === "wheel" ? "Put them on" : g.t === "car" ? "Drive it" : "" : ""; use.hidden = !u; use.textContent = u;
+    const u = !spinning && g ? g.t === "wheel" ? "Put them on" : g.t === "paint" ? "Put it on" : g.t === "car" ? "Drive it" : "" : ""; use.hidden = !u; use.textContent = u;
   }
   function view(k) { cur = k; won = null; rot = -0.35; kick = 0; all = Career.prizes(k); build(); el.classList.add("spin"); $("cw").className = "cw " + k; crate($("cwBox"), k, 0); drawWheel(); drawView(); $("cwGo").disabled ? $("cbBack").focus({ preventScroll: true }) : $("cwGo").focus({ preventScroll: true }); if (document.fonts && document.fonts.load) document.fonts.load('italic 900 40px "Sofia Sans Extra Condensed"').then(() => { if (cur === k && !spinning) { build(); drawWheel(); } }).catch(() => {}); }
   function cards() { const k = cur; cancelAnimationFrame(raf); cancelAnimationFrame(boxRaf); spinning = false; won = cur = null; el.classList.remove("spin"); drawCards(); if (k && el.classList.contains("show")) $("cb-" + k).querySelector("button").focus({ preventScroll: true }); }
@@ -83,6 +83,7 @@ const Crates = (() => {
   function wear() {
     const g = won; if (!g || spinning) return;
     if (g.t === "wheel") Career.buyLook(Career.s.car, "wheels", g.wheel);
+    if (g.t === "paint") Career.wear(Career.s.car, "paint", g.paint);
     if (g.t === "car") { Career.s.car = me.car = g.id; me.look = { ...Career.s.cars[g.id].look }; lsSet("rc_car", g.id); Career.save(); recolorMine(); }
     uiSound("start"); renderCarPicker(); close();
   }

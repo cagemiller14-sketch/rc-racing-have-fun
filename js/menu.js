@@ -107,7 +107,7 @@ function renderQuickBar() {
   if (own) {
     const lvSum = PARTS.reduce((a, p) => a + (own.parts[p.id] || 0), 0), lvMax = PARTS.length * PART_MAX;
     const tName = TIRE_TYPES[own.tire]?.name || "Dirt pins";
-    const pName = own.look?.paint && REWARDS[own.look.paint] ? REWARDS[own.look.paint].paint : "Stock paint";
+    const pName = CRATE_PAINT[own.look?.paint] ? CRATE_PAINT[own.look.paint].name : own.look?.paint && REWARDS[own.look.paint] ? REWARDS[own.look.paint].paint : "Stock paint";
     const kName = own.look?.kit && REWARDS[own.look.kit] ? REWARDS[own.look.kit].kit : "Stock kit";
     info += `<span>Parts <b>${lvSum >= lvMax ? "MAX" : lvSum + "/" + lvMax}</b></span><span>Tires <b>${esc(tName)}</b></span><span>Paint <b>${esc(pName)}</b></span><span>Kit <b>${esc(kName)}</b></span>`;
   } else {
