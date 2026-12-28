@@ -8,6 +8,7 @@
 const SHOP = {      // price, class (for leagues), how much its parts cost compared with the first truck
   sct: { price: 0, cls: "dirt", k: 1 }, buggy: { price: 3000, cls: "dirt", k: 1.1 }, stadium: { price: 4800, cls: "dirt", k: 1.2 }, rally: { price: 6800, cls: "dirt", k: 1.3 }, truggy: { price: 9000, cls: "dirt", k: 1.4 }, monster: { price: 11000, cls: "dirt", k: 1.4 }, layerup: { price: 90000, cls: "super", k: 2.5 }, supra: { price: 0, cls: "drift", k: 2.5 }, jesko: { price: 150000, cls: "super", k: 2.8 }, chiron: { price: 200000, cls: "super", k: 3.0 },
   baja: { price: 17000, cls: "super", k: 1.8 }, rail: { price: 23000, cls: "super", k: 2 }, muscle: { price: 30000, cls: "super", k: 2.3 }, hyper: { price: 42000, cls: "super", k: 2.7 }, formula: { price: 56000, cls: "super", k: 3.1 }, volt: { price: 80000, cls: "super", k: 3.6 }, night: { price: 68000, cls: "super", k: 3.3 },
+  dbug: { price: 13000, cls: "dirt", k: 1.5, crate: "street" }, mdog: { price: 16000, cls: "dirt", k: 1.6 }, tcat: { price: 20000, cls: "dirt", k: 1.8 }, gghost: { price: 100000, cls: "dirt", k: 2.9 },
   slide: { price: 12000, cls: "drift", k: 1.5 }, roadster: { price: 15000, cls: "drift", k: 1.6 }, wagon: { price: 18000, cls: "drift", k: 1.7 }, burnout: { price: 24000, cls: "drift", k: 2 }, hauler: { price: 21000, cls: "drift", k: 1.9 }, ratrod: { price: 28000, cls: "drift", k: 2.1 }, bigrig: { price: 36000, cls: "drift", k: 2.4 }, slayer: { price: 52000, cls: "drift", k: 2.9 }, midnight: { price: 32000, cls: "drift", k: 2.3 }, viking: { price: 100000, cls: "drift", k: 3.4 }, turbo: { price: 44000, cls: "drift", k: 2.6 }, copper: { price: 40000, cls: "drift", k: 2.5 }, wedge: { price: 40000, cls: "drift", k: 2.5 },
   fang: { price: 150000, cls: "super", k: 3.4, crate: "elite" }, phantom: { price: 200000, cls: "super", k: 3.5, crate: "legend" },      // crate: not for sale, only a prize in that crate
   rboss: { price: 60000, cls: "dirt", k: 2.8, crate: "pro" },
@@ -79,17 +80,17 @@ const SPECIAL_FX = 0.6;      // steps
 
 // Crates (js/crates.js). Every crate has its own key: one for every `wins` career wins, and `free` keys to start with. Keys are won, or bought in the Shop with race money (KEY_PRICE), never with real money.
 // `spin` is the prize wheel in order: [prize, chance out of 1000, ...]. The chances add up to 1000 and the crate page shows them. `sub`: money instead of a prize you already have. `goal`: a bonus every n crates opened
-const CRATE_CAR = "wedge", CRATE_CAR_PAY = 5000, CRATE_COLOR = { phantom: "#8a3df0", fang: "#1fae5a", rboss: "#f08a1f" };      // `car` in CRATES: a crate with its own car
+const CRATE_CAR = "wedge", CRATE_CAR_PAY = 5000, CRATE_COLOR = { phantom: "#8a3df0", fang: "#1fae5a", rboss: "#f08a1f", dbug: "#f2c418" };      // `car` in CRATES: a crate with its own car
 // paint jobs that only come out of a crate (look.paint, after the 18 of the story bosses; drawn in js/cars.js). They fit every car
 const CRATE_PAINT = { 19: { name: "Black Gold", crate: "pro" }, 20: { name: "Color Shift", crate: "champ" }, 21: { name: "Purple Venom", crate: "elite" }, 22: { name: "Lava Core", crate: "legend" } }, PAINT_MAX = 22;
 const CRATES = {
-  street: { name: "Street Crate", key: "Street Key", wins: 5, was: [3, 3], free: 1, wheel: 4, sub: 250, goal: { n: 50, key: "pro" }, spin: [["cash", 150, 100], ["look", 130], ["cash", 250, 200], ["wheel", 100], ["cash", 220, 400], ["key", 69], ["cash", 81, 800]] },
+  street: { name: "Street Crate", key: "Street Key", wins: 5, was: [3, 3], free: 1, wheel: 4, sub: 250, car: "dbug", carPay: 1000, goal: { n: 50, key: "pro" }, spin: [["cash", 140, 100], ["look", 130], ["cash", 250, 200], ["wheel", 100], ["cash", 220, 400], ["key", 69], ["cash", 81, 800], ["car", 10]] },
   pro: { name: "Pro Crate", key: "Pro Key", wins: 20, was: [10, 15], free: 0, wheel: 5, paint: 19, sub: 900, car: "rboss", goal: { n: 20, key: "champ" }, spin: [["cash", 271, 400], ["tire", 80], ["cash", 240, 700], ["wheel", 100], ["cash", 120, 1200], ["up", 60, 1], ["key", 50], ["cash", 37, 2500], ["paint", 40], ["car", 2]] },
   champ: { name: "Champion Crate", key: "Champion Key", wins: 40, was: [25, 30], free: 0, wheel: 6, paint: 20, sub: 3000, car: "wedge", goal: { n: 10, key: "elite" }, spin: [["cash", 260, 1500], ["springs", 70], ["cash", 225, 2500], ["wheel", 130], ["cash", 120, 4000], ["up", 70, 3], ["key", 40], ["cash", 30, 8000], ["paint", 50], ["car", 5]] },
   elite: { name: "Elite Crate", key: "Elite Key", wins: 60, free: 0, wheel: 7, paint: 21, sub: 6000, car: "fang", carPay: 15000, goal: { n: 10, key: "legend" }, spin: [["cash", 260, 4000], ["springs", 62], ["cash", 220, 7000], ["wheel", 130], ["cash", 110, 12000], ["up", 80, 5], ["key", 40], ["cash", 28, 25000], ["paint", 60], ["car", 10]] },
   legend: { name: "Legend Crate", key: "Legend Key", wins: 100, free: 0, wheel: 8, paint: 22, sub: 15000, car: "phantom", carPay: 40000, goal: { n: 5, pay: 50000 }, spin: [["cash", 270, 10000], ["wheel", 140], ["cash", 210, 18000], ["up", 90, 8], ["cash", 110, 30000], ["key", 50], ["cash", 30, 75000], ["paint", 80], ["car", 20]] },
 };
-// a key costs more than its crate pays back on average, also when you already have every prize (about 320, 1,020, 3,850, 10,200 and 29,600)
+// a key costs more than its crate pays back on average, also when you already have every prize (about 330, 1,020, 3,850, 10,200 and 29,600)
 const KEY_PRICE = { street: 500, pro: 2000, champ: 8000, elite: 30000, legend: 100000 };
 const Career = (() => {
   // wheels out of a crate fit every car you own

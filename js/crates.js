@@ -1,7 +1,7 @@
 "use strict";
 // Crates on the main menu. You win keys in career races and every crate needs its own key. A key opens the crate and spins its prize wheel.
 // Prizes and chances: CRATES, Career.prizes and Career.openCrate in js/career.js. The prize is saved before the wheel starts, so closing the page never loses it.
-// Pictures in assets/ui: crate-*.webp (12 of each crate opening, 4 in a row), wheel-*.webp (metal ring and hub), wheel-pin.webp, and the prize cars wedge.webp, rboss.webp, fang.webp and phantom.webp.
+// Pictures in assets/ui: crate-*.webp (12 of each crate opening, 4 in a row), wheel-*.webp (metal ring and hub), wheel-pin.webp, and the prize cars dbug.webp, wedge.webp, rboss.webp, fang.webp and phantom.webp.
 const Crates = (() => {
   const IDS = Object.keys(CRATES), FR = 12, FW = 354, FH = 378, TAU = Math.PI*2, N = 720, img = {};
   const GOAL = `<div class="cb-goal"><span></span><b></b><i><u></u></i></div>`;
@@ -64,7 +64,7 @@ const Crates = (() => {
     const G = CRATES[k].goal, n = Career.s.crate.n[k], b = box.querySelector(".cb-goal"); b.querySelector("span").textContent = "Opened: " + n.toLocaleString("en-US"); b.querySelector("b").textContent = "At " + G.n + ": " + gift(G).replace(/^1 /, ""); b.querySelector("u").style.transform = "scaleX(" + n % G.n/G.n + ")";
   }
   function drawCards() { for (const k of IDS) { const box = $("cb-" + k), P = Career.prizes(k), top = Math.max(...P.filter(g => g.t === "cash").map(g => g.pay)), car = P.find(g => g.t === "car"), b = box.querySelector("button"); box.querySelector(".cb-key u").style.transform = "scaleX(" + drawKey(box, k) + ")"; box.querySelector(".cb-in").innerHTML = `<em>Mystery prize</em><b>Up to ${money(top)}</b>` + (car ? `<span>or a ${esc(carById(car.id).name)}</span><small>Car chance: ${odds(car.p)}</small>` : carIn(k) ? "" : `<span>or ${rims(k)}</span>`); b.classList.toggle("hot", Career.crateKeys(k) > 0); crate(box.querySelector("canvas"), k, 0); } drawBtn(); }
-  const carIn = k => CRATES[k].spin.some(q => q[0] === "car") ? CRATES[k].car || CRATE_CAR : "",      // the Street Crate has no car
+  const carIn = k => CRATES[k].spin.some(q => q[0] === "car") ? CRATES[k].car || CRATE_CAR : "",
     rims = k => LOOKS.wheels.lv[CRATES[k].wheel] + " wheels", under3 = () => { const id = carIn(cur); if (!id) return "You could win " + rims(cur) + "."; const n = carById(id).name; return Career.has(id) ? "You already have the " + n + "." : cur === "legend" ? "What is under the cover?" : "You could win the " + n + "."; };
   function stage(k) { clearTimeout(late); $("cw").classList.remove("show3d"); Prize3.stage(k, carIn(k)); }
   function drawView() {
