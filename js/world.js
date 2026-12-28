@@ -417,7 +417,7 @@ let K = {};      // kits of the track being built
 
 // ---------- sign atlas (made-up sponsors) ----------
 const SG = {}; let signTexC = null;
-const SPON = ["volt", "apex", "torq", "nitro", "grip", "rush2"];
+const SPON = ["volt", "layer", "torq", "nitro", "layer", "rush2"];      // layer: the owner's real shop, layerupprints.com
 function paintSigns(g) {
   const cell = (n, x, y, w, h, f) => { SG[n] = [(x + 5)/2048, 1 - (y + h - 5)/1024, (x + w - 5)/2048, 1 - (y + 5)/1024]; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y); f(w, h); g.restore(); };
   const F = "'Russo One', Impact, sans-serif", bg = (w, h, a, b) => { const q = g.createLinearGradient(0, 0, w, h); q.addColorStop(0, a); q.addColorStop(1, b); g.fillStyle = q; g.fillRect(0, 0, w, h); };
@@ -430,7 +430,7 @@ function paintSigns(g) {
   cell("apex", 512, 256, 512, 256, (w, h) => { bg(w, h, "#0c4fc4", "#0a2f86"); poly("#fff", [92, 40], [24, 214], [66, 214], [92, 138], [118, 214], [160, 214]); poly("#35c8ff", [92, 160], [74, 214], [110, 214]); txt("APEX", 326, 136, 122, "#fff"); });
   cell("torq", 1024, 256, 512, 256, (w, h) => { bg(w, h, "#d11b1b", "#9d0f14"); g.strokeStyle = "#fff"; g.lineWidth = 20; g.beginPath(); g.arc(94, 128, 44, 0, 7); g.stroke(); for (let k = 0; k < 8; k++) { g.save(); g.translate(94, 128); g.rotate(k*Math.PI/4); g.fillStyle = "#fff"; g.fillRect(-10, -72, 20, 24); g.restore(); } txt("TORQ", 326, 136, 118, "#fff"); });
   cell("nitro", 1536, 256, 512, 256, (w, h) => { bg(w, h, "#17181d", "#2b2140"); poly("#ff3d8b", [30, 214], [74, 120], [60, 100], [104, 36], [96, 96], [132, 84], [108, 214]); poly("#ffb7d5", [60, 214], [84, 140], [92, 214]); txt("NITRO", 326, 136, 104, "#ff4f97"); });
-  cell("grip", 0, 512, 512, 256, (w, h) => { bg(w, h, "#0f8a4c", "#0a5f38"); for (let k = 0; k < 4; k++) poly("#c9ff5a", [20 + k*30, 220], [54 + k*30, 128], [20 + k*30, 36], [38 + k*30, 36], [72 + k*30, 128], [38 + k*30, 220]); txt("GRIP+", 338, 136, 100, "#fff"); });
+  cell("layer", 0, 512, 512, 256, (w, h) => { bg(w, h, "#10141c", "#1c2431"); poly("#19d3f3", [0, 0], [w, 0], [w, 14], [0, 14]); poly("#ff5a26", [0, h - 14], [w, h - 14], [w, h], [0, h]); txt("LAYERUP", w/2, 88, 112, "#ffffff", 0, "center", 470); txt("PRINTS.COM", w/2, 184, 84, "#19d3f3", 0, "center", 470); });
   cell("rush2", 512, 512, 512, 256, (w, h) => { bg(w, h, "#ff6a1f", "#e8450f"); poly("#15171c", [0, h], [60, 0], [96, 0], [36, h]); txt("RC RUSH", 286, 136, 88, "#fff"); });
   const arrow = d => (w, h) => { g.fillStyle = "#121316"; g.fillRect(0, 0, w, h); g.strokeStyle = "#ffcf1a"; g.lineWidth = 10; g.strokeRect(9, 9, w - 18, h - 18); g.save(); g.translate(w/2, h/2); g.scale(d, 1); poly("#ffcf1a", [-66, -92], [4, -92], [78, 0], [4, 92], [-66, 92], [8, 0]); g.restore(); };
   cell("chevR", 1024, 512, 256, 256, arrow(1)); cell("chevL", 1280, 512, 256, 256, arrow(-1));
@@ -556,7 +556,7 @@ function buildGantry() {
   const W2 = half*2 - 1.6;
   box(K.matte, W2, 3.7, 0.5, 0, H + 1.1, z0 + 0.8, 0x1b1d22); box(K.matte, W2, 3.7, 0.5, 0, H + 1.1, -z0 - 0.8, 0x1b1d22);
   sign("rush", 14.0, 3.4, 0, H + 1.1, z0 + 1.08); sign("start", 14.0, 3.4, 0, H + 1.1, -z0 - 1.08, Math.PI);
-  for (const s of [-1, 1]) { const sw = (W2 - 14)/2; sign(s > 0 ? "torq" : "volt", sw - 0.3, 3.4, s*(7 + sw/2), H + 1.1, z0 + 1.08); sign(s > 0 ? "apex" : "grip", sw - 0.3, 3.4, s*(7 + sw/2), H + 1.1, -z0 - 1.08, Math.PI); }
+  for (const s of [-1, 1]) { const sw = (W2 - 14)/2; sign(s > 0 ? "torq" : "volt", sw - 0.3, 3.4, s*(7 + sw/2), H + 1.1, z0 + 1.08); sign(s > 0 ? "apex" : "layer", sw - 0.3, 3.4, s*(7 + sw/2), H + 1.1, -z0 - 1.08, Math.PI); }
   // start lights: two pods of five
   const F = frameM.clone(), pts = [];
   for (const s of [-1, 1]) { box(K.matte, 7.4, 1.7, 0.7, s*4.6, H - 1.9, z0 + 0.9, 0x121316); beam(K.metal, [s*4.6 - 2.6, H - 1.1, z0 + 0.8], [s*4.6 - 2.6, H - 0.4, z0 + 0.8], 0.09, steel); beam(K.metal, [s*4.6 + 2.6, H - 1.1, z0 + 0.8], [s*4.6 + 2.6, H - 0.4, z0 + 0.8], 0.09, steel);
@@ -741,7 +741,7 @@ function buildFarmProps() {
     }
     // Rooftop sponsor billboard
     box(K.metal, 1.2, 8.5, 32, W/2 - 2, H + 6.5, 0, dark);
-    sign("rush2", 29, 7.2, W/2 - 1.2, H + 6.5, 0, Math.PI/2, 0, true);
+    for (const s of [-1, 1]) sign(s > 0 ? "layer" : "rush2", 14.4, 7.2, W/2 - 1.2, H + 6.5, s*7.4, Math.PI/2, 0, true);
   }
   { // 2-Story Race Control & Timing Tower
     const tx = 116, tz = -42, ty = gy(tx, tz); at(tx, ty, tz, 0.35); claim(tx/S, tz/S, 140);
@@ -829,7 +829,7 @@ function buildStadium() {
   // big screen at the open end
   const st = canvasTex(1024, 512, (g, W, H) => { const q = g.createLinearGradient(0, 0, 0, H); q.addColorStop(0, "#1a2550"); q.addColorStop(1, "#0a0f26"); g.fillStyle = q; g.fillRect(0, 0, W, H); g.fillStyle = "#ff6a1f"; g.beginPath(); g.moveTo(0, 0); g.lineTo(640, 0); g.lineTo(590, 118); g.lineTo(0, 118); g.fill(); g.fillStyle = "#fff"; g.textBaseline = "middle"; g.font = "80px 'Russo One', Impact, sans-serif"; g.fillText("RC RUSH LIVE", 28, 64); g.fillStyle = "#ff3030"; g.beginPath(); g.arc(700, 60, 16, 0, 7); g.fill(); g.fillStyle = "#cfe0ff"; g.font = "44px 'Russo One', Impact, sans-serif"; g.fillText("MAIN EVENT", 734, 62);
     ["TURBO", "DUSTY", "ROCKET"].forEach((n, i) => { const y = 180 + i*78; g.fillStyle = i%2 ? "#17224a" : "#202e62"; g.fillRect(24, y - 34, 520, 68); g.fillStyle = "#ffcf1a"; g.fillText(String(i + 1), 44, y); g.fillStyle = "#fff"; g.fillText(n, 110, y); g.fillStyle = "#9fc0ff"; g.fillText(["0:41.2", "+0.8", "+1.5"][i], 372, y); });
-    g.strokeStyle = "#ffb31f"; g.lineWidth = 22; g.lineJoin = "round"; g.beginPath(); TS.forEach((p, i) => { const x = 590 + p.x/WORLD.w*410, y = 150 + p.y/WORLD.h*300; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.stroke(); g.strokeStyle = "#fff"; g.lineWidth = 3; g.stroke(); g.fillStyle = "#ff6a1f"; g.fillRect(0, 440, W, 72); g.fillStyle = "#fff"; g.fillText("VOLT  /  APEX  /  TORQ  /  NITRO  /  GRIP+", 40, 478, 940); });
+    g.strokeStyle = "#ffb31f"; g.lineWidth = 22; g.lineJoin = "round"; g.beginPath(); TS.forEach((p, i) => { const x = 590 + p.x/WORLD.w*410, y = 150 + p.y/WORLD.h*300; i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.stroke(); g.strokeStyle = "#fff"; g.lineWidth = 3; g.stroke(); g.fillStyle = "#ff6a1f"; g.fillRect(0, 440, W, 72); g.fillStyle = "#fff"; g.fillText("VOLT  /  APEX  /  TORQ  /  LAYERUPPRINTS.COM", 40, 478, 940); });
   const sx = w*0.66, sz = -32; at(sx, 0, sz, 0); claim(sx/S, sz/S, 330); for (const s of [-24, 24]) truss(K.metal, [s, 0, -2], [s, 44, -2], 3, 0.3, 0x9aa1a6, 4.5); box(K.matte, 66, 34, 3, 0, 27, 0, 0x17191d); const sc = new THREE.Mesh(new THREE.PlaneGeometry(63, 31.5), new THREE.MeshBasicMaterial({ map: st, fog: false, color: new THREE.Color(1.25, 1.25, 1.25) })); sc.position.set(sx, 27, sz + 1.7); world.add(sc);
   // tents and people at the open end
   for (const [i, x] of [w*0.16, w*0.3, w*0.44].entries()) { tent(x, -22, 0, [0x1f5fd0, 0xe8450f, 0xf2f2ee][i]); claim(x/S, -220, 150); }
