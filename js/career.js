@@ -279,8 +279,8 @@ const Career = (() => {
   const cutOf = id => { const d = plain(s.done[id]); return d.won ? AGAIN[Math.min(2, d.w || 1)] : 1; };      // the share of the prize the next win pays
   // ---------- crates: a prize wheel. What you win is picked and saved the moment the key is used; the spinning is only for show ----------
   const crateKeys = k => Math.max(0, CRATES[k].free + Math.floor(s.crate.w/CRATES[k].wins) + s.crate.b[k] - s.crate.n[k]);
-  function nextUps(n) {      // the next n part upgrades for the car you drive, lowest part first, only steps the story has opened
-    const l = { ...s.cars[s.car].parts }, r = [];
+  function nextUps(n, id = s.car) {      // the next n part upgrades for a car (the one you drive if you don't say which), lowest part first, only steps the story has opened
+    const l = { ...s.cars[id].parts }, r = [];
     while (r.length < n) { const q = PARTS.filter(p => l[p.id] < PART_MAX && stepOpen(l[p.id] + 1)).sort((a, b) => l[a.id] - l[b.id])[0]; if (!q) break; l[q.id]++; r.push(q.id); }
     return r;
   }
@@ -318,7 +318,7 @@ const Career = (() => {
   function openCrates(k) {      // every key you have for this crate, with the same chances as one by one
     const got = []; quiet = true; try { while (got.length < 5000) { const g = openCrate(k); if (!g) break; got.push(g); } } finally { quiet = false; if (got.length) save(); } return got;
   }
-  return { crateKeys, buyKey, prizes, openCrate, openCrates, get s() { return s; }, get moved() { return moved; }, KEY, OLD_KEY, hasReward, hasPaint, stepOpen, stepWhere, special, reward, wear, refPhys, stock, fits, fitWord, fitSprings, setUpNeeds, cutOf, get ev() { return ev; }, get res() { return res; }, get watch() { return watch; }, save, has, exists, mine, earn, pay, partPrice, buyCar, buyPart, fitPart, worn, setUp, setupIs, quick, setQuick, quickOn, quickTick, kindOf, buyTire, buyLook, ground, tune, phys, stats, start, finish, retry, stop, quit, next, reset() { s = fresh(); save(); }, clean };
+  return { crateKeys, buyKey, nextUps, prizes, openCrate, openCrates, get s() { return s; }, get moved() { return moved; }, KEY, OLD_KEY, hasReward, hasPaint, stepOpen, stepWhere, special, reward, wear, refPhys, stock, fits, fitWord, fitSprings, setUpNeeds, cutOf, get ev() { return ev; }, get res() { return res; }, get watch() { return watch; }, save, has, exists, mine, earn, pay, partPrice, buyCar, buyPart, fitPart, worn, setUp, setupIs, quick, setQuick, quickOn, quickTick, kindOf, buyTire, buyLook, ground, tune, phys, stats, start, finish, retry, stop, quit, next, reset() { s = fresh(); save(); }, clean };
 })();
 const money = n => "$" + Math.round(n).toLocaleString("en-US");
 function careerSummary(c) { c = Career.clean(typeof c === "string" ? JSON.parse(c) : c); return { money: c.money, cars: Object.keys(c.cars).length }; }      // js/save.js shows this before a save is replaced
