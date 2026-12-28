@@ -5,7 +5,7 @@
 .gf-say { font-weight:700; font-size:20px; }
 .gf-stage { position:relative; height:300px; } .gf-stage canvas { display:block; height:100%; width:auto; max-width:100%; object-fit:contain; margin:0 auto; }
 .gf-stage strong { position:absolute; left:0; right:0; bottom:0; text-align:center; font:italic 900 74px/1 var(--display); color:var(--gold); text-shadow:0 3px 0 #000, 0 0 22px rgba(0,0,0,.9); font-variant-numeric:tabular-nums; }
-#gift .gf-days b { font-size:20px; } #gift .gf-days .now b { font-size:22px; }
+#gift .gf-days div { position:relative; } .gf-days img { position:absolute; right:-5px; top:-13px; box-sizing:border-box; width:30px; height:28px; padding:3px; object-fit:contain; background:var(--ink3); border:1px solid #8f99a8; border-radius:50%; } .gf-days div:has(img) small { justify-self:start; margin-left:6px; } #gift .gf-days b { font-size:20px; } #gift .gf-days .now b { font-size:22px; }
 
 /* The button is a full row under "Make a room". The place next to Drag Strip is kept for the shop; until then Drag Strip fills it. */
 #menu .modes :is(#bCareer,#bGift,#bCrates,#bDrag) { grid-column:1/-1; } #menu.first .giftbtn { display:none; }

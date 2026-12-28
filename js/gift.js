@@ -2,7 +2,7 @@
 // Daily reward: a pit case on the main menu. Open it once a day for game money. The amount is always shown first, nothing is random.
 // Saved in Career.s.gift = { last: "2026-01-31", n: day 1 to 7, sum: all the money it gave }. Miss a day and it starts again at day 1; after day 7 too.
 const Gift = (() => {
-  const PAY = [200, 250, 300, 400, 500, 750, 1500];
+  const PAY = [200, 250, 300, 400, 500, 750, 1500], KEYS = { 4: "street" }, plus = n => KEYS[n] ? " and a " + CRATES[KEYS[n]].key : "";      // KEYS: that day's case also has a crate key
   document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="gift" role="dialog" aria-label="Daily reward"><div class="sheet"><h2>Daily reward</h2><p class="gf-say" id="gfSay" aria-live="polite"></p>
     <div class="gf-stage" aria-hidden="true"><canvas id="gfCase" width="440" height="500"></canvas><strong id="gfWin"></strong></div>
     <div class="dy-days gf-days" id="gfDays"></div><p class="hint" id="gfNote"></p>
@@ -18,14 +18,14 @@ const Gift = (() => {
   }
   function claim() {
     const i = info(); if (i.done) return 0; const pay = PAY[i.n - 1];
-    Career.s.gift = { last: i.today, n: i.n, sum: (Career.s.gift.sum || 0) + pay }; return Career.earn(pay);      // earn also saves
+    Career.s.gift = { last: i.today, n: i.n, sum: (Career.s.gift.sum || 0) + pay }; if (KEYS[i.n]) Career.s.crate.b[KEYS[i.n]]++; return Career.earn(pay);      // earn also saves
   }
   const wait = () => { const d = new Date(), m = Math.max(1, Math.ceil((new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) - d)/6e4)); return m >= 60 ? (m/60 | 0) + "h " + m % 60 + "m" : m + "m"; };
-  function drawBtn() { const i = info(); btn.classList.toggle("ready", !i.done); const t = i.done ? "Next in " + wait() : money(PAY[i.n - 1]) + " inside"; if ($("gfBtnT").textContent !== t) $("gfBtnT").textContent = t; }
+  function drawBtn() { const i = info(); btn.classList.toggle("ready", !i.done); const t = i.done ? "Next in " + wait() : money(PAY[i.n - 1]) + (KEYS[i.n] ? " + a key" : "") + " inside"; if ($("gfBtnT").textContent !== t) $("gfBtnT").textContent = t; }
   function draw(won) {
     const i = info(); if (won) swingOpen(); else { cancelAnimationFrame(swing); pic(i.done ? FR - 1 : 0); }
-    $("gfSay").textContent = won ? "You got " + money(won) + "!" : i.done ? "You already opened today's case." : "Day " + i.n + ". There is " + money(PAY[i.n - 1]) + " in the case today.";
-    $("gfDays").innerHTML = PAY.map((p, k) => { const got = k + 1 < i.n || i.done && k + 1 === i.n; return `<div class="${got ? "got" : k + 1 === i.n ? "now" : ""}"><small>Day ${k + 1}</small>${got ? icon("check") : `<b>${money(p)}</b>`}</div>`; }).join("");
+    $("gfSay").textContent = won ? "You got " + money(won) + plus(i.n) + "!" : i.done ? "You already opened today's case." : "Day " + i.n + ". There is " + money(PAY[i.n - 1]) + plus(i.n) + " in the case today.";
+    $("gfDays").innerHTML = PAY.map((p, k) => { const got = k + 1 < i.n || i.done && k + 1 === i.n; return `<div class="${got ? "got" : k + 1 === i.n ? "now" : ""}"><small>Day ${k + 1}</small>${got ? icon("check") : `<b>${money(p)}</b>`}${KEYS[k + 1] ? `<img src="assets/ui/key-${KEYS[k + 1]}.webp" alt="and a ${CRATES[KEYS[k + 1]].key}" width="30" height="25">` : ""}</div>`; }).join("");
     $("gfNote").textContent = i.done ? "You have " + money(Career.s.money) + ". Next case in " + wait() + "." : "Come back every day for more money. If you miss a day, it starts again at day 1.";
     $("gfGo").textContent = i.done ? "Done" : "Open it"; $("gfBack").hidden = i.done; if (!won) $("gfWin").textContent = "";
     drawBtn();
