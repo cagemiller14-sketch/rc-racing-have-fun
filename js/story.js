@@ -109,7 +109,7 @@ const Story = (() => {
 
   // ---------- progress ----------
   const obj = o => o && typeof o === "object" && !Array.isArray(o) ? o : {};
-  const S = () => { const s = Career.s.story; for (const k of ["seen", "gifts", "tries", "adj"]) s[k] = obj(s[k]); return s; };
+  const S = () => { const s = Career.s.story; for (const k of ["seen", "gifts", "tries", "adj", "pace"]) s[k] = obj(s[k]); return s; };
   const chapters = () => CH.filter(c => (c.tracks || [c.track]).some(t => TRACKS.some(q => q.id === t)));
   const part = n => chapters().filter(c => !!c.tour === (n === 2));      // 1: the way to the Grand Final, 2: Team Zero
   const eid = (c, i) => c.id + "-" + (i === c.ev.length - 1 ? "b" : i + 1);
@@ -123,7 +123,6 @@ const Story = (() => {
   }
 
   // ---------- one event ----------
-  const HELP = { easy: 0, normal: -1, pro: -1.1 };                 // measured: holding W on Easy drives like skill 1.5, a child steering on Normal like 0.5
   const HAS = t => t === "race" || t === "duel" || typeof EVENT_TYPES !== "undefined" && !!EVENT_TYPES[t];
   const RULE = { race: ["Race", "First over the line wins."], duel: ["Duel", "You against one rival."], clock: ["Beat the clock", "No rivals. Finish before the time runs out."], knock: ["Knockout", "Every lap, the last car is out. Don't be last."], jump: ["Big air", "Long, clean jumps score points."], drift: ["Drift", "Long, smooth slides score points."] };
   const WX = { clear: "Dry", rain: "Rain", snow: "Snowing", night: "Night" }, GROUND = { dirt: "dirt", sand: "sand", snow: "snow", slush: "snow", mud: "mud", wet: "a wet road", road: "road" };
@@ -131,61 +130,66 @@ const Story = (() => {
     if ((c.tour ? c.ev[i][1] !== "drift" : c.art !== "drift") || SHOP[Career.s.car].cls === "drift") return Career.s.car;
     const own = Object.keys(Career.s.cars).filter(id => SHOP[id].cls === "drift" && Career.exists(id)).sort((a, b) => Career.stats(b).rating - Career.stats(a).rating); return own[0] || Career.s.car;
   }
-  // chapters 9 to 18: rivals are measured against your own car. A better car than the stop asks for helps, but less and less. After 3 lost races in a row they slow down a little
+  // How hard a race is. Rivals are measured against the car you bring: 1 = one lap of your car with the Easy help and only the gas pressed, 0.95 = 5% faster than that.
+  // 1. LEAD: every chapter the rivals get faster. 2. edge: a better car than the race asks for still helps, about half at first and less and less.
+  // 3. pace: what the game has learned about this player. Steps are chosen so that somebody who keeps playing wins about AIM of the races. 4. After 3 lost tries at one race the rivals slow down a little.
   const TOUR_HELP = { easy: 1, normal: 1.1, pro: 1.12 };          // how much slower a child drives than the Easy help with only the gas pressed
-  function tourRef(c, i, car) {
-    const s = S(), h = getAssist(), d = Career.stats(car).rating - c.rec[i], adv = d < 40 ? Math.max(-60, d) : 40 + 0.25*(d - 40), adj = Number.isFinite(+s.adj[h]) ? +s.adj[h] : 0, lost = +s.tries[eid(c, i)] || 0;
-    const tr = c.tracks ? c.tracks[i] : c.track, slide = h !== "pro" && (TRACKS.find(t => t.id === tr) || {}).kind === "drift" ? (h === "easy" ? 1.18 : 1.13) : 1;      // on drift tracks the car slides by itself, and a fast car loses more time to that
-    return Math.exp(0.00045*adv)*TOUR_HELP[h]*slide*(1 - 0.02*adj)*(1 + Math.min(0.04, 0.01*Math.max(0, lost - 2)));
+  const AIM = [0.8, 0.8, 0.8, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.5, 0.5, 0.5], num = v => Number.isFinite(+v) ? +v : 0, lim = (v, a, z) => Math.max(a, Math.min(z, v));
+  const boss = (c, i) => i === c.ev.length - 1, no = c => Math.max(0, CH.indexOf(c)), aim = (c, i) => AIM[no(c)] - (boss(c, i) ? 0.08 : 0);
+  const lead = (c, i) => 1.05 - 0.005*no(c) - 0.002*i - (boss(c, i) ? 0.006 : 0) + (c.id === "c1" && i < 2 ? 0.03 - 0.015*i : 0);
+  const over = (c, i, car) => Career.stats(car).rating - (c.rec[i] || c.rec[0]), edge = d => d < 0 ? Math.max(-60, d) : 120*(1 - Math.exp(-d/240));
+  const pace = () => { const s = S(), h = getAssist(); return lim(s.pace[h] == null ? 0.08*lim(num(s.adj[h]), -0.9, 0.8) : num(s.pace[h]), -0.28, 0.22); };      // s.adj: the same idea in older saves
+  function skill(c, i) {      // everything except the car: driving help, what we learned, lost tries
+    const h = getAssist(), lost = num(S().tries[eid(c, i)]), tr = c.tracks ? c.tracks[i] : c.track, slide = h !== "pro" && (TRACKS.find(t => t.id === tr) || {}).kind === "drift" ? (h === "easy" ? 1.18 : 1.13) : 1;      // on drift tracks the car slides by itself, and a fast car loses more time to that
+    return TOUR_HELP[h]*slide*(1 - pace())*(1 + Math.min(0.06, 0.015*Math.max(0, lost - 2)));
   }
-  const tourRatio = (c, i) => Math.max(0.955, 1.025 - 0.006*part(2).indexOf(c) - 0.003*i - (i === c.ev.length - 1 ? 0.006 : 0));
-  function level(c, i) {                                           // rival skill for this player: driving help, their car, how it has been going, and tries at this event
-    const s = S(), h = getAssist(), n = v => Number.isFinite(+v) ? +v : 0;
-    let base = c.ev[i][4]; if (c.final) { const L = part(1), p = L[L.length - 2]; base = Math.min(base, p ? p.ev[p.ev.length - 1][4] + 0.05 : base); }
-    const slow = Math.max(0, Math.min(0.5, 0.002*((c.rec[i] || c.rec[0]) - Career.stats(carFor(c, i)).rating)));      // just bought a new car without parts? they wait a little
-    return base + HELP[h] - slow + Math.max(-0.9, Math.min(0.8, n(s.adj[h]))) - Math.min(1, 0.2*n(s.tries[eid(c, i)]));
+  const tourRef = (c, i, car) => Math.exp(0.00045*edge(over(c, i, car)))*skill(c, i);
+  function tough(ev) {      // the word on the race card
+    const c = ev.chap, i = ev.idx, d = over(c, i, ev.car), p = aim(c, i) + (d < 0 ? Math.max(-60, d)/200 : 0.1*(1 - Math.exp(-d/240))) + Math.min(0.12, 0.04*Math.max(0, num(S().tries[ev.id]) - 2)) - lim(0.95 - Career.fits(ev.car, Career.ground(ev.track, ev.wx)).v, 0, 0.4);      // the wrong tires or springs count too
+    return p > 0.76 ? ["Easy", "d1"] : p > 0.61 ? ["Medium", "d2"] : p > 0.49 ? ["Hard", "d3"] : ["Very hard", "d4"];
   }
+  // goals without rivals: the car counts too. t: seconds on Easy with only the gas pressed in a car of rating `at`
+  const goalTime = (t, at, c, i, car) => Math.round(t*Math.exp(-0.00052*lim(Career.stats(car).rating - at, -150, 500))*lead(c, i)*tourRef(c, i, car)*2)/2;
+  const goalJump = (p, at, c, i, car) => { const d = Career.stats(car).rating - at; return Math.round(p*(1 + 0.0004*lim(d - edge(over(c, i, car)), -100, 300))*(0.86 + 0.006*no(c))/lim(skill(c, i), 0.85, 1.2)/50)*50; };
   // [seconds or points on Easy with only the gas pressed, with a car just good enough for the stop]. Measured with t/goals.py: measure again when a stop, a track or the cars change
   const TOUR_GOAL = { "c9-3": 48.6, "c10-2": 1592, "c10-4": 37.3, "c11-2": 35.3, "c11-4": 837, "c12-2": 1689, "c12-4": 51.6, "c13-2": 1380, "c13-3": 50.8, "c14-3": 831, "c15-2": 54.1, "c17-2": 1560, "c17-3": 52.9, "c18-4": 65.4 };
   function buildTour(c, i) {
-    const e = c.ev[i], id = eid(c, i), boss = i === c.ev.length - 1, x = e[6] || {}, type = HAS(e[1]) ? e[1] : "race", track = c.tracks ? c.tracks[i] : c.track, car = carFor(c, i), ref = tourRef(c, i, car), r0 = tourRatio(c, i), k = part(2).indexOf(c), wx = typeof setWeather === "function" && e[2] || "clear";
-    const rivals = [], n = type === "duel" ? 1 : type === "knock" ? 5 : boss ? 5 : 4, twin = c.mirror && Career.s.cars[car];
-    if (!/clock|jump|drift/.test(type)) for (let q = 0; q < n; q++) { const b = boss && !q, list = c.cars.filter(Career.exists); rivals.push({ name: b ? CAST[c.boss].name : c.names[(q + i) % c.names.length], who: b ? c.boss : undefined, boss: b, color: twin ? twin.color : b ? CAST[c.boss].col : BOT_COLORS[(q*2 + i) % BOT_COLORS.length], car: twin ? car : b ? Career.exists(c.bossCar) ? c.bossCar : "rally" : list[(q + i) % list.length], look: twin ? { ...twin.look } : b ? { paint: k + 9, kit: k + 9 } : undefined, skill: Math.min(2.4, 1.7 + 0.07*k), ratio: r0 + q*0.025 }); }
-    const help = TOUR_HELP[getAssist()], ease = help*(1 + Math.min(0.06, 0.015*Math.max(0, (+S().tries[id] || 0) - 2))), g = TOUR_GOAL[id];
-    const goal = type === "clock" && g ? Math.round(g*r0*ease*2)/2 : type === "jump" && g ? Math.round(g*(0.84 + 0.012*k)/ease/50)*50 : type === "drift" && typeof driftGoal === "function" ? driftGoal(track, e[3], 0.5 + 0.05*i - (ease - 1)*0.9) : 0;
-    return { id, name: e[0], track, rev: !!c.rev, storm: !!x.storm, laps: e[3], type, wx, prize: Math.round(c.pay*e[5]/10)*10, first: boss ? c.bonus || Math.round(c.pay*1.2/50)*50 : 0, car, rivals, goal, adv: ref, min: type === "drift" ? 0 : c.min, boss, story: true, chap: c, idx: i, rec: c.rec[i], done: r => finished(c, i, r), back: () => openStory(c, i) };
+    const e = c.ev[i], id = eid(c, i), last = boss(c, i), x = e[6] || {}, type = HAS(e[1]) ? e[1] : "race", track = c.tracks ? c.tracks[i] : c.track, car = carFor(c, i), ref = tourRef(c, i, car), r0 = lead(c, i), k = part(2).indexOf(c), wx = typeof setWeather === "function" && e[2] || "clear";
+    const rivals = [], n = type === "duel" ? 1 : type === "knock" ? 5 : last ? 5 : 4, twin = c.mirror && Career.s.cars[car];
+    if (!/clock|jump|drift/.test(type)) for (let q = 0; q < n; q++) { const b = last && !q, list = c.cars.filter(Career.exists); rivals.push({ name: b ? CAST[c.boss].name : c.names[(q + i) % c.names.length], who: b ? c.boss : undefined, boss: b, color: twin ? twin.color : b ? CAST[c.boss].col : BOT_COLORS[(q*2 + i) % BOT_COLORS.length], car: twin ? car : b ? Career.exists(c.bossCar) ? c.bossCar : "rally" : list[(q + i) % list.length], look: twin ? { ...twin.look } : b ? { paint: k + 9, kit: k + 9 } : undefined, skill: Math.min(2.4, 1.7 + 0.07*k), ratio: r0 + q*0.025 }); }
+    const g = TOUR_GOAL[id], goal = type === "clock" && g ? goalTime(g, c.rec[i], c, i, car) : type === "jump" && g ? goalJump(g, c.rec[i], c, i, car) : type === "drift" && typeof driftGoal === "function" ? driftGoal(track, e[3], 0.5 + 0.05*i - (skill(c, i)/(getAssist() === "easy" ? 1.18 : getAssist() === "normal" ? 1.13 : 1) - 1)*0.9) : 0;
+    return { id, name: e[0], track, rev: !!c.rev, storm: !!x.storm, laps: e[3], type, wx, prize: Math.round(c.pay*e[5]/10)*10, first: last ? c.bonus || Math.round(c.pay*1.2/50)*50 : 0, car, rivals, goal, adv: ref, min: type === "drift" ? 0 : c.min, boss: last, story: true, chap: c, idx: i, rec: c.rec[i], done: r => finished(c, i, r), back: () => openStory(c, i) };
   }
   function build(c, i) {
     if (c.tour) return buildTour(c, i);
-    const e = c.ev[i], id = eid(c, i), boss = i === c.ev.length - 1, want = c.tracks ? c.tracks[i] : c.track, here = t => TRACKS.some(q => q.id === t);
-    const track = here(want) ? want : (c.tracks || []).find(here) || c.track, type = HAS(e[1]) ? e[1] : "race", wx = typeof setWeather === "function" && e[2] || "clear", k = level(c, i), cars = ["buggy", "rally", "stadium", "truggy", "sct"];
+    const e = c.ev[i], id = eid(c, i), last = boss(c, i), want = c.tracks ? c.tracks[i] : c.track, here = t => TRACKS.some(q => q.id === t);
+    const track = here(want) ? want : (c.tracks || []).find(here) || c.track, type = HAS(e[1]) ? e[1] : "race", wx = typeof setWeather === "function" && e[2] || "clear", car = carFor(c, i), r0 = lead(c, i), k = Math.min(2, 0.9 + 0.15*no(c)), cars = ["buggy", "rally", "stadium", "truggy", "sct"];
     let rivals = [];
-    if (c.final) rivals = [{ who: "comet", car: "volt" }, ...part(1).filter(q => !q.final).reverse().map(q => ({ who: q.boss, car: q.bossCar }))].slice(0, 7).map((r, n) => ({ name: CAST[r.who].name, who: r.who, color: CAST[r.who].col, car: Career.exists(r.car) ? r.car : "rally", skill: k - n*0.12, boss: n === 0 }));
+    if (c.final) rivals = [{ who: "comet", car: "volt" }, ...part(1).filter(q => !q.final).reverse().map(q => ({ who: q.boss, car: q.bossCar }))].slice(0, 7).map((r, n) => ({ name: CAST[r.who].name, who: r.who, color: CAST[r.who].col, car: Career.exists(r.car) ? r.car : "rally", skill: k, ratio: r0 + n*0.014, boss: n === 0 }));
     else {
-      if (boss || type === "duel" && i === 2) rivals.push({ name: CAST[c.boss].name, who: c.boss, color: CAST[c.boss].col, car: Career.exists(c.bossCar) ? c.bossCar : "rally", skill: k, boss });
+      if (last || type === "duel" && i === 2) rivals.push({ name: CAST[c.boss].name, who: c.boss, color: CAST[c.boss].col, car: Career.exists(c.bossCar) ? c.bossCar : "rally", skill: k, ratio: r0, boss: last });
       const n = type === "duel" ? 1 : type === "knock" ? 4 : id === "c1-1" ? 2 : 3;
-      for (let q = rivals.length; q < n; q++) rivals.push({ name: c.names[(q + i) % c.names.length], color: BOT_COLORS[(q*2 + i) % BOT_COLORS.length], car: (list => list[(q + i) % list.length])(c.art === "drift" ? ["slide", "roadster", "wagon"].filter(Career.exists).concat(cars).slice(0, 3) : cars), skill: k - q*0.22 });
+      for (let q = rivals.length; q < n; q++) rivals.push({ name: c.names[(q + i) % c.names.length], color: BOT_COLORS[(q*2 + i) % BOT_COLORS.length], car: (list => list[(q + i) % list.length])(c.art === "drift" ? ["slide", "roadster", "wagon"].filter(Career.exists).concat(cars).slice(0, 3) : cars), skill: k, ratio: r0 + q*0.025 });
     }
-    const goal = goalFor(type, c, i, track); if (/clock|jump|drift/.test(type)) rivals = [];
+    const goal = goalFor(type, c, i, track, car); if (/clock|jump|drift/.test(type)) rivals = [];
     const prize = Math.round(c.pay*e[5]/10)*10, laps = e[3];
-    return { id, name: e[0], track, laps, type, wx, prize, first: boss ? Math.round(c.pay*(c.final ? 0.5 : 1.2)/50)*50 : 0, car: carFor(c, i), rivals, goal, boss, story: true, chap: c, idx: i, rec: c.rec[i] || c.rec[0], done: r => finished(c, i, r), back: () => openStory(c, i) };
+    return { id, name: e[0], track, laps, type, wx, prize, first: last ? Math.round(c.pay*(c.final ? 0.5 : 1.2)/50)*50 : 0, car, rivals, goal, adv: tourRef(c, i, car), boss: last, story: true, chap: c, idx: i, rec: c.rec[i] || c.rec[0], done: r => finished(c, i, r), back: () => openStory(c, i) };
   }
   // seconds for "clock" (gold; bronze is 12% slower), points for "jump" and "drift". Measured: 3 laps with a car of rating 393 on Easy, only holding gas
   const T0 = { farm: 48, desert: 37.8, snow: 36, stadium: 42.4, beach: 55, city: 43.7 }, J0 = { farm: 1065, desert: 1370, snow: 795, stadium: 1350, beach: 1300, city: 830 };
-  function goalFor(type, c, i, track) {
-    const laps = c.ev[i][3]/3, r = (c.rec[i] || 400) - 393, off = level(c, i) - c.ev[i][4], easy = 1 - off*(off < 0 ? 0.17 : 0.05);      // off: 0 on Easy, about -1 on Normal
-    if (type === "clock") return T0[track] ? Math.round(T0[track]*laps*Math.exp(-0.00052*r)*easy*2)/2 : 0;
-    if (type === "jump") return J0[track] ? Math.round(J0[track]*laps*(1 + 0.0005*r)*0.86/Math.max(0.9, Math.sqrt(easy))/50)*50 : 0;
-    if (type === "drift") return typeof driftGoal === "function" ? driftGoal(track, c.ev[i][3], Math.max(-0.22, -0.13 + 0.02*i + off*0.06)) : 0;
+  function goalFor(type, c, i, track, car) {
+    const laps = c.ev[i][3]/3;
+    if (type === "clock") return T0[track] ? goalTime(T0[track]*laps, 393, c, i, car) : 0;
+    if (type === "jump") return J0[track] ? goalJump(J0[track]*laps, 393, c, i, car) : 0;
+    if (type === "drift") return typeof driftGoal === "function" ? driftGoal(track, c.ev[i][3], lim(-0.13 + 0.02*i + pace()*1.5 + (getAssist() === "easy" ? 0 : -0.06), -0.22, 0.5)) : 0;
     return 0;
   }
-
-  // rivals slower than the slowest bots, for children who are just starting on Normal
-  on("career", d => { if (d.why !== "start" || !d.ev.story) return; d.ev.rivals.forEach((r, i) => { const o = others.get("bot" + i); if (o && r.skill < 0 && !r.ratio) o.pace = Math.max(0.7, 1 + r.skill*0.22); }); });
-  // every result, also after "Try again": rivals get a little faster when you win and slower when you lose. The next try starts with the new numbers
+  // every result, also after "Try again": the rivals learn how fast you are. A win makes them a little faster, a loss slower, and a big win or loss counts more. The next try starts with the new numbers
   on("career", d => {
-    if (d.why !== "result" || !d.res.ev.story) return; const r = d.res, ev = r.ev, s = S(), h = getAssist(), a = Number.isFinite(+s.adj[h]) ? +s.adj[h] : 0, podium = r.place <= (r.of > 3 ? 2 : 1);
-    if (!ev.chap.tour) s.adj[h] = +Math.max(-0.9, Math.min(0.8, a + (r.won ? 0.06 : podium ? -0.05 : -0.14))).toFixed(2); if (r.won) delete s.tries[ev.id]; else s.tries[ev.id] = (+s.tries[ev.id] || 0) + 1;
+    if (d.why !== "result" || !d.res.ev.story) return; const r = d.res, ev = r.ev, s = S(), p = aim(ev.chap, ev.idx), top = ev.rivals[0], run = typeof EV !== "undefined" && EV.ev === ev && EV.ref;
+    const by = run && top && top.ratio && r.time > 0 && ev.type !== "knock" ? 1 - r.time/(run*top.ratio*ev.laps + 1.6) : ev.type === "clock" && ev.goal && r.time > 0 ? 1 - r.time/ev.goal : /jump|drift/.test(ev.type) && ev.goal && r.score >= 0 ? lim(0.25*(r.score/ev.goal - 1), -0.1, 0.1) : 0;      // 0.03: you were 3% faster than the best rival
+    s.pace[getAssist()] = +lim(pace() + (r.won ? 0.025*(1 - p) + lim((by - 0.02)*0.5, 0, 0.04) : -0.025*p + lim((by + 0.04)*0.5, -0.04, 0)), -0.28, 0.22).toFixed(4);
+    if (r.won) delete s.tries[ev.id]; else s.tries[ev.id] = num(s.tries[ev.id]) + 1;
     Career.save(); const n = build(ev.chap, ev.idx); ev.rivals = n.rivals; ev.goal = n.goal; ev.adv = n.adv;
   });
   // without js/leagues.js + js/events.js there is no pay-out screen: go on by ourselves
@@ -406,12 +410,12 @@ const Story = (() => {
     return { t: now.name, d: T1.name + " grip better on " + GROUND[g] + ". " + money(tirePrice(ev.car, best)) + " in the Garage." };
   }
   function renderCard() {
-    const ev = build(chap, sel), id = ev.id, d = rec(id), track = TRACKS.find(t => t.id === ev.track), st = Career.stats(ev.car), th = tireHint(ev), RT = typeof EVENT_TYPES !== "undefined" && EVENT_TYPES[ev.type] || {}, low = ev.rec - st.rating, pct = v => Math.max(4, Math.min(100, (v - 250)/11)), box = map.querySelector(".sheet");
+    const ev = build(chap, sel), id = ev.id, d = rec(id), track = TRACKS.find(t => t.id === ev.track), st = Career.stats(ev.car), th = tireHint(ev), RT = typeof EVENT_TYPES !== "undefined" && EVENT_TYPES[ev.type] || {}, low = ev.rec - st.rating, hard = tough(ev), pct = v => Math.max(4, Math.min(100, (v - 250)/11)), box = map.querySelector(".sheet");
     const no = chapters().indexOf(chap) + 1, W = REWARDS[no], prizes = W ? [...(W.part ? [W.name] : []), W.paint + " paint", W.kit + " body kit"] : [], shut = ev.min > st.rating, story = STOPS[id];
     const goal = ev.goal ? ev.type === "clock" ? `Finish in <b>${fmt(ev.goal)}</b>` : `Get <b>${ev.goal.toLocaleString("en-US")}</b> points` : "";
     map.classList.add("card");
     box.innerHTML = `<header><button class="ib bk" aria-label="Back">${I("back")}</button><div class="ttl"><h2>${esc(ev.name)}</h2><p>${esc(track.name)}${ev.rev ? ", backwards" : ""}</p></div>${story ? `<button class="btn tale" aria-label="Story">${icon("book")}Story</button>` : ""}<span class="cash plate"></span></header>
-      <div class="cd"><section class="shape" style="--land:${ART[chap.art].land};--dk:${ART[chap.art].dark}">${trackSvg(track)}<ul><li>${I("race")}${ev.laps} laps</li><li>${I(ev.wx)}${ev.storm ? "Storm" : WX[ev.wx]}</li></ul></section>
+      <div class="cd"><section class="shape" style="--land:${ART[chap.art].land};--dk:${ART[chap.art].dark}">${trackSvg(track)}<ul><li>${I("race")}${ev.laps} laps</li><li>${I(ev.wx)}${ev.storm ? "Storm" : WX[ev.wx]}</li><li class="diff ${hard[1]}">${icon("flag")}${hard[0]}</li></ul></section>
       <section class="info"><div class="rule">${I(ev.type)}<p><b>${esc(RT.name || RULE[ev.type][0])}</b><span>${esc(RT.how || RULE[ev.type][1])}</span></p></div>
         ${goal ? `<p class="goal">${goal}</p>` : `<ul class="riv">${ev.rivals.map(r => `<li class="${r.boss ? "boss" : ""}">${r.who ? portrait(r.who, "smug") : `<i style="color:${r.color}">${CAR_SVG(r.car)}</i>`}<span>${esc(r.name)}</span></li>`).join("")}</ul>`}
         <dl><div class="pz"><dt>Prize</dt><dd>${money(Math.round(ev.prize*Career.cutOf(id)/5)*5)}${ev.first && !d.won ? `<small>plus ${money(ev.first)} for beating ${esc(CAST[chap.boss].name)}</small>` : d.won ? `<small>You won this one already</small>` : ""}${ev.boss && prizes.length ? `<small class="gets">${d.won ? "You have" : "You also win"}: ${esc(prizes.join(", "))}</small>` : ""}</dd></div>
@@ -462,6 +466,6 @@ const Story = (() => {
   // ---------- main menu button ----------
   const btn = $("bCareer");
   if (btn) btn.onclick = () => { if ($("bPublic").disabled || !readName()) return; initAudio(); openHome(); };
-  return { CH, CAST, SCENES, TOUR_GOAL, part, season, tell, handOver, tourOpen, open: openHome, openStory, openCard, talk, portrait, current, chapters, build, level, gift, eid, played, won, get view() { return view; } };
+  return { CH, CAST, SCENES, TOUR_GOAL, part, season, tell, handOver, tourOpen, open: openHome, openStory, openCard, talk, portrait, current, chapters, build, tough, lead, pace, gift, eid, played, won, get view() { return view; } };
 })();
 function openCareer() { Story.open(); }

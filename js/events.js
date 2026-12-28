@@ -73,7 +73,7 @@ on("career", d => {
   Object.assign(EV, { ev, type, t: 0, outPlace: 0, dnf: false, wait: 0, hudAt: 0, limit: 0, old: old && typeof old === "object" ? { ...old } : {}, of: racers().length, lost: 0 });
   document.body.classList.toggle("ev-alone", racers().length < 2);
   const ref = ev.rivals && ev.rivals.some(r => r.ratio) ? ev.adv ? evLap("you", Career.refPhys(me.car, Career.ground(TRACK.id, ev.wx)))*ev.adv : evLap("you", evRefCar(ev.ref || 0)) : 0;      // ev.adv: measured against your own car
-  if (ref) ev.rivals.forEach((r, i) => { const o = others.get("bot" + i); if (o && r.ratio) o.lvl = evTuneBot(o.lvl, ref*r.ratio); });
+  EV.ref = ref; if (ref) ev.rivals.forEach((r, i) => { const o = others.get("bot" + i); if (o && r.ratio) o.lvl = evTuneBot(o.lvl, ref*r.ratio); });
   if (type.start) type.start(ev);
 });
 $("bLeave").onclick = () => Career.ev ? Career.quit() : leaveAll();
