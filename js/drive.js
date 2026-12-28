@@ -156,8 +156,15 @@ function applyCarPhysics() {
   if (TRACK && TRACK.kind === "drag" && typeof Career !== "undefined" && (Career.ev || Career.quickOn()) && Career.has(me.car) && Career.s.cars[me.car].tire === "drag") {      // a real RC drag car is a road car built low, with sticky slicks and tall gears: 65 to 70 MPH, when the same car set up for corners does about 50. Tall dirt cars lift their nose and gain less
     const low = Career.s.cars[me.car].springs === "low" ? 1 : 0.4; t.slick = 1.1; t.drive *= t.slick*(1 + 0.32*low); t.vMax *= 1 + 0.32*low; t.mu *= 1 + 0.3*low;
   }
+  if (turboLap()) { t.vMax *= TURBO.top; t.drive *= TURBO.push; t.mu *= TURBO.grip; t.brake *= TURBO.grip; }
   TIRE = t;
 }
+// The owner's own Dune Rail has a turbo for the first lap of every Practice run. Only while the owner is logged in, never in races, career or online.
+const TURBO = { car: "rail", top: 1.9, push: 2.5, grip: 1.9 };
+const ownerHere = () => { const n = typeof Account !== "undefined" && Account.name; let a = 5381; for (const c of String(n || "").toLowerCase()) a = (a*33 ^ c.charCodeAt(0)) >>> 0; return a === 1141614963; };      // only while the owner is logged in to their own account
+const turboCar = () => me.car === TURBO.car && practicing() && ownerHere(), turboLap = () => me.laps === 0 && turboCar();
+let turboWas = false;
+function turboTick() { const on = turboLap(); if (on !== turboWas) { turboWas = on; applyCarPhysics(); } }
 // ---------- racing line ----------
 // The smoothest path round the track inside the edges, worked out once per track. The driving help and the bots use it.
 const LINE = { T: null, n: 0, st: 1, off: null, k: null, kc: null, hop: null };
@@ -569,9 +576,9 @@ function lapLogic() {
     const now = performance.now(), lapT = (now - lapStart)/1000; lapStart = now;
     const inCareer = typeof Career !== "undefined" && !!Career.ev;                         // upgraded cars never touch the normal records
     const quickParts = typeof Career !== "undefined" && Career.quickOn();
-    const delta = best ? lapT - best : 0, isBest = (inCareer || wxCounts()) && (!best || lapT < best);
+    const delta = best ? lapT - best : 0, turbo = me.laps <= 2 && turboCar(), isBest = !turbo && (inCareer || wxCounts()) && (!best || lapT < best);      // a turbo lap, and the lap that starts at turbo speed, are no records
     if (isBest) { best = lapT; if (!inCareer && !quickParts) { lsSet(bestKey(), String(best)); saveGhost(); submitLap(lapT); } flash("BEST LAP " + fmt(lapT), 1200); }
-    else flash("LAP " + fmt(lapT) + (delta > 0 ? "  +" + delta.toFixed(2) : ""), 1100);
+    else flash((turbo && me.laps === 1 ? "TURBO LAP " : "LAP ") + fmt(lapT) + (delta > 0 ? "  +" + delta.toFixed(2) : ""), 1100);
     emit("lap", { time: lapT, best: isBest, delta, left: LAPS - me.laps });
     ghostRec = []; ghostRecT = 0;
     if (me.laps >= LAPS) finishRace(); else { if (me.laps === LAPS-1) flash("FINAL LAP", 1000); }
