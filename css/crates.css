@@ -63,3 +63,5 @@
 .bd p { line-height:1.25; } .bd p b { color:var(--text); }
 /* eight bundles: two rows of four */
 @media (min-width:901px), (max-height:500px) and (orientation:landscape) { .bd-row { grid-template-columns:repeat(4,minmax(0,1fr)); } .bd { display:flex; } .bd img { height:104px; max-height:none; } .bd h3 { font-size:23px; } .bd ul { font-size:14px; line-height:1.25; } .bd p { padding:4px; font-size:14px; } }
+.bd.ups { --k:#5be38a; grid-column:1/-1; display:flex; flex-direction:row; align-items:center; gap:16px; } .bd.ups svg { width:120px; height:64px; flex:none; color:var(--k); } .bd.ups div { flex:1; min-width:0; } .bd.ups p { flex:none; width:190px; margin:0; }
+@media (max-width:900px) and (orientation:portrait) { .bd.ups { flex-wrap:wrap; } .bd.ups svg { width:90px; height:48px; } .bd.ups p { width:100%; } }

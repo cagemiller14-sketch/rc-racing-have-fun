@@ -15,9 +15,10 @@ const Shop = (() => {
     { car: "monster", name: "Monster Bundle", usd: "$2.99", has: ["Purple Blade wheels", "Metallic finish, lightning stripes"] },
     { car: "bigrig", name: "Big Rig Bundle", usd: "$2.99", has: ["Gold wheels", "Black Gold paint"] }];
   const pack = q => `<section class="bd ${q.car}"><img src="assets/ui/bundle-${q.car}.webp" alt="" width="560" height="340" loading="lazy"><h3>${q.name}</h3><ul>${[carById(q.car).name + (/^(monster|bigrig)$/.test(q.car) ? "" : " car"), ...q.has].map(x => `<li>${x}</li>`).join("")}</ul><p><b>${q.usd}</b> real money<br>Coming soon</p></section>`;
+  const UPS = `<section class="bd ups"><svg viewBox="0 0 120 64" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => `<path d="M${4 + i*23} ${52 - i*7}v-12l10-9 10 9v12l-10-9z" fill="currentColor" opacity="${0.4 + i*0.15}"/>`).join("")}</svg><div><h3>Upgrade Pack</h3><ul><li>5 part upgrades</li><li>For any car you own. You pick the car and the parts.</li></ul></div><p><b>$2.99</b> real money<br>Coming soon</p></section>`;
   document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="shop" role="dialog" aria-label="Shop"><div class="sheet"><div class="sp-top"><h2>Shop</h2><strong class="sp-cash" id="spCash"></strong></div><p class="hint" id="spSay" aria-live="polite"></p>
     <div class="sp-row">${IDS.map(card).join("")}</div>
-    <h3 class="bd-h">Bundles</h3><div class="bd-row">${BUNDLES.map(pack).join("")}</div>
+    <h3 class="bd-h">Bundles</h3><div class="bd-row">${BUNDLES.map(pack).join("")}${UPS}</div>
     <div class="acts"><button type="button" class="btn hot" id="spGo">Open crates</button><button type="button" class="btn quiet" id="spBack">${icon("back")}Back</button></div></div></div>`);
   PANELS.push("shop"); const el = $("shop"), btn = $("bShop"); let hold = 0;
   const say = t => { $("spSay").textContent = t; };
