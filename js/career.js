@@ -106,7 +106,7 @@ const Career = (() => {
   const plain = o => o && typeof o === "object" && !Array.isArray(o) ? o : {};
   function clean(raw) {                                  // never trust a save: wrong values turn into sensible ones
     const r = plain(raw), d = fresh(); if (r.v !== 1 && r.v !== 2) return d;
-    d.team = String(r.team || d.team).trim().slice(0, 18) || "Team Rush"; d.money = clampI(r.money, 0, 9999999, START_MONEY); d.earned = clampI(r.earned, 0, 99999999, 0);
+    d.team = String(r.team || d.team).trim().slice(0, 18) || "Team Rush"; d.money = clampI(r.money, 0, 999999999, START_MONEY); d.earned = clampI(r.earned, 0, 99999999999, 0);
     d.crate = crateSave(plain(r.crate));
     for (const id of Object.keys(plain(r.cars))) {
       if (!own(SHOP, id)) continue; const q = plain(r.cars[id]), c = newCar(id);
