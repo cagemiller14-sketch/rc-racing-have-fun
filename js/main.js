@@ -37,9 +37,9 @@ function frame(now) {
   if (state === "countdown") {
     const left = Math.ceil((goAt - now)/1000);
     if (left !== lastCount && left > 0 && left <= 3) { lastCount = left; flash(String(left), 700); emit("count", left); beep(440); }
-    if (now >= goAt) { state = "race"; raceStart = lapStart = goAt; if (turboLap()) flash("TURBO LAP!", 1100); else flash("GO!", 700); emit("go"); beep(880, .35); }
+    if (now >= goAt) { state = "race"; raceStart = lapStart = goAt; flash("GO!", 700); emit("go"); beep(880, .35); }
   }
-  Career.quickTick(); turboTick();
+  Career.quickTick();
   const playing = state !== "menu";
   const tag = document.activeElement && document.activeElement.tagName;
   const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
