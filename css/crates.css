@@ -68,3 +68,4 @@
 @media (max-height:500px) and (orientation:landscape) { .bd.ups { gap:10px; } .bd.ups svg { display:none; } .sp-pick { width:180px; } .bd.ups p { width:150px; } }
 .bd.ups.nm { --k:#ffb454; } .bd.mny { --k:#7ed957; } .bd.mny img { mix-blend-mode:lighten; } .bd.mny.top { --k:var(--gold); } #shop .bd-n { margin:0; }
 @media (max-width:900px) and (orientation:portrait) { #shop .mn-row { grid-template-columns:1fr 1fr; } .bd.mny img { height:90px; } }
+.sp .btn.sp-open { color:#111; } .sp .btn.sp-open[hidden] { display:none; } @media (max-width:900px) and (orientation:portrait) { .sp { flex-wrap:wrap; } .sp .btn.sp-open { width:100%; min-height:46px; } }

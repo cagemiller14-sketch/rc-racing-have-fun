@@ -3,7 +3,7 @@
 // Prices are KEY_PRICE in js/career.js. They stay above what a crate pays back on average, so buying keys can never make free money.
 const Shop = (() => {
   const IDS = Object.keys(KEY_PRICE), n0 = n => n.toLocaleString("en-US");
-  const card = k => `<section class="sp ${k}" data-k="${k}"><img src="assets/ui/key-${k}.webp" alt="" width="144" height="120"><div class="sp-t"><h3>${CRATES[k].key}</h3><p></p></div><button type="button" class="btn" data-b="${k}"></button></section>`;
+  const card = k => `<section class="sp ${k}" data-k="${k}"><img src="assets/ui/key-${k}.webp" alt="" width="144" height="120"><div class="sp-t"><h3>${CRATES[k].key}</h3><p></p></div><button type="button" class="btn" data-b="${k}"></button><button type="button" class="btn hot sp-open" data-o="${k}" hidden></button></section>`;
   // Bundles: only shown for now. They can't be bought until payments are set up and the owner's parent has said yes. Money from a bundle or a pack must never buy crate keys: crates are luck, and nobody should pay real money for luck.
   const BUNDLES = [
     { car: "fang", name: "Nitro Fang Bundle", usd: "$4.99", cash: 10000, has: ["Purple Blade wheels", "Purple Venom paint"] },
@@ -35,7 +35,7 @@ const Shop = (() => {
   function draw() {
     drawUps(); $("spNm").textContent = typeof Account !== "undefined" && Account.name ? "Your username now: " + Account.name : "";
     $("spCash").textContent = money(Career.s.money);
-    for (const c of el.querySelectorAll(".sp")) { const k = c.dataset.k, n = Career.crateKeys(k), left = KEY_PRICE[k] - Career.s.money, b = c.querySelector("button"); c.querySelector("p").textContent = left > 0 ? "You need " + money(left) + " more" : n ? "You have " + n0(n) : "Opens the " + CRATES[k].name; b.textContent = money(KEY_PRICE[k]); b.setAttribute("aria-label", "Buy a " + CRATES[k].key + " for " + money(KEY_PRICE[k])); b.setAttribute("aria-disabled", left > 0); }
+    for (const c of el.querySelectorAll(".sp")) { const k = c.dataset.k, n = Career.crateKeys(k), left = KEY_PRICE[k] - Career.s.money, b = c.querySelector("button"); c.querySelector("p").textContent = left > 0 ? "You need " + money(left) + " more" : n ? "You have " + n0(n) : "Opens the " + CRATES[k].name; const o = c.querySelector(".sp-open"); o.hidden = !n; o.textContent = "Open it"; o.setAttribute("aria-label", "Open the " + CRATES[k].name); b.textContent = money(KEY_PRICE[k]); b.setAttribute("aria-label", "Buy a " + CRATES[k].key + " for " + money(KEY_PRICE[k])); b.setAttribute("aria-disabled", left > 0); }
   }
   function buy(k) {
     if (performance.now() < hold) return; hold = performance.now() + 350;      // a double click buys one key, not two
@@ -45,7 +45,7 @@ const Shop = (() => {
   function open() { initAudio(); hold = 0; $("spCar").dataset.k = ""; $("spCar").replaceChildren(); say("Buy a key with the money you win in races."); draw(); show("shop", true); el.querySelector(".sheet").scrollTop = 0; }
   function close() { show("shop", false); if (btn.offsetParent) btn.focus({ preventScroll: true }); }
   btn.onclick = open; $("spBack").onclick = close; $("spCar").onchange = drawUps; $("spGo").onclick = () => { show("shop", false); Crates.open(); };
-  el.addEventListener("click", e => { const b = e.target.closest("button[data-b]"); if (b) buy(b.dataset.b); });
+  el.addEventListener("click", e => { const b = e.target.closest("button[data-b]"); if (b) buy(b.dataset.b); const o = e.target.closest("button[data-o]"); if (o && performance.now() >= hold) { show("shop", false); Crates.open(); Crates.view(o.dataset.o); } });
   el.addEventListener("keydown", e => { if (e.repeat && /^(Space|Enter)$/.test(e.code)) e.preventDefault(); if (e.key !== "Escape" && e.target.closest("button,select")) e.stopPropagation(); });
   addEventListener("keydown", e => { if (e.key === "Escape" && el.classList.contains("show")) { e.stopImmediatePropagation(); close(); } });
   on("career", d => { if (d.why === "save" && el.classList.contains("show")) draw(); });
