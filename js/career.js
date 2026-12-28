@@ -84,7 +84,7 @@ const CRATES = {
   pro: { name: "Pro Crate", key: "Pro Key", wins: 15, was: 10, free: 0, wheel: 5, paint: 19, sub: 900, goal: { n: 20, key: "champ" }, spin: [["cash", 270, 400], ["tire", 80], ["cash", 240, 700], ["wheel", 100], ["cash", 120, 1200], ["up", 60, 1], ["key", 50], ["cash", 37, 2500], ["paint", 40], ["car", 3]] },
   champ: { name: "Champion Crate", key: "Champion Key", wins: 30, was: 25, free: 0, wheel: 6, paint: 20, sub: 3000, goal: { n: 10, pay: 10000 }, spin: [["cash", 255, 1500], ["springs", 70], ["cash", 225, 2500], ["wheel", 130], ["cash", 120, 4000], ["up", 70, 3], ["key", 40], ["cash", 30, 8000], ["paint", 50], ["car", 10]] },
   elite: { name: "Elite Crate", key: "Elite Key", wins: 40, free: 0, wheel: 7, paint: 21, sub: 6000, carPay: 15000, goal: { n: 10, key: "legend" }, spin: [["cash", 250, 4000], ["springs", 62], ["cash", 220, 7000], ["wheel", 130], ["cash", 110, 12000], ["up", 80, 5], ["key", 40], ["cash", 28, 25000], ["paint", 60], ["car", 20]] },
-  legend: { name: "Legend Crate", key: "Legend Key", wins: 60, free: 0, wheel: 8, paint: 22, sub: 15000, carPay: 40000, goal: { n: 5, pay: 50000 }, spin: [["cash", 250, 10000], ["wheel", 140], ["cash", 210, 18000], ["up", 90, 8], ["cash", 110, 30000], ["key", 50], ["cash", 30, 75000], ["paint", 80], ["car", 40]] },
+  legend: { name: "Legend Crate", key: "Legend Key", wins: 100, free: 0, wheel: 8, paint: 22, sub: 15000, carPay: 40000, goal: { n: 5, pay: 50000 }, spin: [["cash", 250, 10000], ["wheel", 140], ["cash", 210, 18000], ["up", 90, 8], ["cash", 110, 30000], ["key", 50], ["cash", 30, 75000], ["paint", 80], ["car", 40]] },
 };
 const Career = (() => {
   // wheels out of a crate fit every car you own
