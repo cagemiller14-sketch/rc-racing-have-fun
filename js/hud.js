@@ -168,7 +168,9 @@ function show(id, on) {
     else if (!open.length) { if (panelFrom && panelFrom.offsetParent && $("menu").classList.contains("show")) panelFrom.focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur(); }
   } else if (!on && document.activeElement) document.activeElement.blur();
 }
-function setPlayingUI(on) { show("hud", on); show("topbtns", on); show("touch", on && isTouch); show("speedo", on); document.body.classList.toggle("playing", on); if (!on) { clearTimeout(finalLapTimer); clearTimeout(tipsTimer); clearTimeout(turnTimer); clearTimeout(resultsTimer); $("tips").classList.remove("show"); $("lights").classList.remove("show"); $("big").classList.remove("show"); } }
+// Restart is only for Practice: alone, no bots, not a Career, drag or drift event, not online
+const practicing = () => solo && !botLevel && !Career.ev && (state === "countdown" || state === "race");
+function setPlayingUI(on) { show("bRestart", on && practicing()); show("hud", on); show("topbtns", on); show("touch", on && isTouch); show("speedo", on); document.body.classList.toggle("playing", on); if (!on) { clearTimeout(finalLapTimer); clearTimeout(tipsTimer); clearTimeout(turnTimer); clearTimeout(resultsTimer); $("tips").classList.remove("show"); $("lights").classList.remove("show"); $("big").classList.remove("show"); } }
 
 function startCountdown(ids, rid) {
   clearTimeout(finalLapTimer); clearTimeout(tipsTimer); clearTimeout(turnTimer); clearTimeout(resultsTimer);

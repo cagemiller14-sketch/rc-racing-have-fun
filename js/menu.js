@@ -280,6 +280,7 @@ function leaveAll() {
   setPlayingUI(false); for (const p of PANELS) show(p, false); show("lobbyBar", false); show("menu", true); placeCar(0); camPos.set(0, 0, 0); renderTrackPickers();
 }
 $("bLeave").onclick = $("bLobbyLeave").onclick = leaveAll;
+$("bRestart").onclick = () => { if (practicing()) hostStart(); };
 // Esc closes a panel. Space and arrows on a focused button belong to the button, not to the car.
 addEventListener("keydown", e => { if (e.key === "Escape") for (const p of ["botMenu", "setup", "board", "help", "moveSave", "account", "getApp"]) { if ($(p)) show(p, false); } });
 for (const id of ["menu", ...PANELS]) $(id).addEventListener("keydown", e => { if (e.key !== "Escape" && e.target.closest("button,input")) e.stopPropagation(); });
