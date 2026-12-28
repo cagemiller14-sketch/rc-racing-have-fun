@@ -141,3 +141,11 @@ body.bigbtn { --tb:min(132px,23vw,30vh); }
 @media (max-height:500px) and (orientation:landscape) { #mvPick { gap:12px; } #mvCode { font-size:50px; } .mvCmp { margin:8px 0; } .mvCmp > div { padding:8px 12px; } .mvCmp dl div { display:flex; justify-content:space-between; align-items:baseline; gap:8px; padding:2px 0; } .mvCmp dd { font-size:23px; } .steps { grid-template-columns:repeat(3,1fr); gap:14px; } .steps li { grid-template-columns:1fr; align-content:start; gap:7px; } .steps li > svg { width:88px; } .steps b { font-size:18px; } .steps small { font-size:15px; line-height:1.2; } #moveSave .btn.hot { font-size:24px; } #moveSave .acts .hot { flex-basis:auto; } }
 @media (max-width:420px) { #mvCode { font-size:54px; } }
 body.has-pad #touch { display:none !important; }
+
+/* ---------- small phone fixes ---------- */
+body:not(.touch) .tkeys, body.touch .keys:not(.tkeys) { display:none; } .tkeys dt { white-space:nowrap; } .tkeys .ic { display:inline-block; width:28px; height:28px; vertical-align:middle; }
+body.ph-panel :is(#touch,#topbtns) { visibility:hidden; }
+body.touch .swatches { grid-template-columns:repeat(5,36px); } body.touch .sw { min-height:34px; } body.touch .swatches .sw { width:36px; } body.touch #bSetupReset { min-height:44px; min-width:44px; }
+@media (orientation:portrait) and (max-width:900px) { body.touch:has(#lights.show) .laps { visibility:hidden; } body.touch .swatches { grid-template-columns:repeat(auto-fill,36px); } }
+@media (max-height:500px) and (orientation:landscape) { #cbSay { right:calc(var(--slant) + 124px); top:calc(var(--st) - 2px); height:32px; display:flex; align-items:center; font-size:13px; line-height:1.15; } }
+@media (max-height:500px) and (max-width:900px) and (orientation:landscape) { #menu .dock-btn { padding:6px 8px; } #menu .dock-btn b { font-size:clamp(14px,2.25vw,20px); } }

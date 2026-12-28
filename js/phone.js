@@ -111,7 +111,7 @@ function phoneTick() {
   const turn = isTouch && racing && !open && !turnSkip && H > W && W <= 760;
   if (turn !== $("turn").classList.contains("on")) { $("turn").classList.toggle("on", turn); if (turn) $("turnNote").textContent = solo ? "Your race starts when you turn it." : "The race keeps going, so be quick!"; }
   if (turn && solo && state === "countdown") { goAt = performance.now() + 3200; lastCount = -1; $("lights").classList.remove("show"); }      // alone or against bots the start lights wait for you
-  quiet = open || turn;
+  quiet = open || turn; document.body.classList.toggle("ph-panel", open && state !== "menu");      // the driving buttons hide behind an open page
   if (state !== phState) { phState = state; if (state === "countdown" || state === "free") { armed = state === "countdown"; centerTilt(); } }
   if ((state !== "menu") !== wasPlaying) { wasPlaying = !wasPlaying; if (wasPlaying) goFull(); else if (myFull && document.fullscreenElement) { myFull = false; screen.orientation?.unlock?.(); document.exitFullscreen().catch(() => {}); } }
   if (state !== "menu" && steerNow() === "tilt") $("tT").style.setProperty("--s", tilt.s.toFixed(3));

@@ -115,7 +115,7 @@ function refreshMembers() {
 }
 function followHostTrack() {
   const host = members[0];
-  if (!channel || solo || !host || host.id === myId || !TRACKS[host.track] || (host.track === curTrack && host.wx === WX) || (state !== "free" && state !== "menu")) return;
+  if (!channel || solo || !host || host.id === myId || !TRACKS[host.track] || (host.track === curTrack && host.wx === WX) || (state !== "free" && state !== "menu" && !(state === "race" && me.finished))) return;      // everybody waits on the same map, also while looking at the results
   wxTrack(host.track, host.wx); placeCar(Math.max(0, members.findIndex(m => m.id === myId)) % MAX_PLAYERS); camPos.set(0, 0, 0);
 }
 function leaveRoom() {

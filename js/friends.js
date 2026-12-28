@@ -26,7 +26,7 @@ const Friends = (() => {
     put($("frList"), fr.length ? fr.map(f => row(f, btn("remove", f, sure === f.id ? "Sure?" : "Remove"))).join("") : `<li class="none">${d ? "No friends yet. Trade codes with someone you know!" : "Loading…"}</li>`);
     $("frSent").textContent = d && d.sent ? (d.sent === 1 ? "1 friend hasn't said yes yet." : d.sent + " friends haven't said yes yet.") : "";
     put($("fiList"), fr.length ? fr.map(f => { const s = sent[f.id]?.room === roomCode && performance.now() - sent[f.id].at < 20000; return row(f, btn("invite", f, s ? "Invited!" : "Invite", !s && f.on, s)); }).join("") : `<li class="none">${d ? "You have no friends on your list yet. Add them on the Friends page in the main menu." : "Loading…"}</li>`);
-    const on2 = d ? Math.max(1, d.online | 0) : 0; $("onNow").hidden = !d || d.online == null; $("onNow").textContent = n0(on2) + " online";      // everybody with the game open right now, you too
+    const on2 = d ? Math.max(0, (d.online | 0) - 1) : 0; $("onNow").classList.toggle("none", !on2); $("onNow").hidden = !d || d.online == null; $("onNow").textContent = n0(on2) + " online";      // everybody else with the game open right now: the server counts you too, so take one off
     pop();
   }
   // the invite that shows up on the main menu
