@@ -240,7 +240,7 @@ const Story = (() => {
   function close() { show("career", false); show("story", false); view = ""; showroom(false); }
   function toMenu() { resume = null; close(); show("menu", true); const b = $("bCareer"); if (b) b.focus({ preventScroll: true }); }
   const leave = fn => () => { close(); fn(); };
-  const toGarage = f => { resume = f; close(); openGarage(); };
+  const toGarage = (f, id) => { resume = f; close(); id ? openGarage(id) : openGarage(); };
   const bind = (root, m) => { for (const q in m) for (const b of root.querySelectorAll(q)) b.onclick = m[q]; };
   function note(t) { const d = document.createElement("div"); d.className = "stnote"; d.setAttribute("role", "status"); d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3600); }
 
@@ -416,6 +416,20 @@ const Story = (() => {
     if (T1.on[g] - now.on[g] < 0.04) return { t: now.name, d: "Fine for " + GROUND[g] + "." };
     return { t: now.name, d: T1.name + " grip better on " + GROUND[g] + ". " + money(tirePrice(ev.car, best)) + " in the Garage." };
   }
+  // your own cars that belong on this track, the best one first. The car you are in is always in the list
+  const fitKind = id => ({ dirt: "dirt", drift: "drift" })[SHOP[id].cls] || (homeSprings(id) === "low" ? "street" : "dirt");
+  function carPicks(ev) {
+    const k = surf(ev.track).k, rate = id => Career.stats(id).rating, all = Object.keys(SHOP).filter(Career.exists), fit = all.filter(id => Career.has(id) && fitKind(id) === k).sort((a, b) => rate(b) - rate(a)), next = all.filter(id => !Career.has(id) && fitKind(id) === k && SHOP[id].price > 0).sort((a, b) => SHOP[a].price - SHOP[b].price)[0];
+    return { k, fit, list: fit.includes(ev.car) ? fit : [ev.car, ...fit], next };
+  }
+  function pickCar(id) {
+    if (!Career.has(id)) return; Career.s.car = me.car = id; me.look = { ...Career.s.cars[id].look }; lsSet("rc_car", id); Career.save(); applyCarPhysics(); recolorMine(); if (typeof renderCarPicker === "function") renderCarPicker();
+    const at = map.querySelector(".picks ul"), x = at ? at.scrollLeft : 0, y = map.querySelector(".info").scrollTop; renderCard(); const ul = map.querySelector(".picks ul"), b = ul && ul.querySelector(".on"); map.querySelector(".info").scrollTop = y; if (ul) { ul.scrollLeft = x; } if (b) b.focus({ preventScroll: true });
+  }
+  function picksHtml(ev) {
+    const P = carPicks(ev), nm = surf(ev.track).name.toLowerCase();
+    return `<div class="picks"><h3>Pick your car<small>${P.fit.length ? `Your ${nm} cars` : `You have no ${nm} car yet`}</small></h3><ul>${P.list.map(id => `<li><button type="button" class="pk${id === ev.car ? " on" : ""}" data-car="${id}" aria-pressed="${id === ev.car}"><i style="color:${esc(Career.s.cars[id].color || "#fff")}">${CAR_SVG(id)}</i><span>${esc(carById(id).name)}</span><b>${Career.stats(id).rating}</b>${id === P.fit[0] && P.fit.length > 1 ? "<em>Best</em>" : ""}</button></li>`).join("")}${!P.fit.length && P.next ? `<li><button type="button" class="pk get" data-get="${P.next}"><i>${CAR_SVG(P.next)}</i><span>${esc(carById(P.next).name)}</span><b>${money(SHOP[P.next].price)}</b><em>Garage</em></button></li>` : ""}</ul></div>`;
+  }
   function renderCard() {
     const ev = build(chap, sel), id = ev.id, d = rec(id), track = TRACKS.find(t => t.id === ev.track), st = Career.stats(ev.car), th = tireHint(ev), RT = typeof EVENT_TYPES !== "undefined" && EVENT_TYPES[ev.type] || {}, low = ev.rec - st.rating, hard = tough(ev), pct = v => Math.max(4, Math.min(100, (v - 250)/11)), box = map.querySelector(".sheet");
     const no = chapters().indexOf(chap) + 1, W = REWARDS[no], prizes = W ? [...(W.part ? [W.name] : []), W.paint + " paint", W.kit + " body kit"] : [], shut = ev.min > st.rating, story = STOPS[id];
@@ -424,12 +438,14 @@ const Story = (() => {
     box.innerHTML = `<header><button class="ib bk" aria-label="Back">${I("back")}</button><div class="ttl"><h2>${esc(ev.name)}</h2><p>${esc(track.name)}${ev.rev ? ", backwards" : ""}</p></div>${story ? `<button class="btn tale" aria-label="Story">${icon("book")}Story</button>` : ""}<span class="cash plate"></span></header>
       <div class="cd"><section class="shape" style="--land:${ART[chap.art].land};--dk:${ART[chap.art].dark}">${trackSvg(track)}<ul><li class="surf ${surf(ev.track).k}">${surf(ev.track).name}</li><li>${I("race")}${ev.laps} laps</li><li>${I(ev.wx)}${ev.storm ? "Storm" : WX[ev.wx]}</li><li class="diff ${hard[1]}">${icon("flag")}${hard[0]}</li></ul></section>
       <section class="info"><div class="rule">${I(ev.type)}<p><b>${esc(RT.name || RULE[ev.type][0])}</b><span>${esc(RT.how || RULE[ev.type][1])}</span></p></div>
+        ${picksHtml(ev)}
         ${goal ? `<p class="goal">${goal}</p>` : `<ul class="riv">${ev.rivals.map(r => `<li class="${r.boss ? "boss" : ""}">${r.who ? portrait(r.who, "smug") : `<i style="color:${r.color}">${CAR_SVG(r.car)}</i>`}<span>${esc(r.name)}</span></li>`).join("")}</ul>`}
         <dl><div class="pz"><dt>Prize</dt><dd>${money(Math.round(ev.prize*Career.cutOf(id)/5)*5)}${ev.first && !d.won ? `<small>plus ${money(ev.first)} for beating ${esc(CAST[chap.boss].name)}</small>` : d.won ? `<small>You won this one already</small>` : ""}${ev.boss && prizes.length ? `<small class="gets">${d.won ? "You have" : "You also win"}: ${esc(prizes.join(", "))}</small>` : ""}</dd></div>
         <div class="rt"><dt>Your car</dt><dd><b class="${shut || low > 25 ? "low" : ""}">${st.rating}</b><span class="bar"><i style="width:${pct(st.rating)}%"></i><u style="left:${pct(ev.rec)}%"></u></span><small>${esc(carById(ev.car).name)}. ${shut ? "Too slow for this race: you need <strong>" + ev.min + "</strong>. Put new parts on, or take a better car." : low > 60 ? "This will be hard. New parts will help." : low > 25 ? "One more part would help." : "Good for this race."} <em>Aim for ${ev.rec}</em></small></dd></div>
         <div class="ti"><dt>Tires</dt><dd>${esc(th.t)}<small>${esc(th.d)}</small>${th.b ? `<button class="btn sm swap">${th.b}</button>` : ""}</dd></div></dl></section></div>
       <footer><button class="btn quiet bk">Back</button>${typeof openGarage === "function" ? `<button class="btn gar">${I("garage")}Garage</button>` : ""}${shut ? `<button class="btn hot run" disabled>${icon("lock")}Rating ${ev.min}</button>` : `<button class="btn hot run">Race</button>`}</footer>`;
-    bind(box, { ".bk": back, ".gar": () => toGarage(() => openCard(chap, sel)), ".swap": th.f, ".run": () => run(chap, sel), ".tale": () => tell(id, ev) }); cash();
+    bind(box, { ".bk": back, ".gar": () => toGarage(() => openCard(chap, sel)), ".swap": th.f, ".run": () => run(chap, sel), ".pk[data-car]": e => pickCar(e.currentTarget.dataset.car), ".get": e => toGarage(() => openCard(chap, sel), e.currentTarget.dataset.get), ".tale": () => tell(id, ev) }); cash();
+    const row = box.querySelector(".picks ul"), at = row && row.querySelector(".on"); if (at) row.scrollLeft = at.offsetLeft - row.offsetLeft - 60; if (row) row.onwheel = e => { if (row.scrollWidth > row.clientWidth && !e.deltaX) { row.scrollLeft += e.deltaY; e.preventDefault(); } };
     if (story && !S().seen["s:" + id]) tell(id, ev);
   }
   function back() { if (view === "card") { map.dataset.from === "home" ? openHome() : openStory(chap, sel); } else if (view === "map") openHome(); else if (view === "home") toMenu(); }
