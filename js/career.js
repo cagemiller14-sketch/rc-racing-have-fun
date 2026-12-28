@@ -54,7 +54,7 @@ const bestSprings = (list, rough) => (rough ? ["tall", "mid", "low"] : ["low", "
 function groundFx(id, tire, springs, gnd) {
   const home = homeSprings(id), rough = !!ROUGH[gnd], f = springs ? SPRING_FX[rough ? "rough" : "road"][springs].slice() : [1, 1, 1];
   if (springs && rough && home === "low" && springs !== "low") { f[0] *= 0.9; f[1] *= 0.88; f[2] *= 0.9; }      // a road car on tall springs can race on dirt, but it is still wide, flat and heavy at the bottom
-  if (rough && id === "phantom") { f[0] *= 0.9; f[1] *= 0.92; f[2] *= 0.88; }      // the fastest car on roads, but on dirt just another street car (the owner asked for this)
+  if (rough && id === "phantom") { f[0] *= 0.88; f[1] *= 0.945; f[2] *= 0.93; }      // the fastest car on roads, but on dirt just another street car (the owner asked for this)
   if (springs && !rough && home === "tall" && springs !== "tall") f[0] *= 0.985;
   return { grip: f[0]*TIRE_TYPES[tire].on[gnd], top: f[1], pull: f[2], h: springs ? 1 + 0.1*(SPRING_H[springs] - SPRING_H[home]) : 1, scrape: rough && springs === "low" };
 }
