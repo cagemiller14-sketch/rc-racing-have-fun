@@ -80,7 +80,7 @@ const CRATE_CAR = "wedge", CRATE_CAR_PAY = 5000;
 // paint jobs that only come out of a crate (look.paint, after the 18 of the story bosses; drawn in js/cars.js). They fit every car
 const CRATE_PAINT = { 19: { name: "Black Gold", crate: "pro" }, 20: { name: "Color Shift", crate: "champ" } }, PAINT_MAX = 20;
 const CRATES = {
-  street: { name: "Street Crate", key: "Street Key", wins: 3, free: 1, wheel: 4, sub: 250, goal: { n: 50, key: "pro" }, spin: [["cash", 330, 100], ["look", 100], ["cash", 270, 200], ["wheel", 80], ["cash", 130, 400], ["key", 50], ["cash", 39, 800], ["car", 1]] },
+  street: { name: "Street Crate", key: "Street Key", wins: 3, free: 1, wheel: 4, sub: 250, goal: { n: 50, key: "pro" }, spin: [["cash", 150, 100], ["look", 130], ["cash", 250, 200], ["wheel", 100], ["cash", 220, 400], ["key", 69], ["cash", 80, 800], ["car", 1]] },
   pro: { name: "Pro Crate", key: "Pro Key", wins: 15, was: 10, free: 0, wheel: 5, paint: 19, sub: 900, goal: { n: 20, key: "champ" }, spin: [["cash", 270, 400], ["tire", 80], ["cash", 240, 700], ["wheel", 100], ["cash", 120, 1200], ["up", 60, 1], ["key", 50], ["cash", 37, 2500], ["paint", 40], ["car", 3]] },
   champ: { name: "Champion Crate", key: "Champion Key", wins: 30, was: 25, free: 0, wheel: 6, paint: 20, sub: 3000, goal: { n: 10, pay: 10000 }, spin: [["cash", 255, 1500], ["springs", 70], ["cash", 225, 2500], ["wheel", 130], ["cash", 120, 4000], ["up", 70, 3], ["key", 40], ["cash", 30, 8000], ["paint", 50], ["car", 10]] },
 };
