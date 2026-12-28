@@ -344,6 +344,7 @@ const openGarage = (() => {
     if (cmd === "maxall") { for (const id of Object.keys(SHOP)) if (Career.exists(id)) ownerMaxCar(id); Career.save(); flashBuy(); Garage.spin(); Garage.burst(); draw(); return; }
     if (cmd === "unlock") { for (let i = 1; i < REWARDS.length; i++) Career.s.got["c" + i] = 1; Career.s.story = { ...Career.s.story, s2: 1, sea: 2 }; Career.save(); flashBuy(); draw(); return; }
     if (cmd === "cash") { Career.earn(100000); flashBuy(); draw(); return; }
+    if (cmd === "give") return Present.open();
     if (cmd === "hide") { try { localStorage.removeItem(OWNER_KEY); } catch {} ownOpen = false; drawOwner(); return; }
   }
   function drawOwner() {
@@ -356,7 +357,7 @@ const openGarage = (() => {
     el = document.createElement("div"); el.className = "overlay panel"; el.id = "garageScreen"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Garage");
     el.innerHTML = `<div class="g-stage" id="gStage"></div>
       <div class="sheet" id="gSheet"><div class="g-tabs" role="tablist">${TABS.map(([k, t]) => `<button type="button" role="tab" data-k="tab-${k}">${t}</button>`).join("")}</div>
-        <div class="g-ownbar" id="gOwnBar" hidden><button type="button" data-k="own-maxcar">Max This Car</button><button type="button" data-k="own-maxall">Max All Cars</button><button type="button" data-k="own-unlock">Unlock All 1–18</button><button type="button" data-k="own-cash">+$100K</button><button type="button" class="dim" data-k="own-hide">Hide</button></div>
+        <div class="g-ownbar" id="gOwnBar" hidden><button type="button" data-k="own-maxcar">Max This Car</button><button type="button" data-k="own-maxall">Max All Cars</button><button type="button" data-k="own-unlock">Unlock All 1–18</button><button type="button" data-k="own-cash">+$100K</button><button type="button" class="wide" data-k="own-give">Give a Gift</button><button type="button" class="dim" data-k="own-hide">Hide</button></div>
         <div class="g-list" id="gList"></div><div class="g-act" id="gAct"></div></div>
       <div class="g-head" id="gHead"><button type="button" class="ib" data-k="back" aria-label="Back" title="Back (Esc)">${icon("back")}</button><h2 id="gTitle">Garage</h2><button type="button" class="g-ownbtn" id="gOwnBtn" data-k="own-toggle" hidden>OWNER</button></div>
       <span class="cash" id="gCash" aria-live="polite"></span>
@@ -506,7 +507,7 @@ const openGarage = (() => {
   }
   function slide(e) { if (e.target.id === "gPlate") return plateTyped(e); if (e.target.id !== "gGear") return; const v = e.target.value/100; e.target.style.setProperty("--v", e.target.value + "%"); mine().gear = v; mine().useParts = true; Career.setQuick(true, car); drawInfo(); for (const k in SETUPS) { const b = el.querySelector(`[data-k="set-${k}"]`), o = Career.setupIs(car, k); if (b) { b.classList.toggle("on", o); b.setAttribute("aria-pressed", o); } } }
   function keys(e) {
-    if (!Garage.on || !el.classList.contains("show") || e.ctrlKey || e.metaKey || e.altKey) return; const f = document.activeElement, range = f && f.id === "gGear"; initAudio();
+    if (!Garage.on || !el.classList.contains("show") || $("present").classList.contains("show") || e.ctrlKey || e.metaKey || e.altKey) return; const f = document.activeElement, range = f && f.id === "gGear"; initAudio();
     if (f && f.id === "gPlate" && e.code !== "Escape") { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); f.blur(); } return; }
     const D = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] }[e.code];
     if (e.code === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); leave(); return; }

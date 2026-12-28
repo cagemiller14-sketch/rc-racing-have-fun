@@ -106,5 +106,5 @@ const Account = (() => {
   on("career", d => { if (d && d.why === "result") setTimeout(sync, 200); });
   addEventListener("online", look); setInterval(sync, 15000); setInterval(gate, 1000);
   draw(); gate(); setTimeout(look, 1200);
-  return { open, sync, get name() { return acc && acc.name; }, get token() { return acc && acc.token; } };
+  return { open, sync, get same() { return !!acc && !busy && !found && sum(mine()) === acc.sum; }, get name() { return acc && acc.name; }, get token() { return acc && acc.token; } };
 })();
