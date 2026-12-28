@@ -36,6 +36,7 @@
 #cwCover, #cwShow { touch-action:pan-y; cursor:grab; } #cwShow { display:none !important; } .cw.show3d #cwWheel { display:none; } .cw.show3d #cwShow { display:block !important; } .cw-top { flex-wrap:wrap; } .cw-top #cwCover { order:-1; flex:1 1 0; width:0; height:220px; margin:0; } .cw-top #cwBox { order:-2; width:104px; height:auto; align-self:flex-end; } .cw-say { flex:1 0 100%; min-height:80px; }
 @media (max-height:860px) and (min-height:761px) and (min-width:901px) { .cw-top #cwCover { height:calc(100vh - 588px); } .cw-say b { font-size:34px; } }
 @media (min-height:861px) { .cw-top #cwCover { height:min(270px,calc(100vh - 646px)); } } @media (min-width:1700px) and (min-height:900px) { .cw-top #cwCover { height:clamp(110px,calc(80vh - 596px),270px); } } @media (max-height:760px) and (min-height:501px) { .cw-top #cwCover { height:min(178px,calc(100vh - 511px)); } }
+@media (max-height:760px) and (min-height:681px) and (min-width:901px) { .cw-top #cwCover { height:calc(100vh - 567px); } }
 @media (max-height:500px) and (orientation:landscape) { .cw-top { flex-wrap:nowrap; } .cw-top #cwCover { order:3; flex:none; width:116px; height:62px; } .cw-top #cwBox { order:0; width:50px; } .cw-say { flex:1 1 0; min-height:56px; } }
 @media (orientation:portrait) and (max-width:900px) { .cw-top { flex-wrap:nowrap; } .cw-top #cwCover { order:3; flex:none; width:40%; height:100px; } .cw-top #cwBox { order:0; width:66px; } .cw-say { flex:1 1 0; } }
 /* how many you opened and the bonus for the next round number */

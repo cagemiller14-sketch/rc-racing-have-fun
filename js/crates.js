@@ -20,7 +20,7 @@ const Crates = (() => {
   const LOOK = { stripe: ["", "Twin stripes", "Checkers", "Lightning stripes"], body: ["", "Satin finish", "Metallic finish", "Carbon finish"], wing: ["", "Sport wing", "Big wing"] };
   const thing = g => g.t === "cash" ? money(g.pay) : g.t === "key" ? "Bonus " + CRATES[g.key].key : g.t === "car" ? carById(g.id).name : g.t === "wheel" ? LOOKS.wheels.lv[g.wheel] + " wheels" : g.t === "paint" ? CRATE_PAINT[g.paint].name + " paint" : g.t === "look" ? LOOK[g.look][g.i] : g.t === "tire" ? TIRE_TYPES[g.tire].name + (/King$/.test(TIRE_TYPES[g.tire].name) ? " tires" : "") : g.t === "springs" ? SPRINGS[g.springs].name : g.ups.length > 1 ? g.ups.length + " free upgrades" : "Free upgrade";
   const slice = g => g.t === "cash" ? money(g.pay) : ({ key: "Key", car: "Car", wheel: "Wheels", paint: "Paint", look: "Style", tire: "Tires", springs: "Springs" })[g.t] || (g.ups.length > 1 ? g.ups.length + " upgrades" : "Upgrade");
-  const odds = p => p >= 20 ? +(p/10).toFixed(1) + "%" : 1000 % p ? p + " in 1,000" : "1 in " + (1000/p).toLocaleString("en-US");
+  const odds = p => p >= 10 ? +(p/10).toFixed(1) + "%" : 1000 % p ? p + " in 1,000" : "1 in " + (1000/p).toLocaleString("en-US");
   const about = g => g.t === "cash" ? "" : g.t === "key" ? "You can spin again." : g.t === "car" ? "It's yours! It's in your garage." : g.t === "wheel" ? "They fit all your cars." : g.t === "paint" ? "It works on all your cars." : g.ups ? g.ups.map(u => partById(u).name).join(", ") + " on your " + carById(g.car).name : "For your " + carById(g.car).name;
 
   // ---------- the wheel ----------
