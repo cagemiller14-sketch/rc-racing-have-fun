@@ -4,9 +4,9 @@
 const Shop = (() => {
   const IDS = Object.keys(KEY_PRICE), n0 = n => n.toLocaleString("en-US");
   const card = k => `<section class="sp ${k}" data-k="${k}"><img src="assets/ui/key-${k}.webp" alt="" width="144" height="120"><div class="sp-t"><h3>${CRATES[k].key}</h3><p></p></div><button type="button" class="btn" data-b="${k}"></button></section>`;
-  // Bundles: only shown for now. They can't be bought until payments are set up and the owner's parent has said yes. No keys or game money in them, because crates are luck.
+  // Bundles: only shown for now. They can't be bought until payments are set up and the owner's parent has said yes. Money from a bundle or a pack must never buy crate keys: crates are luck, and nobody should pay real money for luck.
   const BUNDLES = [
-    { car: "fang", name: "Nitro Fang Bundle", usd: "$4.99", has: ["Purple Blade wheels", "Purple Venom paint"] },
+    { car: "fang", name: "Nitro Fang Bundle", usd: "$4.99", cash: 10000, has: ["Purple Blade wheels", "Purple Venom paint"] },
     { car: "turbo", name: "Drift Bundle", usd: "$2.99", has: ["Gold wheels and a big wing", "Carbon finish, lightning stripes"] },
     { car: "night", name: "Street Bundle", usd: "$2.99", has: ["Night Glow wheels", "Color Shift paint"] },
     { car: "baja", name: "Dirt Bundle", usd: "$2.99", has: ["Red Line wheels", "Black Gold paint"] },
@@ -14,11 +14,13 @@ const Shop = (() => {
     { car: "volt", name: "Electric Bundle", usd: "$2.99", has: ["Blue Ice wheels and a sport wing", "Metallic finish, lightning stripes"] },
     { car: "monster", name: "Monster Bundle", usd: "$2.99", has: ["Purple Blade wheels", "Metallic finish, lightning stripes"] },
     { car: "bigrig", name: "Big Rig Bundle", usd: "$2.99", has: ["Gold wheels", "Black Gold paint"] }];
-  const pack = q => `<section class="bd ${q.car}"><img src="assets/ui/bundle-${q.car}.webp" alt="" width="560" height="340" loading="lazy"><h3>${q.name}</h3><ul>${[carById(q.car).name + (/^(monster|bigrig)$/.test(q.car) ? "" : " car"), ...q.has].map(x => `<li>${x}</li>`).join("")}</ul><p><b>${q.usd}</b> real money<br>Coming soon</p></section>`;
+  const pack = q => `<section class="bd ${q.car}"><img src="assets/ui/bundle-${q.car}.webp" alt="" width="560" height="340" loading="lazy"><h3>${q.name}</h3><ul>${[carById(q.car).name + (/^(monster|bigrig)$/.test(q.car) ? "" : " car"), ...q.has].map(x => `<li>${x}</li>`).join("")}<li>+ ${money(q.cash || 5000)} game money</li></ul><p><b>${q.usd}</b> real money<br>Coming soon</p></section>`;
+  const CASH = [["s", 15000, "$1.99"], ["m", 25000, "$2.99"], ["l", 50000, "$4.99"]], stack = ([q, n, usd]) => `<section class="bd mny"><img src="assets/ui/cash-${q}.webp" alt="" width="400" height="213" loading="lazy"><h3>${money(n)}</h3><ul><li>Game money</li></ul><p><b>${usd}</b> real money<br>Coming soon</p></section>`;
   const UPS = `<section class="bd ups"><svg viewBox="0 0 120 64" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => `<path d="M${4 + i*23} ${52 - i*7}v-12l10-9 10 9v12l-10-9z" fill="currentColor" opacity="${0.4 + i*0.15}"/>`).join("")}</svg><div><h3>Upgrade Pack</h3><ul><li>5 part upgrades</li><li id="spUp"></li></ul></div><label class="sp-pick"><span>Pick your car</span><select id="spCar"></select></label><p><b>$2.99</b> real money<br>Coming soon</p></section>`;
   document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="shop" role="dialog" aria-label="Shop"><div class="sheet"><div class="sp-top"><h2>Shop</h2><strong class="sp-cash" id="spCash"></strong></div><p class="hint" id="spSay" aria-live="polite"></p>
     <div class="sp-row">${IDS.map(card).join("")}</div>
     <h3 class="bd-h">Bundles</h3><div class="bd-row">${BUNDLES.map(pack).join("")}${UPS}</div>
+    <h3 class="bd-h">Money</h3><p class="hint bd-n">Money from packs and bundles is for cars, parts and looks. It can't buy crate keys.</p><div class="bd-row mn-row">${CASH.map(stack).join("")}</div>
     <div class="acts"><button type="button" class="btn hot" id="spGo">Open crates</button><button type="button" class="btn quiet" id="spBack">${icon("back")}Back</button></div></div></div>`);
   PANELS.push("shop"); const el = $("shop"), btn = $("bShop"); let hold = 0;
   const say = t => { $("spSay").textContent = t; };
