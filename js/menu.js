@@ -224,7 +224,6 @@ $("bSetup").onclick = $("bGameSet").onclick = openSettings;
 $("bSetupDone").onclick = () => show("setup", false);
 $("bSetupReset").onclick = () => { setup = { ...SETUP_DEF }; lsSet("rc_setup", JSON.stringify(setup)); applyCarPhysics(); renderSetup(); };
 $("bBoard").onclick = () => showBoard();
-$("bShop").onclick = () => { $("shopT").textContent = "Not open yet"; };      // the shop itself comes later
 $("bBoardBack").onclick = () => showBoard("laps");
 $("bBoardClose").onclick = () => show("board", false);
 $("bHelp").onclick = () => show("help", true);

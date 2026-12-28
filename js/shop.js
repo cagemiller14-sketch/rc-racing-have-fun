@@ -1,0 +1,29 @@
+"use strict";
+// The Shop on the main menu: buy a crate key with money from races (game money only, never real money).
+// Prices are KEY_PRICE in js/career.js. They stay above what a crate pays back on average, so buying keys can never make free money.
+const Shop = (() => {
+  const IDS = Object.keys(KEY_PRICE), n0 = n => n.toLocaleString("en-US");
+  const card = k => `<section class="sp ${k}" data-k="${k}"><img src="assets/ui/key-${k}.webp" alt="" width="144" height="120"><div class="sp-t"><h3>${CRATES[k].key}</h3><p></p></div><button type="button" class="btn" data-b="${k}"></button></section>`;
+  document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="shop" role="dialog" aria-label="Shop"><div class="sheet"><div class="sp-top"><h2>Shop</h2><strong class="sp-cash" id="spCash"></strong></div><p class="hint" id="spSay" aria-live="polite"></p>
+    <div class="sp-row">${IDS.map(card).join("")}</div>
+    <div class="acts"><button type="button" class="btn hot" id="spGo">Open crates</button><button type="button" class="btn quiet" id="spBack">${icon("back")}Back</button></div></div></div>`);
+  PANELS.push("shop"); const el = $("shop"), btn = $("bShop"); let hold = 0;
+  const say = t => { $("spSay").textContent = t; };
+  function draw() {
+    $("spCash").textContent = money(Career.s.money);
+    for (const c of el.querySelectorAll(".sp")) { const k = c.dataset.k, n = Career.crateKeys(k), left = KEY_PRICE[k] - Career.s.money, b = c.querySelector("button"); c.querySelector("p").textContent = left > 0 ? "You need " + money(left) + " more" : n ? "You have " + n0(n) : "Opens the " + CRATES[k].name; b.textContent = money(KEY_PRICE[k]); b.setAttribute("aria-label", "Buy a " + CRATES[k].key + " for " + money(KEY_PRICE[k])); b.setAttribute("aria-disabled", left > 0); }
+  }
+  function buy(k) {
+    if (performance.now() < hold) return; hold = performance.now() + 350;      // a double click buys one key, not two
+    if (!Career.buyKey(k)) { say("You need " + money(KEY_PRICE[k] - Career.s.money) + " more for that key. Win races to earn money."); return; }
+    clack(0.8, 0); bell(784, 0.06, 0.5, 0.1); bell(1046.5, 0.15, 0.6, 0.1); draw(); const n = Career.crateKeys(k); say("You bought a " + CRATES[k].key + "! Now you have " + n0(n) + ".");
+  }
+  function open() { initAudio(); hold = 0; say("Buy a key with the money you win in races."); draw(); show("shop", true); el.querySelector(".sheet").scrollTop = 0; }
+  function close() { show("shop", false); if (btn.offsetParent) btn.focus({ preventScroll: true }); }
+  btn.onclick = open; $("spBack").onclick = close; $("spGo").onclick = () => { show("shop", false); Crates.open(); };
+  el.addEventListener("click", e => { const b = e.target.closest("button[data-b]"); if (b) buy(b.dataset.b); });
+  el.addEventListener("keydown", e => { if (e.repeat && /^(Space|Enter)$/.test(e.code)) e.preventDefault(); if (e.key !== "Escape" && e.target.closest("button")) e.stopPropagation(); });
+  addEventListener("keydown", e => { if (e.key === "Escape" && el.classList.contains("show")) { e.stopImmediatePropagation(); close(); } });
+  on("career", d => { if (d.why === "save" && el.classList.contains("show")) draw(); });
+  return { open, close };
+})();

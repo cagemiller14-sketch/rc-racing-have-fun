@@ -76,7 +76,7 @@ const REWARDS = [null,
   { paint: "Stealth", kit: "Spy Gadgets", part: "motor", name: "Silent Motor" }, { paint: "Alien Glow", kit: "Flying Saucer", part: "esc", name: "UFO Control" }, { paint: "Dragon Scales", kit: "Dragon", part: "diff", name: "Dragon Diff" }, { paint: "Circuit Board", kit: "Robot", part: "servo", name: "Robot Servo" }, { paint: "Galaxy", kit: "Rocket", part: "brakes", name: "Golden Brakes" }];
 const SPECIAL_FX = 0.6;      // steps
 
-// Crates (js/crates.js). Every crate has its own key: one for every `wins` career wins, and `free` keys to start with. Keys are only won, never sold.
+// Crates (js/crates.js). Every crate has its own key: one for every `wins` career wins, and `free` keys to start with. Keys are won, or bought in the Shop with race money (KEY_PRICE), never with real money.
 // `spin` is the prize wheel in order: [prize, chance out of 1000, ...]. The chances add up to 1000 and the crate page shows them. `sub`: money instead of a prize you already have. `goal`: a bonus every n crates opened
 const CRATE_CAR = "wedge", CRATE_CAR_PAY = 5000, CRATE_COLOR = { phantom: "#8a3df0", fang: "#1fae5a", rboss: "#f08a1f" };      // `car` in CRATES: a crate with its own car
 // paint jobs that only come out of a crate (look.paint, after the 18 of the story bosses; drawn in js/cars.js). They fit every car
@@ -88,6 +88,8 @@ const CRATES = {
   elite: { name: "Elite Crate", key: "Elite Key", wins: 60, free: 0, wheel: 7, paint: 21, sub: 6000, car: "fang", carPay: 15000, goal: { n: 10, key: "legend" }, spin: [["cash", 250, 4000], ["springs", 62], ["cash", 220, 7000], ["wheel", 130], ["cash", 110, 12000], ["up", 80, 5], ["key", 40], ["cash", 28, 25000], ["paint", 60], ["car", 20]] },
   legend: { name: "Legend Crate", key: "Legend Key", wins: 100, free: 0, wheel: 8, paint: 22, sub: 15000, car: "phantom", carPay: 40000, goal: { n: 5, pay: 50000 }, spin: [["cash", 250, 10000], ["wheel", 140], ["cash", 210, 18000], ["up", 90, 8], ["cash", 110, 30000], ["key", 50], ["cash", 30, 75000], ["paint", 80], ["car", 40]] },
 };
+// a key costs more than its crate pays back on average, also when you already have every prize (about 320, 1,020, 3,850, 10,200 and 29,600)
+const KEY_PRICE = { street: 500, pro: 1500, champ: 5000, elite: 15000, legend: 40000 };
 const Career = (() => {
   // wheels out of a crate fit every car you own
   const crateWheels = d => { for (const k in CRATES) if (d.crate.g[k]) for (const id in d.cars) if (!d.cars[id].looks.wheels.includes(CRATES[k].wheel)) d.cars[id].looks.wheels.push(CRATES[k].wheel); };
@@ -282,6 +284,7 @@ const Career = (() => {
     while (r.length < n) { const q = PARTS.filter(p => l[p.id] < PART_MAX && stepOpen(l[p.id] + 1)).sort((a, b) => l[a.id] - l[b.id])[0]; if (!q) break; l[q.id]++; r.push(q.id); }
     return r;
   }
+  function buyKey(k) { if (!own(KEY_PRICE, k) || s.money < KEY_PRICE[k]) return false; s.crate.b[k]++; return pay(KEY_PRICE[k]); }
   function prizes(k) {      // the slices of the wheel right now; something you already have turns into money
     const Q = CRATES[k], id = s.car, c = s.cars[id];
     return Q.spin.map(([t, p, v]) => {
@@ -315,7 +318,7 @@ const Career = (() => {
   function openCrates(k) {      // every key you have for this crate, with the same chances as one by one
     const got = []; quiet = true; try { while (got.length < 5000) { const g = openCrate(k); if (!g) break; got.push(g); } } finally { quiet = false; if (got.length) save(); } return got;
   }
-  return { crateKeys, prizes, openCrate, openCrates, get s() { return s; }, get moved() { return moved; }, KEY, OLD_KEY, hasReward, hasPaint, stepOpen, stepWhere, special, reward, wear, refPhys, stock, fits, fitWord, fitSprings, setUpNeeds, cutOf, get ev() { return ev; }, get res() { return res; }, get watch() { return watch; }, save, has, exists, mine, earn, pay, partPrice, buyCar, buyPart, fitPart, worn, setUp, setupIs, quick, setQuick, quickOn, quickTick, kindOf, buyTire, buyLook, ground, tune, phys, stats, start, finish, retry, stop, quit, next, reset() { s = fresh(); save(); }, clean };
+  return { crateKeys, buyKey, prizes, openCrate, openCrates, get s() { return s; }, get moved() { return moved; }, KEY, OLD_KEY, hasReward, hasPaint, stepOpen, stepWhere, special, reward, wear, refPhys, stock, fits, fitWord, fitSprings, setUpNeeds, cutOf, get ev() { return ev; }, get res() { return res; }, get watch() { return watch; }, save, has, exists, mine, earn, pay, partPrice, buyCar, buyPart, fitPart, worn, setUp, setupIs, quick, setQuick, quickOn, quickTick, kindOf, buyTire, buyLook, ground, tune, phys, stats, start, finish, retry, stop, quit, next, reset() { s = fresh(); save(); }, clean };
 })();
 const money = n => "$" + Math.round(n).toLocaleString("en-US");
 function careerSummary(c) { c = Career.clean(typeof c === "string" ? JSON.parse(c) : c); return { money: c.money, cars: Object.keys(c.cars).length }; }      // js/save.js shows this before a save is replaced
