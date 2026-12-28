@@ -89,7 +89,7 @@ const CRATES = {
   legend: { name: "Legend Crate", key: "Legend Key", wins: 100, free: 0, wheel: 8, paint: 22, sub: 15000, car: "phantom", carPay: 40000, goal: { n: 5, pay: 50000 }, spin: [["cash", 250, 10000], ["wheel", 140], ["cash", 210, 18000], ["up", 90, 8], ["cash", 110, 30000], ["key", 50], ["cash", 30, 75000], ["paint", 80], ["car", 40]] },
 };
 // a key costs more than its crate pays back on average, also when you already have every prize (about 320, 1,020, 3,850, 10,200 and 29,600)
-const KEY_PRICE = { street: 500, pro: 1500, champ: 5000, elite: 15000, legend: 40000 };
+const KEY_PRICE = { street: 500, pro: 2000, champ: 8000, elite: 30000, legend: 100000 };
 const Career = (() => {
   // wheels out of a crate fit every car you own
   const crateWheels = d => { for (const k in CRATES) if (d.crate.g[k]) for (const id in d.cars) if (!d.cars[id].looks.wheels.includes(CRATES[k].wheel)) d.cars[id].looks.wheels.push(CRATES[k].wheel); };
