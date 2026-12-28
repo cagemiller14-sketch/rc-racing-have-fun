@@ -108,7 +108,7 @@ const Prize3 = (() => {
   function drop(n) { if (R && R[n]) { R[n].free(); R[n] = null; } }
   function add(n, o) { drop(n); R[n] = o; R.sc.add(o.g); return o; }
   // the car of a crate, before you open it
-  const stage = guard((k, id) => { if (!R) R = room(); drop("a"); drop("b"); drop("c"); R.big = false; R.t = 0; R.yaw = 0.7; R.cv = $("cwCover"); add("a", k === "legend" && !Career.has(id) ? cloth(id, k) : car(id, Career.has(id) && Career.s.car === id ? me.color : colorOf(id), Career.has(id) ? Career.s.cars[id].look : null)); R.k = k; });
+  const stage = guard((k, id) => { if (!R) R = room(); drop("a"); drop("b"); drop("c"); R.big = false; R.t = 0; R.yaw = 0.7; R.cv = $("cwCover"); add("a", !id ? thing({ t: "wheel", wheel: CRATES[k].wheel }, k) : k === "legend" && !Career.has(id) ? cloth(id, k) : car(id, Career.has(id) && Career.s.car === id ? me.color : colorOf(id), Career.has(id) ? Career.s.cars[id].look : null)); R.k = k; });
   // the prize is built while the wheel gets going, and shown later
   const ready = guard(g => { if (!R) return false; add("b", thing(g, R.k)); R.b.g.visible = false; R.b.tick(0.016, R.yaw, 0); if (g.t === "car" && R.k === "legend" && !calm()) { add("c", cloth(g.id, R.k)); R.c.g.visible = false; } if (renderer.compile) { R.b.g.visible = true; renderer.compile(R.sc, R.cam); R.b.g.visible = false; } });
   const reveal = guard(() => { if (!R || !R.b) return false; R.a.g.visible = false; R.b.g.visible = true; R.big = true; R.cv = $("cwShow"); R.t = 0; R.yaw = 0.7; R.turn = calm() ? 0 : 0.35; if (R.c) R.c.g.visible = true; });
