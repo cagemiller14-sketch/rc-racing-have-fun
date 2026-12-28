@@ -151,7 +151,7 @@ const Story = (() => {
     return p > 0.76 ? ["Easy", "d1"] : p > 0.61 ? ["Medium", "d2"] : p > 0.49 ? ["Hard", "d3"] : ["Very hard", "d4"];
   }
   // goals without rivals: the car counts too. t: seconds on Easy with only the gas pressed in a car of rating `at`
-  const goalTime = (t, at, c, i, car) => Math.round(t*Math.exp(-0.00052*lim(Career.stats(car).rating - at, -150, 500))*lead(c, i)*tourRef(c, i, car)*2)/2;
+  const goalTime = (t, at, c, i, car) => Math.round(t*Math.exp(-0.00052*lim(Career.stats(car).rating - at, -150, 500))*lead(c, i)*tourRef(c, i, car)*(1 - slidGain())*2)/2;
   const goalJump = (p, at, c, i, car) => { const d = Career.stats(car).rating - at; return Math.round(p*(1 + 0.0004*lim(d - edge(over(c, i, car)), -100, 300))*(0.86 + 0.006*no(c))/lim(skill(c, i), 0.85, 1.2)/50)*50; };
   // [seconds or points on Easy with only the gas pressed, with a car just good enough for the stop]. Measured with t/goals.py: measure again when a stop, a track or the cars change
   const TOUR_GOAL = { "c9-3": 48.6, "c10-2": 1592, "c10-4": 37.3, "c11-2": 35.3, "c11-4": 837, "c12-2": 1689, "c12-4": 51.6, "c13-2": 1380, "c13-3": 50.8, "c14-3": 831, "c15-2": 54.1, "c17-2": 1560, "c17-3": 52.9, "c18-4": 65.4 };

@@ -141,6 +141,9 @@ let setup = (() => {
   try { const raw = JSON.parse(lsGet("rc_setup") || "{}"); if (raw && typeof raw === "object") for (const k in SETUP_DEF) { const v = +raw[k]; if (Number.isFinite(v)) out[k] = Math.max(0, Math.min(1, v)); } } catch {}
   return out;
 })();
+// the sliders in Settings change how fast a car is, so the rivals count them too. A slow setup never makes the rivals slower.
+const slid = t => ({ ...t, mu: t.mu*(0.9 + 0.2*setup.grip), vMax: t.vMax*(0.88 + 0.24*setup.gear), drive: t.drive*(1.12 - 0.24*setup.gear) });
+const slidGain = () => Math.max(0, 0.04*(setup.grip - 0.5) + 0.11*(setup.gear - 0.5));      // about how much faster a lap gets, on any track (measured): for goals against the clock
 function applyCarPhysics() {
   const t = { ...TIRE_BASE, ...carById(me.car).phys };
   const isStockDaily = typeof Career !== "undefined" && Career.ev && Career.ev.cap === 0;

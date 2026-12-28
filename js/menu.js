@@ -190,12 +190,14 @@ function publicText() {
 // ---------- settings ----------
 const SETUP_UI = [["grip", "Tire grip", "Hard", "Soft"], ["steer", "Steering", "Gentle", "Sharp"], ["susp", "Suspension", "Stiff", "Soft"], ["gear", "Gearing", "Punchy", "Top speed"], ["bal", "Weight", "Front", "Rear"]];
 const fillRange = e => e.style.setProperty("--v", (e.value - e.min)/(e.max - e.min)*100 + "%");
+// the rivals are matched to the sliders at the start of a race, so they stay put until it is over
+const setupShut = () => state !== "menu" && (!!botLevel || !!Career.ev);
 function renderSetup() {
-  const box = $("setupRows"); box.innerHTML = "";
+  const box = $("setupRows"); box.innerHTML = ""; $("bSetupReset").disabled = setupShut(); $("bSetupReset").textContent = setupShut() ? "Locked in a race" : "Reset";
   for (const [k, label, lo, hi] of SETUP_UI) {
     const row = document.createElement("div"); row.className = "srow";
     row.innerHTML = "<b>" + label + "</b><span>" + lo + "</span><input type=range min=0 max=100 value=" + Math.round(setup[k]*100) + " aria-label='" + label + ", from " + lo + " to " + hi + "'><span>" + hi + "</span>";
-    const r = row.querySelector("input"); fillRange(r);
+    const r = row.querySelector("input"); fillRange(r); r.disabled = setupShut();
     r.oninput = () => { fillRange(r); setup[k] = r.value/100; lsSet("rc_setup", JSON.stringify(setup)); applyCarPhysics(); };
     box.appendChild(row);
   }

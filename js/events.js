@@ -38,6 +38,7 @@ function evLap(kind, p) {
 }
 // this car with its main parts at one level (above level 3: every part), middle gears and the tires and springs it comes with
 function evRefCar(lv, id = me.car) { return Career.tune({ ...TIRE_BASE, ...carById(id).phys }, { parts: Object.fromEntries(PARTS.map((p, i) => [p.id, i < 6 || lv > 3 ? lv : 0])), gear: 0.5, tire: homeTire(id), springs: homeSprings(id) }, Career.ground(TRACK.id, EV.ev && EV.ev.wx), id); }
+const evMyLap = p => Math.min(evLap("you", p), evLap("you", slid(p)));      // your car with its parts, and with the sliders from Settings when they make it faster
 const evRefTime = (lv, laps, id) => evLap("you", evRefCar(lv, id))*laps + 1.6;     // 1.6 s to get going
 // make a computer driver of any level exactly this much slower (or faster) than the reference car
 function evTuneBot(lvl, lap) {
@@ -72,7 +73,7 @@ on("career", d => {
   evClear(); const ev = d.ev, type = EVENT_TYPES[ev.type] || EVENT_TYPES.race, old = Career.s.done[ev.id];
   Object.assign(EV, { ev, type, t: 0, outPlace: 0, dnf: false, wait: 0, hudAt: 0, limit: 0, old: old && typeof old === "object" ? { ...old } : {}, of: racers().length, lost: 0 });
   document.body.classList.toggle("ev-alone", racers().length < 2);
-  const ref = ev.rivals && ev.rivals.some(r => r.ratio) ? ev.adv ? evLap("you", Career.refPhys(me.car, Career.ground(TRACK.id, ev.wx)))*ev.adv : evLap("you", evRefCar(ev.ref || 0)) : 0;      // ev.adv: measured against your own car
+  const ref = ev.rivals && ev.rivals.some(r => r.ratio) ? ev.adv ? evMyLap(Career.refPhys(me.car, Career.ground(TRACK.id, ev.wx)))*ev.adv : evLap("you", evRefCar(ev.ref || 0)) : 0;      // ev.adv: measured against your own car
   EV.ref = ref; if (ref) ev.rivals.forEach((r, i) => { const o = others.get("bot" + i); if (o && r.ratio) o.lvl = evTuneBot(o.lvl, ref*r.ratio); });
   if (type.start) type.start(ev);
 });

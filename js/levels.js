@@ -25,7 +25,7 @@ const Levels = (() => {
   let ref = 0;
   function tune() {      // at the start of every race against bots: how fast are they this time?
     ref = 0; if (Career.ev || !L[botLevel]) return; const k = botLevel, h = getAssist(), gnd = Career.ground(TRACK.id, WX), c = Career.quickOn() ? Career.refPhys(me.car, gnd) : Career.stock({ ...TIRE_BASE, ...carById(me.car).phys }, me.car, gnd);
-    ref = evLap("you", c)*L[k].lead*Math.exp(0.00045*edge(k, rating("bots")))*{ easy: 1, normal: 1.1, pro: 1.12 }[h]*(TRACK.kind === "drift" && h !== "pro" ? h === "easy" ? 1.18 : 1.13 : 1)*(1 - pace("bots", k) + ease("bots", k));
+    ref = evMyLap(c)*L[k].lead*Math.exp(0.00045*edge(k, rating("bots")))*{ easy: 1, normal: 1.1, pro: 1.12 }[h]*(TRACK.kind === "drift" && h !== "pro" ? h === "easy" ? 1.18 : 1.13 : 1)*(1 - pace("bots", k) + ease("bots", k));
     let i = 0; for (const o of others.values()) if (o.bot) { o.lvl = evTuneBot(BOT_LEVELS[k], ref*(1 + 0.022*i++)); o.pace = 1; }
   }
   on("finish", d => { if (Career.ev || !solo || !L[botLevel] || !ref) return; learn("bots", botLevel, d.pos === 1, 1 - me.time/(ref*LAPS + 1.6)); });
