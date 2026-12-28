@@ -206,7 +206,7 @@ const Story = (() => {
     if (g.car) {
       if (!Career.exists(g.car)) return "";                          // not in the game yet: ask again later
       s.gifts[id] = 1; const was = Career.s.car, name = carById(g.car).name;
-      if (Career.has(g.car)) { const half = SHOP[g.car].price/2; Career.earn(half); return "You already have the " + name + ", so you got " + money(half); }
+      if (Career.has(g.car)) { const half = SHOP[g.car].price/4; Career.earn(half); return "You already have the " + name + ", so you got " + money(half); }
       Career.earn(SHOP[g.car].price); Career.buyCar(g.car); if (!g.drive) { Career.s.car = was; Career.save(); } return "New car: " + name;
     }
     s.gifts[id] = 1; const car = Career.s.car;
