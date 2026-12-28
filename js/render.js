@@ -2,6 +2,8 @@
 // Cameras, ghost car, frame rendering.
 // ---------- camera / render ----------
 let camH = 0, camInit = false, camY = 5;
+let showBox = null;               // a page element that is a window onto your car (story race page): the car is placed in the middle of it
+const showRect = () => { if (!showBox || !showBox.isConnected || state !== "menu") return null; const r = showBox.getBoundingClientRect(); return r.width > 40 && r.height > 40 ? r : null; };
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camWant = new THREE.Vector3();
 // ---------- picture: bright lights glow, film colours, a gentle vignette (strong and medium graphics only) ----------
 const Post = Q === 0 ? null : (() => {
@@ -111,7 +113,7 @@ function render(dt) {
   const inMenu = state === "menu"; menuT += dt;
   if (inMenu) {                                 // showroom: slowly circles your car, placed in the free part of the menu. drag to turn it, scroll or pinch to get closer
     showroom.idle += dt; if (!orbit.drag && !showroom.drag && showroom.idle > 6) { showroom.t += dt; const k = Math.exp(-dt*0.7); showroom.up *= k; showroom.zoom = 1 + (showroom.zoom - 1)*k; }
-    const a = me.a + 0.75 + Math.sin(showroom.t*0.13)*0.75 + showroom.yaw, d = (W < H ? 16 : 13)*showroom.zoom, e = Math.max(0.03, Math.min(1.35, 0.19 + Math.sin(showroom.t*0.17)*0.05 + showroom.up)), f = Math.cos(e);
+    const a = me.a + 0.75 + Math.sin(showroom.t*0.13)*0.75 + showroom.yaw, win = showRect(), d = (win ? Math.max(7.6*H/(0.768*win.width*0.86), 4.6*H/(0.768*win.height*0.74)) : W < H ? 16 : 13)*showroom.zoom, e = Math.max(0.03, Math.min(1.35, 0.19 + Math.sin(showroom.t*0.17)*0.05 + showroom.up)), f = Math.cos(e);
     camera.position.set(tx + Math.cos(a)*d*f, me.z + 0.9 + Math.sin(e)*d, tz + Math.sin(a)*d*f);
     camLook.set(tx, me.z + 0.9, tz); camera.lookAt(camLook); wantFov = 42; camPos.set(0, 0, 0);
   } else if (camMode === 1) {
@@ -150,7 +152,7 @@ function render(dt) {
   sunL.target.position.set(tx, 0, tz); sunL.position.copy(SUN_DIR).multiplyScalar(140).add(sunL.target.position);
   if (sky) sky.position.copy(camera.position);
   updateSnow(dt); updateWorld(dt); updateNature(dt); wxFrame(dt);
-  const off = inMenu ? menuCarOffset() : null;
+  const wr = inMenu ? showRect() : null, off = wr ? { x: (wr.left + wr.width*(wr.width > W*0.8 ? 0.5 : 0.47))/W - 0.5, y: (wr.top + wr.height*0.53)/H - 0.5 } : inMenu ? menuCarOffset() : null;
   if (off && (off.x || off.y)) camera.setViewOffset(W, H, -off.x*W, -off.y*H, W, H); else if (camera.view && camera.view.enabled) camera.clearViewOffset();
   for (const m of carMeshes.values()) if (m.lm) { const d = m.g.position.distanceTo(camera.position); m.lm.opacity = Math.max(0, Math.min(1, (d - 9)/7)); }
   autoResolution();
@@ -224,3 +226,4 @@ function standPos() {
   const t = T[(N - 30) % N], d = TW/2 + 120;
   return { x: (t.x - Math.sin(t.a)*d)*S, y: 16, z: (t.y + Math.cos(t.a)*d)*S };
 }
+const turner = (on, dx, dy) => { showroom.drag = on; if (dx || dy) showroom.turn(dx, dy); else showroom.idle = 0; };      // for pages that have their own thing called showroom
