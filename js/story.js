@@ -41,15 +41,15 @@ const Story = (() => {
   const CH = [
     { id: "c1", name: "Outlaw RC Park", title: "Pro dirt circuit", track: "farm", art: "farm", boss: "clover", bossCar: "monster", pay: 280, rec: [390, 400, 420, 440, 450, 470], names: ["Gravel Gus", "Apex Alex", "Torque", "Rumble"],
       ev: [["First Heat", "race", "", 2, 0.5, 1], ["Trackside Duel", "duel", "", 2, 0.9, 1], ["Wet Clay Run", "race", "rain", 3, 0.9, 1], ["Beat the Clock", "clock", "", 3, 1.1, 1], ["Elimination Heat", "knock", "", 4, 1.1, 1.1], ["Clover's Pro Run", "race", "", 3, 1.3, 1.6]] },
-    { id: "c2", name: "Desert Canyon", title: "Red rock endurance", track: "desert", art: "desert", boss: "cole", bossCar: "baja", pay: 500, rec: [490, 500, 510, 520, 530, 550], names: ["Dune", "Baja Ben", "Mirage", "Sidewinder"],
-      ev: [["Canyon Sprint", "race", "", 3, 1.2, 1], ["Red Rock Big Air", "jump", "", 3, 1.2, 1], ["High Noon Duel", "duel", "", 3, 1.35, 1], ["Midnight Canyon", "race", "night", 3, 1.4, 1], ["Canyon Knockout", "knock", "", 4, 1.45, 1.1], ["Cole's Canyon Final", "race", "", 4, 1.6, 1.6]] },
-    { id: "c3", name: "Snowy Pines", title: "Sub-zero rally", track: "snow", art: "snow", boss: "ivy", bossCar: "rally", pay: 800, rec: [540, 550, 560, 570, 580, 600], names: ["Glacier", "Blizzard", "Spike", "Frostbite"],
-      ev: [["Alpine Shakedown", "race", "snow", 3, 1.35, 1], ["Frozen Time Attack", "clock", "", 3, 1.35, 1], ["Ice Duel", "duel", "snow", 3, 1.45, 1], ["Snowbank Jumps", "jump", "", 3, 1.5, 1], ["Night Stage", "race", "night", 3, 1.55, 1.1], ["Ivy's Ice Final", "race", "snow", 4, 1.65, 1.6]] },
-    { id: "c4", name: "Sunset Stadium", title: "Under the floodlights", track: "stadium", art: "stadium", boss: "max", bossCar: "stadium", pay: 1200, rec: [580, 590, 600, 610, 620, 640], names: ["Nitro", "Boost", "Apex", "Overdrive"],
-      ev: [["Opening Heat", "race", "night", 3, 1.65, 1], ["Stadium Big Air", "jump", "", 3, 1.65, 1], ["Main Stage Duel", "duel", "", 3, 1.75, 1], ["Lights-Out Knockout", "knock", "night", 4, 1.8, 1], ["Time Attack", "clock", "", 3, 1.85, 1.1], ["Max's Main Event", "race", "night", 4, 1.95, 1.6]] },
-    { id: "c5", name: "Pirate Beach", title: "Coastal speedway", track: "beach", art: "beach", boss: "coral", bossCar: "rail", pay: 1650, rec: [600, 610, 620, 630, 640, 660], names: ["Riptide", "Breaker", "Tide", "Jetty"],
+    { id: "c2", name: "Desert Canyon", title: "Red rock endurance", track: "desert", tracks: ["desert", "desert", "desert", "neon", "desert", "desert"], art: "desert", boss: "cole", bossCar: "baja", pay: 500, rec: [490, 500, 510, 520, 530, 550], names: ["Dune", "Baja Ben", "Mirage", "Sidewinder"],
+      ev: [["Canyon Sprint", "race", "", 3, 1.2, 1], ["Red Rock Big Air", "jump", "", 3, 1.2, 1], ["High Noon Duel", "duel", "", 3, 1.35, 1], ["City Lights Sprint", "race", "night", 3, 1.4, 1], ["Canyon Knockout", "knock", "", 4, 1.45, 1.1], ["Cole's Canyon Final", "race", "", 4, 1.6, 1.6]] },
+    { id: "c3", name: "Snowy Pines", title: "Sub-zero rally", track: "snow", tracks: ["snow", "snow", "snow", "snow", "touge", "snow"], art: "snow", boss: "ivy", bossCar: "rally", pay: 800, rec: [540, 550, 560, 570, 580, 600], names: ["Glacier", "Blizzard", "Spike", "Frostbite"],
+      ev: [["Alpine Shakedown", "race", "snow", 3, 1.35, 1], ["Frozen Time Attack", "clock", "", 3, 1.35, 1], ["Ice Duel", "duel", "snow", 3, 1.45, 1], ["Snowbank Jumps", "jump", "", 3, 1.5, 1], ["Mountain Night Stage", "race", "night", 3, 1.55, 1.1], ["Ivy's Ice Final", "race", "snow", 4, 1.65, 1.6]] },
+    { id: "c4", name: "Sunset Stadium", title: "Under the floodlights", track: "stadium", tracks: ["stadium", "stadium", "docks", "neon", "stadium", "stadium"], art: "stadium", boss: "max", bossCar: "stadium", pay: 1200, rec: [580, 590, 600, 610, 620, 640], names: ["Nitro", "Boost", "Apex", "Overdrive"],
+      ev: [["Opening Heat", "race", "night", 3, 1.65, 1], ["Stadium Big Air", "jump", "", 3, 1.65, 1], ["Dockside Drift Show", "drift", "", 2, 1.75, 1], ["Lights-Out Knockout", "knock", "night", 4, 1.8, 1], ["Time Attack", "clock", "", 3, 1.85, 1.1], ["Max's Main Event", "race", "night", 4, 1.95, 1.6]] },
+    { id: "c5", name: "Pirate Beach", title: "Coastal speedway", track: "beach", tracks: ["beach", "beach", "coast", "beach", "coast", "beach"], art: "beach", boss: "coral", bossCar: "rail", pay: 1650, rec: [600, 610, 620, 630, 640, 660], names: ["Riptide", "Breaker", "Tide", "Jetty"],
       ev: [["Low Tide Sprint", "race", "", 3, 1.75, 1], ["Coastline Clock", "clock", "", 3, 1.75, 1], ["Squall Run", "race", "rain", 3, 1.85, 1], ["Dune Launch", "jump", "", 3, 1.9, 1], ["Coastal Knockout", "knock", "", 4, 1.95, 1.1], ["Coral's Beach Final", "race", "", 4, 2.05, 1.6]] },
-    { id: "c6", name: "Night Construction", title: "Steel & clay", track: "city", art: "city", boss: "rivet", bossCar: "muscle", pay: 2150, rec: [640, 650, 660, 670, 680, 700], names: ["Steel", "Grinder", "Spark", "Torque"],
+    { id: "c6", name: "Night Construction", title: "Steel & clay", track: "city", tracks: ["neon", "docks", "city", "city", "city", "city"], art: "city", boss: "rivet", bossCar: "muscle", pay: 2150, rec: [640, 650, 660, 670, 680, 700], names: ["Steel", "Grinder", "Spark", "Torque"],
       ev: [["Night Shift", "race", "night", 3, 1.9, 1], ["Crane Duel", "duel", "night", 3, 1.9, 1], ["Scaffold Leap", "jump", "", 3, 1.95, 1], ["Wet Concrete Knockout", "knock", "rain", 4, 2, 1], ["Midnight Clock", "clock", "night", 3, 2.05, 1.1], ["Rivet's Pro Heat", "race", "night", 4, 2.15, 1.6]] },
     { id: "c7", name: "Slide Street", title: "Sideways is faster", track: "touge", tracks: ["docks", "touge", "docks", "airfield", "touge", "docks"], art: "drift", boss: "nova", bossCar: "slide", pay: 2150, rec: [480, 490, 500, 510, 520, 540], names: ["Skid", "Turbo Tess", "Smokey", "Zigzag"],
       ev: [["Dock Slides", "drift", "", 2, 1.2, 1], ["Mountain Duel", "duel", "", 2, 1.3, 1], ["Harbour Night Drift", "drift", "night", 2, 1.3, 1], ["Runway Sprint", "race", "", 3, 1.4, 1], ["Rain on the Pass", "drift", "rain", 2, 1.4, 1.1], ["Neon Nova Final", "race", "night", 3, 1.5, 1.6]] },
@@ -69,7 +69,7 @@ const Story = (() => {
     "c2:in": [["milo", "sad", "Bad news. All nine sandwiches are full of sand."], ["bolt", "happy", "Sand is soft and normal tires sink in. Here, take my old sand paddles. They're free."], ["milo", "happy", "Already put them on! You can swap tires in the Garage any time. Swapping costs nothing."]],
     "c2-2:pre": [["bolt", "happy", "This one is all about jumps. Fly far and land on your wheels."], ["bolt", "smug", "Land on your wheels. That's the whole secret. It took me thirty years to find out."]],
     "c2-3:pre": [["cole", "smug", "They call me... Cactus Cole."], ["milo", "wow", "Why?"], ["cole", "sad", "I sat on one."], ["cole", "smug", "...Twice."]],
-    "c2-4:pre": [["milo", "happy", "Want to know a trick? In the Garage you can change your gears."], ["milo", "smug", "Long straight roads? Pick top speed. Lots of turns? Pick quick start."]],
+    "c2-4:pre": [["milo", "wow", "Real street! No sand, no clay. Road slicks are the right tires for this."], ["milo", "happy", "Want to know a trick? In the Garage you can change your gears."], ["milo", "smug", "Long straight roads? Pick top speed. Lots of turns? Pick quick start."]],
     "c2-b:pre": [["cole", "smug", "The sun is high. The sand is hot. And I..."], ["milo", "sad", "He's been doing this for ten minutes."], ["cole", "smug", "...am fast."]],
     "c2-b:win": [["cole", "wow", "You... beat me."], ["cole", "happy", "Keep the road warm for me, kid."], ["milo", "wow", "What does that mean?"], ["cole", "sad", "No idea. It sounded good."]],
     "c2-b:lose": [["cole", "smug", "The desert... wins again."], ["milo", "happy", "He talks slowly, but he drives fast. Check your tires and try again!"]],
@@ -80,12 +80,12 @@ const Story = (() => {
     "c3-b:win": [["ivy", "wow", "I slid. I actually slid."], ["ivy", "happy", "That was... fun? Is this what fun feels like?"], ["milo", "wow", "She's smiling! Quick, somebody take a picture!"], ["bolt", "happy", "And the stadium just called. They want you under the big lights."]],
     "c3-b:lose": [["ivy", "smug", "As expected."], ["bolt", "happy", "Snow King tires on? Good parts in? Then it's only a matter of time."]],
     "c4:in": [["max", "happy", "WELCOME TO THE STADIUM! I'M MAX VOLUME!"], ["milo", "sad", "Why are you shouting?"], ["max", "wow", "I'M NOT! THIS IS MY QUIET VOICE!"], ["bolt", "happy", "Lots of people, lots of lights. Take a deep breath. It's still just dirt and a little car."]],
-    "c4-3:pre": [["bolt", "happy", () => tap("Time you learned to drift. Hold Space in a turn and the back slides out. Let go and you get a boost.", "Time you learned to drift. Hold the Drift button in a turn and the back slides out. Let go and you get a boost.")], ["milo", "smug", "A longer slide means a bigger boost. I tested it on the shop floor. Sorry about the shop floor."]],
+    "c4-3:pre": [["bolt", "happy", () => tap("Time you learned to drift. Hold Space in a turn and the back slides out. Let go and you get a boost.", "Time you learned to drift. Hold the Drift button in a turn and the back slides out. Let go and you get a boost.")], ["milo", "smug", "A longer slide means more points. I tested it on the shop floor. Sorry about the shop floor."]],
     "c4-b:pre": [["max", "smug", "TONIGHT! THE SHOP KID! AGAINST! ME!"], ["max", "happy", "I even brought my own cheering! HAAAAA!"], ["milo", "sad", "That's just you going haaaaa."]],
     "c4-b:win": [["max", "wow", "you won."], ["milo", "wow", "Did he just whisper?"], ["max", "happy", "I WAS SO SURPRISED I FORGOT TO SHOUT! THAT WAS AMAZING!"], ["bolt", "happy", "A whole stadium is cheering for you. How does it feel, racer?"]],
     "c4-b:lose": [["max", "happy", "WHAT A SHOW! COME BACK TOMORROW!"], ["milo", "smug", "Drift in the long turns. You'll come out faster than he does."]],
     "c5:in": [["coral", "happy", "Ahoy! I'm Captain Coral, ruler of this beach!"], ["milo", "smug", "Your eye patch was on the other side yesterday."], ["coral", "wow", "It... travels."], ["bolt", "happy", "The cars are faster out here. Save up for one of the super cars. And put your sand paddles on."]],
-    "c5-3:pre": [["coral", "smug", "A storm is coming! Real captains love a storm!"], ["milo", "sad", "Wet sand counts as wet. Rain King tires, please."]],
+    "c5-3:pre": [["coral", "smug", "A storm is coming! Real captains love a storm!"], ["milo", "sad", "A wet street is slippery too. Rain King tires, please."]],
     "c5-b:pre": [["coral", "smug", "If I win, you clean my boat. If you win... ha! That won't happen."], ["milo", "wow", "How big is the boat?"], ["coral", "happy", "Very."]],
     "c5-b:win": [["coral", "wow", "Sunk! On my own beach!"], ["coral", "happy", "A captain keeps her word. What did I promise you?"], ["milo", "sad", "Nothing."], ["coral", "happy", "Then here is nothing! And a hug. Arrr."]],
     "c5-b:lose": [["coral", "happy", "The bucket and the mop are over there!"], ["bolt", "happy", "Never mind the boat. Fix up your car and sink her next time."]],
@@ -104,12 +104,14 @@ const Story = (() => {
     "c8-b:lose": [["comet", "happy", "..."], ["milo", "smug", "I think that means: try again."]], ...TOUR.scenes,
   };
   const GIFTS = {      // given once, after a scene
-    "c1-b": { part: "shocks" }, "c2": { tire: "sand" }, "c6-b": { car: "slide" }, "c8-b": { car: "volt", drive: true },
+    "c1-b": { part: "shocks" }, "c2": { tire: "sand" }, "c2-3": { tire: "road" }, "c6-b": { car: "slide" }, "c8-b": { car: "volt", drive: true },
   };
 
   // ---------- progress ----------
   const obj = o => o && typeof o === "object" && !Array.isArray(o) ? o : {};
   const S = () => { const s = Career.s.story; for (const k of ["seen", "gifts", "tries", "adj", "pace"]) s[k] = obj(s[k]); return s; };
+  const MOVED = ["c2-4", "c3-5", "c4-3", "c4-4", "c5-3", "c5-5", "c6-1", "c6-2", "c9-2", "c9-5", "c10-1", "c10-5", "c11-3", "c12-1", "c12-5", "c13-1", "c13-4", "c14-1", "c14-b", "c17-4", "c18-3"];      // v84: from dirt to street and drift. Wins stay, old best laps don't
+  const moveOnce = () => { const s = Career.s; if (s.story.mix) return; s.story.mix = 1; for (const id of MOVED) if (s.done[id]) { delete s.done[id].lap; delete s.done[id].score; } Career.save(); };
   const chapters = () => CH.filter(c => (c.tracks || [c.track]).some(t => TRACKS.some(q => q.id === t)));
   const part = n => chapters().filter(c => !!c.tour === (n === 2));      // 1: the way to the Grand Final, 2: Team Zero
   const eid = (c, i) => c.id + "-" + (i === c.ev.length - 1 ? "b" : i + 1);
@@ -127,7 +129,7 @@ const Story = (() => {
   const RULE = { race: ["Race", "First over the line wins."], duel: ["Duel", "You against one rival."], clock: ["Beat the clock", "No rivals. Finish before the time runs out."], knock: ["Knockout", "Every lap, the last car is out. Don't be last."], jump: ["Big air", "Long, clean jumps score points."], drift: ["Drift", "Long, smooth slides score points."] };
   const WX = { clear: "Dry", rain: "Rain", snow: "Snowing", night: "Night" }, GROUND = { dirt: "dirt", sand: "sand", snow: "snow", slush: "snow", mud: "mud", wet: "a wet road", road: "road" };
   function carFor(c, i) {                                             // the slide chapter needs a slide car: yours if you are in one, or else your best one
-    if ((c.tour ? c.ev[i][1] !== "drift" : c.art !== "drift") || SHOP[Career.s.car].cls === "drift") return Career.s.car;
+    if (c.ev[i][1] !== "drift" && (c.tour || c.art !== "drift") || SHOP[Career.s.car].cls === "drift") return Career.s.car;
     const own = Object.keys(Career.s.cars).filter(id => SHOP[id].cls === "drift" && Career.exists(id)).sort((a, b) => Career.stats(b).rating - Career.stats(a).rating); return own[0] || Career.s.car;
   }
   // How hard a race is. Rivals are measured against the car you bring: 1 = one lap of your car with the Easy help and only the gas pressed, 0.95 = 5% faster than that.
@@ -153,11 +155,15 @@ const Story = (() => {
   const goalJump = (p, at, c, i, car) => { const d = Career.stats(car).rating - at; return Math.round(p*(1 + 0.0004*lim(d - edge(over(c, i, car)), -100, 300))*(0.86 + 0.006*no(c))/lim(skill(c, i), 0.85, 1.2)/50)*50; };
   // [seconds or points on Easy with only the gas pressed, with a car just good enough for the stop]. Measured with t/goals.py: measure again when a stop, a track or the cars change
   const TOUR_GOAL = { "c9-3": 48.6, "c10-2": 1592, "c10-4": 37.3, "c11-2": 35.3, "c11-4": 837, "c12-2": 1689, "c12-4": 51.6, "c13-2": 1380, "c13-3": 50.8, "c14-3": 831, "c15-2": 54.1, "c17-2": 1560, "c17-3": 52.9, "c18-4": 65.4 };
+  // the kind of track, on every race card: so you know which car to bring
+  function surf(id) { const t = TRACKS.find(q => q.id === id) || {}, k = t.kind === "drift" ? "drift" : t.theme && THEMES[t.theme].paved ? "street" : "dirt"; return { k, name: { dirt: "Dirt", street: "Street", drift: "Drift" }[k] }; }
+  // rivals bring cars that belong there: low cars on a street, slide cars on a drift track
+  function onTrack(list, track) { const t = TRACKS.find(q => q.id === track) || {}, all = list.filter(Career.exists); if (!t.theme || !THEMES[t.theme].paved) return all; const L = [...new Set([...(t.kind === "drift" ? [] : all.filter(id => homeSprings(id) === "low")), ...(t.kind === "drift" ? ["slide", "roadster", "wagon", "burnout"] : ["muscle", "night", "turbo", "copper"])])].filter(Career.exists); return L.length > 1 ? L : all; }
   function buildTour(c, i) {
     const e = c.ev[i], id = eid(c, i), last = boss(c, i), x = e[6] || {}, type = HAS(e[1]) ? e[1] : "race", track = c.tracks ? c.tracks[i] : c.track, car = carFor(c, i), ref = tourRef(c, i, car), r0 = lead(c, i), k = part(2).indexOf(c), wx = typeof setWeather === "function" && e[2] || "clear";
     const rivals = [], n = type === "duel" ? 1 : type === "knock" ? 5 : last ? 5 : 4, twin = c.mirror && Career.s.cars[car];
-    if (!/clock|jump|drift/.test(type)) for (let q = 0; q < n; q++) { const b = last && !q, list = c.cars.filter(Career.exists); rivals.push({ name: b ? CAST[c.boss].name : c.names[(q + i) % c.names.length], who: b ? c.boss : undefined, boss: b, color: twin ? twin.color : b ? CAST[c.boss].col : BOT_COLORS[(q*2 + i) % BOT_COLORS.length], car: twin ? car : b ? Career.exists(c.bossCar) ? c.bossCar : "rally" : list[(q + i) % list.length], look: twin ? { ...twin.look } : b ? { paint: k + 9, kit: k + 9 } : undefined, skill: Math.min(2.4, 1.7 + 0.07*k), ratio: r0 + q*0.025 }); }
-    const g = TOUR_GOAL[id], goal = type === "clock" && g ? goalTime(g, c.rec[i], c, i, car) : type === "jump" && g ? goalJump(g, c.rec[i], c, i, car) : type === "drift" && typeof driftGoal === "function" ? driftGoal(track, e[3], 0.5 + 0.05*i - (skill(c, i)/(getAssist() === "easy" ? 1.18 : getAssist() === "normal" ? 1.13 : 1) - 1)*0.9) : 0;
+    if (!/clock|jump|drift/.test(type)) for (let q = 0; q < n; q++) { const b = last && !q, list = onTrack(c.cars, track); rivals.push({ name: b ? CAST[c.boss].name : c.names[(q + i) % c.names.length], who: b ? c.boss : undefined, boss: b, color: twin ? twin.color : b ? CAST[c.boss].col : BOT_COLORS[(q*2 + i) % BOT_COLORS.length], car: twin ? car : b ? Career.exists(c.bossCar) ? c.bossCar : "rally" : list[(q + i) % list.length], look: twin ? { ...twin.look } : b ? { paint: k + 9, kit: k + 9 } : undefined, skill: Math.min(2.4, 1.7 + 0.07*k), ratio: r0 + q*0.025 }); }
+    const g = TOUR_GOAL[id], goal = type === "clock" && g ? goalTime(g, c.rec[i], c, i, car) : type === "jump" && g ? goalJump(g, c.rec[i], c, i, car) : type === "drift" && typeof driftGoal === "function" ? driftGoal(track, e[3], 0.5 - 0.05*Math.max(0, 15 - no(c)) + 0.05*i - (skill(c, i)/(getAssist() === "easy" ? 1.18 : getAssist() === "normal" ? 1.13 : 1) - 1)*0.9) : 0;
     return { id, name: e[0], track, rev: !!c.rev, storm: !!x.storm, laps: e[3], type, wx, prize: Math.round(c.pay*e[5]/10)*10, first: last ? c.bonus || Math.round(c.pay*1.2/50)*50 : 0, car, rivals, goal, adv: ref, min: type === "drift" ? 0 : c.min, boss: last, story: true, chap: c, idx: i, rec: c.rec[i], done: r => finished(c, i, r), back: () => openStory(c, i) };
   }
   function build(c, i) {
@@ -169,7 +175,7 @@ const Story = (() => {
     else {
       if (last || type === "duel" && i === 2) rivals.push({ name: CAST[c.boss].name, who: c.boss, color: CAST[c.boss].col, car: Career.exists(c.bossCar) ? c.bossCar : "rally", skill: k, ratio: r0, boss: last });
       const n = type === "duel" ? 1 : type === "knock" ? 4 : id === "c1-1" ? 2 : 3;
-      for (let q = rivals.length; q < n; q++) rivals.push({ name: c.names[(q + i) % c.names.length], color: BOT_COLORS[(q*2 + i) % BOT_COLORS.length], car: (list => list[(q + i) % list.length])(c.art === "drift" ? ["slide", "roadster", "wagon"].filter(Career.exists).concat(cars).slice(0, 3) : cars), skill: k, ratio: r0 + q*0.025 });
+      for (let q = rivals.length; q < n; q++) rivals.push({ name: c.names[(q + i) % c.names.length], color: BOT_COLORS[(q*2 + i) % BOT_COLORS.length], car: (list => list[(q + i) % list.length])(c.art === "drift" ? ["slide", "roadster", "wagon"].filter(Career.exists).concat(cars).slice(0, 3) : onTrack(cars, track)), skill: k, ratio: r0 + q*0.025 });
     }
     const goal = goalFor(type, c, i, track, car); if (/clock|jump|drift/.test(type)) rivals = [];
     const prize = Math.round(c.pay*e[5]/10)*10, laps = e[3];
@@ -378,11 +384,11 @@ const Story = (() => {
       const e = chap.ev[i], id = eid(chap, i), o = evOpen(chap, i), boss = i === total - 1, d = rec(id), w1 = won(id), next = n.c === chap && n.i === i && !n.end, t = HAS(e[1]) ? e[1] : "race", wx = e[2] || "clear", prize = Math.round(chap.pay * e[5]);
       const bTxt = esc(String(d.best)), kind = (typeof EVENT_TYPES !== "undefined" && EVENT_TYPES[t] && EVENT_TYPES[t].name) || (RULE[t] && RULE[t][0]) || "Race";
       const badge = w1 ? `<span class="st won">${I("check")}P1</span>` : next ? `<span class="st nxt">NEXT ▶</span>` : played(id) ? `<span class="st best">${bTxt}${ordinal(d.best)}</span>` : !o ? `<span class="st lk">${I("lock")}</span>` : `<span class="st op">OPEN</span>`;
-      const stopNum = boss ? "BOSS" : "0" + (i + 1);
+      const sf = surf(chap.tracks ? chap.tracks[i] : chap.track), stopNum = boss ? "BOSS" : "0" + (i + 1);
       const heat = boss ? "MAIN EVENT" : "STOP 0" + (i + 1);
       return `<button class="nd ${o ? "open" : "shut"}${boss ? " boss" : ""}${w1 ? " won" : played(id) ? " tried" : ""}${next ? " next" : ""}" data-i="${i}" style="--ord:${i}" ${o ? "" : "disabled"} aria-label="${esc(e[0])}, ${o ? w1 ? "won" : played(id) ? "best place " + bTxt : "open" : "closed"}">
         <span class="pin">${stopNum}</span>
-        <div class="nd-top"><em class="heat">${heat}</em>${wx !== "clear" ? `<span class="wx">${I(wx)}${esc(WX[wx])}</span>` : ""}${badge}</div>
+        <div class="nd-top"><em class="heat">${heat}</em><span class="surf ${sf.k}">${sf.name}</span>${wx !== "clear" ? `<span class="wx">${I(wx)}${esc(WX[wx])}</span>` : ""}${badge}</div>
         <div class="nd-mid"><i class="nd-ic">${boss ? portrait(chap.boss, w1 ? "happy" : "smug") : o ? I(t) : I("lock")}</i><div class="nd-txt"><b>${esc(e[0])}</b><small>${esc(kind)} · ${e[3]} laps</small></div></div>
         <div class="nd-bot"><span class="pz">${money(Math.round(prize*Career.cutOf(id)/5)*5)}</span>${boss && !w1 ? `<span class="btag">BOSS SHOWDOWN</span>` : ""}</div>
       </button>`;
@@ -396,6 +402,7 @@ const Story = (() => {
 
   // ---------- the race card ----------
   function openCard(c, i) {
+    moveOnce();
     if (state !== "menu") leaveAll(); chap = c; sel = i; const from = view === "home" ? "home" : "map"; show("menu", false); show("career", false); view = "card"; map.dataset.from = from; renderCard(); show("story", true);
     setTimeout(() => { const b = map.querySelector(".run"); if (b) b.focus({ preventScroll: true }); }, 40);
   }
@@ -415,7 +422,7 @@ const Story = (() => {
     const goal = ev.goal ? ev.type === "clock" ? `Finish in <b>${fmt(ev.goal)}</b>` : `Get <b>${ev.goal.toLocaleString("en-US")}</b> points` : "";
     map.classList.add("card");
     box.innerHTML = `<header><button class="ib bk" aria-label="Back">${I("back")}</button><div class="ttl"><h2>${esc(ev.name)}</h2><p>${esc(track.name)}${ev.rev ? ", backwards" : ""}</p></div>${story ? `<button class="btn tale" aria-label="Story">${icon("book")}Story</button>` : ""}<span class="cash plate"></span></header>
-      <div class="cd"><section class="shape" style="--land:${ART[chap.art].land};--dk:${ART[chap.art].dark}">${trackSvg(track)}<ul><li>${I("race")}${ev.laps} laps</li><li>${I(ev.wx)}${ev.storm ? "Storm" : WX[ev.wx]}</li><li class="diff ${hard[1]}">${icon("flag")}${hard[0]}</li></ul></section>
+      <div class="cd"><section class="shape" style="--land:${ART[chap.art].land};--dk:${ART[chap.art].dark}">${trackSvg(track)}<ul><li class="surf ${surf(ev.track).k}">${surf(ev.track).name}</li><li>${I("race")}${ev.laps} laps</li><li>${I(ev.wx)}${ev.storm ? "Storm" : WX[ev.wx]}</li><li class="diff ${hard[1]}">${icon("flag")}${hard[0]}</li></ul></section>
       <section class="info"><div class="rule">${I(ev.type)}<p><b>${esc(RT.name || RULE[ev.type][0])}</b><span>${esc(RT.how || RULE[ev.type][1])}</span></p></div>
         ${goal ? `<p class="goal">${goal}</p>` : `<ul class="riv">${ev.rivals.map(r => `<li class="${r.boss ? "boss" : ""}">${r.who ? portrait(r.who, "smug") : `<i style="color:${r.color}">${CAR_SVG(r.car)}</i>`}<span>${esc(r.name)}</span></li>`).join("")}</ul>`}
         <dl><div class="pz"><dt>Prize</dt><dd>${money(Math.round(ev.prize*Career.cutOf(id)/5)*5)}${ev.first && !d.won ? `<small>plus ${money(ev.first)} for beating ${esc(CAST[chap.boss].name)}</small>` : d.won ? `<small>You won this one already</small>` : ""}${ev.boss && prizes.length ? `<small class="gets">${d.won ? "You have" : "You also win"}: ${esc(prizes.join(", "))}</small>` : ""}</dd></div>

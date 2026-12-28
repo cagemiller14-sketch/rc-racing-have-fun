@@ -223,3 +223,11 @@ body:not(.touch) .nd:hover:not(:disabled) { transform:translateY(-4px) scale(1.0
 @media (orientation:portrait) and (max-width:760px) { .tl { display:block; } .tl > .pt { width:120px; margin:14px 0 -8px 12px; display:block; } .tl > div { padding:16px 20px 20px; } .tl h3 { font-size:36px; } .tl p { font-size:20px; } .tl .ok { width:100%; } #story header .tale { width:46px; min-height:46px; font-size:0; gap:0; padding:0; } .seas { order:2; } .seas button { height:40px; } #story header:has(.seas) nav { gap:2px; } #story header:has(.seas) .pip { font-size:20px; min-width:0; } }
 /* how hard this race is for you and your car */
 .shape li.diff { font-weight:800; } .diff.d1 { color:#6fe08f; } .diff.d2 { color:#ffd038; } .diff.d3 { color:#ff9a4a; } .diff.d4 { color:#ff6a5a; }
+/* what kind of track it is */
+.surf { --sf:#b9783f; color:#fff; } .surf.street { --sf:#2f7de0; } .surf.drift { --sf:#9a45e6; }
+.nd .surf { flex:none; padding:2px 8px; border-radius:3px; background:var(--sf); font:800 14px/1.25 var(--body, inherit); font-style:normal; } .nd.shut .surf { opacity:.8; }
+.shape li.surf { background:var(--sf); font-weight:800; }
+.nd .heat { white-space:nowrap; } .shape ul { flex-wrap:wrap; right:44px; }
+@media (max-height:500px), (max-width:700px) { .nd .wx { font-size:0; gap:0; padding:4px 5px; } .nd .wx .ic { width:16px; height:16px; } .nd-top { gap:5px; } .nd-top > * { white-space:nowrap; } .nd .surf { padding:2px 6px; } }
+@media (max-width:700px) and (orientation:portrait) { .shape ul { right:6px; gap:4px; } .shape li { font-size:15px; padding:5px 10px 5px 8px; gap:5px; } .shape .ic { width:17px; height:17px; } }
+@media (max-height:500px) and (max-width:800px) { .nd .wx { display:none; } }
