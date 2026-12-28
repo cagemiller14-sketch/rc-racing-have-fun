@@ -135,5 +135,5 @@ const Prize3 = (() => {
     let x = 0; c.addEventListener("pointerdown", e => { if (!R) return; R.drag = true; x = e.clientX; try { c.setPointerCapture(e.pointerId); } catch {} }); c.addEventListener("pointermove", e => { if (!R || !R.drag) return; R.yaw -= (e.clientX - x)*0.011; x = e.clientX; R.idle = 0; });
     for (const t of ["pointerup", "pointercancel"]) c.addEventListener(t, () => { if (R) { R.drag = false; R.idle = 0; } });
   }
-  return { stage, ready, reveal, stop, hand, frame(dt) { if (R) draw(dt); }, get ok() { return !dead; }, get state() { return R && { big: R.big, cover: !!(R.c || R.k === "legend" && !R.big && R.a && !R.a.m), t: R.t }; } };
+  return { cloth(id) { try { return cloth(id); } catch (e) { console.warn("3D prize", e); return null; } }, stage, ready, reveal, stop, hand, frame(dt) { if (R) draw(dt); }, get ok() { return !dead; }, get state() { return R && { big: R.big, cover: !!(R.c || R.k === "legend" && !R.big && R.a && !R.a.m), t: R.t }; } };
 })();

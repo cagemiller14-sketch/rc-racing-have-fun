@@ -3,6 +3,7 @@
 // ---------- pictures: cars from the side, tracks from above ----------
 const CAR_SVG = (() => {                                                // [body, window, wing, front wheel x r, rear wheel x r, axle y]
   const D = {
+    covered: ["M5 38L9 13Q12 9 17 14L31 17Q42 12 53 15L70 21L88 24Q92 25 93 28L97 38L91 36L85 39L78 36L71 39L63 36L55 39L47 36L39 39L31 36L23 39L14 36z", "", "", 0, 0, 0, 0, 0],      // under a cloth
     sct: ["M7 29l1-9 13-2 10-7h19l14 8 17 3 7 4-1 5z", "M32 13h15l9 6H27z", "M4 14l3-3h12v3z", 72, 8, 21, 8, 32],
     buggy: ["M9 29l1-6 16-4 12-4 14 1 15 7 18 3 5 3z", "M45 17l6 1 9 5H47z", "M3 9l2-3h15v4zM10 10l3 11h3l-1-11z", 76, 7, 21, 9, 31],
     truggy: ["M5 28l1-7 17-3 14-6 16 1 14 8 22 4 5 3z", "M42 14l9 1 10 6H45z", "M1 7l2-3h18v4zM10 8l3 11h3l-1-11z", 76, 10, 20, 10, 31],

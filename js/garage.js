@@ -185,6 +185,11 @@ const Garage = (() => {
   const cuts = new WeakMap();                              // body and chassis halves of a car's detail mesh. They share the car's own buffers, so they stay with it
   function halves(g) { if (!cuts.has(g)) cuts.set(g, [[0, g.cut], [g.cut, g.gut[0] - g.cut], [g.gut[1], Infinity], [g.gut[0], g.gut[1] - g.gut[0]]].map(([a, n]) => { const h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(g.index); h.boundingSphere = g.boundingSphere; h.setDrawRange(a, n); return h; })); return cuts.get(g); }
   function dropCar() { const c = R.car; if (!c) return; c.m.g.removeFromParent(); c.m.blob.removeFromParent(); for (const o of c.mine) if (o.isInstancedMesh) o.dispose(); c.m.dispose(); if (c.rig) c.rig.geometry.dispose(); R.car = null; }
+  // a car nobody has shown you yet stays under a cloth (js/prize.js)
+  function veil(id) {
+    if (R.veil && R.veil.id !== id) { R.veil.free(); R.veil = null; } if (id && !R.veil && (R.veil = Prize3.cloth(id))) { R.veil.id = id; R.sc.add(R.veil.g); }
+    if (R.car) R.car.m.g.visible = R.car.m.blob.visible = !R.veil;
+  }
   function setCar(id, color, look, parts, tire, how) {      // how: "drop" lands on the table, "keep" stays put (new paint)
     const old = R.car; if (old && old.id !== id) clearSwap(); dropCar();
     const m = makeCar(color, null, id, look, myPlate()), s = m.spec, c = R.car = { id, m, mine: [], slot: {}, on: {}, parts: { ...parts }, tire }; R.sc.add(m.g, m.blob); m.blob.renderOrder = 1;
@@ -280,7 +285,7 @@ const Garage = (() => {
     if (R.rev > 0) { R.rev -= dt; c.m.spin -= Math.min(1, R.rev)*46*dt; }
     if (F && F.id === "shocks" && !R.swap && (R.t % 1.9) < dt) c.m.susV -= 2.6;
     const steer = F && F.id === "servo" ? Math.sin(R.t*2.2)*0.75 : F && F.id === "tires" ? -0.35 : 0.28; R.st = ease(R.st ?? 0, steer, 6, dt);
-    c.m.brake = 0; poseCar(c.m, 0, 0, TOP + R.drop, R.yaw, 0, R.st, 0, air, TOP, dt, 0); c.m.blob.position.y = TOP + 0.012;
+    c.m.brake = 0; poseCar(c.m, 0, 0, TOP + R.drop, R.yaw, 0, R.st, 0, air, TOP, dt, 0); c.m.blob.position.y = TOP + 0.012; if (R.veil) { R.veil.tick(dt, R.yaw, R.t); R.veil.g.position.y = TOP + R.drop; }
     R.lift = ease(R.lift, v && v[6] && !air ? 1 : 0, 6, dt); c.shell.position.set(-0.25*R.lift, R.lift*7, 0); c.shell.rotation.z = R.lift*0.16; const off = R.lift > 0.4; if (off !== c.off) { c.off = off; c.shell.traverse(o => { if (o.isMesh) o.castShadow = !off; }); } R.hem.intensity = (LOW ? 1.5 : 0.75) + R.lift*(LOW ? 0.4 : 1.7); c.real.visible = R.lift > 0.25; if (c.on.charger) c.on.charger.visible = !!F && F.id === "charger"; if (c.gut) c.gut.visible = !c.real.visible;
     c.m.wheels.forEach((w, i) => { w.mesh.getMatrixAt(w.i, m0); c.tread.setMatrixAt(i, m0.multiply(m1.makeScale(w.wr, w.wr, w.tw))); }); c.tread.instanceMatrix.needsUpdate = true;
     // the part you look at
@@ -303,9 +308,9 @@ const Garage = (() => {
     renderer.toneMappingExposure = ex; return true;
   }
   function open() { if (!R) { R = build(); R.first = true; boxAt = -1e9; } }
-  function close() { if (!R) return; const r = R; document.body.classList.remove("in-garage"); clearSwap(); focus(null); dropCar(); r.key.shadow.map && r.key.shadow.map.dispose(); r.key.dispose(); r.sc.clear(); for (const o of r.own) o.dispose(); R = null; }
+  function close() { if (!R) return; const r = R; document.body.classList.remove("in-garage"); clearSwap(); focus(null); veil(null); dropCar(); r.key.shadow.map && r.key.shadow.map.dispose(); r.key.dispose(); r.sc.clear(); for (const o of r.own) o.dispose(); R = null; }
   on("resize", () => { boxAt = -1e9; });
-  return { Bits, studio, loose, frame, open, close, setCar, focus, swap, finishSwap, get on() { return !!R; }, get R() { return R; }, spin() { R.spinGo = 1; }, rev() { R.rev = 1.5; }, refit() { boxAt = -1e9; },
+  return { Bits, studio, loose, frame, open, close, setCar, veil, focus, swap, finishSwap, get on() { return !!R; }, get R() { return R; }, spin() { R.spinGo = 1; }, rev() { R.rev = 1.5; }, refit() { boxAt = -1e9; },
     dim(on2) { R.wantExp = on2 ? 0.78 : 1; }, burst() { sparks(V(0, 1.6, 0), 1.7); }, drag(dx, dy, down) { if (!R) return; R.drag = down; R.idle = 0; if (R.focus) R.ux = Math.max(-1.6, Math.min(1.6, R.ux - dx*0.008)); else { R.yaw -= dx*0.009; if (down && dx) R.turn = Math.max(-6, Math.min(6, -dx*0.4)); } R.uy = Math.max(-0.2, Math.min(0.75, (R.uy || 0) + dy*0.005)); } };
 })();
 
@@ -371,7 +376,7 @@ const openGarage = (() => {
   // ---------- what the player sees on the car ----------
   function wear() { const c = mine(); return { color: c ? pick && pick.k === "color" ? pick.v : c.color : CRATE_COLOR[car] || COLORS[(Object.keys(SHOP).indexOf(car)*3 + 1) % COLORS.length], look: { ...(c ? c.look : { wheels: 0, body: 0, wing: 0, stripe: 0, paint: 0, kit: 0 }), ...(pick && pick.k !== "color" ? { [pick.k]: pick.v } : {}) } }; }
   function sync(how) {                                       // rebuild the 3D car only when something on it changed
-    const w = wear(), c = mine(), key = JSON.stringify([car, w, myPlate()]); if (key !== shown || !Garage.R.car) { const swapCar = !Garage.R.car || Garage.R.car.id !== car; shown = key; Garage.setCar(car, w.color, w.look, c ? Career.worn(c) : Object.fromEntries(PARTS.map(p => [p.id, 0])), c ? c.tire : homeTire(car), swapCar ? "drop" : how || "keep"); }
+    const w = wear(), c = mine(), key = JSON.stringify([car, w, myPlate()]); if (key !== shown || !Garage.R.car) { const swapCar = !Garage.R.car || Garage.R.car.id !== car; shown = key; Garage.setCar(car, w.color, w.look, c ? Career.worn(c) : Object.fromEntries(PARTS.map(p => [p.id, 0])), c ? c.tire : homeTire(car), swapCar ? "drop" : how || "keep"); Garage.veil(hidden(car) ? car : null); }
     if (Garage.R.car) Garage.R.car.m.lift = springLift(car, c ? (tab === "parts" && part === "shocks" && spr) || c.springs : homeSprings(car));
     Garage.dim(!c && !SHOP[car].crate && Career.s.money < SHOP[car].price);
     Garage.R.back = tab === "looks" && look === "plate";
@@ -382,6 +387,7 @@ const openGarage = (() => {
   }
 
   // ---------- drawing the panel ----------
+  const hidden = i => SHOP[i].crate === "legend" && !Career.has(i);      // stays covered until you win it
   const won = i => SHOP[i].crate && CRATES[SHOP[i].crate], need = n => "You need " + money(n - Career.s.money) + " more";
   function action() {                                       // the one big button at the bottom
     const c = mine(), M = Career.s.money, buy = (key, what, price, run, note) => M < price ? { key, no: need(price), note: "Win races to earn money." } : { key, buy: true, text: what, price, run, note };
@@ -409,7 +415,7 @@ const openGarage = (() => {
     const c = mine(), P = Career.s.money; let h = "";
     if (tab === "cars") for (const k in CLS) {
       const ids = Object.keys(SHOP).filter(i => SHOP[i].cls === k && Career.exists(i)).sort((a, b) => SHOP[a].price - SHOP[b].price); if (!ids.length) continue;
-      h += `<h3>${CLS[k][0]}<small>${CLS[k][1]}</small></h3><div class="g-cars">` + ids.map(i => { const own = Career.has(i), can = won(i) || P >= SHOP[i].price; return `<button type="button" data-k="car-${i}" class="g-car${i === car ? " on" : ""}${own ? " own" : can ? "" : " lock"}" aria-pressed="${i === car}" ${own ? `style="--c:${carById(i).fixedColor ? "#19d3f3" : Career.mine(i).color}"` : ""}>${CAR_SVG(i)}<b>${esc(nameOf(i))}</b><span>${own ? i === Career.s.car ? icon("check") + "Driving" : "Yours" : won(i) ? won(i).name : money(SHOP[i].price)}</span></button>`; }).join("") + "</div>";
+      h += `<h3>${CLS[k][0]}<small>${CLS[k][1]}</small></h3><div class="g-cars">` + ids.map(i => { const own = Career.has(i), can = won(i) || P >= SHOP[i].price; return `<button type="button" data-k="car-${i}" class="g-car${i === car ? " on" : ""}${own ? " own" : can ? "" : " lock"}" aria-pressed="${i === car}" ${own ? `style="--c:${carById(i).fixedColor ? "#19d3f3" : Career.mine(i).color}"` : ""}>${hidden(i) ? CAR_SVG("covered") : CAR_SVG(i)}<b>${esc(nameOf(i))}</b><span>${own ? i === Career.s.car ? icon("check") + "Driving" : "Yours" : won(i) ? won(i).name : money(SHOP[i].price)}</span></button>`; }).join("") + "</div>";
     }
     else if (!c) h = `<p class="hint g-empty">The ${esc(nameOf(car))} is not yours yet. ${won(car) ? "Win it in the " + won(car).name : "Buy it"}, then you can change its ${tab === "parts" ? "parts" : "looks"}.</p>`;
     else if (tab === "parts") {
