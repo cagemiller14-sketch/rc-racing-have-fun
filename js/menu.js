@@ -38,7 +38,12 @@ const CAR_SVG = (() => {                                                // [body
     copper: ["M2 35.6L1.6 21.4L13 20.4L32 13.8L46 13.8L56 21.4L70 21.6L70 18.8L78 18.8L79 22L95.8 23.6L96 36.4z", "M31 20.6L38 16L45 16L53 21z", "", 78, 7, 21.6, 7.8, 0],
     wedge: ["M3.4 36L2.6 25.4L16 24.4L38 18.4L51 18.6L74 26.8L95.6 32.8L96 37.2L8 37.2z", "M36 24.6L40 20.4L50 20.6L64 26.4z", "M3.2 15.8L4 12.6L15.4 14L15.4 15.8L12 16L16 24.4L11.8 24.4L8.2 16z", 76, 6.2, 22, 7.1, 0],
   };
-  return id => { const [b, w, g, fx, fr, rx, rr, y] = D[id] || D.sct, wh = (x, r, cy = y || 41 - r) => `<circle cx="${x}" cy="${cy}" r="${r + 1.6}" fill="#101215"/><circle cx="${x}" cy="${cy}" r="${r}" fill="currentColor"/><circle cx="${x}" cy="${cy}" r="${r*0.52}" fill="#101215"/>`;
+  let clip = 0;
+  return (id, own) => { const [b, w, g, fx, fr, rx, rr, y] = D[id] || D.sct, wh = (x, r, cy = y || 41 - r) => `<circle cx="${x}" cy="${cy}" r="${r + 1.6}" fill="#101215"/><circle cx="${x}" cy="${cy}" r="${r}" fill="currentColor"/><circle cx="${x}" cy="${cy}" r="${r*0.52}" fill="#101215"/>`;
+    if (own && D[id] && typeof CarKit !== "undefined") {      // own: { color, look } = the picture wears the real paint: paint job, main color and stripes
+      const S = 3, wx = carById(id).wx, k = (fx - rx)/(wx[0] - wx[1]), n = "cp" + ++clip, img = CarKit.sidePaint(id, own.color, own.look, 99*S, 47*S, (fx + 1)*S, ((y ? y + fr : 41) + 4)*S, k*S);
+      return `<svg class="own" viewBox="-1 -3 99 47" style="color:#c9ced6" fill="currentColor" aria-hidden="true"><clipPath id="${n}"><path d="${g}"/><path d="${b}"/></clipPath><image href="${img}" x="-1" y="-3" width="99" height="47" preserveAspectRatio="none" clip-path="url(#${n})"/><path d="${g}${b}" fill="#fff" fill-opacity=".13" stroke="#fff" stroke-opacity=".5" stroke-width=".9" stroke-linejoin="round"/><path d="${w}" fill="#101215"/>${wh(fx, fr)}${wh(rx, rr)}</svg>`;
+    }
     return `<svg viewBox="-1 -3 99 47" fill="currentColor" aria-hidden="true"><path d="${g}"/><path d="${b}"/><path d="${w}" fill="#101215"/>${wh(fx, fr)}${wh(rx, rr)}</svg>`; };
 })();
 const trackSvg = (() => {
@@ -96,7 +101,7 @@ function renderCarPicker() {
   } else if (typeof Career !== "undefined" && !Career.ev && me.look) { me.look = null; recolorMine(); }
   let shown = 0; CARS.forEach((c, i) => { const b = $("carPick").children[i], o = carOpen(c); b.hidden = !o; if (o) shown++; }); $("carPick").style.setProperty("--n", shown > 6 ? Math.min(10, Math.ceil(shown/Math.ceil(shown/10))) : 6);
   const c = carById(me.car), st = carStats(me.car);
-  for (const b of $("carPick").children) { const on = b.dataset.id === me.car; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }
+  for (const b of $("carPick").children) { const on = b.dataset.id === me.car; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); const w = on ? me.color + JSON.stringify(me.look || 0) : ""; if ((b.dataset.w || "") !== w) { b.dataset.w = w; b.innerHTML = CAR_SVG(b.dataset.id, on && { color: me.color, look: me.look }); } }
   renderParts(); $("carPick").style.setProperty("--mine", c.fixedColor ? "#19d3f3" : seeColor(me.color));
   $("swatches").hidden = !!c.fixedColor; [...$("swatches").children].forEach((b, i) => { b.classList.toggle("on", COLORS[i] === me.color); b.setAttribute("aria-pressed", COLORS[i] === me.color); });
   $("cName").textContent = c.name; const bad = typeof Career !== "undefined" && typeof WX !== "undefined" ? Career.fits(me.car, Career.ground(TRACK.id, WX), Career.quick(me.car) === "basic").say : ""; $("cDesc").textContent = bad || c.desc; $("cDesc").classList.toggle("bad", !!bad);

@@ -1285,7 +1285,7 @@ const CarKit = (() => {
     vec3 k = mix(vec3(0.20, 0.03, 0.62), vec3(0.02, 0.20, 0.72), smoothstep(0.06, 0.3, f)); k = mix(k, vec3(0.0, 0.55, 0.42), smoothstep(0.28, 0.52, f)); k = mix(k, vec3(0.42, 0.62, 0.06), smoothstep(0.52, 0.74, f)); k = mix(k, vec3(0.85, 0.36, 0.05), smoothstep(0.74, 0.95, f)); diffuseColor.rgb = mix(c0, k, m); }`;
   function kitFor(s, n) { return n ? kitGeo(s, n) : null; }
 
-  function drawLivery(c, W, H, id, color, num, look = NOLOOK, plate) {
+  function drawLivery(c, W, H, id, color, num, look = NOLOOK, plate, flat) {
     const isLu = id === "layerup" || id === "supra" || id === "jesko" || id === "chiron", INV = id === "phantom" || id === "fang", main = isLu || INV || id === "rboss" ? pickHex(look.main) : null, trim = pickHex(look.trim);
     const A = LAY[id], hsl = new THREE.Color(main || color).getHSL({}, THREE.SRGBColorSpace), black = hsl.l < 0.1, white = hsl.s < 0.15 && !black, PT = look.paint ? PAINTS[look.paint] : null, light = PT && PT.b ? !!PT.light : white || (hsl.h > 0.1 && hsl.h < 0.2 && hsl.l > 0.45);
     const base = PT && PT.b ? PT.b : main || (isLu ? "#15181f" : color), shade = (l, s = 1) => "#" + new THREE.Color().setHSL(hsl.h, cl(hsl.s*s), cl(hsl.l*l), THREE.SRGBColorSpace).getHexString(), dark = "#15171c", deep = white ? "#b9bec6" : black ? "#24272d" : shade(0.62);
@@ -1345,6 +1345,7 @@ const CarKit = (() => {
         else { const y = v => -(id === "truggy" ? 0.62 + (v - 0.42)*1.22 : 0.46 + v - 0.42); poly([[2.4*k, y(0.5)], [0.5*k, y(0.82)], [0.1*k, y(0.42)], [2.4*k, y(0.3)]], sec); poly([[2.4*k, y(0.62)], [0.75*k, y(0.98)], [0.62*k, y(0.9)]], acc); } }
       if (look.body === 3) { const t = document.createElement("canvas"); t.width = t.height = 16; const q = t.getContext("2d"); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { q.fillStyle = (x + y) % 4 < 2 ? "#3b3e43" : "#17181b"; q.fillRect(x*4, y*4, 4, 4); } const pt = c.createPattern(t, "repeat"); pt.setTransform(new DOMMatrix().scale(0.0085)); if (top) { const z = A.zE*0.56; poly([[9, -z*0.8], [-9, -z], [-9, z], [9, z*0.8]], pt); for (const q of [-1, 1]) line([[9, q*z*0.8], [-9, q*z]], 0.9, 0.025); } else { const y = lerp(A.y0, A.yref, 0.24); poly([[-9, -y], [9, -y], [9, 0], [-9, 0]], pt); line([[-9, -y], [9, -y]], 0.9, 0.025); } }
     };
+    if (flat) { c.save(); c.translate(flat.x, flat.y); c.scale(flat.k, flat.k); design(false, 1); c.restore(); return; }      // only the paint of one side, for the small pictures in the menus
     const lh = (sec === dark || light) ? dark : "#ffffff", lo = lh === dark ? "#ffffff" : dark, plateNum = (x, y, h, o) => { c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot); c.scale(o.flip || 1, 1); const w = h*(num > 9 ? 1.55 : 1.15); c.fillStyle = dark; c.beginPath(); c.roundRect(-w/2 - 0.035, -h/2 - 0.035, w + 0.07, h + 0.07, h*0.2); c.fill(); c.fillStyle = "#fbfbf8"; c.beginPath(); c.roundRect(-w/2, -h/2, w, h, h*0.17); c.fill(); c.fillStyle = acc === "#15171c" ? base : acc; c.fillRect(-w/2 + 0.02, h*0.33, w - 0.04, h*0.08); c.restore(); text(x, y - (o.rot ? 0 : h*0.05), h*0.78, String(num), "#14161a", { rot: o.rot, flip: o.flip }); };
     reg("T", () => { design(true);
       const g = c.createLinearGradient(0, -A.zm, 0, A.zm); g.addColorStop(0, "rgba(0,0,0,.16)"); g.addColorStop(.3, "rgba(255,255,255,.05)"); g.addColorStop(.5, "rgba(255,255,255,.1)"); g.addColorStop(.7, "rgba(255,255,255,.05)"); g.addColorStop(1, "rgba(0,0,0,.16)"); c.fillStyle = g; c.fillRect(-9, -9, 18, 18);
@@ -1478,7 +1479,11 @@ const CarKit = (() => {
       spec: s, arms, shocks, rods, ant, tailMat, blobL: [len + 2.9, s.wz[0]*2 + 1.6], ax: 0, az: 0, avx: 0, avz: 0, brk: 0, rough: 0,
       dispose() { if (dead) return; dead = true; scene.remove(g); scene.remove(blob); blob.material.dispose(); liv.dispose(); paint.dispose(); if (pMat) { pTex.dispose(); pMat.dispose(); pGeo.dispose(); } tailMat.dispose(); if (lt) { lt.dispose(); lm.dispose(); } for (const m of [wmA, wmB, tread, arms, shocks, rods]) if (m) m.dispose(); } };
   }
-  return { make, model, kitFor, PAINTS, wheelGeo, treadGeo, partMat, cache, cleanLook };
+  // the paint of one side as a picture, W by H. x, y: where the point under the front wheel goes, k: pixels per unit
+  function sidePaint(id, color, look, W, H, x, y, k) {
+    look = cleanLook(look); return memo("side" + id + color + JSON.stringify(look), () => { const t = document.createElement("canvas"); t.width = W; t.height = H; drawLivery(t.getContext("2d"), W, H, id, color, 1, look, "", { x: x - carById(id).wx[0]*k, y, k }); return t.toDataURL(); });
+  }
+  return { sidePaint, make, model, kitFor, PAINTS, wheelGeo, treadGeo, partMat, cache, cleanLook };
 })();
 const gearKeyOf = g => g ? (g.tire || "dirt") + ":" + (g.tireLv || 0) + ":" + (g.springs || "") : "";
 const pinsFor = (id, t) => (t || "dirt") === "dirt" && typeof homeTire === "function" && SHOP[id] && homeTire(id) !== "dirt" ? "pins" : t || "dirt";
