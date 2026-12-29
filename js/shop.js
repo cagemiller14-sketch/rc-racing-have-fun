@@ -285,14 +285,19 @@ const Shop = (() => {
     say("Redeemed " + hit.label + "!");
   }
 
-  function open() {
+  function open(focusCar) {
     initAudio(); hold = 0;
     $("spCar").dataset.k = ""; $("spCar").replaceChildren();
     $("spMaxCar").dataset.k = ""; $("spMaxCar").replaceChildren();
     say("Instant unlocks powered by Stripe, or earn keys by winning races.");
     draw();
     show("shop", true);
-    el.querySelector(".sheet").scrollTop = 0;
+    const sheet = el.querySelector(".sheet");
+    sheet.scrollTop = 0;
+    if (typeof focusCar === "string" && focusCar) {
+      const cardEl = el.querySelector(`.bd[data-car="${focusCar}"]`);
+      if (cardEl) setTimeout(() => cardEl.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+    }
   }
   function close() { show("shop", false); if (btn.offsetParent) btn.focus({ preventScroll: true }); }
 
