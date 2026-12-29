@@ -231,6 +231,7 @@ const Shop = (() => {
       });
       const data = await r.json();
       if (!r.ok || !data.url) throw new Error(data.error || "Could not start checkout.");
+      keepPaid([...paidIds(), data.id]);      // remembered before leaving: the item still comes if the page is closed after paying
       location.href = data.url;
     } catch (e) {
       say(e.message || "Checkout unavailable right now. Try again in a moment.");
@@ -239,32 +240,33 @@ const Shop = (() => {
     }
   }
 
-  async function checkStripeReturn() {
-    const q = new URLSearchParams(location.search);
-    const sid = q.get("paid") || lsGet("rc_paid");      // kept until the item is really handed over, so a bad connection never loses a paid item
-    if (q.get("shop_cancel")) {
-      history.replaceState({}, "", location.pathname);
-      return;
+  // orders that are not handed over yet (rc_paid). They wait for the right account and a finished sync, then each one is checked with Stripe
+  const paidIds = () => (lsGet("rc_paid") || "").split(",").filter(x => /^cs_(live|test)_\w+$/.test(x));
+  function keepPaid(l) { l = [...new Set(l)].slice(-6); try { l.length ? localStorage.setItem("rc_paid", l.join(",")) : localStorage.removeItem("rc_paid"); } catch {} }
+  let handing = false, askedAt = -1e9;
+  function checkStripeReturn() {
+    const q = new URLSearchParams(location.search), back = q.get("paid");
+    if (back) keepPaid([...paidIds(), back]);
+    if (back || q.get("shop_cancel")) history.replaceState({}, "", location.pathname);
+    if (back) flash("Checking your payment…", 3000);
+    setInterval(() => { if (paidIds().length && !handing && performance.now() - askedAt > 60000 && state === "menu" && !Career.ev && Account.same) handOver(back); }, 1000);
+  }
+  async function handOver(back) {
+    handing = true; askedAt = performance.now();
+    for (const sid of paidIds()) {
+      try {
+        const r = await fetch("/api/verify-purchase?session_id=" + encodeURIComponent(sid)), d = await r.json().catch(() => ({})), done = () => keepPaid(paidIds().filter(x => x !== sid));
+        if (r.status === 402) { if (d.expired) done(); continue; }      // not paid (yet)
+        if (r.status === 400) { done(); continue; }
+        if (!r.ok || !d.ok || !d.grant) { if (sid === back) flash("We could not check your payment yet. It tries again by itself.", 5000); continue; }
+        if (d.account && Account.name && d.account.toLowerCase() !== Account.name.toLowerCase()) { if (sid === back) flash("This was bought by " + d.account + ". Log in as " + d.account + " to get it.", 6000); continue; }
+        const fresh = Career.grantBundle(d.grant); done(); Account.sync();
+        if (!fresh) continue;
+        bell(523.25, 0.05, 0.5, 0.1); bell(659.25, 0.14, 0.5, 0.1); bell(784, 0.24, 0.6, 0.12); bell(1046.5, 0.36, 0.7, 0.16);
+        flash("Unlocked: " + d.itemName + "!", 5500); draw();
+      } catch { if (sid === back) flash("We could not check your payment yet. It tries again by itself.", 5000); }
     }
-    if (!sid) return;
-    lsSet("rc_paid", sid);
-    history.replaceState({}, "", location.pathname);
-    try {
-      const r = await fetch("/api/verify-purchase?session_id=" + encodeURIComponent(sid));
-      const data = await r.json();
-      if (!r.ok || !data.ok || !data.grant) {
-        flash("Payment check failed: " + (data.error || "please refresh"), 5000);
-        return;
-      }
-      Career.grantBundle(data.grant); localStorage.removeItem("rc_paid");
-      if (typeof Account !== "undefined" && typeof Account.sync === "function") Account.sync();
-      if (typeof renderCarPicker === "function") renderCarPicker();
-      if (typeof bell === "function") { bell(523.25, 0.05, 0.5, 0.1); bell(659.25, 0.14, 0.5, 0.1); bell(784, 0.24, 0.6, 0.12); bell(1046.5, 0.36, 0.7, 0.16); }
-      flash("Unlocked: " + data.itemName + "!", 5500);
-      draw();
-    } catch {
-      flash("Could not verify purchase right now. Please reload.", 5000);
-    }
+    handing = false;
   }
 
   function redeemCode() {

@@ -17,7 +17,7 @@ module.exports = async function handler(req, res) {
     const session = await r.json();
     if (!r.ok) return res.status(502).json({ error: (session.error && session.error.message) || "Could not verify session." });
     if (session.payment_status !== "paid") {
-      return res.status(402).json({ error: "Payment not completed yet.", status: session.payment_status });
+      return res.status(402).json({ error: "Payment not completed yet.", status: session.payment_status, expired: session.status === "expired" });
     }
 
     const meta = session.metadata || {};
@@ -38,7 +38,7 @@ module.exports = async function handler(req, res) {
       ref: session.id,
     }).catch(() => {});
 
-    return res.status(200).json({ ok: true, itemId, itemName: item.name, cents: session.amount_total || item.cents, grant });
+    return res.status(200).json({ ok: true, account, itemId, itemName: item.name, cents: session.amount_total || item.cents, grant });
   } catch (e) {
     return res.status(500).json({ error: "Verification error: " + (e.message || "unknown") });
   }
