@@ -750,6 +750,10 @@ const CarKit = (() => {
     if (o.skirt) tr.add(cbox(o.skirt[1] - o.skirt[0], 0.06, 0.2, 0.015, null, D), { m: T((o.skirt[0] + o.skirt[1])/2, y, o.skirt[2]), ...(k.D ? CB : { c: 0x060607 }), mir: true });
     if (o.canard && D) for (let i = 0; i < 2; i++) tr.add(cbox(0.4, 0.025, 0.2, 0.008, v => { if (v.x > 0) v.z -= 0.09; v.y -= v.x*0.4; }), { m: T(o.canard[0], o.canard[1] + i*0.16, o.canard[2]), c: 0x131416, mir: true }); }
   const rivets = (k, a, n = 9) => { if (k.D < 2) return; for (let i = 0; i < n; i++) { const t = (0.12 + 0.76*i/(n - 1))*Math.PI, x = a.x + Math.cos(t)*(a.rx + 0.075), y = a.y + Math.sin(t)*(a.ry + 0.075); k.tr.add(skin(k, "z", rect(x - 0.018, x + 0.018, y - 0.018, y + 0.018), 1, 1, 0.012), { c: 0xb9bec4, k: "steel", mir: true }); } };
+  // a mirror on its own arm: from = where the arm stands on the body, at = the middle of the mirror (left and right)
+  function mirrorOn(k, from, at) { const { D, tr, pa, A } = k; tr.add(tube([from, [lerp(from[0], at[0], 0.4), at[1] - 0.05, lerp(from[2], at[2], 0.55)], at], 0.024, D ? 6 : 4, 5), { c: 0x14161a, k: "gloss", mir: true }); addPaint(pa, A, new THREE.SphereGeometry(1, D ? 14 : 8, D ? 9 : 5).scale(0.13, 0.075, 0.125), T(...at), true); }
+  // a smooth hump behind a seat: round in front, long and thin to the back
+  function hump(k, x, y, z, back, h, w) { const { D, pa, A } = k, g = new THREE.SphereGeometry(1, D ? 20 : 10, D ? 12 : 6), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const a = q.getX(i), s = a < 0 ? 1 + 0.3*a : 1; q.setXYZ(i, a*(a < 0 ? back : 0.16), q.getY(i)*h, q.getZ(i)*w*s); } g.computeVertexNormals(); addPaint(pa, A, g, T(x, y, z)); }
   function seat(k, x, y, z, s = 1, c = 0xd8231a) { const { tr, D } = k; tr.add(cbox(0.5*s, 0.12*s, 0.4*s, 0.05, null, D), { m: T(x, y, z, 0, 0, 0.1), c: 0x17181b, mir: true }); tr.add(cbox(0.13*s, 0.74*s, 0.4*s, 0.05, v => { if (v.y > 0.18) v.z *= 0.72; }, D), { m: T(x - 0.28*s, y + 0.34*s, z, 0, 0, 0.2), c: 0x17181b, mir: true }); if (D) for (const q of [-0.09, 0.09]) tr.add(cbox(0.02, 0.52*s, 0.05, 0.006, null, 0), { m: T(x - 0.19*s, y + 0.34*s, z + q, 0, 0, 0.2), c, mir: true }); }
 
   Object.assign(BUILD, {
@@ -874,8 +878,8 @@ const CarKit = (() => {
         front: { rx: 0.12, ry: 0.03, rw: 0.08, rb: 0.01 }, rear: { rx: 0.08, ry: 0.04, rw: 0.06, rb: 0.04 }, capB: 0.04, q: f => sstep(0.36, 0.68, f) + 0.34*(1 - sstep(0, 0.2, f)), nT: [5, 8, 12] };
       loft(pa, tr, A, d, D);
       // 3D sculpted carbon hood bridge & jagged front fender vents
-      tr.add(cbox(0.88, 0.08, 0.72, 0.02, v => { v.y -= v.x*0.18; }, D), { m: T(2.14, 0.76, 0), ...cb });
-      tr.add(bar(k, [[2.56, 0.7, 0.36], [1.72, 0.88, 0.38]], 0.02, 4), { ...GLW, mir: true });
+      tr.add(cbox(0.88, 0.08, 0.72, 0.02, v => { v.y -= v.x*0.18; }, D), { m: T(2.14, 0.87, 0), ...cb });
+      tr.add(bar(k, [[2.56, 0.83, 0.36], [1.72, 0.99, 0.38]], 0.02, 4), { ...GLW, mir: true });
       for (let i = 0; i < 3; i++) tr.add(cbox(0.1, 0.04, 0.3, 0.008, null, 0), { m: T(1.98 - i*0.16, 1.43, 1.12, 0, 0, -0.15), ...cb, mir: true });
       // teardrop hypercar canopy + tall carbon roof snorkel + glowing-edged central shark-fin spine
       const P = [[1.52, 0.88], [0.28, 1.66], [-0.52, 1.68], [-2.36, 1.22]], cab = { prof: P, base: 0.86, w: sp([[-2.36, 0.44], [-1.1, 0.78], [-0.2, 0.86], [0.5, 0.82], [1.52, 0.46]]), tum: 0.42, tumC: 0.14, r: 0.06, crown: 0.04, pr: 0.16, bow: sp([[-2.36, 0], [0.3, 0], [1.52, 0.22]]) };
@@ -894,7 +898,7 @@ const CarKit = (() => {
       tr.add(cbox(1.86, 0.045, 0.22, 0.012, null, D), { m: T(0.08, 0.26, 1.28), ...cb, mir: true });
       tr.add(cbox(0.68, 0.38, 0.16, 0.03, v => { if (v.x < 0) v.z -= 0.08; }, D), { m: T(-0.62, 0.9, 1.22), ...BLK, mir: true });
       tr.add(bar(k, [[-0.3, 0.62, 1.26], [-0.46, 1.18, 1.24]], 0.02, 4), { ...GLW, mir: true });
-      addPaint(pa, A, cbox(0.22, 0.1, 0.2, 0.035, null, D), T(0.84, 1.36, 1.16), true);
+      mirrorOn(k, [0.78, 0.96, 0.94], [0.7, 1.3, 1.16]);
       tr.add(skin(k, "N", [[0.46, 0.92], [1.26, 1.14], [1.24, 1.26], [0.4, 1.06]], 7, 2, 0.02), { ...BLK, mir: true }); tr.add(skin(k, "N", [[-0.3, 0.56], [0.3, 0.56], [0.52, 1.0], [-0.52, 1.0]], 6, 4, 0.018), { c: 0xffffff, uv: "mesh", k: "gloss" }); tr.add(skin(k, "N", [[0.72, 0.6], [1.2, 0.7], [1.22, 0.94], [0.9, 0.84]], 5, 3, 0.02), { ...BLK, mir: true });
       k.tail.add(skin(k, "N", [[0.5, 0.97], [1.22, 1.17], [1.22, 1.21], [0.47, 1.02]], 7, 1, 0.036), { mir: true }); k.tail.add(skin(k, "N", [[1.1, 0.82], [1.17, 0.84], [1.22, 1.12], [1.15, 1.11]], 2, 1, 0.036), { mir: true });
       tr.add(cbox(0.68, 0.06, 1.88, 0.02, v => { if (v.x < 0) v.y += 0.26; }, D), { m: T(-2.48, 0.34, 0), ...cb });
@@ -963,7 +967,7 @@ const CarKit = (() => {
       { const S1 = new Soup(), nz = D ? 12 : 5; grid(S1, 2, nz, (i, j) => { const t = i/2, q = j/nz*2 - 1; return [0.98 - t*0.48 - q*q*0.24*(1 - t*0.2), 1.14 + t*0.44 - q*q*0.05*t, q*(0.94 - t*0.1)]; }); weld(S1, 0.9); const g = S1.geo0(); tr.add(g, { c: 0x14202c, k: "glass" }); const g2 = g.clone(), id = [...g.index.array]; for (let i = 0; i < id.length; i += 3) { const t = id[i]; id[i] = id[i+1]; id[i+1] = t; } g2.setIndex(id); g2.computeVertexNormals(); tr.add(g2, { c: 0x14202c, k: "glass" }); }
       tr.add(bar(k, both([[0.74, 1.12, 0.95], [0.42, 1.56, 0.85], [0.54, 1.6, 0.42], [0.56, 1.61, 0]]), 0.032, 18), CHR);
       for (const z of [-0.42, 0.42]) {
-        addPaint(pa, A, cbox(0.84, 0.38, 0.4, 0.08, v => { if (v.x < 0) { v.y *= 0.35; v.z *= 0.72; } }, D), T(-1.16, 1.46, z));
+        hump(k, -0.92, 1.3, z, 0.86, 0.34, 0.25);
         tr.add(bar(k, [[-0.82, 1.18, z - 0.16], [-0.84, 1.62, z - 0.11], [-0.84, 1.7, z], [-0.84, 1.62, z + 0.11], [-0.82, 1.18, z + 0.16]], 0.038, 12), { c: 0x14161a, k: "gloss" });
       }
       for (const z of [-0.24, 0.24]) {
@@ -978,7 +982,7 @@ const CarKit = (() => {
       tr.add(cbox(0.56, 0.44, 0.16, 0.03, v => { if (v.x < 0) v.z -= 0.08; }, D), { m: T(-0.62, 0.82, 1.2), ...BLK, mir: true });
       tr.add(cbox(0.54, 0.04, 2.46, 0.014, v => { v.x -= v.z*v.z*0.18; }, D ? 1 : 0), { m: T(2.74, 0.265, 0), ...cb });
       tr.add(cbox(1.76, 0.045, 0.18, 0.012, null, D), { m: T(0.1, 0.265, 1.22), ...cb, mir: true });
-      addPaint(pa, A, cbox(0.2, 0.1, 0.18, 0.035, null, D), T(0.76, 1.24, 1.16), true);
+      mirrorOn(k, [0.8, 1.08, 1.0], [0.74, 1.33, 1.2]);
       tr.add(skin(k, "N", [[0.56, 0.96], [1.2, 0.98], [1.18, 1.14], [0.62, 1.12]], 6, 2, 0.02), { ...BLK, mir: true }); tr.add(skin(k, "N", [[-0.66, 0.6], [0.66, 0.6], [0.9, 0.86], [-0.9, 0.86]], 10, 3, 0.018), { c: 0xffffff, uv: "mesh", k: "gloss" });
       k.tail.add(skin(k, "N", [[0.64, 1.0], [0.77, 1.005], [0.77, 1.09], [0.64, 1.085]], 2, 1, 0.036), { mir: true }); k.tail.add(skin(k, "N", [[0.82, 1.0], [0.95, 1.005], [0.95, 1.09], [0.82, 1.085]], 2, 1, 0.036), { mir: true }); k.tail.add(skin(k, "N", [[1.0, 1.0], [1.13, 1.005], [1.13, 1.09], [1.0, 1.085]], 2, 1, 0.036), { mir: true });
       tr.add(cbox(0.58, 0.06, 1.8, 0.02, v => { if (v.x < 0) v.y += 0.22; }, D), { m: T(-2.44, 0.34, 0), ...cb });
@@ -1033,7 +1037,7 @@ const CarKit = (() => {
       tr.add(cbox(0.18, 0.26, 1.54, 0.05, null, D), { m: T(0.56, 1.08, 0, 0, 0, 0.3), c: 0x15181f });
       { const S1 = new Soup(), nz = D ? 12 : 5; grid(S1, 2, nz, (i, j) => { const t = i/2, q = j/nz*2 - 1; return [0.98 - t*0.52 - q*q*0.28*(1 - t*0.2), 1.12 + t*0.44 - q*q*0.05*t, q*(0.96 - t*0.1)]; }); weld(S1, 0.9); const g = S1.geo0(); tr.add(g, { c: 0x121c26, k: "glass" }); const g2 = g.clone(), id = [...g.index.array]; for (let i = 0; i < id.length; i += 3) { const t = id[i]; id[i] = id[i+1]; id[i+1] = t; } g2.setIndex(id); g2.computeVertexNormals(); tr.add(g2, { c: 0x121c26, k: "glass" }); }
       tr.add(bar(k, both([[0.72, 1.1, 0.96], [0.42, 1.55, 0.86], [0.54, 1.59, 0.42], [0.56, 1.6, 0]]), 0.03, 18), BLK);
-      for (const z of [-0.46, 0.46]) addPaint(pa, A, cbox(0.95, 0.36, 0.44, 0.08, v => { if (v.x < 0) { v.y *= 0.35; v.z *= 0.72; } }, D), T(-1.22, 1.44, z));
+      for (const z of [-0.46, 0.46]) hump(k, -0.94, 1.28, z, 1.25, 0.34, 0.3);
       // overhanging Ferrari shark-nose + horizontal white LED lightbar + fender-mounted mirrors
       tr.add(skin(k, "X", [[-1.24, 0.34], [1.24, 0.34], [1.2, 0.58], [-1.2, 0.58]], 14, 3, 0.02), BLK);
       for (const y of [0.4, 0.49]) tr.add(cbox(0.05, 0.022, 2.36, 0.006, v => { v.x -= v.z*v.z*0.05; }, 0), { m: T(2.99, y, 0), c: 0xd8141c, k: "gloss" });
@@ -1041,7 +1045,7 @@ const CarKit = (() => {
       tr.add(skin(k, "y", [[2.74, 0.7], [2.62, 0.74], [2.52, 1.26], [2.68, 1.24]], 4, 8, 0.018), { ...BLK, mir: true }); tr.add(skin(k, "y", [[2.72, 0.76], [2.68, 0.78], [2.6, 1.2], [2.65, 1.2]], 2, 8, 0.034), { ...WHT, mir: true });
       tr.add(cbox(0.56, 0.04, 2.52, 0.014, v => { v.x -= v.z*v.z*0.18; }, D ? 1 : 0), { m: T(2.84, 0.26, 0), ...cb });
       tr.add(cbox(1.8, 0.05, 0.2, 0.012, null, D), { m: T(0.1, 0.26, 1.24), ...cb, mir: true });
-      addPaint(pa, A, cbox(0.24, 0.11, 0.18, 0.035, null, D), T(1.56, 1.54, 1.18), true);
+      mirrorOn(k, [1.5, 1.44, 1.1], [1.44, 1.66, 1.2]);
       tr.add(skin(k, "N", rect(-1.18, 1.18, 0.68, 1.14), 12, 4, 0.016), BLK);
       for (let i = 0; i < 5; i++) tr.add(cbox(0.1, 0.034, 2.4, 0.008, v => { v.x -= 0.1*(1 - (v.z/1.2)**2); }, D ? 1 : 0), { m: T(-2.6, 0.7 + i*0.085, 0), c: 0xd8141c, k: "gloss" });
       k.tail.add(skin(k, "N", rect(-1.14, 1.14, 1.1, 1.16), 12, 1, 0.034));
@@ -1101,7 +1105,7 @@ const CarKit = (() => {
       tr.add(cbox(0.54, 0.04, 2.48, 0.014, v => { v.x -= v.z*v.z*0.18; }, D ? 1 : 0), { m: T(2.66, 0.265, 0), ...cb });
       tr.add(cbox(1.76, 0.045, 0.18, 0.012, null, D), { m: T(0.1, 0.265, 1.22), ...cb, mir: true });
       tr.add(cbox(0.46, 0.44, 0.14, 0.03, v => { if (v.x < 0) v.z -= 0.08; }, D), { m: T(-0.78, 0.88, 1.22), ...BLK, mir: true });
-      addPaint(pa, A, cbox(0.2, 0.1, 0.18, 0.035, null, D), T(0.68, 1.4, 1.18), true);
+      mirrorOn(k, [0.62, 1.24, 1.04], [0.6, 1.44, 1.24]);
       tr.add(skin(k, "N", rect(-1.2, 1.2, 1.02, 1.12), 14, 1, 0.018), BLK); tr.add(skin(k, "N", [[-0.86, 0.56], [0.86, 0.56], [1.0, 0.76], [-1.0, 0.76]], 10, 3, 0.018), BLK);
       tr.add(skin(k, "N", rect(-0.3, 0.3, 0.84, 0.98), 4, 1, 0.018), { c: 0xe9edf2, k: "gloss" });
       k.tail.add(skin(k, "N", rect(-1.17, 1.17, 1.055, 1.09), 14, 1, 0.036));
