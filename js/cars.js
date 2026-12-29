@@ -1482,9 +1482,13 @@ const CarKit = (() => {
       tr.add(bar(k, both([[2.76, 1.32, 0.88], [2.92, 1.42, 0.62], [2.96, 1.52, 0.34], [2.96, 1.52, 0]]), 0.046, 18), dk);
       tr.add(plate([[-0.56, -0.44], [0.46, -0.56], [0.58, 0], [0.46, 0.56], [-0.56, 0.44]], 0.04, 0.01, D), { m: T(2.6, 1.08, 0, -Math.PI/2, -0.46, 0), c: 0xb2bac4, k: "alu" });
       for (const z of [0.36]) tr.add(cbox(0.12, 0.06, 0.07, 0.01, null, 0), { m: T(2.9, 1.3, z), ...rd, mir: true });
-      // roof LED light bar + roof scoop + clean full-cab rear with mudflaps & taillights
+      // roof LED light bar + roof scoop + vertical tailgate-mounted spare tire + mudflaps & taillights
       tr.add(cbox(0.14, 0.13, 1.72, 0.03, null, D), { m: T(0.72, 2.95, 0), ...dk }); for (let i = 0; i < 10; i++) tr.add(cbox(0.03, 0.085, 0.12, 0.01, null, 0), { m: T(0.8, 2.95, -0.68 + i*0.15), ...LM });
       tr.add(cbox(0.46, 0.14, 0.44, 0.04, null, D), { m: T(-0.22, 2.93, 0), ...rd });
+      tr.add(cbox(0.24, 0.24, 0.24, 0.03, null, D), { m: T(-2.68, 1.92, 0), ...dk });
+      const spT = new THREE.CylinderGeometry(0.68, 0.68, 0.42, 18); spT.rotateZ(Math.PI/2); tr.add(spT, { m: T(-2.86, 1.92, 0), c: 0x181a1e, k: "rubber" });
+      const spR = new THREE.CylinderGeometry(0.44, 0.44, 0.44, 16); spR.rotateZ(Math.PI/2); tr.add(spR, { m: T(-2.86, 1.92, 0), c: 0xd81e28, k: "gloss" });
+      const spC = new THREE.CylinderGeometry(0.35, 0.35, 0.455, 16); spC.rotateZ(Math.PI/2); tr.add(spC, { m: T(-2.86, 1.92, 0), c: 0x17191d, k: "gloss" });
       tr.add(cbox(0.03, 0.48, 0.52, 0.01, null, 0), { m: T(-2.54, 1.02, 1.24, 0, 0, -0.1), c: 0x15171b, k: "rubber", mir: true });
       for (const y of [1.54, 1.78]) k.tail.add(cbox(0.06, 0.18, 0.16, 0.02, null, D), { m: T(-2.66, y, 0.96), mir: true });
       if (k.look.wing) carWing(k, null);
