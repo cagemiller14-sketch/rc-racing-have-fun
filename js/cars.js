@@ -1084,33 +1084,34 @@ const CarKit = (() => {
       // sleek swept fastback NASCAR greenhouse — rounded roof dome & smooth tapered rear glass
       const P = [[1.04, 1.29], [0.16, 1.86], [-0.96, 1.86], [-2.14, 1.36]], cab = { prof: P, base: 1.27, w: sp([[-2.14, 0.96], [-0.96, 1.08], [0.05, 1.10], [1.04, 1.00]]), tum: 0.26, tumC: 0.08, r: 0.18, crown: 0.075, pr: 0.24, bow: sp([[-2.14, -0.05], [-0.96, 0], [0.16, 0.02], [1.04, 0.16]]) };
       loft(pa, tr, A, cab, D);
-      // Cars 1 expressive windshield: dark rubber gasket, curved glossy white sclera, friendly-confident red painted eyelids + soft dark lash crease
+      // Cars 1 expressive windshield: dark rubber gasket, curved glossy white sclera (proud of cowl so zero body bleed), friendly-confident painted eyelids & soft dark lash crease
       { const S0 = new Soup(), S1 = new Soup(), S2 = new Soup(), S2b = new Soup(), nw = D ? 16 : 6, nh = 5;
         const wp = (t, q, ox, oy) => { const x0 = lerp(P[0][0], P[1][0], t), y0 = lerp(P[0][1], P[1][1], t), w0 = cab.w(x0) - cab.tum*(y0 - cab.base); return [x0 + cab.bow(x0)*(1 - q*q) + ox, y0 + cab.crown*(1 - q*q)*t*0.65 + oy, q*w0]; };
-        grid(S0, nh, nw, (i, j) => wp(0.05 + i/nh*0.90, (j/nw*2 - 1)*0.93, 0.068, 0.014)); weld(S0, 0.9); tr.add(S0.geo0(), { c: 0x121419, k: "satin" });
-        grid(S1, nh, nw, (i, j) => wp(0.09 + i/nh*0.82, (j/nw*2 - 1)*0.88, 0.078, 0.020)); weld(S1, 0.9); tr.add(S1.geo0(), { c: 0xf8fafd, k: "gloss" });
-        // smooth confident eyelids (gently arched — playful Cars 1 smirk, never angry)
-        const browAt = q => 0.60 - Math.pow(1 - Math.abs(q), 1.6)*0.08 + Math.max(0, Math.abs(q) - 0.55)*0.06;
-        grid(S2, 2, nw, (i, j) => { const q = (j/nw*2 - 1)*0.91, b = browAt(q); return wp(lerp(b, 0.93, i/2), q, 0.092, 0.026); }); weld(S2, 0.9); flat(k, S2.geo0(), 0);
-        grid(S2b, 1, nw, (i, j) => { const q = (j/nw*2 - 1)*0.89, b = browAt(q); return wp(lerp(b - 0.026, b + 0.008, i), q, 0.089, 0.024); }); weld(S2b, 0.9); tr.add(S2b.geo0(), { c: 0x14171f, k: "satin" });
+        grid(S0, nh, nw, (i, j) => wp(0.11 + i/nh*0.84, (j/nw*2 - 1)*0.93, 0.084, 0.022)); weld(S0, 0.9); tr.add(S0.geo0(), { c: 0x121419, k: "satin" });
+        grid(S1, nh, nw, (i, j) => wp(0.15 + i/nh*0.76, (j/nw*2 - 1)*0.88, 0.096, 0.028)); weld(S1, 0.9); tr.add(S1.geo0(), { c: 0xf8fafd, k: "gloss" });
+        // high, smooth friendly-confident eyelids (t = 0.68..0.75 so the full blue eyes sit cleanly below!)
+        const browAt = q => 0.72 - Math.pow(1 - Math.abs(q), 1.8)*0.05 + Math.max(0, Math.abs(q) - 0.5)*0.05;
+        grid(S2, 2, nw, (i, j) => { const q = (j/nw*2 - 1)*0.91, b = browAt(q); return wp(lerp(b, 0.93, i/2), q, 0.110, 0.036); }); weld(S2, 0.9); flat(k, S2.geo0(), 0);
+        grid(S2b, 1, nw, (i, j) => { const q = (j/nw*2 - 1)*0.89, b = browAt(q); return wp(lerp(b - 0.022, b + 0.008, i), q, 0.107, 0.034); }); weld(S2b, 0.9); tr.add(S2b.geo0(), { c: 0x14171f, k: "satin" });
       }
       winTop(tr, cab, P[2], P[3], 0.12, 0.84, 0.88, 0.88, D); winSide(tr, cab, 1.40, 1.74, -0.88, 0.56, -0.58, 0.16, D);
-      // large expressive Cars 1 ocean-blue irises tucked cleanly under the upper eyelids with rich blue gradient, dark limbal ring & crisp dual specular catchlights
-      for (const z of [-0.235, 0.235]) {
-        tr.add(new THREE.SphereGeometry(0.182, 18, 12).scale(0.24, 1.04, 1.08), { m: T(0.752, 1.548, z, 0, 0, -0.58), c: 0x062452, k: "gloss" });
-        tr.add(new THREE.SphereGeometry(0.160, 18, 12).scale(0.24, 1.03, 1.06), { m: T(0.762, 1.551, z, 0, 0, -0.58), c: 0x1478ee, k: "gloss" });
-        tr.add(new THREE.SphereGeometry(0.118, 16, 10).scale(0.24, 1.01, 1.04), { m: T(0.771, 1.552, z, 0, 0, -0.58), c: 0x5cd0ff, k: "gloss" });
-        tr.add(new THREE.SphereGeometry(0.076, 14, 10).scale(0.24, 1.00, 1.02), { m: T(0.780, 1.554, z, 0, 0, -0.58), c: 0x04060b, k: "gloss" });
-        tr.add(new THREE.SphereGeometry(0.034, 10, 8).scale(0.5, 1, 1), { m: T(0.798, 1.588, z + 0.045, 0, 0, -0.58), c: 0xffffff, k: "lamp" });
-        tr.add(new THREE.SphereGeometry(0.016, 8, 6).scale(0.5, 1, 1), { m: T(0.808, 1.520, z - 0.036, 0, 0, -0.58), c: 0xdff5ff, k: "lamp" });
+      // large expressive Cars 1 ocean-blue irises flush with the windshield normal (+0.98 rad) cleanly centered below the eyelids!
+      for (const z of [-0.25, 0.25]) {
+        const ex = 0.836, ey = 1.580, nx = 0.544, ny = 0.839;
+        tr.add(new THREE.SphereGeometry(0.168, 18, 12).scale(0.18, 1.0, 1.08), { m: T(ex + nx*0.006, ey + ny*0.006, z, 0, 0, 0.98), c: 0x062452, k: "gloss" });
+        tr.add(new THREE.SphereGeometry(0.148, 18, 12).scale(0.18, 1.0, 1.06), { m: T(ex + nx*0.013, ey + ny*0.013, z, 0, 0, 0.98), c: 0x1478ee, k: "gloss" });
+        tr.add(new THREE.SphereGeometry(0.108, 16, 10).scale(0.18, 1.0, 1.04), { m: T(ex + nx*0.020, ey + ny*0.020, z, 0, 0, 0.98), c: 0x5cd0ff, k: "gloss" });
+        tr.add(new THREE.SphereGeometry(0.068, 14, 10).scale(0.18, 1.0, 1.02), { m: T(ex + nx*0.026, ey + ny*0.026, z, 0, 0, 0.98), c: 0x04060b, k: "gloss" });
+        tr.add(new THREE.SphereGeometry(0.032, 10, 8).scale(0.45, 1, 1), { m: T(ex + nx*0.036 - 0.035, ey + ny*0.036 + 0.028, z + 0.044, 0, 0, 0.98), c: 0xffffff, k: "gloss" });
+        tr.add(new THREE.SphereGeometry(0.016, 8, 6).scale(0.45, 1, 1), { m: T(ex + nx*0.036 + 0.032, ey + ny*0.036 - 0.022, z - 0.034, 0, 0, 0.98), c: 0xdff5ff, k: "gloss" });
       }
-      // Cars 1 racing headlight stickers (sleek swept decal shapes — "stickers, not headlights!")
-      tr.add(skin(k, "X", [[0.52, 0.56], [0.96, 0.62], [0.92, 0.75], [0.54, 0.70]], 6, 2, 0.016), { ...BLK, mir: true });
-      tr.add(skin(k, "X", [[0.55, 0.58], [0.93, 0.64], [0.89, 0.73], [0.57, 0.68]], 6, 2, 0.022), { c: 0xf4f7fc, k: "gloss", mir: true });
-      tr.add(skin(k, "X", [[0.62, 0.60], [0.86, 0.65], [0.83, 0.71], [0.63, 0.67]], 5, 1, 0.026), { c: 0xffe88c, k: "lamp", mir: true });
-      // classic Cars 1 big friendly-confident curved grin on the front bumper (turned-up corners + bright curved smile)
-      tr.add(skin(k, "X", [[-0.64, 0.49], [-0.40, 0.37], [0, 0.34], [0.40, 0.37], [0.64, 0.49], [0.38, 0.45], [0, 0.44], [-0.38, 0.45]], 12, 3, 0.018), { c: 0x16181e, k: "gloss" });
-      tr.add(skin(k, "X", [[-0.56, 0.46], [-0.34, 0.39], [0, 0.37], [0.34, 0.39], [0.56, 0.46], [0.34, 0.43], [0, 0.42], [-0.34, 0.43]], 12, 2, 0.024), { c: 0xf6f8fc, k: "gloss" });
+      // Cars 1 racing headlight stickers (crisp glossy decals — zero blinding bloom so the face stays super sharp!)
+      tr.add(skin(k, "X", [[0.54, 0.56], [0.97, 0.62], [0.93, 0.74], [0.56, 0.69]], 6, 2, 0.016), { ...BLK, mir: true });
+      tr.add(skin(k, "X", [[0.57, 0.58], [0.94, 0.64], [0.90, 0.72], [0.59, 0.67]], 6, 2, 0.022), { c: 0xeef3fa, k: "gloss", mir: true });
+      tr.add(skin(k, "X", [[0.78, 0.61], [0.93, 0.64], [0.90, 0.71], [0.78, 0.69]], 4, 1, 0.026), { c: 0xffb81c, k: "gloss", mir: true });
+      // classic Cars 1 big friendly-confident curved grin on the front bumper
+      tr.add(skin(k, "X", [[-0.64, 0.50], [-0.40, 0.37], [0, 0.34], [0.40, 0.37], [0.64, 0.50], [0.38, 0.45], [0, 0.44], [-0.38, 0.45]], 12, 3, 0.018), { c: 0x16181e, k: "gloss" });
+      tr.add(skin(k, "X", [[-0.56, 0.47], [-0.34, 0.39], [0, 0.37], [0.34, 0.39], [0.56, 0.47], [0.34, 0.43], [0, 0.42], [-0.34, 0.43]], 12, 2, 0.024), { c: 0xf6f8fc, k: "gloss" });
       // sleek black chin splitter + twin NASCAR side-exit boom tubes
       tr.add(cbox(0.38, 0.036, 2.28, 0.012, v => { v.x -= v.z*v.z*0.16; }, D ? 1 : 0), { m: T(2.96, 0.27, 0), ...cb });
       for (const x of [-0.46, -0.22]) tr.add(cyl([x, 0.34, 1.25], [x, 0.34, 1.10], 0.056, 10), { ...CHR, mir: true });
@@ -1627,7 +1628,7 @@ const CarKit = (() => {
     p918: { sw: 1, x0: -3.8, x1: 3.8, zm: 1.66, y0: 0.24, y1: 1.9, yref: 1.16, zE: 1.22, style: "xp918", num: [1.4, 0, 0.26], roof: [-1.4, 0.0], hood: [2.2, 0, ""], tail: [-2.3, 0], sides: [], doors: [-0.36, 0.68, 0.38], arches: [[1.76, 0.57, 0.76, 0.67], [-1.52, 0.66, 0.84, 0.74]] },
     tuatara: { sw: 1, x0: -3.9, x1: 4.0, zm: 1.68, y0: 0.24, y1: 1.9, yref: 1.18, zE: 1.24, style: "xtuatara", num: [1.4, 0, 0.26], roof: [-0.2, 0.0], hood: [2.2, 0, ""], tail: [-2.3, 0], sides: [], doors: [-0.34, 0.78, 0.38], arches: [[1.78, 0.57, 0.77, 0.68], [-1.56, 0.66, 0.85, 0.75]] },
     daytona: { sw: 1, x0: -3.9, x1: 3.9, zm: 1.68, y0: 0.24, y1: 1.9, yref: 1.2, zE: 1.24, style: "xdaytona", num: [1.4, 0, 0.26], roof: [-1.4, 0.0], hood: [2.2, 0, ""], tail: [-2.3, 0], sides: [], doors: [-0.34, 0.66, 0.38], arches: [[1.76, 0.57, 0.76, 0.67], [-1.54, 0.66, 0.84, 0.74]] },
-    thunder: { sw: 1, x0: -3.8, x1: 3.8, zm: 1.66, y0: 0.24, y1: 1.98, yref: 1.32, zE: 1.22, style: "xthunder", num: [0.06, 0.84, 0.66], roof: [-0.36, 0.82], hood: [2.04, 0.17, "THUNDER"], tail: [-2.3, 0], sides: [[0.0, 0.86, 0.0, ""]], doors: [-0.52, 0.66, 0.44], arches: [[1.72, 0.59, 0.77, 0.69], [-1.5, 0.63, 0.81, 0.72]] },
+    thunder: { sw: 1, x0: -3.8, x1: 3.8, zm: 1.66, y0: 0.24, y1: 1.98, yref: 1.32, zE: 1.22, style: "xthunder", num: [0.06, 0.84, 0.66], roof: [-0.36, 0.82], hood: [2.04, 0, ""], tail: [-2.3, 0], sides: [[0.0, 0.86, 0.0, ""]], doors: [-0.52, 0.66, 0.44], arches: [[1.72, 0.59, 0.77, 0.69], [-1.5, 0.63, 0.81, 0.72]] },
     gt3rs: { sw: 1, x0: -3.8, x1: 3.7, zm: 1.64, y0: 0.24, y1: 2.0, yref: 1.26, zE: 1.2, style: "xgt3rs", num: [1.4, 0, 0.26], roof: [-0.2, 0.0], hood: [2.2, 0, ""], tail: [-2.3, 0], sides: [[0.08, 0.66, 0.22, "GT3 RS"]], doors: [-0.42, 0.72, 0.4], arches: [[1.78, 0.57, 0.75, 0.67], [-1.5, 0.66, 0.83, 0.75]] },
     volt: { sw: 1, x0: -3.7, x1: 3.6, zm: 1.6, y0: 0.22, y1: 1.98, yref: 1.3, zE: 1.2, style: "pulse", num: [0.24, 0.8, 0.46], roof: [-0.2, 0.0], hood: [1.75, 0, ""], tail: [-2.3, 0], sides: [[-1.7, 1.08, 0.15, "VOLTIK"]], arches: [[1.7, 0.62, 0.78, 0.7], [-1.6, 0.36, 0.72, 0.4]] },
     night: { sw: 1, x0: -4, x1: 3.9, zm: 1.7, y0: 0.24, y1: 1.9, yref: 1.3, zE: 1.2, style: "halftone", kx: -0.45, num: [-0.1, 0.78, 0.44], roof: [2.35, 0.5], hood: [2.2, 0, ""], tail: [-2.3, 0], sides: [[-0.5, 0.42, 0.0, ""]], doors: [-0.3, 0.7, 0.4], arches: [[1.78, 0.58, 0.78, 0.6799999999999999], [-1.62, 0.64, 0.8300000000000001, 0.74]] },
@@ -1888,7 +1889,35 @@ const CarKit = (() => {
       else if (s === "xp918") { const g = c.createLinearGradient(-3.5, 0, 3.5, 0); g.addColorStop(0, main || "#c8d0da"); g.addColorStop(0.48, main ? mate(main) : "#f6f9fc"); g.addColorStop(1, main || "#d2dae4"); c.fillStyle = g; c.fillRect(-9, -9, 18, 18); const ac = trim || "#c4ff1a", dk = "#15181e"; if (top && trim) { for (const q of [-1, 1]) poly([[2.9, q*0.14], [1.1, q*0.16], [1.1, q*0.21], [2.9, q*0.19]], ac); } else if (!top) { poly([[9, -0.44], [-9, -0.44], [-9, 0], [9, 0]], dk); poly([[9, -0.48], [0.8, -0.48], [-0.8, -0.52], [-9, -0.52], [-9, -0.46], [-0.8, -0.46], [0.8, -0.43], [9, -0.43]], ac); poly([[-0.85, -1.0], [-0.35, -0.5], [0.25, -0.5], [-0.25, -1.0]], dk); } }
       else if (s === "xtuatara") { const g = c.createLinearGradient(-3.5, 0, 3.5, 0); g.addColorStop(0, main || "#e8edf4"); g.addColorStop(0.5, main ? mate(main) : "#ffffff"); g.addColorStop(1, main || "#eef2f7"); c.fillStyle = g; c.fillRect(-9, -9, 18, 18); const dk = "#12151c"; if (top && trim) { for (const q of [-1, 1]) poly([[3.0, q*0.22], [1.0, q*0.46], [-2.5, q*0.4], [-2.5, q*0.44], [1.0, q*0.5], [3.0, q*0.26]], trim); } else if (!top) { poly([[9, -0.44], [-9, -0.44], [-9, 0], [9, 0]], dk); if (trim) poly([[9, -0.49], [-9, -0.49], [-9, -0.44], [9, -0.44]], trim); } }
       else if (s === "xdaytona") { c.fillStyle = main || "#d8141c"; c.fillRect(-9, -9, 18, 18); const dk = "#14161a"; if (top && trim) { poly([[3.0, -0.14], [-3.0, -0.14], [-3.0, 0.14], [3.0, 0.14]], trim); } else if (!top) { poly([[9, -0.44], [-9, -0.44], [-9, 0], [9, 0]], dk); if (trim) poly([[9, -0.49], [-9, -0.49], [-9, -0.44], [9, -0.44]], trim); poly([[-0.85, -0.96], [-0.3, -0.48], [0.35, -0.48], [-0.2, -0.96]], main ? shade(0.75) : "#a40d14"); } }
-      else if (s === "xthunder") { c.fillStyle = main || "#d81418"; c.fillRect(-9, -9, 18, 18); const y1 = trim || "#ffe21a", o1 = trim ? mate(trim) : "#ff6e00", r1 = "#c8120c"; if (top) { const hg = c.createLinearGradient(2.86, 0, 1.12, 0); hg.addColorStop(0, y1); hg.addColorStop(0.55, o1); hg.addColorStop(1, r1); poly([[2.90, 0.04], [2.04, -0.44], [2.14, -0.08], [1.46, -0.46], [1.58, -0.10], [1.08, -0.32], [1.78, 0.44], [1.68, 0.08], [2.28, 0.40], [2.18, 0.10]], "#14161b"); poly([[2.80, 0.03], [2.10, -0.36], [2.18, -0.05], [1.56, -0.38], [1.66, -0.07], [1.20, -0.24], [1.76, 0.36], [1.68, 0.05], [2.22, 0.33], [2.14, 0.07]], hg); for (const q of [-1, 1]) poly([[1.58, q*0.64], [1.20, q*0.70], [1.24, q*0.88], [1.60, q*0.82]], "#181a20"); poly([[-2.18, -1.16], [-2.58, -1.16], [-2.58, 1.16], [-2.18, 1.16]], main || "#d81418"); poly([[-2.22, -0.92], [-2.36, -0.92], [-2.36, 0.92], [-2.22, 0.92]], y1); } else { const g = c.createLinearGradient(2.45, 0, -2.35, 0); g.addColorStop(0, y1); g.addColorStop(0.48, o1); g.addColorStop(0.85, "#e6240c"); g.addColorStop(1, r1); poly([[2.48, -0.76], [1.18, -1.24], [1.34, -0.92], [-0.15, -1.22], [0.12, -0.92], [-2.42, -1.28], [-0.88, -0.78], [-1.18, -0.68], [0.46, -0.74], [0.18, -0.56], [2.48, -0.54]], "#14161b"); poly([[2.38, -0.73], [1.22, -1.16], [1.38, -0.89], [-0.08, -1.14], [0.16, -0.89], [-2.22, -1.20], [-0.80, -0.80], [-1.06, -0.71], [0.48, -0.76], [0.24, -0.60], [2.38, -0.58]], g); poly([[1.96, -0.68], [1.34, -0.96], [1.44, -0.82], [0.54, -0.96], [0.68, -0.82], [-0.62, -0.94], [-0.10, -0.76], [0.82, -0.74], [1.96, -0.63]], "#fff275"); poly([[9, -0.32], [-9, -0.32], [-9, 0], [9, 0]], "#14161b"); } }
+      else if (s === "xthunder") { c.fillStyle = main || "#d81418"; c.fillRect(-9, -9, 18, 18); const y1 = trim || "#ffe21a", o1 = trim ? mate(trim) : "#ff6e00", r1 = "#c8120c"; if (top) {
+        // dramatic diagonal Cars 1 hood lightning bolt (yellow -> orange -> red with crisp black outline & hot gold core)
+        const hg = c.createLinearGradient(2.86, -0.45, 1.15, 0.45); hg.addColorStop(0, "#fff25c"); hg.addColorStop(0.32, y1); hg.addColorStop(0.7, o1); hg.addColorStop(1, r1);
+        poly([[2.86, -0.46], [2.16, -0.02], [2.34, 0.16], [1.74, 0.50], [1.88, 0.20], [1.14, 0.52], [1.84, -0.06], [1.66, -0.22], [2.26, -0.54], [2.12, -0.24]], "#14161b");
+        poly([[2.76, -0.39], [2.16, -0.06], [2.30, 0.10], [1.80, 0.40], [1.92, 0.15], [1.26, 0.43], [1.84, -0.02], [1.70, -0.18], [2.20, -0.45], [2.08, -0.20]], hg);
+        // classic Cars 1 hood sponsor emblem ("RUSH-EZE" oval racing badge) + NASCAR hood louvers + rear trunk sponsor
+        c.save(); c.translate(2.00, 0); c.rotate(-Math.PI/2);
+        c.fillStyle = "#14161b"; c.beginPath(); c.ellipse(0, 0, 0.54, 0.24, 0, 0, 7); c.fill();
+        c.fillStyle = "#ffffff"; c.beginPath(); c.ellipse(0, 0, 0.50, 0.205, 0, 0, 7); c.fill();
+        c.fillStyle = "#d81418"; c.beginPath(); c.ellipse(0, 0, 0.45, 0.165, 0, 0, 7); c.fill();
+        c.restore();
+        text(2.00, 0, 0.17, "RUSH-EZE", "#ffe21a", { rot: -Math.PI/2, st: "#14161b", lw: 20, sk: 1 });
+        for (const q of [-1, 1]) poly([[1.58, q*0.64], [1.20, q*0.70], [1.24, q*0.88], [1.60, q*0.82]], "#181a20");
+        poly([[-2.18, -1.16], [-2.58, -1.16], [-2.58, 1.16], [-2.18, 1.16]], main || "#d81418");
+        poly([[-2.22, -0.92], [-2.34, -0.92], [-2.34, 0.92], [-2.22, 0.92]], y1);
+        text(-1.82, 0, 0.16, "RUSH-EZE", "#ffffff", { rot: Math.PI/2, st: "#14161b", lw: 18, sk: 1 });
+      } else {
+        // iconic Cars 1 sweeping jagged lightning bolt down the whole side (yellow nose -> fiery orange -> red flame tail + bright core)
+        const g = c.createLinearGradient(2.48, 0, -2.42, 0); g.addColorStop(0, "#fff25c"); g.addColorStop(0.28, y1); g.addColorStop(0.62, o1); g.addColorStop(0.88, "#e6240c"); g.addColorStop(1, r1);
+        poly([[2.50, -0.78], [1.22, -1.24], [1.38, -0.92], [-0.14, -1.22], [0.14, -0.92], [-2.44, -1.28], [-0.88, -0.78], [-1.18, -0.68], [0.46, -0.74], [0.18, -0.56], [2.50, -0.54]], "#14161b");
+        poly([[2.40, -0.74], [1.26, -1.16], [1.40, -0.89], [-0.08, -1.14], [0.16, -0.89], [-2.24, -1.20], [-0.80, -0.80], [-1.06, -0.71], [0.48, -0.76], [0.24, -0.60], [2.40, -0.58]], g);
+        poly([[2.04, -0.69], [1.36, -0.96], [1.46, -0.82], [0.54, -0.96], [0.68, -0.82], [-0.62, -0.94], [-0.10, -0.76], [0.82, -0.74], [2.04, -0.63]], "#fff58c");
+        poly([[9, -0.32], [-9, -0.32], [-9, 0], [9, 0]], "#14161b");
+        // classic Cars 1 NASCAR contingency sponsor decals stacked cleanly behind the front wheel arch + rear quarter logo!
+        const spn = [[0.92, 1.06, "VOLTIK", "#ffe21a", "#14161b"], [0.92, 0.90, "TORQ", "#ffffff", "#d81418"], [0.92, 0.74, "APEX OIL", "#1978ff", "#ffffff"], [0.62, 1.06, "GRIP-T", "#ff6e00", "#14161b"], [0.62, 0.90, "NITRO+", "#14161b", "#ffe21a"], [0.62, 0.74, "OCTANE", "#ffffff", "#14161b"]];
+        for (const [sx, sy, st, sb, sf] of spn) patch(sx, -sy, 0.085, st, sb, sf, flip);
+        patch(-1.75, -0.96, 0.115, "RUSH-EZE", "#14161b", "#ffe21a", flip);
+        patch(-1.95, -0.64, 0.085, "SPEEDYEAR", "#ffe21a", "#14161b", flip);
+      } }
       else if (s === "xgt3rs") { c.fillStyle = main || "#e6ecf2"; c.fillRect(-9, -9, 18, 18); const rd = trim || "#e01e2b", dk = "#171a20"; if (top && trim) { for (const q of [-1, 1]) poly([[9, q*0.09], [-2.4, q*0.09], [-2.4, q*0.14], [9, q*0.14]], rd); } else if (!top) { poly([[9, -0.46], [-9, -0.46], [-9, 0], [9, 0]], dk); poly([[1.5, -0.82], [-1.3, -0.82], [-1.3, -0.54], [1.5, -0.54]], rd); } }
       else if (s === "patina") { for (let i = 0; i < 90; i++) { const a = rnd(i*3), b = rnd(i*3 + 1), r = 0.03 + rnd(i*3 + 2)**3*0.24; c.fillStyle = ["rgba(120,62,30,.75)", "rgba(74,44,28,.7)", "rgba(20,20,24,.45)"][i % 3]; c.beginPath(); c.ellipse(lerp(A.x0, A.x1, a), top ? (b - 0.5)*2*A.zm : -lerp(A.y0, A.y1, b*b), r*1.4, r, a*6, 0, 7); c.fill(); } if (trim) { if (top) for (const q of [-1, 1]) poly([[-9, q*0.1], [9, q*0.1], [9, q*0.26], [-9, q*0.26]], trim); else poly([[-9, -1.12], [9, -1.12], [9, -1.3], [-9, -1.3]], trim); } else if (top) band(top, -0.72, -0.44, -0.4, 0.2, sec); else { poly([[-9, -1.2], [-0.02, -1.2], [-0.02, -1.28], [-9, -1.28]], sec); poly([[-9, -1.16], [-0.02, -1.16], [-0.02, -1.185], [-9, -1.185]], acc); } }
       if (!s) {} else if (s === "slash") { band(top, -2.3, -1.5, -0.55, 0.55, dark); band(top, -1.5, -1.3, -0.55, 0.55, sec); band(top, -1.16, -1.08, -0.55, 0.55, sec); band(top, -0.98, -0.95, -0.55, 0.55, sec); band(top, 1.95, 2.1, -0.55, 0.55, sec); band(top, 2.1, 9, -0.55, 0.55, deep); }
