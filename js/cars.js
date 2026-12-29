@@ -18,7 +18,7 @@ const CARS = [
   { id: "tuatara", buy: 1, name: "Tuatara Platinum", emoji: "🚀", desc: "VIP pearl-platinum 300mph speed king with twin jet fins & crimson rims", fixedColor: true, wrF: 0.6, wrR: 0.68, twF: 0.52, twR: 0.8, trF: "road", trR: "road", lp: 1, wx: [1.78, -1.56], wz: [1.14, 1.12], shockH: 0.14, shockZ: 0.7, slots: { servo: [1.1, 0.44, 0], brakes: [0.85, 0.48, 0.22] }, visSteer: 0.52, drop: 0.12, labelY: 3.2, phys: { mu: 1.15, muOff: 0.6, drive: 2060, vMax: 925, I: 180, h: 3.0 } },
   { id: "daytona", buy: 1, name: "Daytona SP3", emoji: "🔥", desc: "VIP open-top Rosso Corsa V12 targa with blue seats & straked aero", fixedColor: true, wrF: 0.6, wrR: 0.68, twF: 0.54, twR: 0.78, trF: "road", trR: "road", lp: 1, wx: [1.74, -1.54], wz: [1.14, 1.12], shockH: 0.14, shockZ: 0.7, slots: { servo: [1.1, 0.44, 0], brakes: [0.85, 0.48, 0.22] }, visSteer: 0.56, drop: 0.12, labelY: 3.2, phys: { mu: 1.16, muOff: 0.6, drive: 2030, vMax: 912, I: 179, h: 3.0 } },
   { id: "thunder", buy: 1, name: "Thunder McCallister", emoji: "⚡", desc: "VIP #95 crimson lightning stock-car legend — Ka-Boom fast!", fixedColor: true, wrF: 0.62, wrR: 0.66, twF: 0.54, twR: 0.72, trF: "road", trR: "road", lp: 1, wx: [1.66, -1.5], wz: [1.14, 1.12], shockH: 0.24, shockZ: 0.58, slots: { servo: [1.1, 0.44, 0], brakes: [0.85, 0.48, 0.22] }, visSteer: 0.58, drop: 0.12, labelY: 3.4, phys: { mu: 1.165, muOff: 0.66, drive: 2035, vMax: 908, I: 178, h: 3.2 } },
-  { id: "gt3rs", buy: 1, name: "GT3 RS", emoji: "🏁", desc: "VIP motorsport track weapon with swan-neck DRS wing & crimson rims", fixedColor: true, wrF: 0.6, wrR: 0.67, twF: 0.54, twR: 0.78, trF: "road", trR: "road", lp: 1, wx: [1.68, -1.5], wz: [1.14, 1.12], shockH: 0.18, shockZ: 0.64, slots: { servo: [1.1, 0.44, 0], brakes: [0.85, 0.48, 0.22] }, visSteer: 0.58, drop: 0.12, labelY: 3.3, phys: { mu: 1.175, muOff: 0.6, drive: 2020, vMax: 910, I: 176, h: 3.0 } },
+  { id: "gt3rs", buy: 1, name: "GT3 RS", emoji: "🏁", desc: "VIP motorsport track weapon with swan-neck DRS wing & crimson rims", fixedColor: true, wrF: 0.57, wrR: 0.66, twF: 0.54, twR: 0.78, trF: "road", trR: "road", lp: 1, wx: [1.78, -1.5], wz: [1.14, 1.12], shockH: 0.16, shockZ: 0.66, slots: { servo: [1.1, 0.44, 0], brakes: [0.85, 0.48, 0.22] }, visSteer: 0.58, drop: 0.12, labelY: 3.3, phys: { mu: 1.175, muOff: 0.6, drive: 2020, vMax: 910, I: 176, h: 3.0 } },
   // the unlock garage. trF / trR: tyre type (default blocky dirt tyre), lp: low-profile rubber, armZ / shockZ: where arms and shocks meet the chassis
   { id: "baja", tier: 2, name: "Baja Crusher", emoji: "🏜️", desc: "Desert truck that eats bumps", wrF: 0.9, wrR: 0.9, twF: 0.62, twR: 0.62, wx: [1.6, -1.65], wz: [1.22, 1.22], chassisY: 0.82, shockH: 0.92, visSteer: 0.42, drop: 0.26, labelY: 4.0, phys: { mu: 1.04, muOff: 0.82, drive: 1560, vMax: 800, I: 230, h: 5.2 } },
   { id: "rail", tier: 2, name: "Dune Rail", emoji: "🏖️", desc: "Paddle tyres, king of the dunes", wrF: 0.68, wrR: 0.95, twF: 0.34, twR: 0.84, trF: "rib", trR: "paddle", wx: [1.95, -1.35], wz: [1.24, 1.24], chassisY: 0.72, shockH: 0.42, labelY: 3.7, phys: { mu: 1.08, muOff: 0.85, drive: 1700, vMax: 805, I: 178, h: 4 } },
@@ -1076,31 +1076,31 @@ const CarKit = (() => {
       tr.add(skin(k, "N", rect(-1.12, 1.12, 0.96, 1.3), 10, 3, 0.014), BLK);
       for (const z of [0.58, 0.88]) k.tail.add(cyl([-2.6, 1.14, z], [-2.52, 1.14, z], 0.11, D ? 14 : 8), { mir: true });
     },
-    gt3rs(k) {         // GT3 RS: True Porsche 911 GT3 RS — long sleek sloping 911 front nose (xF=3.04), low fastback roofline, round 911 lamps, hood NACA vents, fender gills & roof-level swan-neck DRS wing
+    gt3rs(k) {         // GT3 RS: True Porsche 992 911 GT3 RS — long low sloping 911 front hood (xF=3.16), sleek fastback roofline, round 911 lamps, hood NACA vents, fender gills & roof-level DRS wing
       k.noTower = k.noGuts = true; const { D, tr, pa, A } = k, cb = D ? CB : { c: 0x0b0c0e }, RED = { c: 0xe01e2b, k: "gloss" }, ICE = { c: 0xf4f9ff, k: "lamp" };
-      const d = { xF: 3.04, xR: -2.54, mid: 0.86, tl: 0.07, tt: 0.06, r: 0.15, crease: 0.02, creaseY: 1.0, capB: 0.1,
-        w: sp([[-2.54, 1.26], [-1.5, 1.4], [-0.46, 1.22], [0.54, 1.18], [1.68, 1.33], [2.4, 1.22], [3.04, 0.98]]),
-        ys: sp([[-2.54, 1.28], [-1.5, 1.42], [-0.46, 1.28], [0.56, 1.24], [1.68, 1.32], [2.36, 1.04], [3.04, 0.58]]),
-        yc: sp([[-2.54, 1.28], [-1.4, 1.36], [0, 1.26], [1.14, 1.2], [1.74, 1.14], [2.4, 0.9], [3.04, 0.54]]),
-        b: sp([[-2.54, 0.52], [-2.18, 0.34], [0, 0.28], [2.35, 0.28], [3.04, 0.31]]),
-        arches: [{ x: 1.68, y: 0.6, rx: 0.78, ry: 0.7, fl: 0.08, fw: 0.17 }, { x: -1.5, y: 0.67, rx: 0.84, ry: 0.76, fl: 0.11, fw: 0.17 }],
-        front: { rx: 0.34, ry: 0.08, rw: 0.28, rb: 0.03 }, rear: { rx: 0.14, ry: 0.06, rw: 0.1, rb: 0.04 }, q: f => sstep(0.4, 0.88, f), nT: [5, 8, 12] };
+      const d = { xF: 3.16, xR: -2.54, mid: 0.84, tl: 0.06, tt: 0.06, r: 0.14, crease: 0.02, creaseY: 0.98, capB: 0.09,
+        w: sp([[-2.54, 1.26], [-1.5, 1.4], [-0.46, 1.22], [0.54, 1.18], [1.78, 1.33], [2.52, 1.2], [3.16, 0.96]]),
+        ys: sp([[-2.54, 1.26], [-1.5, 1.38], [-0.46, 1.22], [0.56, 1.18], [1.78, 1.24], [2.48, 0.94], [3.16, 0.48]]),
+        yc: sp([[-2.54, 1.26], [-1.4, 1.34], [0, 1.2], [1.04, 1.14], [1.84, 1.04], [2.52, 0.8], [3.16, 0.46]]),
+        b: sp([[-2.54, 0.52], [-2.18, 0.34], [0, 0.28], [2.45, 0.28], [3.16, 0.3]]),
+        arches: [{ x: 1.78, y: 0.57, rx: 0.75, ry: 0.67, fl: 0.07, fw: 0.17 }, { x: -1.5, y: 0.66, rx: 0.83, ry: 0.75, fl: 0.11, fw: 0.17 }],
+        front: { rx: 0.36, ry: 0.07, rw: 0.28, rb: 0.02 }, rear: { rx: 0.14, ry: 0.06, rw: 0.1, rb: 0.04 }, q: f => sstep(0.36, 0.84, f), nT: [5, 8, 12] };
       loft(pa, tr, A, d, D);
-      // sleek, low, stretched 911 fastback greenhouse
-      const P = [[1.16, 1.2], [0.22, 1.82], [-0.72, 1.8], [-2.4, 1.28]], cab = { prof: P, base: 1.18, w: sp([[-2.4, 0.92], [-1.1, 1.08], [-0.2, 1.1], [0.5, 1.06], [1.16, 0.96]]), tum: 0.24, tumC: 0.09, r: 0.14, crown: 0.055, pr: 0.28, bow: sp([[-2.4, 0], [0.2, 0], [1.16, 0.16]]) };
+      // sleek, low, stretched 911 fastback greenhouse (set back for a long authentic 911 hood!)
+      const P = [[1.02, 1.18], [0.12, 1.8], [-0.78, 1.78], [-2.42, 1.28]], cab = { prof: P, base: 1.16, w: sp([[-2.42, 0.92], [-1.1, 1.08], [-0.2, 1.1], [0.46, 1.05], [1.02, 0.96]]), tum: 0.24, tumC: 0.09, r: 0.14, crown: 0.055, pr: 0.28, bow: sp([[-2.42, 0], [0.12, 0], [1.02, 0.16]]) };
       loft(pa, tr, A, cab, D);
-      winTop(tr, cab, P[0], P[1], 0.08, 0.92, 0.95, 0.92, D); winTop(tr, cab, P[2], P[3], 0.12, 0.84, 0.88, 0.86, D); winSide(tr, cab, 1.34, 1.72, -0.88, 0.64, -0.5, 0.22, D);
-      for (const z of [-0.54, 0.54]) tr.add(cbox(0.56, 0.05, 0.025, 0.006, null, 0), { m: T(-0.26, 1.86, z), ...cb });
-      // iconic round Porsche 911 headlights cleanly seated on the long sloping fenders
-      roundLamp(k, 2.42, 0.98, 0.92, 0.21, 0.62, 0.24, { tall: 1.15 });
+      winTop(tr, cab, P[0], P[1], 0.08, 0.92, 0.95, 0.92, D); winTop(tr, cab, P[2], P[3], 0.12, 0.84, 0.88, 0.86, D); winSide(tr, cab, 1.32, 1.7, -0.92, 0.56, -0.54, 0.14, D);
+      for (const z of [-0.54, 0.54]) tr.add(cbox(0.56, 0.05, 0.025, 0.006, null, 0), { m: T(-0.32, 1.84, z), ...cb });
+      // iconic round Porsche 911 headlights cleanly seated on the lower sloping fenders
+      roundLamp(k, 2.52, 0.88, 0.92, 0.2, 0.6, 0.24, { tall: 1.15 });
       // flush twin dark hood NACA radiator vents + carbon fender louvers
-      for (const z of [0.36]) tr.add(skin(k, "y", [[2.22, z - 0.18], [1.66, z - 0.22], [1.56, z + 0.18], [2.14, z + 0.14]], 6, 5, 0.016), { ...BLK, mir: true });
-      for (let i = 0; i < 4; i++) tr.add(cbox(0.08, 0.028, 0.24, 0.006, null, 0), { m: T(1.9 - i*0.14, 1.32, 1.08), ...cb, mir: true });
-      tr.add(skin(k, "X", [[-0.58, 0.34], [0.58, 0.34], [0.52, 0.52], [-0.52, 0.52]], 10, 4, 0.02), { c: 0xffffff, uv: "mesh", k: "gloss" });
-      tr.add(skin(k, "X", [[0.66, 0.34], [0.98, 0.38], [0.94, 0.56], [0.62, 0.5]], 6, 4, 0.02), { ...BLK, mir: true });
-      tr.add(cbox(0.52, 0.04, 2.42, 0.014, v => { v.x -= v.z*v.z*0.18; }, D ? 1 : 0), { m: T(2.92, 0.265, 0), ...cb });
-      tr.add(cbox(1.76, 0.045, 0.18, 0.012, null, D), { m: T(0.1, 0.265, 1.22), ...cb, mir: true });
-      mirrorOn(k, [0.72, 1.22, 1.06], [0.7, 1.38, 1.24]);
+      for (const z of [0.36]) tr.add(skin(k, "y", [[2.34, z - 0.18], [1.74, z - 0.22], [1.64, z + 0.18], [2.26, z + 0.14]], 6, 5, 0.016), { ...BLK, mir: true });
+      for (let i = 0; i < 4; i++) tr.add(cbox(0.08, 0.025, 0.24, 0.006, null, 0), { m: T(2.0 - i*0.14, 1.24, 1.08), ...cb, mir: true });
+      tr.add(skin(k, "X", [[-0.58, 0.34], [0.58, 0.34], [0.52, 0.5], [-0.52, 0.5]], 10, 4, 0.02), { c: 0xffffff, uv: "mesh", k: "gloss" });
+      tr.add(skin(k, "X", [[0.66, 0.34], [0.96, 0.37], [0.92, 0.52], [0.62, 0.48]], 6, 4, 0.02), { ...BLK, mir: true });
+      tr.add(cbox(0.52, 0.04, 2.4, 0.014, v => { v.x -= v.z*v.z*0.18; }, D ? 1 : 0), { m: T(3.04, 0.265, 0), ...cb });
+      tr.add(cbox(1.76, 0.045, 0.18, 0.012, null, D), { m: T(0.14, 0.265, 1.22), ...cb, mir: true });
+      mirrorOn(k, [0.66, 1.2, 1.06], [0.64, 1.36, 1.24]);
       tr.add(skin(k, "N", rect(-1.2, 1.2, 1.0, 1.1), 14, 1, 0.018), BLK); tr.add(skin(k, "N", [[-0.86, 0.56], [0.86, 0.56], [1.0, 0.76], [-1.0, 0.76]], 10, 3, 0.018), BLK);
       tr.add(skin(k, "N", rect(-0.3, 0.3, 0.82, 0.96), 4, 1, 0.018), { c: 0xe9edf2, k: "gloss" });
       k.tail.add(skin(k, "N", rect(-1.17, 1.17, 1.035, 1.07), 14, 1, 0.036));
