@@ -95,7 +95,7 @@ const PART_PICKS = { basic: "Basic", drift: "Drift", dirt: "Dirt", street: "Stre
 function renderParts(msg) {
   if (typeof Career === "undefined") return; const id = me.car, has = Career.has(id), now = Career.quick(id), box = $("mParts"), f = box.contains(document.activeElement) && document.activeElement.dataset.p;
   box.innerHTML = "<b>Parts</b>" + Object.keys(PART_PICKS).filter(k => k === "mine" ? has && Career.kindOf(id) === "mine" : has || k === "basic").map(k => `<button type="button" data-p="${k}" class="${k === now ? "on" : ""}" aria-pressed="${k === now}">${PART_PICKS[k]}</button>`).join("");
-  box.parentElement.classList.toggle("say", !!msg); $("mPartsNote").textContent = msg || (!has ? "Buy this car in Career to change its parts." : now === "basic" ? "The parts every car starts with." : "For Career, Practice and Race bots. Online and Records use Basic.");
+  box.parentElement.classList.toggle("say", !!msg); $("mPartsNote").textContent = msg || (!has ? "Buy this car in Career to change its parts." : now === "basic" ? "The parts every car starts with." : "These parts work in every race, online too. Lap records use Basic.");
   if (f) { const b = box.querySelector(`[data-p="${f}"]`); if (b) b.focus({ preventScroll: true }); }
 }
 $("mParts").onclick = e => {
@@ -118,7 +118,7 @@ function renderCarPicker() {
   $("swatches").hidden = !!c.fixedColor; [...$("swatches").children].forEach((b, i) => { b.classList.toggle("on", COLORS[i] === me.color); b.setAttribute("aria-pressed", COLORS[i] === me.color); });
   $("cName").textContent = c.name; const bad = typeof Career !== "undefined" && typeof WX !== "undefined" ? Career.fits(me.car, Career.ground(TRACK.id, WX), Career.quick(me.car) === "basic").say : ""; $("cDesc").textContent = bad || c.desc; $("cDesc").classList.toggle("bad", !!bad);
   [...$("cStats").querySelectorAll("i")].forEach((e, i) => e.style.transform = "scaleX(" + Object.values(st)[i].toFixed(2) + ")");
-  renderQuickBar();
+  renderQuickBar(); if ($("cpShow")) carView();
 }
 function renderQuickBar() {
   const box = $("mQuick"); if (!box || typeof Career === "undefined") return;
@@ -147,11 +147,14 @@ function renderQuickBar() {
   if ($("dockCarSub")) $("dockCarSub").textContent = Career.fits(id, Career.ground(TRACK.id, typeof WX !== "undefined" ? WX : "clear"), Career.quick(id) === "basic").say || "Rating " + r + (own && TIRE_TYPES[own.tire] ? " · " + TIRE_TYPES[own.tire].name : "");
 }
 PANELS.push("carPanel", "trackPanel", "wxPanel");
-if ($("bPickCar")) $("bPickCar").onclick = () => show("carPanel", true);
+// on a phone held upright the list covers the car, so the car you pick is shown in 3D on top of the list
+function carView() { if (typeof Prize3 === "undefined") return; const cv = $("cpShow"); if ($("carPanel").classList.contains("show") && getComputedStyle(cv).display !== "none") { Prize3.show(cv, me.car); const row = $("carPick"), on = row.querySelector(".on"); if (on && row.scrollWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth)/2; } else Prize3.hide(cv); }
+addEventListener("resize", () => setTimeout(carView, 60)); addEventListener("load", () => Prize3.hand($("cpShow")));
+if ($("bPickCar")) $("bPickCar").onclick = () => { show("carPanel", true); carView(); };
 if ($("bPickTrack")) $("bPickTrack").onclick = () => show("trackPanel", true);
 if ($("bPickWx")) $("bPickWx").onclick = () => show("wxPanel", true);
 if ($("bDockCust")) $("bDockCust").onclick = () => { if (typeof openGarage === "function") openGarage(me.car, () => { show("menu", true); recolorMine(); applyCarPhysics(); renderCarPicker(); }, { tab: "parts" }); };
-if ($("bCarClose")) $("bCarClose").onclick = () => show("carPanel", false);
+if ($("bCarClose")) $("bCarClose").onclick = () => { Prize3.hide($("cpShow")); show("carPanel", false); };
 if ($("bTrackClose")) $("bTrackClose").onclick = () => show("trackPanel", false);
 if ($("bWxClose")) $("bWxClose").onclick = () => show("wxPanel", false);
 $("wxPanel")?.addEventListener("click", e => { if (e.target.closest(".wxPick button")) setTimeout(() => { updateDockWx(); show("wxPanel", false); }, 40); });

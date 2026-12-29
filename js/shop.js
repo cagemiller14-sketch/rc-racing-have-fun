@@ -67,7 +67,7 @@ const Shop = (() => {
     <button type="button" class="btn hot sp-buy" data-pay="${id}" data-label="Buy ${usd}">Buy ${usd}</button>
   </section>`;
 
-  const FEATURED = `<div class="sp-feat">
+  const FEATURED = `<div class="sp-feat" id="spS0">
     <section class="bd feat starter" id="spStarter">
       <div class="vip-top"><span class="vip-tag">ONE-TIME OFFER</span></div>
       <h3>Starter Pack</h3>
@@ -88,16 +88,15 @@ const Shop = (() => {
     </section>
   </div>`;
 
-  const MAXCAR = `<section class="bd ups maxcar">
-    <div><h3>Max-Out Car Token</h3><ul><li>Instantly maxes ALL 11 parts to Factory</li><li id="spMaxInfo"></li></ul></div>
-    <label class="sp-pick"><span>Pick your car</span><select id="spMaxCar"></select></label>
-    <button type="button" class="btn hot sp-buy" data-pay="max_car" data-car-from="spMaxCar" data-label="Max Out $4.99">Max Out $4.99</button>
-  </section>`;
-
-  const UPS = `<section class="bd ups">
-    <div><h3>Upgrade Pack (5 Parts)</h3><ul><li>5 instant part upgrades</li><li id="spUp"></li></ul></div>
-    <label class="sp-pick"><span>Pick your car</span><select id="spCar"></select></label>
-    <button type="button" class="btn hot sp-buy" data-pay="up_5" data-car-from="spCar" data-label="Buy $2.99">Buy $2.99</button>
+  // one car picker for both upgrades, with your car in 3D
+  const CAR3 = `<section class="bd car3">
+    <div class="c3-view"><canvas id="spCar3" aria-hidden="true"></canvas><button type="button" class="c3-go" data-step="-1" aria-label="Car before">&#8249;</button><button type="button" class="c3-go nx" data-step="1" aria-label="Next car">&#8250;</button></div>
+    <div class="c3-side">
+      <label class="sp-pick"><span>Pick your car</span><select id="spCar"></select></label>
+      <p class="c3-rate" id="spRate" aria-live="polite"></p>
+      <div class="c3-deal"><div><h3>Upgrade Pack</h3><small id="spUp"></small></div><button type="button" class="btn sp-buy" id="spUpBuy" data-pay="up_5" data-car-from="spCar" data-label="Buy $2.99">Buy $2.99</button></div>
+      <div class="c3-deal"><div><h3>Max-Out Token</h3><small id="spMaxInfo"></small></div><button type="button" class="btn hot sp-buy" id="spMaxBuy" data-pay="max_car" data-car-from="spCar" data-label="Buy $4.99">Buy $4.99</button></div>
+    </div>
   </section>`;
 
   const GOLD = `<section class="bd ups gold">
@@ -124,17 +123,19 @@ const Shop = (() => {
   document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="shop" role="dialog" aria-label="Shop"><div class="sheet">
     <div class="sp-top"><h2>Shop</h2><strong class="sp-cash" id="spCash"></strong></div>
     <p class="hint" id="spSay" aria-live="polite"></p>
+    <nav class="sp-nav" aria-label="Shop sections">${[["spS0", "Deals"], ["spS1", "VIP"], ["spS2", "Upgrades"], ["spS3", "Bundles"], ["spS4", "Money"], ["spS5", "Keys"]].map(q => `<button type="button" data-go="${q[0]}">${q[1]}</button>`).join("")}</nav>
     ${FEATURED}
-    <h3 class="bd-h">VIP Exclusive Hypercars <small>Real money only</small></h3>
+    <h3 class="bd-h" id="spS1">VIP Exclusive Hypercars <small>Real money only</small></h3>
     <div class="bd-row vip-row">${VIP_CARS.map(vipCard).join("")}</div>
-    <h3 class="bd-h">Power-Ups &amp; Cosmetics</h3>
-    <div class="bd-row">${MAXCAR}${UPS}${GOLD}${NAME}</div>
-    <h3 class="bd-h">Car Bundles</h3>
+    <h3 class="bd-h" id="spS2">Upgrade your car</h3>
+    ${CAR3}
+    <div class="bd-row">${GOLD}${NAME}</div>
+    <h3 class="bd-h" id="spS3">Car Bundles</h3>
     <div class="bd-row">${BUNDLES.map(pack).join("")}</div>
-    <h3 class="bd-h">Game Cash Packs</h3>
+    <h3 class="bd-h" id="spS4">Game Cash Packs</h3>
     <p class="hint bd-n">Real-money cash is for cars, parts and looks. It cannot buy crate keys.</p>
     <div class="bd-row mn-row">${CASH.map(stack).join("")}</div>
-    <h3 class="bd-h">Crate Keys <small>Race-earned game money only</small></h3>
+    <h3 class="bd-h" id="spS5">Crate Keys <small>Race-earned game money only</small></h3>
     <div class="sp-row">${IDS.map(card).join("")}</div>
     ${PROMO}
     <div class="acts"><button type="button" class="btn quiet" id="spBack">${icon("back")}Back</button></div>
@@ -158,20 +159,17 @@ const Shop = (() => {
   }
 
   function drawUps() {
-    const id = fillCarSelect("spCar");
-    const ups = Career.nextUps(5, id), parts = {};
-    for (const u of ups) parts[u] = (parts[u] ?? Career.s.cars[id].parts[u]) + 1;
-    const now = Career.stats(id).rating, then = Career.stats(id, { parts }).rating;
-    $("spUp").textContent = ups.length < 5
-      ? (PARTS.some(p => Career.s.cars[id].parts[p.id] < PART_MAX) ? "Works on any open parts right now." : "This car is already maxed out!")
-      : "Rating " + now + " now, about " + then + " after";
-
-    const mid = fillCarSelect("spMaxCar");
-    const maxed = PARTS.every(p => Career.s.cars[mid].parts[p.id] >= PART_MAX);
-    const fullParts = Object.fromEntries(PARTS.map(p => [p.id, PART_MAX]));
-    const mNow = Career.stats(mid).rating, mThen = Career.stats(mid, { parts: fullParts }).rating;
-    $("spMaxInfo").textContent = maxed ? "This car is already Factory Max!" : "Rating " + mNow + " \u2192 " + mThen + " (Factory Max)";
+    const id = fillCarSelect("spCar"), c = Career.s.cars[id], now = Career.stats(id).rating, ups = Career.nextUps(5, id), parts = {};
+    for (const u of ups) parts[u] = (parts[u] ?? c.parts[u]) + 1;
+    const full = PARTS.every(p => c.parts[p.id] >= PART_MAX), rate = q => Career.stats(id, { parts: q }).rating, lv = PARTS.reduce((n, p) => n + c.parts[p.id], 0);
+    $("spRate").innerHTML = "Rating <b>" + now + "</b> Parts <b>" + (full ? "MAX" : lv + "/" + PARTS.length*PART_MAX) + "</b>";
+    $("spUp").textContent = full ? "Nothing left to upgrade" : ups.length ? (ups.length < 5 ? "The last " + ups.length + " part upgrade" + (ups.length > 1 ? "s" : "") : "5 part upgrades") + ", rating about " + rate(parts) : "5 part upgrades";
+    $("spMaxInfo").textContent = full ? "Every part is Factory" : "Every part to Factory, rating " + rate(Object.fromEntries(PARTS.map(p => [p.id, PART_MAX])));
+    if (!busyPay) for (const b of [$("spUpBuy"), $("spMaxBuy")]) { b.disabled = full; b.textContent = full ? "Maxed \u2713" : b.dataset.label; }      // never sell upgrades to a car that cannot use them
+    const many = $("spCar").options.length > 1; for (const b of el.querySelectorAll(".c3-go")) b.hidden = !many;
+    if (el.classList.contains("show")) Prize3.show($("spCar3"), id);
   }
+  function step(n) { const q = $("spCar"), l = q.options.length; q.selectedIndex = (q.selectedIndex + n + l) % l; drawUps(); }
 
   function draw() {
     drawUps();
@@ -294,10 +292,9 @@ const Shop = (() => {
   function open(focusCar) {
     initAudio(); hold = 0;
     $("spCar").dataset.k = ""; $("spCar").replaceChildren();
-    $("spMaxCar").dataset.k = ""; $("spMaxCar").replaceChildren();
     say(typeof Live !== "undefined" && !Live.shop ? CLOSED : "Instant unlocks powered by Stripe, or earn keys by winning races.");
     draw();
-    show("shop", true);
+    show("shop", true); drawUps();
     const sheet = el.querySelector(".sheet");
     sheet.scrollTop = 0;
     if (typeof focusCar === "string" && focusCar) {
@@ -305,14 +302,17 @@ const Shop = (() => {
       if (cardEl) setTimeout(() => cardEl.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
     }
   }
-  function close() { show("shop", false); if (btn.offsetParent) btn.focus({ preventScroll: true }); }
+  function close() { Prize3.hide($("spCar3")); show("shop", false); if (btn.offsetParent) btn.focus({ preventScroll: true }); }
 
   btn.onclick = open;
   $("spBack").onclick = close;
   $("spCar").onchange = drawUps;
-  $("spMaxCar").onchange = drawUps;
+  Prize3.hand($("spCar3"));
   $("spRedeem").onclick = redeemCode;
   el.addEventListener("click", e => {
+    const go = e.target.closest("[data-go]"), st = e.target.closest("[data-step]");
+    if (st) return step(+st.dataset.step);
+    if (go) { $(go.dataset.go).scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); return; }
     const b = e.target.closest("button[data-b]");
     if (b) { buyKey(b.dataset.b); return; }
     const p = e.target.closest("button[data-pay]");

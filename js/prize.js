@@ -115,12 +115,19 @@ const Prize3 = (() => {
   function add(n, o) { drop(n); R[n] = o; R.sc.add(o.g); return o; }
   // the car of a crate, before you open it
   const stage = guard((k, id) => { if (!R) R = room(); drop("a"); drop("b"); drop("c"); R.big = false; R.t = 0; R.yaw = 0.7; R.cv = $("cwCover"); add("a", !id ? thing({ t: "wheel", wheel: CRATES[k].wheel }, k) : k === "legend" && !Career.has(id) ? cloth(id) : car(id, Career.has(id) && Career.s.car === id ? me.color : colorOf(id), Career.has(id) ? Career.s.cars[id].look : null)); R.k = k; });
+  // any car on any page (the Shop, and Cars on a phone): a car you own is shown the way you built it
+  const show3 = guard((cv, id) => {
+    const o = Career.has(id) ? Career.s.cars[id] : null, color = o ? o.color : colorOf(id), gear = o ? { tire: o.tire, tireLv: Career.worn(o).tires, springs: o.springs } : null, key = JSON.stringify([id, color, o && o.look, gear, myPlate()]);
+    if (R && R.cv === cv && R.now === key) return; const yaw = R && R.cv === cv ? R.yaw : 0.7;
+    if (!R) R = room(); drop("a"); drop("b"); drop("c"); Object.assign(R, { big: false, t: 0, yaw, cv, k: "", now: key }); add("a", car(id, color, o ? o.look : null, gear));
+  });
+  const hide3 = cv => { if (R && R.cv === cv) stop(); };
   // the prize is built while the wheel gets going, and shown later
   const ready = guard(g => { if (!R) return false; add("b", thing(g, R.k)); R.b.g.visible = false; R.b.tick(0.016, R.yaw, 0); if (g.t === "car" && R.k === "legend" && !calm()) { add("c", cloth(g.id)); R.c.g.visible = false; } if (renderer.compile) { R.b.g.visible = true; renderer.compile(R.sc, R.cam); R.b.g.visible = false; } });
   const reveal = guard(() => { if (!R || !R.b) return false; R.a.g.visible = false; R.b.g.visible = true; R.big = true; R.cv = $("cwShow"); R.t = 0; R.yaw = 0.7; R.turn = calm() ? 0 : 0.35; if (R.c) R.c.g.visible = true; });
   function stop() { if (!R) return; const r = R; drop("a"); drop("b"); drop("c"); R = null; if (r.key.shadow.map) r.key.shadow.map.dispose(); r.key.dispose(); for (const o of r.own) o.dispose(); }
   const draw = guard(dt => {
-    const c = R.cv, box = c.getBoundingClientRect(); if (box.width < 8 || box.height < 8) return; R.t += dt; R.idle += dt; if (LOW && !R.drag && (skip = !skip)) { R.late = dt; return; } dt += R.late || 0; R.late = 0;
+    const c = R.cv, box = c.getBoundingClientRect(); if (box.width < 8 || box.height < 8 || box.bottom < 0 || box.top > innerHeight) return; R.t += dt; R.idle += dt; if (LOW && !R.drag && (skip = !skip)) { R.late = dt; return; } dt += R.late || 0; R.late = 0;
     const o = R.big ? R.b : R.a, T = R.big ? R.c ? Math.max(0, R.t - 0.9) : R.t : 1; if (!R.drag && R.idle > 1.2 && !calm()) R.yaw += R.turn*dt; o.tick(dt, R.yaw, R.t);
     if (R.big && !R.c && !calm()) { const q = Math.min(1, R.t/0.45), k = 1 - Math.pow(1 - q, 3); o.g.scale.setScalar(o.k0 = (o.k0 || o.g.scale.x)); if (q < 1) { o.g.scale.multiplyScalar(0.55 + 0.45*k); } }
     if (R.c) { const q = T/1.5; R.c.tick(dt, R.yaw, R.t); if (q > 0) R.c.pull(Math.min(1, q)); if (q >= 1) drop("c"); }
@@ -135,5 +142,5 @@ const Prize3 = (() => {
     let x = 0; c.addEventListener("pointerdown", e => { if (!R) return; R.drag = true; x = e.clientX; try { c.setPointerCapture(e.pointerId); } catch {} }); c.addEventListener("pointermove", e => { if (!R || !R.drag) return; R.yaw -= (e.clientX - x)*0.011; x = e.clientX; R.idle = 0; });
     for (const t of ["pointerup", "pointercancel"]) c.addEventListener(t, () => { if (R) { R.drag = false; R.idle = 0; } });
   }
-  return { cloth(id) { try { return cloth(id); } catch (e) { console.warn("3D prize", e); return null; } }, stage, ready, reveal, stop, hand, frame(dt) { if (R) draw(dt); }, get ok() { return !dead; }, get state() { return R && { big: R.big, cover: !!(R.c || R.k === "legend" && !R.big && R.a && !R.a.m), t: R.t }; } };
+  return { cloth(id) { try { return cloth(id); } catch (e) { console.warn("3D prize", e); return null; } }, stage, ready, reveal, stop, hand, show: show3, hide: hide3, frame(dt) { if (R) draw(dt); }, get ok() { return !dead; }, get state() { return R && { big: R.big, cover: !!(R.c || R.k === "legend" && !R.big && R.a && !R.a.m), t: R.t }; } };
 })();

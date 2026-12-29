@@ -94,3 +94,25 @@
 #shop .sp-code { display:flex; gap:6px; }
 #shop .sp-code input { width:130px; padding:8px 10px; border-radius:8px; border:1px solid rgba(255,255,255,.18); background:#10131a; color:#fff; font:700 13px var(--body); text-transform:uppercase; }
 @media (max-width:820px) { #shop .sp-feat { grid-template-columns:1fr; } }
+
+/* jump buttons, and one car in 3D for both upgrades */
+#shop .sp-nav { position:sticky; top:0; z-index:3; display:flex; gap:6px; margin:0 -4px; padding:8px 4px; background:var(--ink); box-shadow:0 -60px 0 60px var(--ink); clip-path:inset(-120px 0 0); overflow-x:auto; scrollbar-width:none; } #shop .sp-nav::-webkit-scrollbar { display:none; }
+#shop [id^=spS] { scroll-margin-top:calc(106px + var(--st)); } #shop .sp-nav button { flex:1 0 auto; text-align:center; justify-content:center; min-height:44px; padding:0 13px; background:var(--ink3); color:var(--text); border:0; border-radius:4px; font:700 16px/1 var(--body); cursor:pointer; white-space:nowrap; } #shop .sp-nav button:hover { background:var(--line); }
+#shop .bd.car3 { --k:#5be38a; display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:18px; padding:14px; }
+.c3-view { position:relative; min-height:270px; background:#0b0e14; border-radius:4px; overflow:hidden; } .c3-view canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:pan-y; cursor:grab; }
+.c3-go { display:grid; place-items:center; text-align:center; position:absolute; left:6px; top:50%; width:46px; height:56px; margin-top:-28px; padding:0 0 6px; background:rgba(20,25,34,.78); color:#fff; border:0; border-radius:4px; font:700 40px/1 var(--body); cursor:pointer; } .c3-go.nx { left:auto; right:6px; } .c3-go:hover { background:var(--ink3); }
+.c3-side { display:flex; flex-direction:column; justify-content:center; gap:12px; min-width:0; } #shop .car3 .sp-pick { width:100%; }
+#shop .c3-rate { margin:0; padding:0; border:0; text-align:left; font-size:16px; color:var(--dim); } #shop .c3-rate b { margin-right:14px; color:var(--gold); }
+.c3-deal { display:flex; align-items:center; gap:12px; padding-top:12px; border-top:1px solid var(--line); } .c3-deal > div { flex:1; min-width:0; } .c3-deal small { display:block; margin-top:3px; font-size:15px; line-height:1.25; color:var(--dim); } #shop .c3-deal .sp-buy { flex:none; width:auto; min-width:128px; margin:0; }
+#shop .vip-tag { font-size:12px; } #shop .bd-h small { font-size:14px; } #shop .sp-promo-l span { font-size:14px; } #shop .sp-promo a.btn { color:var(--text); text-decoration:none; } #shop .sp-code input { min-height:44px; font-size:16px; }
+#cpShow { display:none; }
+@media (max-width:900px) and (orientation:portrait) {
+  #shop .sp-nav { gap:4px; } #shop .sp-nav button { padding:0 5px; font-size:15px; } #shop [id^=spS] { scroll-margin-top:calc(96px + var(--st)); }
+  #cpShow { display:block; flex:none; width:100%; height:200px; background:#0b0e14; border-radius:4px; touch-action:pan-y; }
+  #carPanel .crow { flex:none; max-height:none; display:flex; overflow-x:auto; } #carPanel .crow .car { flex:0 0 84px; }
+  #shop .bd-row { grid-template-columns:repeat(auto-fill,minmax(158px,1fr)); gap:8px; } #shop .bd-row .bd { padding:9px 10px 10px; } #shop .bd-row .bd h3 { font-size:22px; } #shop .bd-row .bd ul { font-size:14px; line-height:1.25; } #shop .bd-row .bd img { height:96px; }
+  #shop .vip-top { flex-wrap:wrap; gap:4px; margin-bottom:2px; } #shop .vip-ico svg { width:76px; height:30px; } #shop .bd-row .sp-buy { min-height:46px; padding:0 6px; font-size:22px; }
+  #shop .bd.car3 { grid-template-columns:minmax(0,1fr); gap:12px; padding:10px; } .c3-view { min-height:210px; }
+}
+@media (max-height:500px) and (orientation:landscape) { #shop .bd.car3 { gap:12px; padding:8px; } .c3-view { min-height:190px; } .c3-side { gap:7px; } .c3-deal { gap:8px; padding-top:7px; } .c3-deal small { font-size:14px; } #shop .c3-deal .sp-buy { min-width:104px; padding:0 10px; font-size:20px; } #shop .sp-nav { padding:4px; } #shop [id^=spS] { scroll-margin-top:calc(72px + var(--st)); } }
+#shop .sp-top, #spSay { position:relative; z-index:4; }
