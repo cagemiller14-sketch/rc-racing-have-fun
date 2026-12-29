@@ -19,6 +19,14 @@ const CATALOG = {
   vip_spyker:  { name: "Spyker Platinum (VIP)", cents: 799, grant: { cars: ["spyker"], selectCar: "spyker", cash: 20000 } },
   vip_thunder: { name: "Thunder McCallister #95 (VIP)", cents: 699, grant: { cars: ["thunder"], selectCar: "thunder", cash: 20000 } },
 
+  // VIP Exclusive Dirt & Off-Road Beasts (fastest & highest-grip on dirt, sand, snow & mud)
+  vip_dirt_all: { name: "All-5 VIP Dirt Beasts Pack", cents: 2499, grant: { cars: ["raptort1", "hunter", "safari911", "bajaking", "etron"], selectCar: "hunter", cash: 100000 } },
+  vip_raptort1: { name: "Apex Raptor T1+ (VIP Dirt)", cents: 899, grant: { cars: ["raptort1"], selectCar: "raptort1", cash: 25000 } },
+  vip_hunter:   { name: "Dune Hunter X (VIP Dirt)", cents: 999, grant: { cars: ["hunter"], selectCar: "hunter", cash: 25000 } },
+  vip_safari911:{ name: "Safari 911 Turbo Rally Bundle (VIP)", cents: 899, grant: { cars: ["safari911"], selectCar: "safari911", body: 2, ups: 3, cash: 30000 } },
+  vip_bajaking: { name: "Baja King 1000 (VIP Dirt)", cents: 899, grant: { cars: ["bajaking"], selectCar: "bajaking", cash: 25000 } },
+  vip_etron:    { name: "Volt Dakar E2 (VIP Dirt)", cents: 999, grant: { cars: ["etron"], selectCar: "etron", cash: 25000 } },
+
   // Flagship & Classic Car Bundles
   bd_chiron:  { name: "LayerUp Chiron Bundle", cents: 699, grant: { cars: ["chiron"], selectCar: "chiron", cash: 25000 } },
   bd_jesko:   { name: "LayerUp Jesko Bundle", cents: 699, grant: { cars: ["jesko"], selectCar: "jesko", cash: 25000 } },
