@@ -526,7 +526,7 @@ const CarKit = (() => {
   function livSkin(k, ax, q, na, nb, off, src) { const g = skin(k, ax, q, na, nb, off, src), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, ...(ax === "z" ? uSide(k.A, p.getX(i), p.getY(i), true) : uTop(k.A, p.getX(i), p.getZ(i)))); k.late.add(g, { rawUv: true }); }
   const bar = (k, pts, r, n) => tube(pts, r, [4, 6, 9][k.D], Math.max(2, Math.round((n || pts.length*4)*[0.5, 0.8, 1.2][k.D])));
   const both = pts => [...pts, ...pts.slice(0, -1).reverse().map(p => [p[0], p[1], -p[2]])];   // half a hoop, ends on the centre line
-  function spare(k, m, front = false) { k.tr.merge(wheelGeo(k.s, front, k.D === 2 ? 1 : 0, k.look.wheels), m); }
+  function spare(k, m, front = false) { k.tr.merge(wheelGeo(k.s, front, k.D, k.look.wheels), m); }
   // flat wing plane without end plates, used for second decks, front wings and lips
   function foil(k, o, sw = 3) { const D = k.D, nz = D ? 10 : 4, nc = [1, 3, 5][D], S1 = new Soup(), f = (i, j, t2) => { const t = i/nc, z = o.w*(j/nz - 0.5), e = Math.abs(z)/(o.w/2), len = o.len*(1 - (o.tap || 0)*e); return [o.x + len/2 - len*t - (o.sweep || 0)*e*e, o.y + (o.dih || 0)*e*e + Math.sin(t*Math.PI)*0.06*len + (o.kick ?? 0.35)*t*t*len - t2*(1 - t*0.7), z]; };
     grid(S1, nc, nz, (i, j) => f(i, j, 0)); grid(S1, nc, nz, (i, j) => f(i, j, o.th || 0.035), true); weld(S1, 0.7); flat(k, S1.geo0(), sw); }
@@ -1240,7 +1240,7 @@ const CarKit = (() => {
       // outside cage and rock rails
       const tb = (p, n, r = 0.055) => tr.add(bar(k, p, r, n), { ...or, mir: true }); tb([[2.3, 1.98, 0.86], [1.12, 2.12, 1.1], [0.66, 2.9, 1.08], [-1.5, 2.94, 1.08], [-2.3, 2.06, 1.06]], 26); tb([[-0.36, 0.86, 1.2], [-0.36, 1.98, 1.16], [-0.38, 2.92, 1.08]], 8); for (const x of [0.6, -0.4, -1.45]) tr.add(cyl([x, 2.93, -1.08], [x, 2.93, 1.08], 0.05, 10), or); tb([[0.78, 0.72, 1.12], [0.5, 0.64, 1.42], [-0.5, 0.64, 1.42], [-0.74, 0.72, 1.12]], 16, 0.075);
       // roof: rack, boxes, light bar with round lamps
-      tr.add(cbox(1.5, 0.05, 1.8, 0.02, null, D), { m: T(-0.62, 2.98, 0), ...bk }); tr.add(cbox(0.62, 0.34, 0.8, 0.05, null, D), { m: T(-0.42, 3.17, -0.42), c: 0x3c4148, k: "satin" }); for (const q of [-0.6, -0.24]) tr.add(cbox(0.64, 0.36, 0.06, 0.01, null, 0), { m: T(-0.42, 3.17, q), ...or }); for (const x of [-0.24, -0.56]) tr.add(cbox(0.26, 0.42, 0.34, 0.05, null, D), { m: T(x, 3.2, 0.5), c: 0xb5231a, k: "satin" }); spare(k, T(-1.28, 3.13, 0.05, Math.PI/2, 0, 0, 0.52));
+      tr.add(cbox(1.5, 0.05, 1.8, 0.02, null, D), { m: T(-0.62, 2.98, 0), ...bk }); tr.add(cbox(0.62, 0.34, 0.8, 0.05, null, D), { m: T(-0.42, 3.17, -0.42), c: 0x3c4148, k: "satin" }); for (const q of [-0.6, -0.24]) tr.add(cbox(0.64, 0.36, 0.06, 0.01, null, 0), { m: T(-0.42, 3.17, q), ...or }); for (const x of [-0.24, -0.56]) tr.add(cbox(0.26, 0.42, 0.34, 0.05, null, D), { m: T(x, 3.2, 0.5), c: 0xb5231a, k: "satin" }); spare(k, T(-1.28, 3.13, 0.05, -Math.PI/2, 0, 0, 0.52));
       tr.add(cbox(0.16, 0.17, 1.86, 0.04, null, D), { m: T(0.72, 3.06, 0), ...bk }); for (let i = 0; i < 12; i++) tr.add(cbox(0.03, 0.11, 0.115, 0.01, null, 0), { m: T(0.812, 3.06, -0.77 + i*0.14), ...LM });
       // front: grille, lamps, bull bar, winch
       tr.add(skin(k, "X", rect(-0.8, 0.8, 1.38, 1.8), 10, 4, 0.014), BLK); for (let i = 0; i < 7; i++) tr.add(cbox(0.04, 0.36, 0.06, 0.012, null, D), { m: T(noseX(k, 0, 1.6) + 0.03, 1.59, -0.33 + i*0.11), ...or }); for (const z of [0.6]) lamp(tr, noseX(k, z, 1.6) + 0.04, 1.6, z, 0.165, D, 0.03);
@@ -1286,7 +1286,7 @@ const CarKit = (() => {
       for (const z of [0.74]) lamp(tr, noseX(k, z, 1.2) + 0.02, 1.24, z, 0.155, D, 0.2); tr.add(bar(k, both([[1.7, 0.78, 0.5], [2.62, 0.82, 0.5], [2.78, 1.0, 0.44], [2.78, 1.34, 0.36], [2.76, 1.4, 0]]), 0.055, 24), CHR); tr.add(bar(k, both([[2.78, 1.02, 0.44], [2.8, 1.02, 0]]), 0.045, 4), CHR); for (const z of [0.2]) lamp(tr, 2.84, 1.2, z, 0.12, D, 0, true, true);
       tr.add(plate([[-0.42, -0.36], [0.44, -0.42], [0.54, 0], [0.44, 0.42], [-0.42, 0.36]], 0.03, 0.01, D), { m: T(2.32, 0.78, 0, -Math.PI/2, -0.3, 0), c: 0xaab2bb, k: "alu" });
       // roof rack with spare wheel and light bar
-      tb([[0.3, 2.12, 0.6], [0.28, 2.36, 0.7], [0.24, 2.52, 0.74], [-0.9, 2.54, 0.74], [-0.96, 2.3, 0.68], [-0.98, 1.86, 0.6]], 14, 0.035); for (const x of [0.22, -0.36, -0.94]) tr.add(cyl([x, 2.53, -0.74], [x, 2.53, 0.74], 0.032, 8), bk); spare(k, T(-0.42, 2.66, 0, Math.PI/2, 0, 0, 0.62), true); tr.add(cbox(0.1, 0.1, 1.3, 0.03, null, D), { m: T(0.34, 2.56, 0), ...bk }); for (let i = 0; i < 4; i++) { const z = 0.16 + i*0.0 + (i >> 1)*0.34; if (i & 1) continue; tr.add(cyl([0.3, 2.66, z], [0.46, 2.66, z], 0.13, 16), { ...bk, mir: true }); tr.add(new THREE.CircleGeometry(0.112, 16).rotateY(Math.PI/2), { m: T(0.466, 2.66, z), c: 0xfff6e0, k: "lamp", mir: true }); }
+      tb([[0.3, 2.12, 0.6], [0.28, 2.36, 0.7], [0.24, 2.52, 0.74], [-0.9, 2.54, 0.74], [-0.96, 2.3, 0.68], [-0.98, 1.86, 0.6]], 14, 0.035); for (const x of [0.22, -0.36, -0.94]) tr.add(cyl([x, 2.53, -0.74], [x, 2.53, 0.74], 0.032, 8), bk); spare(k, T(-0.42, 2.66, 0, -Math.PI/2, 0, 0, 0.62), true); tr.add(cbox(0.1, 0.1, 1.3, 0.03, null, D), { m: T(0.34, 2.56, 0), ...bk }); for (let i = 0; i < 4; i++) { const z = 0.16 + i*0.0 + (i >> 1)*0.34; if (i & 1) continue; tr.add(cyl([0.3, 2.66, z], [0.46, 2.66, z], 0.13, 16), { ...bk, mir: true }); tr.add(new THREE.CircleGeometry(0.112, 16).rotateY(Math.PI/2), { m: T(0.466, 2.66, z), c: 0xfff6e0, k: "lamp", mir: true }); }
       // side steps, open flat engine with fan housing, twin carbs and one big stinger pipe
       tb([[0.96, 0.78, 1.0], [0.72, 0.7, 1.28], [-0.36, 0.7, 1.28], [-0.52, 0.78, 1.0]], 12, 0.055);
       tr.add(cbox(0.62, 0.36, 0.9, 0.06, null, D), { m: T(-2.0, 1.02, 0), c: 0x767d85, k: "alu" }); for (const z of [0.6]) { tr.add(cbox(0.52, 0.28, 0.4, 0.05, null, D), { m: T(-2.02, 1.0, z), c: 0x9aa1a8, k: "alu", mir: true }); for (let i = 0; i < 5; i++) tr.add(cbox(0.56, 0.32, 0.02, 0.005, null, 0), { m: T(-2.02, 1.0, 0.46 + i*0.07), c: 0x5b6168, k: "alu", mir: true }); tr.add(cyl([-1.98, 1.22, 0.42], [-1.98, 1.5, 0.42], 0.06, 12, 0.11), { ...CHR, mir: true }); }
@@ -1309,7 +1309,7 @@ const CarKit = (() => {
       tr.add(skin(k, "y", [[2.36, 0.24], [2.0, 0.5], [1.86, 0.62], [2.16, 0.44]], 6, 3, 0.02, pa), { ...BLK, mir: true }); for (const z of [0.36]) tr.add(cbox(0.05, 0.07, 0.36, 0.015, null, D), { m: T(2.47, 1.12, z, -0.32, 0.5, 0), c: 0xf4f9ff, k: "lamp", mir: true }); tr.add(cbox(0.08, 0.13, 0.56, 0.03, null, D), { m: T(2.52, 0.96, 0), ...BLK }); tr.add(bar(k, both([[1.9, 0.82, 0.5], [2.74, 0.86, 0.5], [2.86, 1.06, 0.42], [2.86, 1.1, 0]]), 0.055, 18), an); tr.add(bar(k, both([[2.7, 0.84, 0.48], [2.8, 0.82, 0]]), 0.045, 6), an);
       tr.add(cbox(0.13, 0.14, 1.36, 0.03, null, D), { m: T(0.58, 2.76, 0), ...dk }); for (let i = 0; i < 9; i++) tr.add(cbox(0.03, 0.09, 0.115, 0.01, null, 0), { m: T(0.655, 2.76, -0.56 + i*0.14), c: 0xf4f9ff, k: "lamp" });
       // back: spare wheel, radiator scoop, twin pipes, whip flag
-      spare(k, T(-1.62, 1.84, 0, Math.PI/2 - 0.0, 0, 0, 0.66)); for (const z of [0.24]) { tr.add(cyl([-2.66, 1.3, z], [-2.24, 1.3, z], 0.1, 16, 0.1, true), { ...CHR, mir: true }); tr.add(new THREE.CircleGeometry(0.09, 14).rotateY(-Math.PI/2), { m: T(-2.6, 1.3, z), c: 0x040404, mir: true }); } tr.add(bar(k, both([[-1.8, 0.96, 0.56], [-2.6, 1.0, 0.56], [-2.72, 1.12, 0.46], [-2.72, 1.14, 0]]), 0.05, 16), an);
+      spare(k, T(-1.62, 1.84, 0, -Math.PI/2, 0, 0, 0.66)); for (const z of [0.24]) { tr.add(cyl([-2.66, 1.3, z], [-2.24, 1.3, z], 0.1, 16, 0.1, true), { ...CHR, mir: true }); tr.add(new THREE.CircleGeometry(0.09, 14).rotateY(-Math.PI/2), { m: T(-2.6, 1.3, z), c: 0x040404, mir: true }); } tr.add(bar(k, both([[-1.8, 0.96, 0.56], [-2.6, 1.0, 0.56], [-2.72, 1.12, 0.46], [-2.72, 1.14, 0]]), 0.05, 16), an);
       k.tail.add(cbox(0.05, 0.09, 0.36, 0.02, null, D), { m: T(-2.4, 1.5, 0.4), mir: true });
     },
     mdog(k) {         // mega mud truck: tall old pickup on tractor tyres, stacks, blower
@@ -1377,7 +1377,7 @@ const CarKit = (() => {
       tr.add(skin(k, "z", [[-0.98, 1.1], [-0.62, 1.04], [-0.56, 1.5], [-0.92, 1.62]], 4, 4, 0.014), { c: 0x08090a, k: "gloss", mir: true }); for (let i = 0; i < 3; i++) flat(k, cbox(0.32, 0.03, 0.05, 0.008, null, 0), 1, T(-0.78, 1.2 + i*0.13, 1.17, 0, 0, 0.1), true); tr.add(cbox(1.5, 0.12, 0.2, 0.04, null, D), { m: T(0.04, 0.76, 1.12), ...dk, mir: true });
       for (const [x, y] of [[0.66, 0.74], [-2.66, 0.86]]) tr.add(cbox(0.03, 0.6, 0.54, 0.01, null, 0), { m: T(x, y, 1.28, 0, 0, -0.14), c: 0x1a1b1e, k: "rubber", mir: true });
       // tail: open frame with two spare wheels, side lamps, twin pipes
-      tr.add(cbox(0.1, 0.62, 1.7, 0.05, null, D), { m: T(-2.5, 1.36, 0), c: 0x0c0d0f }); for (const z of [0.44]) spare(k, T(-2.62, 1.42, z, 0, Math.PI/2, 0, 0.44)); spare(k, T(-2.62, 1.42, -0.44, 0, Math.PI/2, 0, 0.44)); tr.add(bar(k, both([[-2.3, 0.96, 0.92], [-2.72, 0.98, 0.9], [-2.8, 1.06, 0.7], [-2.8, 1.06, 0]]), 0.05, 18), an);
+      tr.add(cbox(0.1, 0.62, 1.7, 0.05, null, D), { m: T(-2.5, 1.36, 0), c: 0x0c0d0f }); for (const z of [0.44]) spare(k, T(-2.62, 1.42, z, 0, -Math.PI/2, 0, 0.44)); spare(k, T(-2.62, 1.42, -0.44, 0, -Math.PI/2, 0, 0.44)); tr.add(bar(k, both([[-2.3, 0.96, 0.92], [-2.72, 0.98, 0.9], [-2.8, 1.06, 0.7], [-2.8, 1.06, 0]]), 0.05, 18), an);
       for (const y of [1.5, 1.68]) k.tail.add(cbox(0.06, 0.1, 0.2, 0.03, null, D), { m: T(-2.52, y, 1.04), mir: true }); for (const z of [0.14]) { tr.add(cyl([-2.84, 0.9, z], [-2.3, 0.94, z], 0.085, D ? 16 : 8, 0.085, true), { ...CHR, mir: true }); tr.add(new THREE.CircleGeometry(0.075, 14).rotateY(-Math.PI/2), { m: T(-2.76, 0.905, z), c: 0x040404, mir: true }); }
     },
     ridge(k) {        // boxy off-roader: flat glass, roof rack, snorkel, ladder, spare wheel on the back door
@@ -1400,7 +1400,7 @@ const CarKit = (() => {
       flat(k, cbox(0.86, 0.26, 0.7, 0.06, null, D), 1, T(-0.5, 3.16, 0.4)); flat(k, cbox(0.7, 0.2, 0.62, 0.06, null, D), 2, T(-0.52, 3.13, -0.42)); for (const z of [0.0, 0.22]) { tr.add(cbox(0.36, 0.42, 0.16, 0.05, null, D), { m: T(-1.66, 3.24, z + 0.3), c: 0xc81e17, k: "satin" }); }
       tr.add(cbox(0.12, 0.14, 1.6, 0.03, null, D), { m: T(0.5, 3.1, 0), ...dk }); for (let i = 0; i < 10; i++) tr.add(cbox(0.03, 0.09, 0.12, 0.01, null, 0), { m: T(0.57, 3.1, -0.63 + i*0.14), c: 0xf4f9ff, k: "lamp" });
       // back door: spare wheel, lamps, bumper
-      spare(k, T(-2.7, 1.96, 0, 0, Math.PI/2, 0, 0.72)); tr.add(cbox(0.24, 0.22, 2.24, 0.05, null, D), { m: T(-2.62, 1.12, 0), ...dk }); for (const y of [1.56, 1.8]) k.tail.add(cbox(0.06, 0.18, 0.15, 0.03, null, D), { m: T(-2.52, y, 1.0), mir: true }); for (const z of [0.84]) tr.add(new THREE.TorusGeometry(0.08, 0.028, 6, 14).rotateY(Math.PI/2), { m: T(-2.76, 1.08, z), c: 0xe0221b, k: "gloss", mir: true }); if (k.look.wing) carWing(k, null);
+      spare(k, T(-2.7, 1.96, 0, 0, -Math.PI/2, 0, 0.72)); tr.add(cbox(0.24, 0.22, 2.24, 0.05, null, D), { m: T(-2.62, 1.12, 0), ...dk }); for (const y of [1.56, 1.8]) k.tail.add(cbox(0.06, 0.18, 0.15, 0.03, null, D), { m: T(-2.52, y, 1.0), mir: true }); for (const z of [0.84]) tr.add(new THREE.TorusGeometry(0.08, 0.028, 6, 14).rotateY(Math.PI/2), { m: T(-2.76, 1.08, z), c: 0xe0221b, k: "gloss", mir: true }); if (k.look.wing) carWing(k, null);
     },
     outlaw(k) {       // lifted fastback muscle car: scoop through the hood, bull bar, side pipes, cut tail with a cage
       const { D, tr, pa, A } = k, dk = { c: 0x17181b }, an = { c: ANO.outlaw, k: "gloss" };
@@ -1434,7 +1434,7 @@ const CarKit = (() => {
       tr.add(bar(k, [[0.18, 2.66, 0], [0.18, 2.66, 0.72], [0.06, 2.66, 0.78], [-1.04, 2.66, 0.78], [-1.14, 2.66, 0.72], [-1.14, 2.66, 0]], 0.032, 22), { ...dk, mir: true });
       for (const x of [0.02, -0.96]) tr.add(cyl([x, 2.50, 0.72], [x, 2.66, 0.74], 0.028, 6), { ...dk, mir: true });
       tr.add(cbox(0.12, 0.1, 1.32, 0.02, null, D), { m: T(0.24, 2.68, 0), ...dk }); for (let i = 0; i < 8; i++) tr.add(cbox(0.028, 0.07, 0.11, 0.01, null, 0), { m: T(0.305, 2.68, -0.49 + i*0.14), c: 0xf4f9ff, k: "lamp" });
-      spare(k, T(-0.56, 2.74, 0, Math.PI/2, 0, 0, 0.64));
+      spare(k, T(-0.56, 2.74, 0, -Math.PI/2, 0, 0, 0.64));
       // heritage ducktail spoiler + mudflaps + full-width 911 rear light bar
       if (!k.look.wing) addPaint(pa, A, cbox(0.42, 0.24, 2.16, 0.04, v => { if (v.x > 0) v.y *= 0.25; }, D), T(-2.36, 1.98, 0));
       else carWing(k, null);
@@ -1485,10 +1485,8 @@ const CarKit = (() => {
       // roof LED light bar + roof scoop + vertical tailgate-mounted spare tire + mudflaps & taillights
       tr.add(cbox(0.14, 0.13, 1.72, 0.03, null, D), { m: T(0.72, 2.95, 0), ...dk }); for (let i = 0; i < 10; i++) tr.add(cbox(0.03, 0.085, 0.12, 0.01, null, 0), { m: T(0.8, 2.95, -0.68 + i*0.15), ...LM });
       tr.add(cbox(0.46, 0.14, 0.44, 0.04, null, D), { m: T(-0.22, 2.93, 0), ...rd });
-      tr.add(cbox(0.24, 0.24, 0.24, 0.03, null, D), { m: T(-2.68, 1.92, 0), ...dk });
-      const spT = new THREE.CylinderGeometry(0.68, 0.68, 0.42, 18); spT.rotateZ(Math.PI/2); tr.add(spT, { m: T(-2.86, 1.92, 0), c: 0x181a1e, k: "rubber" });
-      const spR = new THREE.CylinderGeometry(0.44, 0.44, 0.44, 16); spR.rotateZ(Math.PI/2); tr.add(spR, { m: T(-2.86, 1.92, 0), c: 0xd81e28, k: "gloss" });
-      const spC = new THREE.CylinderGeometry(0.35, 0.35, 0.455, 16); spC.rotateZ(Math.PI/2); tr.add(spC, { m: T(-2.86, 1.92, 0), c: 0x17191d, k: "gloss" });
+      tr.add(cbox(0.24, 0.24, 0.24, 0.03, null, D), { m: T(-2.68, 1.94, 0), ...dk });
+      spare(k, T(-2.90, 1.94, 0, 0, -Math.PI/2, 0, 0.84));
       tr.add(cbox(0.03, 0.48, 0.52, 0.01, null, 0), { m: T(-2.54, 1.02, 1.24, 0, 0, -0.1), c: 0x15171b, k: "rubber", mir: true });
       for (const y of [1.54, 1.78]) k.tail.add(cbox(0.06, 0.18, 0.16, 0.02, null, D), { m: T(-2.66, y, 0.96), mir: true });
       if (k.look.wing) carWing(k, null);
@@ -2041,7 +2039,7 @@ const CarKit = (() => {
     m.onBeforeCompile = sh => { sh.vertexShader = "attribute vec3 rme; varying vec3 vRme;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvRme = rme;");
       sh.fragmentShader = "varying vec3 vRme;\n" + sh.fragmentShader.replace("#include <roughnessmap_fragment>", "float roughnessFactor = vRme.x;").replace("#include <metalnessmap_fragment>", "float metalnessFactor = vRme.y;").replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += diffuseColor.rgb*vRme.z;"); };
     return m; });
-  const SPARE = { sct: 1, baja: 1, wagon: 1 };    // cars that carry a spare wheel
+  const SPARE = { sct: 1, baja: 1, wagon: 1, rboss: 1, tcat: 1, dhop: 1, falcon: 1, ridge: 1, safari911: 1, broncor: 1 };    // cars that carry a spare wheel (rebuilt when player changes rims!)
   function model(s, D, look = NOLOOK) {
     const keyT = s.id === "layerup" || s.id === "apollo" || s.id === "spyker" || s.id === "p918" || s.id === "tuatara", keyG = s.id === "phantom" || s.id === "volt" || s.id === "apollo" || s.id === "spyker" || s.id === "p918" || s.id === "tuatara", wb = look.kit === 19 ? "wb" : "";
     return memo("model" + s.id + D + "w" + look.wing + wb + (SPARE[s.id] ? "r" + look.wheels : "") + (keyT ? "m" + (look.main | 0) + "t" + (look.trim | 0) : "") + (keyG ? "g" + (look.glow | 0) : ""), () => {
