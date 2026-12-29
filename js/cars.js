@@ -1084,8 +1084,16 @@ const CarKit = (() => {
       // sleek swept fastback NASCAR greenhouse — rounded roof dome & smooth tapered rear glass
       const P = [[1.04, 1.29], [0.16, 1.86], [-0.96, 1.86], [-2.14, 1.36]], cab = { prof: P, base: 1.27, w: sp([[-2.14, 0.96], [-0.96, 1.08], [0.05, 1.10], [1.04, 1.00]]), tum: 0.26, tumC: 0.08, r: 0.18, crown: 0.075, pr: 0.24, bow: sp([[-2.14, -0.05], [-0.96, 0], [0.16, 0.02], [1.04, 0.16]]) };
       loft(pa, tr, A, cab, D);
-      // sleek tinted-black NASCAR front, rear & side windows (clean motorsport look matching the rest of RC Rush)
+      // sleek tinted-black NASCAR front, rear & side windows with crisp white expressive racing eyes curved flush onto the black glass
       winTop(tr, cab, P[0], P[1], 0.10, 0.84, 0.90, 0.90, D); winTop(tr, cab, P[2], P[3], 0.12, 0.84, 0.88, 0.88, D); winSide(tr, cab, 1.40, 1.74, -0.88, 0.56, -0.58, 0.16, D);
+      { const a = P[0], b = P[1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), nnx = (b[1] - a[1])/L, ny = (a[0] - b[0])/L;
+        const eyePt = (f, z, off) => { const x = lerp(a[0], b[0], f), y = lerp(a[1], b[1], f), w = cab.w(x), zE = sideZ(cab, x, y - 0.05, w) - (cab.r ?? 0.12), q = z/zE, bx = cab.bow(x)*(1 - (z/w)**2); return [x + bx + nnx*off, y + cab.crown*(1 - q*q) + ny*off, z]; };
+        for (const sg of [-1, 1]) {
+          const E = new Soup(), nr = 1, nt = D ? 20 : 10, zc = sg*0.30, fc = 0.48, rz = 0.19, rf = 0.135;
+          grid(E, nr, nt, (i, j) => { const ang = j/nt*Math.PI*2, rad = i/nr, dz = Math.cos(ang)*rz*rad, df = Math.sin(ang)*rf*rad, slant = -sg*dz*0.18; return eyePt(fc + df + slant, zc + dz, 0.038); }, true);
+          weld(E, 0.9); tr.add(E.geo0(), { c: 0xffffff, k: "gloss" });
+        }
+      }
       // Cars 1 racing headlight stickers (crisp glossy decals — zero blinding bloom so the face stays super sharp!)
       tr.add(skin(k, "X", [[0.54, 0.56], [0.97, 0.62], [0.93, 0.74], [0.56, 0.69]], 6, 2, 0.016), { ...BLK, mir: true });
       tr.add(skin(k, "X", [[0.57, 0.58], [0.94, 0.64], [0.90, 0.72], [0.59, 0.67]], 6, 2, 0.022), { c: 0xeef3fa, k: "gloss", mir: true });
