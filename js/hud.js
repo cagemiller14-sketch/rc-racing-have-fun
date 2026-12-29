@@ -208,6 +208,7 @@ function showResults() {
     const btns = $("rBtns"); btns.innerHTML = "";
     const add = (cls, txt, fn) => { const b = document.createElement("button"); b.className = "btn " + cls; b.textContent = txt; b.onclick = fn; btns.appendChild(b); };
     if (solo || (isHost() && !isPublic)) add("hot", "Race again", () => hostStart());
+    if (!solo && !isPublic) add("", "Track · Laps · Car", () => { show("results", false); toFree(); if (typeof toggleLobbyDrop === "function") toggleLobbyDrop(true, "room"); });
     add("", "Drive around", () => { show("results", false); toFree(); });
     add(solo || isPublic ? "" : "quiet", "Main menu", () => leaveAll());
     if (open) { const b = btns.querySelector(".hot"); if (b) b.focus({ preventScroll: true }); }
