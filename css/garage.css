@@ -38,8 +38,8 @@ body:not(.touch) .g-car:hover, body:not(.touch) .g-part:hover, body:not(.touch) 
 .g-tires, .g-opts { display:grid; gap:4px; } .g-tire { display:grid; grid-template-columns:1fr auto; align-items:center; min-height:50px; padding:5px 12px; background:var(--ink2); border-left:4px solid transparent; } .g-tire b { font-size:16px; line-height:1.15; } .g-tire small { grid-row:2; font-size:14px; line-height:1.2; color:var(--dim); } .g-tire span { grid-column:2; grid-row:1/3; } .g-tire.on, .g-opt.on { background:var(--ink3); border-color:var(--hot); }
 
 /* looks */
-.g-kinds { display:grid; grid-template-columns:repeat(5,auto); gap:3px; margin-bottom:12px; } .g-kinds button { min-height:46px; padding:0 6px; text-align:center; background:var(--ink2); font-weight:700; font-size:16px; } .g-kinds .on { background:var(--text); color:var(--ink); }
-.g-colors { display:grid; grid-template-columns:repeat(5,1fr); gap:9px; padding:3px; } .g-colors .sw { width:100%; height:64px; }
+.g-kinds { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:3px; margin-bottom:12px; } .g-kinds button { min-height:42px; padding:0 6px; text-align:center; background:var(--ink2); font-weight:700; font-size:15px; } .g-kinds .on { background:var(--text); color:var(--ink); }
+.g-colors { display:grid; grid-template-columns:repeat(6,1fr); gap:7px; padding:3px; } .g-colors .sw { width:100%; height:46px; }
 .g-opts { grid-template-columns:1fr 1fr; gap:5px; } .g-opt { min-height:76px; padding:12px 14px; background:var(--ink2); border-left:4px solid transparent; } .g-opt b { display:block; font:italic 900 26px/1 var(--display); text-transform:uppercase; margin-bottom:5px; }
 
 /* the one big button */

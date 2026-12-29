@@ -5,7 +5,7 @@ if (!window.THREE) { document.getElementById("loadErr").style.display = "flex"; 
 const SB_URL = "https://oajikunohrbmotvmhvml.supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9hamlrdW5vaHJibW90dm1odm1sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3NDcwNTMsImV4cCI6MjExMTMyMzA1M30.HdQz_CNfo9a-ji5BcXRjSNzQOxTejdLLU_AVN4x_KQA";
 let LAPS = 3; const MAX_PLAYERS = 8;       // LAPS: career events may change it for one race, see js/career.js
-const COLORS = ["#e8381f","#1f6fe8","#f2c418","#1fae5a","#8a3df0","#f05aa8","#f08a1f","#f2f2f2","#0d0e10"], FIRST_COLORS = 8;      // black is only for who picks it: new cars and players start with one of the first eight
+const COLORS = ["#e8381f","#1f6fe8","#f2c418","#1fae5a","#8a3df0","#f05aa8","#f08a1f","#f2f2f2","#0d0e10","#19d3f3","#b8ff1a","#c8102e","#f5c542","#d4dce6","#12264a","#0f8a5f","#e89cae","#4af2c8"], FIRST_COLORS = 8;      // black & exotic colors are for who picks them: new cars start with one of the first eight
 const seeColor = c => c === "#0d0e10" ? "#8d95a0" : c;      // black would be invisible as a picture on the dark menus
 const $ = id => document.getElementById(id);
 const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
