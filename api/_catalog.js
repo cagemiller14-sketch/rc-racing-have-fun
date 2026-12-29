@@ -10,7 +10,7 @@ const CATALOG = {
   name_change:{ name: "Name Change", cents: 199, grant: { nameChange: 1 } },
 
   // VIP Exclusive Hypercars & Dirt Beasts (real-money only, faster & higher-grip)
-  vip_all:     { name: "All-10 VIP Hypercar & Dirt Car Pack", cents: 2999, grant: { cars: ["apollo", "tuatara", "daytona", "p918", "gt3rs", "spyker", "thunder", "safari911", "g63", "broncor"], selectCar: "apollo", goldPaint: 1, cash: 150000 } },
+  vip_all:     { name: "All-11 VIP Hypercar & Dirt Car Pack", cents: 2999, grant: { cars: ["apollo", "tuatara", "daytona", "p918", "gt3rs", "spyker", "thunder", "safari911", "g63", "broncor", "rubicon"], selectCar: "apollo", goldPaint: 1, cash: 150000 } },
   vip_apollo:  { name: "Apollo Platinum (VIP)", cents: 999, grant: { cars: ["apollo"], selectCar: "apollo", cash: 25000 } },
   vip_tuatara: { name: "Tuatara Platinum (VIP)", cents: 999, grant: { cars: ["tuatara"], selectCar: "tuatara", cash: 25000 } },
   vip_daytona: { name: "Daytona SP3 (VIP)", cents: 899, grant: { cars: ["daytona"], selectCar: "daytona", cash: 25000 } },
@@ -23,6 +23,7 @@ const CATALOG = {
   vip_safari911:{ name: "Safari 911 Turbo Rally Bundle (VIP)", cents: 899, grant: { cars: ["safari911"], selectCar: "safari911", body: 2, ups: 3, cash: 30000 } },
   vip_g63:      { name: "G63 6x6 Raid Monster SUV (VIP)", cents: 999, grant: { cars: ["g63"], selectCar: "g63", cash: 25000 } },
   vip_broncor:  { name: "Bronco R Desert Baja SUV (VIP)", cents: 899, grant: { cars: ["broncor"], selectCar: "broncor", cash: 25000 } },
+  vip_rubicon:  { name: "Rubicon 392 Trail V8 Crawler (VIP)", cents: 899, grant: { cars: ["rubicon"], selectCar: "rubicon", cash: 25000 } },
 
   // Flagship & Classic Car Bundles
   bd_chiron:  { name: "LayerUp Chiron Bundle", cents: 699, grant: { cars: ["chiron"], selectCar: "chiron", cash: 25000 } },
