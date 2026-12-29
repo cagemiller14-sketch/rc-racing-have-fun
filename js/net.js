@@ -77,9 +77,35 @@ async function joinRoom(code, pub) {
   on("start", p => {
     if (!Array.isArray(p.ids) || !members[0] || p.id !== members[0].id) return;
     if (p.r && p.r === raceId) return;
+    clearReady();
     if (TRACKS[p.track]) wxTrack(p.track, p.wx);
     if (!isPublic && Number.isInteger(p.laps) && p.laps >= 0 && p.laps <= 10) roomLaps = p.laps;
     if (p.ids.includes(myId)) startCountdown(p.ids, p.r);
+  });
+  on("propose", p => {
+    if (isPublic || !Array.isArray(p.ids) || !members[0] || p.id !== members[0].id || !p.pid) return;
+    if (!p.ids.includes(myId)) return;
+    if (TRACKS[p.track]) wxTrack(p.track, p.wx);
+    if (Number.isInteger(p.laps) && p.laps >= 0 && p.laps <= 10) roomLaps = p.laps;
+    readyReq = { pid: p.pid, ids: p.ids, yes: new Set([p.id]), track: p.track, wx: p.wx, laps: p.laps, hostName: cleanName(p.name || members[0].name), answered: false };
+    drawReady();
+  });
+  on("ready", p => {
+    if (!readyReq || p.pid !== readyReq.pid || !isHost()) return;
+    if (!p.yes) {
+      const who = cleanName(p.name) || (others.get(p.id) && others.get(p.id).name) || "Friend";
+      const pid = readyReq.pid; clearReady();
+      send("rcancel", { pid, by: who });
+      flash(who.toUpperCase() + " ISN'T READY YET", 2000);
+      return;
+    }
+    readyReq.yes.add(p.id);
+    checkReadyDone();
+  });
+  on("rcancel", p => {
+    if (!readyReq || p.pid !== readyReq.pid) return;
+    clearReady();
+    if (p.by) flash(cleanName(p.by).toUpperCase() + " ISN'T READY YET", 1800);
   });
   on("fin", p => { const o = others.get(p.id); if (o && p.r === raceId) markFinished(o, p.time); });
   on("auto", p => { if (isPublic && members[0] && p.id === members[0].id) setAuto(num(p.s, -1)); });
@@ -121,6 +147,7 @@ function refreshMembers() {
   followHostTrack();
   updateLobby();
   showResults();
+  if (readyReq && isHost()) checkReadyDone();
 }
 function followHostTrack() {
   const host = members[0];
@@ -132,6 +159,7 @@ function followHostTrack() {
 function leaveRoom() {
   if (channel) { if (joinedAt) send("bye", {}); const c = channel; channel = null; sb.removeChannel(c); }
   seen.clear(); memberSig = "";
+  clearReady();
   others.clear(); members = []; raceIds = []; raceId = ""; joinedAt = 0; me.finished = false; autoLeft = -1; firstFin = 0; roomLaps = 0;
 }
 
@@ -231,13 +259,74 @@ setInterval(() => { if (channel && !solo && joinedAt) { hello(false); refreshMem
 addEventListener("pagehide", () => { if (joinedAt) send("bye", {}); });
 addEventListener("pageshow", e => { if (e.persisted && joinedAt) hello(true); });
 function myMeta() { return { id: myId, name: me.name, color: me.color, car: me.car, joinedAt, track: curTrack, wx: WX, laps: isPublic ? 0 : roomLaps }; }
+let readyReq = null;
+function readyEl() {
+  let el = $("readyPop");
+  if (!el) {
+    document.body.insertAdjacentHTML("beforeend", '<div id="readyPop" role="alertdialog" aria-label="Start race check" hidden><b id="rpTitle"></b><small id="rpSub"></small><div id="rpBtns"><button class="btn sm hot" id="rpYes" type="button">Yes, start</button><button class="btn sm" id="rpNo" type="button">Not yet</button></div></div>');
+    el = $("readyPop");
+    $("rpYes").onclick = () => {
+      if (!readyReq || isHost()) return;
+      readyReq.answered = true;
+      send("ready", { pid: readyReq.pid, yes: true, name: me.name });
+      drawReady();
+    };
+    $("rpNo").onclick = () => {
+      if (!readyReq) return;
+      const pid = readyReq.pid;
+      if (isHost()) { clearReady(); send("rcancel", { pid }); }
+      else { clearReady(); send("ready", { pid, yes: false, name: me.name }); }
+    };
+  }
+  return el;
+}
+function clearReady() { readyReq = null; const el = $("readyPop"); if (el) el.hidden = true; }
+function drawReady() {
+  const el = readyEl();
+  if (!readyReq) { el.hidden = true; return; }
+  const tr = TRACKS[readyReq.track] || TRACK, lps = readyReq.laps > 0 ? readyReq.laps : (tr.kind === "drag" ? 1 : THEMES[tr.theme].paved && !tr.kind ? 5 : 3);
+  const wxN = { clear: "Clear", rain: "Rain", snow: "Snow", night: "Night" }[readyReq.wx || WX] || "Clear";
+  $("rpSub").textContent = tr.name + " · " + lps + (lps === 1 ? " lap" : " laps") + " · " + wxN;
+  if (isHost()) {
+    const active = readyReq.ids.filter(id => members.some(m => m.id === id));
+    const got = active.filter(id => readyReq.yes.has(id)).length;
+    $("rpTitle").textContent = "Waiting for friends to say Yes (" + got + "/" + active.length + ")…";
+    $("rpYes").hidden = true; $("rpNo").hidden = false; $("rpNo").textContent = "Cancel";
+  } else if (readyReq.answered) {
+    $("rpTitle").textContent = "You're ready! Waiting for race start…";
+    $("rpYes").hidden = true; $("rpNo").hidden = false; $("rpNo").textContent = "Not yet";
+  } else {
+    $("rpTitle").textContent = readyReq.hostName + " wants to start the race!";
+    $("rpYes").hidden = false; $("rpNo").hidden = false; $("rpNo").textContent = "Not yet";
+  }
+  el.hidden = false;
+}
+function launchRace(ids) {
+  const r = Math.random().toString(36).slice(2, 8);
+  send("start", { ids, track: curTrack, wx: WX, laps: isPublic ? 0 : roomLaps, r }); startCountdown(ids, r);
+}
+function checkReadyDone() {
+  if (!readyReq || !isHost()) return;
+  const active = readyReq.ids.filter(id => members.some(m => m.id === id));
+  if (active.length <= 1 || active.every(id => readyReq.yes.has(id))) {
+    const ids = active.length ? active : [myId];
+    clearReady();
+    launchRace(ids);
+  } else drawReady();
+}
 function hostStart() {
   if (!solo && !isHost()) return;
   if (state === "countdown") return;
   if (!solo && !online()) { flash("RECONNECTING…", 1200); return; }
   const ids = solo ? [myId, ...[...others.keys()].filter(id => others.get(id).bot)] : members.slice(0, roomMax()).map(m => m.id);
-  const r = Math.random().toString(36).slice(2, 8);
-  send("start", { ids, track: curTrack, wx: WX, laps: isPublic ? 0 : roomLaps, r }); startCountdown(ids, r);
+  if (!solo && !isPublic && ids.length > 1) {
+    const pid = Math.random().toString(36).slice(2, 8);
+    readyReq = { pid, ids, yes: new Set([myId]), track: curTrack, wx: WX, laps: roomLaps, hostName: me.name, answered: true };
+    drawReady();
+    send("propose", { pid, ids, track: curTrack, wx: WX, laps: roomLaps, name: me.name });
+    return;
+  }
+  launchRace(ids);
 }
 $("lbStart").onclick = hostStart;
 
