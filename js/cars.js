@@ -316,8 +316,10 @@ const CarKit = (() => {
     { n: 5, fat: 1, c: 0xf0f4f8, ring: 0xffffff, k: "chrome" }, { n: 10, thin: 1, c: 0x14171d, ring: 0x19e3ff, k: "gloss", glow: 0x19e3ff }, { n: 10, thin: 1, c: 0xf0be38, ring: 0xffe27a, k: "ano" },
     { n: 5, fat: 1, c: 0x121418, ring: 0xe01e2b, k: "gloss", dish: 1, lip: 0xe01e2b }, { n: 5, twin: 1, c: 0x22262e, ring: 0xb8ff1a, k: "gloss", glow: 0xb8ff1a },
     { n: 0, fan: 1, c: 0xeaf0f8, ring: 0xffffff, k: "chrome", glow: 0x99d8ff }, { n: 5, fat: 1, c: 0x16327a, ring: 0xe01e2b, k: "gloss", seam: 0xffffff }];
-  function wheelGeo(s, front, D, rs = 0) {
-    const S0 = new Soup(), R = front ? s.wrF : s.wrR, w = front ? s.twF : s.twR, rim = RIMX[rs] || RIMS[s.id], kind = front ? s.trF : s.trR, rib = s.id === "buggy" && front || kind === "rib", slick = kind === "slick", road = s.id === "rally" || kind === "road" || slick, pad = kind === "paddle", kh = slick ? 0.004 : road ? 0.03 : rib ? 0.035 : pad ? R*0.1 : R*0.075, rb = R - kh, br = R*(s.lp ? 0.76 : road ? 0.7 : 0.62);
+  const GLOW_HEX = [0, 0x19e3ff, 0xff2fa0, 0xb8ff1a, 0xffc824, 0xff2438, 0xa84bff, 0xeef8ff, 0xffffff, 0x19e3ff];
+  const glowCol = (look, def) => (look && look.glow > 0 ? (look.glow === 8 ? 0x19a8ff : GLOW_HEX[look.glow]) : 0) || def;
+  function wheelGeo(s, front, D, rs = 0, glow = 0) {
+    const S0 = new Soup(), R = front ? s.wrF : s.wrR, w = front ? s.twF : s.twR, rim0 = RIMX[rs] || RIMS[s.id], gc = glow > 0 ? (glow === 8 ? 0x19a8ff : GLOW_HEX[glow]) : 0, rim = gc && rim0.glow ? { ...rim0, glow: gc, ring: gc } : rim0, kind = front ? s.trF : s.trR, rib = s.id === "buggy" && front || kind === "rib", slick = kind === "slick", road = s.id === "rally" || kind === "road" || slick, pad = kind === "paddle", kh = slick ? 0.004 : road ? 0.03 : rib ? 0.035 : pad ? R*0.1 : R*0.075, rb = R - kh, br = R*(s.lp ? 0.76 : road ? 0.7 : 0.62);
     const seg = [18, 22, 28][D], half = [[br, 0.36], [br + 0.015, 0.45], [s.lp ? R*0.82 : R*0.75, 0.5], [s.lp ? R*0.89 : R*0.87, 0.495], [rb*0.965, 0.45], [rb, 0.37], [rb*1.004, 0.15]], pr = D ? half : [half[0], half[2], half[4], half[5]];
     const ur = uvr("side"), lipR = pr[pr.length - 1][0];
     for (const sd of [1, -1]) {      // outside and inside half of the tire, so the letters read the right way on both
@@ -720,7 +722,7 @@ const CarKit = (() => {
       carWing(k, { x: -2.14, y: 1.6, len: 0.56, w: 1.76, h: 0.9, post: [0.12], px: 0.12 }); if (D) tr.add(cbox(0.22, 0.035, 1.12, 0.01, v => { v.y += (0.11 - v.x)*0.55; }, D), { m: T(-2.2, 1.02, 0), ...COR });
     },
     volt(k) {
-      const { D, tr, pa, A } = k; k.bump = 0; k.twW = 0.4; k.chW = 0.5; const L = { c: 0x49cfff, k: "strip" }, cb = { c: 0xffffff, uv: "carbon", k: "carbon" };
+      const { D, tr, pa, A } = k; k.bump = 0; k.twW = 0.4; k.chW = 0.5; const L = { c: glowCol(k.look, 0x49cfff), k: "strip" }, cb = { c: 0xffffff, uv: "carbon", k: "carbon" };
       const d = { xF: 2.86, xR: -2.7, mid: 0.8, tl: 0.08, tt: 0.08, r: 0.18, crease: 0.02, creaseY: 0.95, w: sp([[-2.7, 1.02], [-2.2, 1.36], [-1.6, 1.43], [-1.0, 1.35], [-0.6, 1.22], [0.3, 1.14], [1.7, 1.36], [2.35, 1.2], [2.86, 0.86]]),
         ys: sp([[-2.7, 1.06], [-1.65, 1.48], [-0.5, 1.22], [0.5, 1.11], [1.6, 1.45], [1.98, 1.39], [2.36, 1.14], [2.86, 0.66]]), yc: sp([[-2.7, 1.0], [-1.6, 1.24], [0, 1.16], [1.2, 1.02], [1.8, 0.94], [2.4, 0.76], [2.86, 0.62]]), b: sp([[-2.7, 0.56], [-2.3, 0.4], [0, 0.28], [2.3, 0.28], [2.86, 0.34]]),
         arches: [{ x: 1.7, y: 0.62, rx: 0.78, ry: 0.7, fl: 0.05, fw: 0.16 }, { x: -1.6, y: 0.36, rx: 0.72, ry: 0.4, fl: 0.03, fw: 0.2 }], front: { rx: 0.4, ry: 0.04, rw: 0.3, rb: 0.0 }, rear: { rx: 0.34, ry: 0.08, rw: 0.24, rb: 0.05 }, capB: 0.12, q: f => sstep(0.26, 0.54, f), nT: [5, 7, 11] };
@@ -878,7 +880,7 @@ const CarKit = (() => {
       carWing(k, { x: -2.26, y: 1.62, len: 0.44, w: 2.1, h: 0.3, post: [0.6], px: 0.14 });
     },
     apollo(k) {        // Apollo Platinum: EXTREME razor-pointed V-nose track hypercar — narrow arrow nose (w=0.44), sunken hood trough, towering faceted fenders, 3D nostril bridge, shark-fin & triple exhaust
-      k.noTower = k.noGuts = true; const { D, tr, pa, A } = k, cb = D ? CB : { c: 0x0b0c0e }, tHex = pickHex(k.look.trim), tCol = tHex ? parseInt(tHex.slice(1), 16) : 0x38e2ff, ICE = { c: 0x5eeeff, k: "lamp" }, GLW = { c: tCol, k: "strip" };
+      k.noTower = k.noGuts = true; const { D, tr, pa, A } = k, cb = D ? CB : { c: 0x0b0c0e }, tHex = pickHex(k.look.trim), tCol = k.look.glow > 0 ? glowCol(k.look, 0x38e2ff) : (tHex ? parseInt(tHex.slice(1), 16) : 0x38e2ff), ICE = { c: k.look.glow > 0 ? tCol : 0x5eeeff, k: "lamp" }, GLW = { c: tCol, k: "strip" };
       const d = { xF: 3.18, xR: -2.66, mid: 0.76, tl: 0.03, tt: 0.03, r: 0.03, crease: 0.14, creaseY: 0.86,
         w: sp([[-2.66, 1.36], [-1.56, 1.5], [-0.46, 1.12], [0.58, 1.1], [1.76, 1.44], [2.48, 1.12], [3.18, 0.44]]),
         ys: sp([[-2.66, 1.24], [-1.56, 1.42], [-0.46, 1.1], [0.64, 0.96], [1.76, 1.27], [2.46, 0.93], [3.18, 0.4]]),
@@ -918,7 +920,7 @@ const CarKit = (() => {
       if (!k.look.wing) tr.add(bar(k, [[-2.7, 2.18, 1.34], [-2.02, 2.12, 1.34]], 0.024, 4), { ...GLW, mir: true });
     },
     spyker(k) {        // Spyker Platinum: Champagne-Titanium aviation exotic — swept stealth headlights, twin rear aviation nacelles, glowing amber jet-turbine side pods (cleanly ahead of rear tire!), oval gold grille & glowing gold skirts
-      k.noTower = k.noGuts = true; const { D, tr, pa, A } = k, cb = D ? CB : { c: 0x0b0c0e }, tHex = pickHex(k.look.trim), tCol = tHex ? parseInt(tHex.slice(1), 16) : 0xffa62b, ICE = { c: 0xfff0c8, k: "lamp" }, JET = { c: tCol, k: "strip" }, GLD = { c: 0xe8b84a, k: "chrome" };
+      k.noTower = k.noGuts = true; const { D, tr, pa, A } = k, cb = D ? CB : { c: 0x0b0c0e }, tHex = pickHex(k.look.trim), tCol = k.look.glow > 0 ? glowCol(k.look, 0xffa62b) : (tHex ? parseInt(tHex.slice(1), 16) : 0xffa62b), ICE = { c: 0xfff0c8, k: "lamp" }, JET = { c: tCol, k: "strip" }, GLD = { c: 0xe8b84a, k: "chrome" };
       const d = { xF: 2.94, xR: -2.54, mid: 0.88, tl: 0.1, tt: 0.08, r: 0.19, crease: 0, creaseY: 1.04,
         w: sp([[-2.54, 1.18], [-1.52, 1.38], [-0.48, 1.2], [0.52, 1.18], [1.76, 1.32], [2.42, 1.18], [2.94, 0.96]]),
         ys: sp([[-2.54, 1.3], [-1.52, 1.44], [-0.45, 1.28], [0.55, 1.24], [1.76, 1.34], [2.38, 1.12], [2.94, 0.72]]),
@@ -965,7 +967,7 @@ const CarKit = (() => {
       if (k.look.wing) carWing(k, { x: -2.28, y: 1.94, len: 0.52, w: 2.28, h: 0.58, post: [0.6], px: 0.2 });
     },
     p918(k) {          // 918 Platinum: True Porsche 918 Spyder — smooth low sloping Porsche nose, flush rounded 918 headlights, curved wrap-around Spyder windshield, twin roll-hoops & TOP-EXIT twin pipes
-      k.noTower = k.noGuts = true; k.bump = 0; const { D, tr, pa, A } = k, cb = D ? CB : { c: 0x0b0c0e }, tHex = pickHex(k.look.trim), tCol = tHex ? parseInt(tHex.slice(1), 16) : 0xc4ff1a, LIME = { c: tCol, k: "strip" };
+      k.noTower = k.noGuts = true; k.bump = 0; const { D, tr, pa, A } = k, cb = D ? CB : { c: 0x0b0c0e }, tHex = pickHex(k.look.trim), tCol = k.look.glow > 0 ? glowCol(k.look, 0xc4ff1a) : (tHex ? parseInt(tHex.slice(1), 16) : 0xc4ff1a), LIME = { c: tCol, k: "strip" };
       const pit = (x, z) => x < 0.72 && x > -0.78 && Math.abs(z) < 0.82 ? -0.46 : 0;
       const d = { xF: 3.12, xR: -2.58, mid: 0.8, tl: 0.07, tt: 0.07, r: 0.16, crease: 0.02, creaseY: 0.94, capB: 0.08,
         w: sp([[-2.58, 1.24], [-1.52, 1.42], [-0.45, 1.18], [0.55, 1.16], [1.76, 1.34], [2.48, 1.22], [3.12, 0.96]]),
@@ -1008,7 +1010,7 @@ const CarKit = (() => {
       if (k.look.wing) { carWing(k, { x: -2.3, y: 1.66, len: 0.46, w: 2.22, h: 0.44, post: [0.58], px: 0.16 }); if (k.look.wing === 2) tr.add(bar(k, [[-2.52, 1.82, 1.18], [-2.08, 1.8, 1.18]], 0.02, 4), { ...LIME, mir: true }); }
     },
     tuatara(k) {       // Tuatara Platinum: True SSC Tuatara — ultra-low smooth pearl-white organic nose, sleek all-black fighter-jet bubble canopy, angular black-backed boomerang lamps & low swept rear fins
-      k.noTower = k.noGuts = true; const { D, tr, pa, A } = k, cb = D ? CB : { c: 0x0b0c0e }, tHex = pickHex(k.look.trim), tCol = tHex ? parseInt(tHex.slice(1), 16) : 0xff3b1f, RED = { c: tCol, k: "strip" }, ICE = { c: 0xf6f9ff, k: "lamp" };
+      k.noTower = k.noGuts = true; const { D, tr, pa, A } = k, cb = D ? CB : { c: 0x0b0c0e }, tHex = pickHex(k.look.trim), tCol = k.look.glow > 0 ? glowCol(k.look, 0xff3b1f) : (tHex ? parseInt(tHex.slice(1), 16) : 0xff3b1f), RED = { c: tCol, k: "strip" }, ICE = { c: 0xf6f9ff, k: "lamp" };
       const d = { xF: 3.24, xR: -2.7, mid: 0.72, tl: 0.04, tt: 0.04, r: 0.11, crease: 0.03, creaseY: 0.84,
         w: sp([[-2.7, 1.3], [-1.56, 1.42], [-0.46, 1.18], [0.56, 1.18], [1.78, 1.36], [2.56, 1.18], [3.24, 0.82]]),
         ys: sp([[-2.7, 1.18], [-1.56, 1.34], [-0.46, 1.1], [0.64, 1.06], [1.78, 1.2], [2.56, 0.86], [3.24, 0.44]]),
@@ -1267,8 +1269,8 @@ const CarKit = (() => {
       for (const z of [0.3]) { tr.add(cyl([-2.8, 1.34, z], [-3.24, 1.34, z], 0.2, 18), { ...gr, mir: true }); tr.add(new THREE.SphereGeometry(0.2, 16, 10).scale(0.5, 1, 1), { m: T(-3.24, 1.34, z), c: 0xf4f5f7, k: "satin", mir: true }); tr.add(cyl([-2.6, 0.7, z], [-3.7, 0.3, z], 0.035, 8), { ...st, mir: true }); tr.add(cyl([-2.6, 0.42, z], [-3.7, 0.26, z], 0.035, 8), { ...st, mir: true }); tr.add(cyl([-3.7, 0.2, z - 0.05], [-3.7, 0.2, z + 0.05], 0.16, 18), { c: 0x17181a, k: "rubber", mir: true }); } tr.add(cyl([-3.7, 0.24, -0.3], [-3.7, 0.24, 0.3], 0.03, 8), st);
       k.tail.add(skin(k, "N", rect(0.7, 1.12, 1.52, 1.6), 5, 1, 0.024), { mir: true });
     },
-    phantom(k) {       // stealth racer: folded glowing fins, thrusters, narrow eyes
-      k.noTower = k.noGuts = true; const { D, tr, pa, A } = k, G = { c: 0xb04bff, k: "lamp" }, CA = D ? CB : { c: 0x0b0c0e }, strip = (p, r = 0.022, n = 12) => tr.add(bar(k, p, r, n), { ...G, mir: true });
+    phantom(k) {       // stealth racer: folded glowing fins, thrusters, narrow eyes (all match chosen underglow color!)
+      k.noTower = k.noGuts = true; const { D, tr, pa, A } = k, gc = glowCol(k.look, 0xb04bff), G = { c: gc, k: "lamp" }, CA = D ? CB : { c: 0x0b0c0e }, strip = (p, r = 0.022, n = 12) => tr.add(bar(k, p, r, n), { ...G, mir: true });
       BUILD.street(k, { d: { xF: 3.05, xR: -2.66, r: 0.05, crease: 0.1, creaseY: 0.82, mid: 0.82, tt: 0.05, capB: 0.05, front: { rx: 0.18, ry: 0.05, rw: 0.14, rb: 0.01 }, rear: { rx: 0.08, ry: 0.03, rw: 0.05, rb: 0.05 }, q: f => sstep(0.42, 0.74, f) }, w: [[-2.66, 1.32], [-1.6, 1.42], [-0.4, 1.18], [0.6, 1.14], [1.8, 1.38], [3.05, 0.66]], ys: [[-2.66, 1.22], [-1.6, 1.44], [-0.4, 1.12], [0.7, 1.0], [1.8, 1.28], [3.05, 0.54]], yc: [[-2.66, 1.24], [-1.2, 1.26], [0.6, 1.08], [1.8, 0.94], [3.05, 0.50]], b: [[-2.66, 0.54], [0, 0.28], [3.05, 0.32]], fl: [0.05, 0.06], wide: 1.36, bow: 0.3, sk: 1.32, tw: 0.4, noCan: 1,
         P: [[1.62, 0.96], [0.34, 1.64], [-0.36, 1.66], [-2.3, 1.24]], cw: [[-2.3, 0.4], [-0.5, 0.72], [0.4, 0.74], [1.62, 0.46]], c: { base: 0.94, r: 0.05, pr: 0.1, crown: 0.02, tum: 0.42 }, noBack: 1, win: [[1.2, 1.52, -0.7, 0.8, -0.4, 0.44]], pipes: [], plY: 0.62 });
       // folded tail fins, a low blade between them
@@ -1278,7 +1280,7 @@ const CarKit = (() => {
       // thrusters
       for (const z of [0.42]) { tr.add(cyl([-2.98, 0.9, z], [-2.5, 0.9, z], 0.21, D ? 8 : 6, 0.24, true), { c: 0x5a6068, k: "steel", mir: true }); tr.add(new THREE.CircleGeometry(0.18, 20).rotateY(-Math.PI/2), { m: T(-2.86, 0.9, z), ...G, mir: true }); tr.add(new THREE.CircleGeometry(0.09, 20).rotateY(-Math.PI/2), { m: T(-2.88, 0.9, z), c: 0xf4e6ff, k: "lamp", mir: true }); }
       // narrow eyes and light lines
-      tr.add(skin(k, "y", [[2.78, 0.34], [2.2, 0.86], [2.1, 1.08], [2.3, 1.02]], 8, 4, 0.016), { ...BLK, mir: true }); tr.add(skin(k, "y", [[2.72, 0.42], [2.28, 0.84], [2.2, 1.0], [2.3, 0.96]], 8, 3, 0.03), { c: 0xe7c6ff, k: "lamp", mir: true }); strip([[-0.72, 0.3, 1.34], [1.06, 0.3, 1.34]], 0.026, 2); strip([[3.12, 0.36, 0.1], [2.98, 0.36, 0.7], [2.62, 0.36, 1.1]], 0.022, 10);
+      tr.add(skin(k, "y", [[2.78, 0.34], [2.2, 0.86], [2.1, 1.08], [2.3, 1.02]], 8, 4, 0.016), { ...BLK, mir: true }); tr.add(skin(k, "y", [[2.72, 0.42], [2.28, 0.84], [2.2, 1.0], [2.3, 0.96]], 8, 3, 0.03), { c: k.look.glow > 0 ? gc : 0xe7c6ff, k: "lamp", mir: true }); strip([[-0.72, 0.3, 1.34], [1.06, 0.3, 1.34]], 0.026, 2); strip([[3.12, 0.36, 0.1], [2.98, 0.36, 0.7], [2.62, 0.36, 1.1]], 0.022, 10);
       k.tail.add(skin(k, "N", rect(0.72, 1.24, 1.06, 1.12), 5, 1, 0.024), { mir: true });
     },
     dbug(k) {         // baja bug: round little shell, cut fenders, open engine and stinger pipe at the back
@@ -1967,8 +1969,8 @@ const CarKit = (() => {
     return m; });
   const SPARE = { sct: 1, baja: 1, wagon: 1 };    // cars that carry a spare wheel
   function model(s, D, look = NOLOOK) {
-    const keyT = s.id === "layerup" || s.id === "apollo" || s.id === "spyker" || s.id === "p918" || s.id === "tuatara", wb = look.kit === 19 ? "wb" : "";
-    return memo("model" + s.id + D + "w" + look.wing + wb + (SPARE[s.id] ? "r" + look.wheels : "") + (keyT ? "m" + (look.main | 0) + "t" + (look.trim | 0) : ""), () => {
+    const keyT = s.id === "layerup" || s.id === "apollo" || s.id === "spyker" || s.id === "p918" || s.id === "tuatara", keyG = s.id === "phantom" || s.id === "volt" || s.id === "apollo" || s.id === "spyker" || s.id === "p918" || s.id === "tuatara", wb = look.kit === 19 ? "wb" : "";
+    return memo("model" + s.id + D + "w" + look.wing + wb + (SPARE[s.id] ? "r" + look.wheels : "") + (keyT ? "m" + (look.main | 0) + "t" + (look.trim | 0) : "") + (keyG ? "g" + (look.glow | 0) : ""), () => {
       const k = { s, D, look, late: new Soup(), tr: new Soup(), pa: new Soup(), wing: new Soup(), tail: new Soup(), A: LAY[s.id] };
       BUILD[s.id](k);
       // True Blended Widebody (look.kit === 19): smoothly flares the car's OWN painted fenders & lower rocker outward so paint/liveries wrap seamlessly!
@@ -2073,7 +2075,7 @@ const CarKit = (() => {
     const antG = memo("ant" + (D > 0), () => { const A2 = new Soup(); A2.add(cyl([0, 0, 0], [0, 1.25, 0], 0.017, 5, 0.01), { c: 0x141518 }); A2.add(new THREE.SphereGeometry(0.045, 8, 6), { m: T(0, 1.26, 0), c: 0xff5a1f, k: "gloss" }); A2.add(cyl([0, 0, 0], [0, 0.07, 0], 0.045, 8), { c: 0x141518 }); return A2.geo(); });
     const ant = mesh(antG, partMat, body, false), AP = { falcon: [-1.0, 2.42, 0.6], ridge: [0.7, 1.98, 0.98], outlaw: [-1.5, 2.45, 0.5], dhop: [-1.2, 1.5, 0.5], dbug: [-0.7, 2.28, 0.4], tcat: [-0.8, 2.69, 0.6], mdog: [-0.2, 3.07, 0.7], gghost: [-0.7, 2.08, 0.5], phantom: [-0.95, 1.5, 0.3], fang: [-1.3, 2.02, 0.36], rboss: [-0.5, 2.9, 0.8], sct: [-1.0, 2.48, 0.72], rally: [-0.95, 2.08, 0.55], monster: [-0.5, 3.66, 0.7], stadium: [-0.62, 2.06, 0.48], layerup: [-1.5, 1.24, 0.0], supra: [-1.55, 1.38, -0.52], jesko: [-0.75, 1.74, 0.3], chiron: [-0.75, 1.78, 0.35], apollo: [-0.78, 1.62, 0.32], spyker: [-0.76, 1.8, 0.32], p918: [-1.72, 1.29, -0.62], tuatara: [-0.8, 1.53, 0.32], daytona: [-1.55, 1.29, -0.52], thunder: [-0.95, 1.88, 0.46], gt3rs: [-0.68, 1.81, 0.36], wedge: [-0.85, 1.66, 0.35], buggy: [-0.75, 1.42, 0.2], truggy: [-1.25, 1.57, 0.26], baja: [-0.62, 2.76, 0.74], rail: [-0.62, 2.44, -0.42], muscle: [-0.9, 2.1, 0.6], hyper: [-0.7, 1.78, 0.42], formula: [-1.5, 1.24, 0.0], volt: [-1.3, 1.48, 0.0], night: [-0.9, 1.5, 0.3], slide: [-0.95, 1.99, 0.55], burnout: [-0.95, 1.91, 0.55], hauler: [-0.5, 2.1, 0.5], wagon: [-2.0, 2.0, 0.6], slayer: [-0.85, 1.99, 0.55], roadster: [-1.6, 1.28, -0.45], bigrig: [-0.55, 2.98, 0.6], ratrod: [-0.9, 2.0, 0.45], midnight: [-1.0, 2.03, 0.58], viking: [-0.75, 1.74, 0.3], turbo: [-0.95, 1.86, 0.5], copper: [-1.0, 1.9, 0.5] }[s.id]; ant.position.set(...AP); ant.rotation.z = 0.25;
     const BS = new THREE.Sphere(V(0, 1, 0), 4.5), im = (geo, n, sh = true) => { const m = new THREE.InstancedMesh(geo, partMat, n); m.castShadow = sh; m.receiveShadow = Q > 0; m.boundingSphere = BS; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); g.add(m); return m; };
-    const same = s.wrF === s.wrR && s.twF === s.twR && s.trF === s.trR && s.id !== "buggy", wg = (f, d = D) => memo("wheel" + s.id + (same ? "" : f) + d + "r" + rs, () => wheelGeo(s, f, d, rs)), ag = (d = D) => memo("arm" + s.id + d, () => armGeo(s, d)), kg = (d = D) => memo("shock" + s.id + d, () => shockGeo(s, d));
+    const same = s.wrF === s.wrR && s.twF === s.twR && s.trF === s.trR && s.id !== "buggy", rimGlow = !!((RIMX[rs] || RIMS[s.id]).glow && look.glow > 0), wg = (f, d = D) => memo("wheel" + s.id + (same ? "" : f) + d + "r" + rs + (rimGlow ? "g" + look.glow : ""), () => wheelGeo(s, f, d, rs, rimGlow ? look.glow : 0)), ag = (d = D) => memo("arm" + s.id + d, () => armGeo(s, d)), kg = (d = D) => memo("shock" + s.id + d, () => shockGeo(s, d));
     const wmA = im(wg(true), same ? 4 : 2), wmB = same ? wmA : im(wg(false), 2);
     const tread = gear && (gTire !== "dirt" || gLv > 0) ? im(treadGeo(gTire, gLv), 4, false) : null;
     const arms = im(ag(), 4, D > 0), shocks = im(kg(), 4, D === 2), rods = D ? im(memo("rod", rodGeo), D === 2 ? 10 : 4, false) : null;
@@ -2082,7 +2084,6 @@ const CarKit = (() => {
     const len = s.wx[0] - s.wx[1], blob = new THREE.Mesh(memo("blobG", () => new THREE.PlaneGeometry(1, 1)), new THREE.MeshBasicMaterial({ map: shadowBlob(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
     blob.rotation.x = -Math.PI/2; blob.renderOrder = 1; scene.add(blob);
     // neon underglow lights (look.glow 1-9): soft additive neon ground pool + physical glowing under-skirt LED tubes
-    const GLOW_HEX = [0, 0x19e3ff, 0xff2fa0, 0xb8ff1a, 0xffc824, 0xff2438, 0xa84bff, 0xeef8ff, 0xffffff, 0x19e3ff];
     let glowPool = null, glowTubeMat = null, glowTubeGeo = null;
     if (look.glow > 0) {
       const gTex = look.glow === 8 ? memo("ugUSA", () => canvasTex(128, 128, (c, w) => { const g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, "rgba(230,24,46,0.95)"); g.addColorStop(0.5, "rgba(255,255,255,0.92)"); g.addColorStop(1, "rgba(24,104,255,0.95)"); c.fillStyle = g; c.fillRect(0, 0, w, w); c.globalCompositeOperation = "destination-in"; const r = c.createRadialGradient(w/2, w/2, w*0.14, w/2, w/2, w*0.5); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.65, "rgba(255,255,255,0.48)"); r.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = r; c.fillRect(0, 0, w, w); }))
