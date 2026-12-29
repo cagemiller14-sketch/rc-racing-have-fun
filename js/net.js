@@ -87,7 +87,8 @@ async function joinRoom(code, pub) {
     if (!p.ids.includes(myId)) return;
     if (TRACKS[p.track]) wxTrack(p.track, p.wx);
     if (Number.isInteger(p.laps) && p.laps >= 0 && p.laps <= 10) roomLaps = p.laps;
-    readyReq = { pid: p.pid, ids: p.ids, yes: new Set([p.id]), track: p.track, wx: p.wx, laps: p.laps, hostName: cleanName(p.name || members[0].name), answered: false };
+    readyReq = { pid: p.pid, ids: p.ids, yes: new Set([p.id]), track: p.track, wx: p.wx, laps: p.laps, hostName: cleanName(p.name || members[0].name), answered: false, endsAt: Date.now() + 60000 };
+    startReadyClock();
     drawReady();
   });
   on("ready", p => {
@@ -106,6 +107,10 @@ async function joinRoom(code, pub) {
     if (!readyReq || p.pid !== readyReq.pid) return;
     clearReady();
     if (p.by) flash(cleanName(p.by).toUpperCase() + " ISN'T READY YET", 1800);
+  });
+  on("rdrop", p => {
+    if (readyReq && p.pid === readyReq.pid) clearReady();
+    if (Array.isArray(p.dropped) && p.dropped.includes(myId)) flash("SKIPPED RACE — DIDN'T SAY YES IN TIME", 2600);
   });
   on("fin", p => { const o = others.get(p.id); if (o && p.r === raceId) markFinished(o, p.time); });
   on("auto", p => { if (isPublic && members[0] && p.id === members[0].id) setAuto(num(p.s, -1)); });
@@ -259,7 +264,7 @@ setInterval(() => { if (channel && !solo && joinedAt) { hello(false); refreshMem
 addEventListener("pagehide", () => { if (joinedAt) send("bye", {}); });
 addEventListener("pageshow", e => { if (e.persisted && joinedAt) hello(true); });
 function myMeta() { return { id: myId, name: me.name, color: me.color, car: me.car, joinedAt, track: curTrack, wx: WX, laps: isPublic ? 0 : roomLaps }; }
-let readyReq = null;
+let readyReq = null, readyTimer = 0;
 function readyEl() {
   let el = $("readyPop");
   if (!el) {
@@ -280,20 +285,52 @@ function readyEl() {
   }
   return el;
 }
-function clearReady() { readyReq = null; const el = $("readyPop"); if (el) el.hidden = true; }
+function clearReady() {
+  readyReq = null;
+  if (readyTimer) { clearInterval(readyTimer); readyTimer = 0; }
+  const el = $("readyPop"); if (el) el.hidden = true;
+}
+function startReadyClock() {
+  if (readyTimer) clearInterval(readyTimer);
+  readyTimer = setInterval(() => {
+    if (!readyReq) { clearReady(); return; }
+    const left = Math.max(0, Math.ceil((readyReq.endsAt - Date.now())/1000));
+    if (left <= 0) {
+      if (isHost()) {
+        const active = readyReq.ids.filter(id => members.some(m => m.id === id));
+        const yesIds = active.filter(id => readyReq.yes.has(id));
+        const dropped = active.filter(id => !readyReq.yes.has(id));
+        const pid = readyReq.pid;
+        clearReady();
+        if (dropped.length) send("rdrop", { pid, dropped });
+        if (yesIds.length >= 2) {
+          flash("TIMED OUT PLAYERS SKIPPED — STARTING!", 2000);
+          launchRace(yesIds);
+        } else {
+          flash("NOBODY SAID YES IN TIME", 2200);
+        }
+      } else {
+        clearReady();
+      }
+      return;
+    }
+    drawReady();
+  }, 500);
+}
 function drawReady() {
   const el = readyEl();
   if (!readyReq) { el.hidden = true; return; }
   const tr = TRACKS[readyReq.track] || TRACK, lps = readyReq.laps > 0 ? readyReq.laps : (tr.kind === "drag" ? 1 : THEMES[tr.theme].paved && !tr.kind ? 5 : 3);
   const wxN = { clear: "Clear", rain: "Rain", snow: "Snow", night: "Night" }[readyReq.wx || WX] || "Clear";
-  $("rpSub").textContent = tr.name + " · " + lps + (lps === 1 ? " lap" : " laps") + " · " + wxN;
+  const left = Math.max(0, Math.ceil((readyReq.endsAt - Date.now())/1000));
+  $("rpSub").textContent = tr.name + " · " + lps + (lps === 1 ? " lap" : " laps") + " · " + wxN + " · " + left + "s left";
   if (isHost()) {
     const active = readyReq.ids.filter(id => members.some(m => m.id === id));
     const got = active.filter(id => readyReq.yes.has(id)).length;
     $("rpTitle").textContent = "Waiting for friends to say Yes (" + got + "/" + active.length + ")…";
     $("rpYes").hidden = true; $("rpNo").hidden = false; $("rpNo").textContent = "Cancel";
   } else if (readyReq.answered) {
-    $("rpTitle").textContent = "You're ready! Waiting for race start…";
+    $("rpTitle").textContent = "You're ready! Waiting for everyone else…";
     $("rpYes").hidden = true; $("rpNo").hidden = false; $("rpNo").textContent = "Not yet";
   } else {
     $("rpTitle").textContent = readyReq.hostName + " wants to start the race!";
@@ -321,7 +358,8 @@ function hostStart() {
   const ids = solo ? [myId, ...[...others.keys()].filter(id => others.get(id).bot)] : members.slice(0, roomMax()).map(m => m.id);
   if (!solo && !isPublic && ids.length > 1) {
     const pid = Math.random().toString(36).slice(2, 8);
-    readyReq = { pid, ids, yes: new Set([myId]), track: curTrack, wx: WX, laps: roomLaps, hostName: me.name, answered: true };
+    readyReq = { pid, ids, yes: new Set([myId]), track: curTrack, wx: WX, laps: roomLaps, hostName: me.name, answered: true, endsAt: Date.now() + 60000 };
+    startReadyClock();
     drawReady();
     send("propose", { pid, ids, track: curTrack, wx: WX, laps: roomLaps, name: me.name });
     return;
