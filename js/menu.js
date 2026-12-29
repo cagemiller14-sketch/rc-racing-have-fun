@@ -351,7 +351,7 @@ async function showBoard(tab = "laps", tid = null) {
       const by = Object.fromEntries((d.laps || []).map(r => [r.track, r]));
       box.innerHTML = TRACKS.map(t => { const r = by[t.id], n = r && boardName(r.name); return `<tr class="${r && boardMine(n) ? "me" : ""}"><td class="n"><button type="button" data-t="${t.id}">${esc(t.name)}</button><small>${r ? esc(n) : "No time yet"}</small></td><td class="c">${r ? CAR_SVG(carById(r.car).id) : ""}</td><td class="t">${r ? fmt(r.ms/1000) : "–"}</td></tr>`; }).join("");
       for (const b of box.querySelectorAll("button")) b.closest("tr").onclick = () => { showBoard("laps", b.dataset.t); $("bBoardBack").focus({ preventScroll: true }); };
-      $("bHint").textContent = BOARDS.laps[1] + " Laps with the Basic parts count, in Practice, Race Bots and online.";
+      $("bHint").textContent = BOARDS.laps[1] + " Only laps with the Basic parts count.";
       return;
     }
     const val = n => tab === "money" ? money(n) : Math.round(n).toLocaleString("en-US"), rows = d[tab] || [], m = d.me;

@@ -204,7 +204,7 @@ const Career = (() => {
   const kindOf = id => Object.keys(SETUPS).find(k => setupIs(id, k)) || "mine";
   function quick(id = me.car) { if (!has(id)) return "basic"; const c = s.cars[id], k = kindOf(id); if (c.useParts === false) return "basic"; const any = Object.values(worn(c)).some(v => v > 0) || c.tire !== homeTire(id) || c.springs !== homeSprings(id) || Math.abs(c.gear - 0.5) > 0.01 || k !== "mine"; return c.useParts && any ? k : "basic"; }
   function setQuick(on2, id = me.car) { if (has(id)) { s.cars[id].useParts = !!on2; save(); } lsSet("rc_parts", on2 ? "1" : "0"); }
-  const quickOn = () => !ev && !channel && quick() !== "basic";
+  const quickOn = () => !ev && quick() !== "basic";      // online too: your car drives the way you built it
   let qKey = "";
   function quickTick() { const k = ev ? "ev" : me.car + "|" + TRACK.id + "|" + WX + (quickOn() ? "|" + rev : ""); if (k === qKey) return; qKey = k; applyCarPhysics(); if (state === "menu" && !ev) renderCarPicker(); if (!ev) { best = parseFloat(lsGet(bestKey())) || 0; ghost = ghostData(); } }  // every frame: the car always has the right parts for the mode, track and weather
   function phys(t) {
