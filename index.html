@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:ital,wght@1,800;1,900&family=Sofia+Sans+Semi+Condensed:wght@500..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/ui.css?v=189">
+<link rel="stylesheet" href="css/ui.css?v=190">
 <link rel="stylesheet" href="css/phone.css?v=189">
 <link rel="stylesheet" href="css/account.css?v=189">
 <link rel="stylesheet" href="css/leagues.css?v=189">
@@ -62,8 +62,38 @@
 <div id="tips"><span><kbd>W</kbd> gas</span><span><kbd>A</kbd><kbd>D</kbd> steer</span><span><kbd>S</kbd> brake</span><span><kbd class="wide">Space</kbd> hold to drift, let go for a boost</span><span><kbd>R</kbd> back on track</span></div>
 
 <div id="lobbyBar">
-  <span id="lbText">Room</span>
-  <div><button id="lbTrack" class="btn sm">Track</button><button id="lbStart" class="btn sm hot">Start race</button></div>
+  <div class="lb-head">
+    <button id="lbToggle" class="lb-tog" type="button" aria-expanded="false" aria-controls="lbDrop">
+      <span id="lbText">Room</span>
+      <span class="lb-caret" aria-hidden="true">▾</span>
+    </button>
+    <div class="lb-acts">
+      <button id="lbTrack" class="btn sm" type="button">Track</button>
+      <button id="lbInvite" class="btn sm" type="button">Invite</button>
+      <button id="lbStart" class="btn sm hot" type="button">Start race</button>
+    </div>
+  </div>
+  <div id="lbDrop" class="lb-drop" hidden>
+    <div class="lb-sec lb-inv-row" id="lbInvRow">
+      <span class="lb-lbl">Room <b id="lbCode">----</b></span>
+      <div class="lb-inv-btns">
+        <button id="lbDropInvite" class="btn sm hot" type="button">Invite friends</button>
+        <button id="lbDropCopy" class="btn sm" type="button">Copy link</button>
+      </div>
+    </div>
+    <div class="lb-sec">
+      <span class="lb-lbl" id="lbLapNote">Laps</span>
+      <div class="lapPick" id="lbLapPick"></div>
+    </div>
+    <div class="lb-sec">
+      <span class="lb-lbl">Weather</span>
+      <div class="wxPick"></div>
+    </div>
+    <div class="lb-sec">
+      <span class="lb-lbl" id="lbTrackNote">Track</span>
+      <div class="trow lb-trow" id="lbTrackPick"></div>
+    </div>
+  </div>
 </div>
 <div id="topbtns">
   <button id="bRestart" class="ib" title="Start over from the line" aria-label="Restart"><svg class="ic" aria-hidden="true"><use href="#i-reset"/></svg>Restart</button>
@@ -173,6 +203,8 @@
     <span class="lbl" id="lTrackNote">Track</span>
     <div class="trow" id="lTrackPick"></div>
     <div class="wxPick"></div>
+    <span class="lbl" id="lLapNote">Laps</span>
+    <div class="lapPick" id="lLapPick"></div>
     <div class="acts"><button class="btn hot" id="bLobbyStart">Start race</button><button class="btn" id="bDrive">Drive while you wait</button><button class="btn quiet" id="bLobbyLeave">Leave room</button></div>
   </div>
 </div>
@@ -249,26 +281,26 @@
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/core.js?v=189"></script>
+<script src="js/core.js?v=190"></script>
 <script src="js/world.js?v=189"></script>
 <script src="js/people.js?v=189"></script>
 <script src="js/nature.js?v=189"></script>
 <script src="js/places.js?v=189"></script>
 <script src="js/fx.js?v=189"></script>
 <script src="js/cars.js?v=189"></script>
-<script src="js/hud.js?v=189"></script>
+<script src="js/hud.js?v=190"></script>
 <script src="js/drive.js?v=189"></script>
 <script src="js/audio.js?v=189"></script>
 <script src="js/weather.js?v=189"></script>
 <script src="js/render.js?v=189"></script>
-<script src="js/net.js?v=189"></script>
+<script src="js/net.js?v=190"></script>
 <script src="js/bots.js?v=189"></script>
-<script src="js/menu.js?v=189"></script>
+<script src="js/menu.js?v=190"></script>
 <script src="js/career.js?v=189"></script>
 <script src="js/phone.js?v=189"></script>
 <script src="js/save.js?v=189"></script>
 <script src="js/account.js?v=189"></script>
-<script src="js/friends.js?v=189"></script>
+<script src="js/friends.js?v=190"></script>
 <script src="js/events.js?v=189"></script>
 <script src="js/leagues.js?v=189"></script>
 <script src="js/gift.js?v=189"></script>
@@ -283,6 +315,6 @@
 <script src="js/drift.js?v=189"></script>
 <script src="js/levels.js?v=189"></script>
 <script src="js/drag.js?v=189"></script>
-<script src="js/main.js?v=189"></script>
+<script src="js/main.js?v=190"></script>
 </body>
 </html>

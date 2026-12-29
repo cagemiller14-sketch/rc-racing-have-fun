@@ -180,8 +180,8 @@ function startCountdown(ids, rid) {
   for (const id of raceIds) { const o = others.get(id); if (o) { o.fin = false; o.time = 0; o.prog = -1e9; } }
   raceIds.forEach((id, k) => { const o = others.get(id); if (o && o.bot) initBot(o, k); }); Levels.tune();
   placeCar(slot); camH = me.a; camPos.set(0, 0, 0);
-  for (const p of PANELS) show(p, false); show("menu", false); show("lobbyBar", false);
-  if (!Career.ev) LAPS = TRACK.kind === "drag" ? 1 : THEMES[TRACK.theme].paved && !TRACK.kind ? 5 : 3;      // one lap of the drag strip is long
+  for (const p of PANELS) show(p, false); show("menu", false); show("lobbyBar", false); $("lobbyBar").classList.remove("open"); if ($("lbDrop")) $("lbDrop").hidden = true; if ($("lbToggle")) $("lbToggle").setAttribute("aria-expanded", "false");
+  if (!Career.ev) LAPS = !isPublic && roomLaps > 0 ? roomLaps : TRACK.kind === "drag" ? 1 : THEMES[TRACK.theme].paved && !TRACK.kind ? 5 : 3;      // host lap pick, or track default
   state = "countdown"; goAt = performance.now() + 3200; lastCount = -1; setPlayingUI(true); resetHud(); resultsSig = "";
   if (!isTouch) { const n = +(lsGet("rc_tips") || 0); if (n < 6) { lsSet("rc_tips", n + 1); $("tips").classList.add("show"); tipsTimer = setTimeout(() => $("tips").classList.remove("show"), 7000); } }
   else if (H > W) { $("turn").classList.add("show"); turnTimer = setTimeout(() => $("turn").classList.remove("show"), 3600); }

@@ -53,9 +53,10 @@ const Friends = (() => {
     try { const r = await call("rc_fr_add", { p_code: c }); $("frIn").value = ""; say(r.ok === "friends" ? "You are friends now!" : "Sent! They have to say yes first.", true); busy = false; await load(); } catch (e) { say(e.message); }
     $("frAdd").disabled = false;
   }
+  let fromLobby = false;
   function open() { initAudio(); sure = ""; say(""); draw(); show("friends", true); load(); }
-  function invite() { crew = members.length; say(""); draw(); show("lobby", false); show("frInvite", true); load(); }
-  function back() { show("frInvite", false); if (inRoom() && state === "free") { show("lobby", true); updateLobby(); } }
+  function invite() { fromLobby = up("lobby"); crew = members.length; say(""); draw(); show("lobby", false); show("frInvite", true); load(); }
+  function back() { show("frInvite", false); if (fromLobby && inRoom() && state === "free") { show("lobby", true); updateLobby(); } fromLobby = false; }
 
   addPanel("friends", "Friends", `<h2>Friends</h2>
     <div class="frTop"><div><span class="lbl">Your friend code</span><div class="frMe"><b id="frCode">--- ---</b><button class="btn sm" id="frCopy" type="button">Copy</button></div></div>

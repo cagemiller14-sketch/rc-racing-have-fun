@@ -175,9 +175,48 @@ COLORS.forEach((c, i) => {
 });
 renderCarPicker();
 const trackKind = t => t.kind === "drag" ? "Drag race" : t.kind === "drift" ? "Drift" : t.theme === "snow" ? "Snow race" : THEMES[t.theme].paved ? "Street race" : "Dirt race";      // what it says under each track name
+const LAP_OPTS = [1, 2, 3, 5, 7, 10];
+function activeLaps() { return !isPublic && roomLaps > 0 ? roomLaps : TRACK.kind === "drag" ? 1 : THEMES[TRACK.theme].paved && !TRACK.kind ? 5 : 3; }
+function pickLaps(n) {
+  if (channel && !solo && (!isHost() || isPublic)) return;
+  roomLaps = LAP_OPTS.includes(n) ? n : 3;
+  renderLapPickers(); updateLobby();
+  if (channel && !solo) hello(false);
+}
+function renderLapPickers() {
+  const canPick = !channel || solo || (isHost() && !isPublic), cur = activeLaps();
+  for (const id of ["lLapPick", "lbLapPick"]) {
+    const box = $(id); if (!box) continue;
+    if (box.children.length !== LAP_OPTS.length) {
+      box.innerHTML = "";
+      for (const n of LAP_OPTS) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "lapb"; b.textContent = n + (n === 1 ? " lap" : " laps");
+        b.onclick = () => pickLaps(n); box.appendChild(b);
+      }
+    }
+    LAP_OPTS.forEach((n, i) => { const b = box.children[i], on = n === cur; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.disabled = !canPick && !on; });
+  }
+  if ($("lLapNote")) $("lLapNote").textContent = canPick ? "Laps" : "Laps (the host picks)";
+  if ($("lbLapNote")) $("lbLapNote").textContent = canPick ? "Laps" : "Laps (the host picks)";
+}
+function toggleLobbyDrop(force) {
+  const bar = $("lobbyBar"), drop = $("lbDrop"), tog = $("lbToggle"); if (!bar || !drop) return;
+  const open = typeof force === "boolean" ? force : !bar.classList.contains("open");
+  bar.classList.toggle("open", open); drop.hidden = !open;
+  if (tog) tog.setAttribute("aria-expanded", open ? "true" : "false");
+  if (open) { renderTrackPickers(); renderLapPickers(); }
+}
+if ($("lbToggle")) $("lbToggle").onclick = () => toggleLobbyDrop();
+if ($("lbInvite")) $("lbInvite").onclick = () => { toggleLobbyDrop(false); if ($("bInvite")) $("bInvite").click(); };
+if ($("lbDropInvite")) $("lbDropInvite").onclick = () => { toggleLobbyDrop(false); if ($("bInvite")) $("bInvite").click(); };
+if ($("lbDropCopy")) $("lbDropCopy").onclick = async () => {
+  const link = location.origin + location.pathname + "?room=" + roomCode;
+  try { await navigator.clipboard.writeText(link); $("lbDropCopy").textContent = "Copied!"; } catch { prompt("Copy this link:", link); }
+  setTimeout(() => { if ($("lbDropCopy")) $("lbDropCopy").textContent = "Copy link"; }, 1600);
+};
 function renderTrackPickers() {
   const canPick = !channel || solo || (isHost() && !isPublic);
-  for (const id of ["trackPick", "lTrackPick"]) {
+  for (const id of ["trackPick", "lTrackPick", "lbTrackPick"]) {
     const box = $(id); if (!box) continue;
     if (box.children.length !== TRACKS.length) {
       box.innerHTML = "";
@@ -193,16 +232,21 @@ function renderTrackPickers() {
   updateDockWx();
   renderWeatherPicker();
   $("lTrackNote").textContent = canPick ? "Track" : "Track (the host picks)";
+  if ($("lbTrackNote")) $("lbTrackNote").textContent = canPick ? "Track" : "Track (the host picks)";
 }
 
 // ---------- room texts ----------
 function updateLobby() {
-  const host = isHost();
-  $("lCode").textContent = roomCode; renderTrackPickers();
+  const host = isHost(), laps = activeLaps();
+  $("lCode").textContent = roomCode; if ($("lbCode")) $("lbCode").textContent = roomCode; renderTrackPickers(); renderLapPickers();
   $("lPlayers").innerHTML = members.map((m, i) => `<li class="${m.id === myId ? "me" : ""}"><span class="dot" style="background:${m.color}"></span>${esc(m.name)}${i === 0 ? '<span class="tag">Host</span>' : ""}</li>`).join("");
-  $("lbText").textContent = solo ? "Free drive" : isPublic ? publicText() : channel && !online() ? "Reconnecting…" : "Room " + roomCode + ", " + members.length + (members.length === 1 ? " player" : " players") + (host ? "" : ". Waiting for the host");
-  $("lbTrack").innerHTML = trackSvg(TRACK) + esc(TRACK.name); $("lbTrack").disabled = !host; $("lbTrack").title = host ? "Next track" : "The host picks the track";
+  $("lbText").textContent = solo ? "Free drive · " + laps + (laps === 1 ? " lap" : " laps") : isPublic ? publicText() : channel && !online() ? "Reconnecting…" : "Room " + roomCode + " · " + members.length + (members.length === 1 ? " player" : " players") + " · " + laps + (laps === 1 ? " lap" : " laps") + (host ? "" : " · Waiting");
+  $("lbTrack").innerHTML = trackSvg(TRACK) + esc(TRACK.name); $("lbTrack").disabled = false; $("lbTrack").title = "Room options, track, weather & laps";
   $("lbStart").style.display = host && !isPublic ? "" : "none"; $("lbTrack").style.display = isPublic ? "none" : "";
+  if ($("lbInvite")) $("lbInvite").style.display = !solo && !isPublic ? "" : "none";
+  if ($("lbInvRow")) $("lbInvRow").style.display = !solo && !isPublic ? "" : "none";
+  if ($("lbToggle")) $("lbToggle").style.pointerEvents = isPublic ? "none" : "";
+  if (isPublic) toggleLobbyDrop(false);
   $("bLobbyStart").style.display = host ? "" : "none"; $("bLobbyStart").textContent = members.length > 1 ? "Start race" : "Start alone"; $("bLobbyStart").classList.toggle("hot", members.length > 1); $("bDrive").classList.toggle("hot", members.length < 2);
   $("lNote").textContent = typedCode && members.length === 1 ? "Nobody else is in this room yet. If your friend is waiting, check the code." : "";
 }
@@ -307,7 +351,7 @@ function leaveAll() {
   if (typeof Career !== "undefined") Career.stop();
   leaveRoom(); closeLobby(); isPublic = false; solo = false; state = "menu"; botLevel = null;
   history.replaceState(null, "", location.pathname); $("menu").classList.remove("invited"); firstRun(false);
-  setPlayingUI(false); for (const p of PANELS) show(p, false); show("lobbyBar", false); show("menu", true); placeCar(0); camPos.set(0, 0, 0); renderTrackPickers();
+  setPlayingUI(false); for (const p of PANELS) show(p, false); toggleLobbyDrop(false); show("lobbyBar", false); show("menu", true); placeCar(0); camPos.set(0, 0, 0); renderTrackPickers();
 }
 $("bLeave").onclick = $("bLobbyLeave").onclick = leaveAll;
 $("bRestart").onclick = () => { if (practicing()) hostStart(); };

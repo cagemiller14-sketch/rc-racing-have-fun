@@ -59,7 +59,7 @@ async function joinRoom(code, pub) {
   const ch = channel = sb.channel((pub ? "rcrush2-pub-" : "rcrush2-") + code, { config: { broadcast: { self: false } } });
   const on = (event, fn) => ch.on("broadcast", { event }, ({ payload }) => { if (ch === channel && payload && payload.id !== myId) fn(payload); });
   on("hb", p => {
-    if (p.joinedAt > 0 && (seen.has(p.id) || seen.size < MAX_PLAYERS*2)) { seen.set(p.id, { id: p.id, name: cleanName(p.name), color: cleanColor(p.color), car: cleanCar(p.car), joinedAt: p.joinedAt, track: p.track, wx: wxClean(p.wx), at: performance.now() }); refreshMembers(); }
+    if (p.joinedAt > 0 && (seen.has(p.id) || seen.size < MAX_PLAYERS*2)) { seen.set(p.id, { id: p.id, name: cleanName(p.name), color: cleanColor(p.color), car: cleanCar(p.car), joinedAt: p.joinedAt, track: p.track, wx: wxClean(p.wx), laps: Number.isInteger(p.laps) && p.laps >= 0 && p.laps <= 10 ? p.laps : 0, at: performance.now() }); refreshMembers(); }
     if (p.ask && joinedAt) hello(false);
   });
   on("bye", p => { seen.delete(p.id); refreshMembers(); });
@@ -78,6 +78,7 @@ async function joinRoom(code, pub) {
     if (!Array.isArray(p.ids) || !members[0] || p.id !== members[0].id) return;
     if (p.r && p.r === raceId) return;
     if (TRACKS[p.track]) wxTrack(p.track, p.wx);
+    if (!isPublic && Number.isInteger(p.laps) && p.laps >= 0 && p.laps <= 10) roomLaps = p.laps;
     if (p.ids.includes(myId)) startCountdown(p.ids, p.r);
   });
   on("fin", p => { const o = others.get(p.id); if (o && p.r === raceId) markFinished(o, p.time); });
@@ -113,7 +114,7 @@ function refreshMembers() {
   const list = [...seen.values()]; if (joinedAt) list.push(myMeta());
   list.sort((a, b) => a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1));
   members = list;
-  const sig = list.map(m => [m.id, m.name, m.color, m.track, m.wx].join()).join("|"); if (sig === memberSig) return; memberSig = sig;
+  const sig = list.map(m => [m.id, m.name, m.color, m.track, m.wx, m.laps || 0].join()).join("|"); if (sig === memberSig) return; memberSig = sig;
   const ids = new Set(list.map(m => m.id));
   for (const id of [...others.keys()]) if (!ids.has(id)) others.delete(id);
   for (const m of list) if (m.id !== myId && !others.has(m.id)) others.set(m.id, { name: m.name, color: m.color, car: cleanCar(m.car) });
@@ -123,13 +124,15 @@ function refreshMembers() {
 }
 function followHostTrack() {
   const host = members[0];
-  if (!channel || solo || !host || host.id === myId || !TRACKS[host.track] || (host.track === curTrack && host.wx === WX) || (state !== "free" && state !== "menu" && !(state === "race" && me.finished))) return;      // everybody waits on the same map, also while looking at the results
+  if (!channel || solo || !host || host.id === myId) return;
+  if (!isPublic && Number.isInteger(host.laps) && host.laps >= 0 && host.laps <= 10) roomLaps = host.laps;
+  if (!TRACKS[host.track] || (host.track === curTrack && host.wx === WX) || (state !== "free" && state !== "menu" && !(state === "race" && me.finished))) return;      // everybody waits on the same map, also while looking at the results
   wxTrack(host.track, host.wx); placeCar(Math.max(0, members.findIndex(m => m.id === myId)) % MAX_PLAYERS); camPos.set(0, 0, 0);
 }
 function leaveRoom() {
   if (channel) { if (joinedAt) send("bye", {}); const c = channel; channel = null; sb.removeChannel(c); }
   seen.clear(); memberSig = "";
-  others.clear(); members = []; raceIds = []; raceId = ""; joinedAt = 0; me.finished = false; autoLeft = -1; firstFin = 0;
+  others.clear(); members = []; raceIds = []; raceId = ""; joinedAt = 0; me.finished = false; autoLeft = -1; firstFin = 0; roomLaps = 0;
 }
 
 // ---------- random online rooms (up to 5 people) ----------
@@ -227,14 +230,14 @@ setInterval(publicTick, 1000);
 setInterval(() => { if (channel && !solo && joinedAt) { hello(false); refreshMembers(); if (!online()) updateLobby(); } }, 2000);
 addEventListener("pagehide", () => { if (joinedAt) send("bye", {}); });
 addEventListener("pageshow", e => { if (e.persisted && joinedAt) hello(true); });
-function myMeta() { return { id: myId, name: me.name, color: me.color, car: me.car, joinedAt, track: curTrack, wx: WX }; }
+function myMeta() { return { id: myId, name: me.name, color: me.color, car: me.car, joinedAt, track: curTrack, wx: WX, laps: isPublic ? 0 : roomLaps }; }
 function hostStart() {
   if (!solo && !isHost()) return;
   if (state === "countdown") return;
   if (!solo && !online()) { flash("RECONNECTING…", 1200); return; }
   const ids = solo ? [myId, ...[...others.keys()].filter(id => others.get(id).bot)] : members.slice(0, roomMax()).map(m => m.id);
   const r = Math.random().toString(36).slice(2, 8);
-  send("start", { ids, track: curTrack, wx: WX, r }); startCountdown(ids, r);
+  send("start", { ids, track: curTrack, wx: WX, laps: isPublic ? 0 : roomLaps, r }); startCountdown(ids, r);
 }
 $("lbStart").onclick = hostStart;
 

@@ -20,7 +20,7 @@ function pickTrack(k) {
   if (channel && !solo) { hello(false); placeCar(Math.max(0, members.findIndex(m => m.id === myId)) % MAX_PLAYERS); }
   updateLobby();
 }
-$("lbTrack").onclick = () => { pickTrack(curTrack + 1); };
+if ($("lbTrack") && typeof toggleLobbyDrop === "function") $("lbTrack").onclick = () => toggleLobbyDrop();
 buildWorld(TRACKS[curTrack]);
 applyCarPhysics();
 best = parseFloat(lsGet(bestKey())) || 0; ghost = ghostData();
