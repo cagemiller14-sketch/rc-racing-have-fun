@@ -345,7 +345,7 @@ const openGarage = (() => {
     if (cmd === "unlock") { for (let i = 1; i < REWARDS.length; i++) Career.s.got["c" + i] = 1; Career.s.story = { ...Career.s.story, s2: 1, sea: 2 }; Career.save(); flashBuy(); draw(); return; }
     if (cmd === "cash") { Career.earn(100000); flashBuy(); draw(); return; }
     if (cmd === "give") return Present.open();
-    if (cmd === "admin") return Admin.open();
+    if (cmd === "admin") return void window.open("/admin", "_blank", "noopener");      // the admin website has its own login
     if (cmd === "hide") { try { localStorage.removeItem(OWNER_KEY); } catch {} ownOpen = false; drawOwner(); return; }
   }
   function drawOwner() {
@@ -515,7 +515,7 @@ const openGarage = (() => {
   }
   function slide(e) { if (e.target.id === "gPlate") return plateTyped(e); if (e.target.id !== "gGear") return; const v = e.target.value/100; e.target.style.setProperty("--v", e.target.value + "%"); mine().gear = v; mine().useParts = true; Career.setQuick(true, car); drawInfo(); for (const k in SETUPS) { const b = el.querySelector(`[data-k="set-${k}"]`), o = Career.setupIs(car, k); if (b) { b.classList.toggle("on", o); b.setAttribute("aria-pressed", o); } } }
   function keys(e) {
-    if (!Garage.on || !el.classList.contains("show") || $("present").classList.contains("show") || Admin.on || e.ctrlKey || e.metaKey || e.altKey) return; const f = document.activeElement, range = f && f.id === "gGear"; initAudio();
+    if (!Garage.on || !el.classList.contains("show") || $("present").classList.contains("show") || e.ctrlKey || e.metaKey || e.altKey) return; const f = document.activeElement, range = f && f.id === "gGear"; initAudio();
     if (f && f.id === "gPlate" && e.code !== "Escape") { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); f.blur(); } return; }
     const D = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] }[e.code];
     if (e.code === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); leave(); return; }

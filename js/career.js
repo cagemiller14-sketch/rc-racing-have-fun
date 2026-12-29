@@ -258,7 +258,7 @@ const Career = (() => {
     const r = racers(), place = over.place ?? r.findIndex(p => p.id === myId) + 1, of = over.of ?? r.length, won = over.won ?? place === 1, old = plain(s.done[ev.id]), again = !!old.won, cut = again ? AGAIN[Math.min(2, old.w || 1)] : 1, tries = again ? 1 : Math.max(0.4, 1 - 0.12*clampI(old.n, 0, 99, 0));      // losing pays too, but a little less every time
     const base = Math.round((ev.prize || 200)*(over.share ?? PAY[place - 1] ?? 0.2)*(won ? cut : again ? cut*0.5 : tries)/5)*5, w = watch || { clean: 0, jumps: 0 };
     const lines = [[again ? "Prize (you won this before)" : "Prize", base]]; const small = v => Math.max(1, Math.round(v*cut)); if (w.clean) lines.push(["Clean laps x" + w.clean, small(w.clean*15)]); if (w.jumps) lines.push(["Big clean jumps x" + Math.min(8, w.jumps), small(Math.min(8, w.jumps)*5)]); if (won && !again && ev.first) lines.push(["First win bonus", ev.first]);
-    for (const l of over.lines || []) lines.push(l);
+    for (const l of over.lines || []) lines.push(l); if (typeof Live !== "undefined" && Live.boost > 1) lines.push(["Money event x" + Live.boost, lines.reduce((a, l) => a + l[1], 0)*(Live.boost - 1)]);
     const total = lines.reduce((a, l) => a + l[1], 0);
     res = { ev, place, of, won, first: won && !again, time: me.time, laps: myLaps.slice(), bestLap: w.bestLap, clean: w.clean, jumps: w.jumps, score: over.score, order: r, lines, total };
     const d = s.done[ev.id] = { won: !!old.won || won, best: Math.min(old.best || 99, place), n: clampI(old.n, 0, 1e6, 0) + 1 }; if (old.won || won) d.w = (old.won ? old.w || 1 : 0) + (won ? 1 : 0); if (over.score != null) d.score = Math.max(old.score || 0, over.score); else if (old.score) d.score = old.score;
