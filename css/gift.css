@@ -57,3 +57,4 @@
   #menu :is(#bGift,#bCrates) img { display:block !important; width:42px; height:32px; margin:0 -7px; }
   #menu :is(#bShop,#bBoard) .ic { width:28px; height:28px; }
 }
+#board .res .n small.li { display:flex; flex-wrap:wrap; align-items:center; gap:2px 10px; margin:2px 0 1px; font-weight:600; font-size:15px; line-height:1.2; } #board .li { color:var(--dim); } #board .li span { display:inline-flex; align-items:center; gap:4px; } #board .li svg { width:15px; height:15px; } #board .li .u2 { padding:0 7px; background:var(--gold); color:var(--ink); font-weight:800; } #board .res tr:not(.first):has(.li) td { height:62px; } #board .trks tr:has(.li) td { padding-top:6px; padding-bottom:6px; } #board .res tr.me + tr.me td { border-top:1px solid #c9ccd1; } #board .res tr.first:has(.li) td { height:72px; } #board .me .li { color:#474c53; }

@@ -217,6 +217,11 @@ const Career = (() => {
   // parts outside the career: per-car toggle stored in s.cars[id].useParts (synced in rc_career)
   const kindOf = id => Object.keys(SETUPS).find(k => setupIs(id, k)) || "mine";
   function quick(id = me.car) { if (!has(id)) return "basic"; const c = s.cars[id], k = kindOf(id); if (c.useParts === false) return "basic"; const any = Object.values(worn(c)).some(v => v > 0) || c.tire !== homeTire(id) || c.springs !== homeSprings(id) || Math.abs(c.gear - 0.5) > 0.01 || k !== "mine"; return c.useParts && any ? k : "basic"; }
+  // how far the car is built up in this race, for the leaderboard: 0 = basic parts, 1 = upgraded, 2 = maxed out. A drag race only counts parts up to its limit, so there a car at the limit is maxed out
+  function tuned() {
+    if (!has(me.car) || (!ev && quick() === "basic")) return 0; const cap = ev ? ev.cap ?? PART_MAX : PART_MAX, full = ev && ev.type === "drag" ? cap : PART_MAX, lv = Object.values(worn(s.cars[me.car])).map(v => Math.min(v, cap));
+    return lv.every(v => v >= full) ? 2 : lv.some(v => v > 0) ? 1 : 0;
+  }
   function setQuick(on2, id = me.car) { if (has(id)) { s.cars[id].useParts = !!on2; save(); } lsSet("rc_parts", on2 ? "1" : "0"); }
   const quickOn = () => !ev && quick() !== "basic";      // online too: your car drives the way you built it
   let qKey = "";
@@ -367,7 +372,7 @@ const Career = (() => {
   function openCrates(k) {      // every key you have for this crate, with the same chances as one by one
     const got = []; quiet = true; try { while (got.length < 5000) { const g = openCrate(k); if (!g) break; got.push(g); } } finally { quiet = false; if (got.length) save(); } return got;
   }
-  return { crateKeys, buyKey, raceMoney, grantPaidCash, maxOutCar, grantUps, grantBundle, nextUps, prizes, openCrate, openCrates, get s() { return s; }, get moved() { return moved; }, KEY, OLD_KEY, hasReward, hasPaint, hasKit, stepOpen, stepWhere, special, reward, wear, refPhys, stock, fits, fitWord, fitSprings, setUpNeeds, cutOf, get ev() { return ev; }, get res() { return res; }, get watch() { return watch; }, save, has, exists, mine, earn, pay, partPrice, buyCar, giveCar, buyPart, fitPart, worn, setUp, setupIs, quick, setQuick, quickOn, quickTick, kindOf, buyTire, buyLook, ground, tune, phys, stats, start, finish, retry, stop, quit, next, reset() { s = fresh(); save(); }, clean };
+  return { tuned, crateKeys, buyKey, raceMoney, grantPaidCash, maxOutCar, grantUps, grantBundle, nextUps, prizes, openCrate, openCrates, get s() { return s; }, get moved() { return moved; }, KEY, OLD_KEY, hasReward, hasPaint, hasKit, stepOpen, stepWhere, special, reward, wear, refPhys, stock, fits, fitWord, fitSprings, setUpNeeds, cutOf, get ev() { return ev; }, get res() { return res; }, get watch() { return watch; }, save, has, exists, mine, earn, pay, partPrice, buyCar, giveCar, buyPart, fitPart, worn, setUp, setupIs, quick, setQuick, quickOn, quickTick, kindOf, buyTire, buyLook, ground, tune, phys, stats, start, finish, retry, stop, quit, next, reset() { s = fresh(); save(); }, clean };
 })();
 const money = n => "$" + Math.round(n).toLocaleString("en-US");
 function careerSummary(c) { c = Career.clean(typeof c === "string" ? JSON.parse(c) : c); return { money: c.money, cars: Object.keys(c.cars).length }; }      // js/save.js shows this before a save is replaced

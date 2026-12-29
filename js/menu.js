@@ -482,6 +482,9 @@ function menuCarOffset() {
 const BOARDS = { laps: ["Fastest laps", "The fastest driver on every track, and your own best. Tap a track to see its top 10."], money: ["Money", "Who has the most money right now."], wins: ["Wins", "Who has won the most career races."], jumps: ["Jumps", "Who has done the most jumps in career races."] };
 let boardAsk = 0;
 const lapText = ms => { const c = Math.floor(ms/10); return Math.floor(c/6000) + ":" + String(Math.floor(c/100) % 60).padStart(2, "0") + "." + String(c % 100).padStart(2, "0"); };      // hundredths, so you see it when you beat your time by a little
+// the weather of a lap and how far the car was built up. Older times don't know their weather
+const LAP_WX = { clear: ["Clear", '<circle cx="8" cy="8" r="3.2" fill="currentColor"/><path d="M8 .8v2.4M8 12.8v2.4M.8 8h2.4M12.8 8h2.4M2.9 2.9l1.7 1.7M11.4 11.4l1.7 1.7M13.1 2.9l-1.7 1.7M4.6 11.4l-1.7 1.7"/>'], rain: ["Rain", '<path d="M4.3 9.2a3 3 0 0 1 .2-6 4 4 0 0 1 7.4 1 2.6 2.6 0 0 1-.3 5z" fill="currentColor"/><path d="M5 11.6l-1 2.8M8.4 11.6l-1 2.8M11.8 11.6l-1 2.8"/>'], snow: ["Snow", '<path d="M8 1v14M2 4.5l12 7M14 4.5l-12 7M6.2 2.2L8 4l1.8-1.8M6.2 13.8L8 12l1.8 1.8"/>'], night: ["Night", '<path d="M13.6 10.2A6.2 6.2 0 0 1 5.8 2.4a6.2 6.2 0 1 0 7.8 7.8z" fill="currentColor"/>'] }, LAP_UP = ["Basic parts", "Upgraded", "Maxed out"];
+const lapInfo = r => { const w = Object.hasOwn(LAP_WX, r.wx || "") && LAP_WX[r.wx], u = LAP_UP[r.up ?? -1]; return w || u ? `<small class="li">${w ? `<span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">${w[1]}</svg>${w[0]}</span>` : ""}${u ? `<span class="u${r.up}">${u}</span>` : ""}</small>` : ""; };
 const BOARD_TRACKS = () => TRACKS.flatMap(t => t.id === "drag" ? [{ id: "drag66", name: "Drag Race, 66 Feet" }, { id: "drag132", name: "Drag Race, 132 Feet" }, { id: "drag330", name: "Drag Race, 330 Feet" }, { id: "drag", name: "Drag Strip, Full Laps" }] : [t]);      // a drag run and a whole lap can't share one list
 const boardName = s => { const t = String(s || "").trim().slice(0, 16); return !t || RUDE.test(t.replace(/[\s._\-*]/g, "")) ? "Racer" : t; };
 async function showBoard(tab = "laps", tid = null) {
@@ -490,12 +493,12 @@ async function showBoard(tab = "laps", tid = null) {
   $("bTabs").innerHTML = Object.keys(BOARDS).map(k => `<button type="button" data-k="${k}" class="${k === tab ? "on" : ""}" aria-pressed="${k === tab}">${BOARDS[k][0]}</button>`).join("");
   for (const b of $("bTabs").children) b.onclick = () => { showBoard(b.dataset.k); $("bTabs").querySelector(".on").focus({ preventScroll: true }); };
   box.className = "res" + (tab === "laps" && !tr ? " trks" : ""); box.innerHTML = "<tr><td>Loading…</td></tr>"; $("board").querySelector(".sheet").scrollTop = 0;
-  const line = (i, name, mid, end, mine) => `<tr class="${i === 0 ? "first " : ""}${mine ? "me" : ""}"><td class="p">${i + 1}</td><td class="n">${esc(name)}</td>${mid}<td class="t">${end}</td></tr>`;
+  const line = (i, name, mid, end, mine, info = "") => `<tr class="${i === 0 ? "first " : ""}${mine ? "me" : ""}"><td class="p">${i + 1}</td><td class="n">${esc(name)}${info}</td>${mid}<td class="t">${end}</td></tr>`;
   try {
     if (tr) {
       await Laps.flush(); const { data: d, error } = await getSb().rpc("rc_lap_top", { p_token: Account.token || null, p_track: tid });
       if (error || !d) throw error || new Error("empty"); if (late()) return;
-      const row = (r, mine) => line(r.place - 1, boardName(r.name), `<td class="c">${CAR_SVG(carById(r.car).id)}</td>`, lapText(r.ms), mine), rows = d.top || [];
+      const row = (r, mine) => line(r.place - 1, boardName(r.name), `<td class="c">${CAR_SVG(carById(r.car).id)}</td>`, lapText(r.ms), mine, lapInfo(r)), rows = d.top || [];
       box.innerHTML = rows.length ? rows.map(r => row(r, r.me)).join("") + (d.me && !rows.some(r => r.me) ? row(d.me, true) : "") : "<tr><td>No times yet. Race here to set the first record!</td></tr>";
       return;
     }
@@ -504,7 +507,7 @@ async function showBoard(tab = "laps", tid = null) {
     if (error || !d) throw error || new Error("empty"); if (late()) return;
     if (tab === "laps") {
       const by = Object.fromEntries((d.laps || []).map(r => [r.track, r]));
-      box.innerHTML = BOARD_TRACKS().map(t => { const r = by[t.id], n = r && boardName(r.name), my = Laps.ms(t.id); return `<tr class="${r && r.me ? "me" : ""}"><td class="n"><button type="button" data-t="${t.id}">${esc(t.name)}</button><small>${r ? r.me ? esc(n) + ", that is you!" : esc(n) + (my ? ". Your best: " + lapText(my) : "") : "No time yet"}</small></td><td class="c">${r ? CAR_SVG(carById(r.car).id) : ""}</td><td class="t">${r ? lapText(r.ms) : "–"}</td></tr>`; }).join("");
+      box.innerHTML = BOARD_TRACKS().map(t => { const r = by[t.id], n = r && boardName(r.name), my = Laps.ms(t.id); return `<tr class="${r && r.me ? "me" : ""}"><td class="n"><button type="button" data-t="${t.id}">${esc(t.name)}</button><small>${r ? r.me ? esc(n) + ", that is you!" : esc(n) + (my ? ". Your best: " + lapText(my) : "") : "No time yet"}</small>${r ? lapInfo(r) : ""}</td><td class="c">${r ? CAR_SVG(carById(r.car).id) : ""}</td><td class="t">${r ? lapText(r.ms) : "–"}</td></tr>`; }).join("");
       for (const b of box.querySelectorAll("button")) b.closest("tr").onclick = () => { showBoard("laps", b.dataset.t); $("bBoardBack").focus({ preventScroll: true }); };
       return;
     }

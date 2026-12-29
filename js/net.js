@@ -16,7 +16,7 @@ const Laps = (() => {
     try {
       if (!got) { const d = await mvCall("rc_lap_mine", { p_token: tok() }); if (n === who && d && d.mine) { for (const k in d.mine) known[k] = Math.min(known[k] || 1e9, d.mine[k]); got = true; refresh(); } }
       for (const id of Object.keys(q.t)) {
-        const w = q.t[id], d = await mvCall("rc_lap", { p_token: tok(), p_track: id, p_car: String(w[0]), p_ms: w[1] }); if (n !== who || !d || d.err === "out") break;
+        const w = q.t[id], d = await mvCall("rc_lap", { p_token: tok(), p_track: id, p_car: String(w[0]), p_ms: w[1], p_wx: w[2] || null, p_up: w[3] ?? null }); if (n !== who || !d || d.err === "out") break;
         if (d.ok) known[id] = d.ms; if (q.t[id] && q.t[id][1] >= w[1]) delete q.t[id]; keep();
       }
     } catch { again = performance.now() + 30000; }
@@ -24,7 +24,7 @@ const Laps = (() => {
   }
   function add(t, id = TRACK.id) {
     const ms = Math.round(t*1000); if (!(ms >= 1000 && ms <= 600000) || !mine()) return;
-    if (known[id] <= ms || (q.t[id] && q.t[id][1] <= ms)) return; q.t[id] = [me.car, ms]; keep(); flush();
+    if (known[id] <= ms || (q.t[id] && q.t[id][1] <= ms)) return; q.t[id] = [me.car, ms, WX, Career.tuned()]; keep(); flush();
   }
   setInterval(() => { if (tok() && (!got || me_() !== who || Object.keys(q.t).length)) flush(); }, 4000); addEventListener("online", () => { again = 0; flush(); });
   return { add, flush, ms(id) { const a = known[id] || 0, w = tok() && q.who === me_() && q.t[id], b = w ? w[1] : 0; return a && b ? Math.min(a, b) : a || b; } };
