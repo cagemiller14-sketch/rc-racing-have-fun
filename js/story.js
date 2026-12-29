@@ -491,6 +491,6 @@ const Story = (() => {
   // ---------- main menu button ----------
   const btn = $("bCareer");
   if (btn) btn.onclick = () => { if ($("bPublic").disabled || !readName()) return; initAudio(); openHome(); };
-  return { CH, CAST, SCENES, TOUR_GOAL, part, season, tell, handOver, tourOpen, open: openHome, openStory, openCard, talk, portrait, current, chapters, build, tough, lead, pace, gift, eid, played, won, get view() { return view; } };
+  return { CH, CAST, SCENES, TOUR_GOAL, part, season, tell, handOver, tourOpen, open: openHome, openStory, openCard, talk, portrait, current, chapters, build, tough, lead, pace, gift, eid, played, won, shut() { lines = after = null; say.classList.remove("show"); for (const p of [home, map]) p.inert = false; if (!pop.hidden) popShut(); close(); }, get view() { return view; } };
 })();
 function openCareer() { Story.open(); }

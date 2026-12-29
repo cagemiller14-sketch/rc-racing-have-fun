@@ -37,6 +37,13 @@ let plateRaw = null, plateNow = ""; function myPlate() { let r = ""; try { r = l
 const cleanName = n => { n = String(n ?? "").trim().slice(0, 12); return !n || (isPublic && RUDE.test(n.replace(/[\s._\-*]/g, ""))) ? "Racer" : n; };
 const cleanColor = c => COLORS.includes(c) ? c : COLORS[0];
 const cleanCar = c => CARS.some(k => k.id === c) ? c : "sct";
+// Everything a player has on the car, short enough to send many times a second: wheels.body.wing.stripe.glow.paint.kit:tires:tire level:springs
+const WEAR = ["wheels", "body", "wing", "stripe", "glow", "paint", "kit"];
+function wearText() { const l = me.look || {}, g = myGear(); return WEAR.map(k => l[k] | 0).join(".") + ":" + (g ? (g.tire || "dirt") + ":" + (g.tireLv || 0) + ":" + (g.springs || "") : "::"); }
+function readWear(v) {      // from another player's game, so only known things come through
+  const m = typeof v === "string" && /^(\d{1,2}(?:\.\d{1,2}){6}):([a-z]{0,6}):(\d?):([a-z]{0,5})$/.exec(v); if (!m) return null; const n = m[1].split(".").map(Number), look = {}; WEAR.forEach((k, i) => look[k] = n[i]);
+  return { look: CarKit.cleanLook(look), gear: Object.hasOwn(TIRE_TYPES, m[2]) ? { tire: m[2], tireLv: Math.min(PART_MAX, +m[3] || 0), springs: Object.hasOwn(SPRINGS, m[4]) ? m[4] : "" } : null };
+}
 const num = (v, d = 0) => Number.isFinite(v) ? v : d;
 
 function markFinished(o, time) {
@@ -60,7 +67,8 @@ async function joinRoom(code, pub) {
     const o = others.get(p.id), s = seen.get(p.id); if (s) s.at = performance.now();
     if (!o) { if (joinedAt && performance.now() - lastAsk > 1000) hello(true); return; }     // we missed them checking in: ask again
     if (![p.x, p.y, p.a].every(Number.isFinite)) return;
-    Object.assign(o, { name: cleanName(p.n), color: cleanColor(p.c), car: cleanCar(p.cr), plate: p.pl ? cleanPlate(p.pl) : "", ph: p.ph || 0, t: performance.now(), look: p.c1 > 0 || p.c2 > 0 ? { main: p.c1 | 0, trim: p.c2 | 0 } : null });
+    Object.assign(o, { name: cleanName(p.n), color: cleanColor(p.c), car: cleanCar(p.cr), plate: p.pl ? cleanPlate(p.pl) : "", ph: p.ph || 0, t: performance.now(), look: null, gear: null }); const wear = p.w === o.wearRaw ? o.wear : readWear(p.w); o.wearRaw = p.w; o.wear = wear; if (wear) o.gear = wear.gear;
+    if (wear || p.c1 > 0 || p.c2 > 0) o.look = { ...(wear ? wear.look : {}), main: p.c1 | 0, trim: p.c2 | 0 };
     if (raceId && p.r === raceId) { o.prog = num(p.pr, -1e9); o.laps = num(p.l); if (p.ft) markFinished(o, p.ft); }
     if (p.tk != null && p.tk !== curTrack) { o.x = o.dx = null; return; }   // they're on a different track right now
     Object.assign(o, { x: p.x, y: p.y, z: num(p.z), vz: num(p.vz), p: num(p.p), a: p.a, vx: num(p.vx), vy: num(p.vy), steer: num(p.s), k: num(p.k) });
@@ -169,7 +177,7 @@ async function quickMatch(first) {
 function enterPublic() {
   placeCar(Math.max(0, members.findIndex(m => m.id === myId)) % MAX_PLAYERS); camH = me.a; camPos.set(0, 0, 0);
   show("menu", false); show("lobby", false); show("results", false); autoAt = raceSeen = 0; lastInput = performance.now(); toFree();
-  if (typeof Career !== "undefined" && Career.quick() !== "basic") flash("ONLINE: BASIC PARTS FOR FAIR RACING", 2400);
+  if (typeof Career !== "undefined" && Career.quick() !== "basic") flash("YOUR CAR RACES WITH ALL YOUR PARTS", 2400);
 }
 async function goPublic() {
   if (!readName()) return;
@@ -236,7 +244,7 @@ function netTick(now) {
   const gap = now - lastSend;
   if (gap < (members.length <= 3 ? 66 : members.length <= 5 ? 100 : 140)) return;      // slower in big rooms so the server keeps up
   const lk = me.look || {}, p = { n: me.name, c: me.color, c2: lk.trim || undefined, c1: lk.main || undefined, cr: me.car, tk: curTrack, r: raceId, ph: myPhase(), ft: me.finished ? me.time : 0, x: Math.round(me.x), y: Math.round(me.y), z: +me.z.toFixed(2), vz: +me.vz.toFixed(1), p: +me.pitch.toFixed(2), a: +me.a.toFixed(3), vx: Math.round(me.vx), vy: Math.round(me.vy), s: +me.steer.toFixed(2), k: +(me.tumble || 0).toFixed(2), l: me.laps, pr: progressScore(me.laps, me.idx, me.nextCp) };
-  const pl = myPlate(); if (pl) p.pl = pl;
+  p.w = wearText(); const pl = myPlate(); if (pl) p.pl = pl;
   const js = JSON.stringify(p);
   if (js === lastSent && gap < 1000) return;                                            // parked: once a second is enough
   lastSend = now; lastSent = js; send("st", p);

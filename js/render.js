@@ -65,7 +65,7 @@ function myGear() {
   const c = Career.mine(me.car); return { tire: c.tire, tireLv: Career.worn(c).tires, springs: c.springs };
 }
 // a computer driver in a road car on a dirt track has it set up for dirt
-const botGear = o => o.bot && typeof homeSprings === "function" && SHOP[o.car || "sct"] && homeSprings(o.car || "sct") === "low" && !THEMES[TRACK.theme].paved ? { tire: "dirt", tireLv: 0, springs: "tall" } : stockGear(o.car || "sct");
+const botGear = o => o.bot && typeof homeSprings === "function" && SHOP[o.car || "sct"] && homeSprings(o.car || "sct") === "low" && !THEMES[TRACK.theme].paved ? { tire: "dirt", tireLv: 0, springs: "tall" } : o.gear || stockGear(o.car || "sct");
 let camD = 12, menuT = 0, rush = 0;
 function render(dt) {
   U.time.value += dt;

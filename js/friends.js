@@ -29,15 +29,16 @@ const Friends = (() => {
     const on2 = d ? Math.max(0, (d.online | 0) - 1) : 0; $("onNow").classList.toggle("none", !on2); $("onNow").hidden = !d || d.online == null; $("onNow").textContent = n0(on2) + " online";      // everybody else with the game open right now: the server counts you too, so take one off
     pop();
   }
-  // the invite that shows up on the main menu
+  // the invite: it shows up on every screen, also in the garage, in the shop and during a race
   function pop() {
-    const v = d && up("menu") && !up("account") && state === "menu" && !$("bCreate").disabled ? d.invites.find(v => !said.has(v.id + v.room) && /^[A-Z]{4}$/.test(v.room)) : null, el = $("frPop");
+    const v = d && !document.body.classList.contains("must-login") && !$("bCreate").disabled ? d.invites.find(v => !said.has(v.id + v.room) && /^[A-Z]{4}$/.test(v.room) && !(channel && !solo && roomCode === v.room)) : null, el = $("frPop"); el.classList.toggle("race", state === "race" || state === "countdown");
     if (!v) { el.hidden = true; el.dataset.id = ""; return; }
     if (el.dataset.id === v.id + v.room) return; el.dataset.id = v.id + v.room; el.dataset.f = v.id; el.dataset.room = v.room; $("frPopT").textContent = boardName(v.name) + " wants to race you!"; el.hidden = false; bell(784, 0.05, 0.4, 0.1);
   }
   async function answer(join) {
     const el = $("frPop"), id = el.dataset.f, room = el.dataset.room; said.add(id + room); el.hidden = true; call("rc_fr_do", { p_id: id, p_do: "seen" }).catch(() => {});
-    if (join) { initAudio(); for (const p of PANELS) show(p, false); goOnline(room, true); } else pop();
+    if (!join) return pop();
+    initAudio(); openGarage.shut(); Story.shut(); Crates.close(); Prize3.stop(); if (state !== "menu" || channel) leaveAll(); for (const p of PANELS) show(p, false); show("menu", true); goOnline(room, true);
   }
   async function press(b) {
     const k = b.dataset.do, id = b.dataset.id; if (k === "remove" && sure !== id) { sure = id; say("Press again to remove them."); draw(); setTimeout(() => { if (sure === id) { sure = ""; draw(); } }, 4000); return; }
@@ -63,16 +64,16 @@ const Friends = (() => {
     <div id="frAskBox"><h3>Wants to be your friend</h3><ul class="frs" id="frAsks"></ul></div>
     <h3>Your friends</h3><ul class="frs" id="frList"></ul><p class="hint" id="frSent"></p>
     <div class="acts"><button class="btn hot" id="frDone" type="button">Done</button></div>`);
-  addPanel("frInvite", "Invite friends", `<h2>Invite friends</h2><p class="hint">Pick who you want in your room. They get a message on their main menu.</p><p class="err" id="fiErr" role="status"></p><ul class="frs" id="fiList"></ul><div class="acts"><button class="btn hot" id="fiBack" type="button">Back to the room</button></div>`);
-  document.body.insertAdjacentHTML("beforeend", '<div id="frPop" role="alert" hidden><b id="frPopT"></b><div><button class="btn sm hot" id="frJoin" type="button">Join</button><button class="btn sm" id="frNo" type="button">Not now</button></div></div>');
+  addPanel("frInvite", "Invite friends", `<h2>Invite friends</h2><p class="hint">Pick who you want in your room. They see it wherever they are in the game.</p><p class="err" id="fiErr" role="status"></p><ul class="frs" id="fiList"></ul><div class="acts"><button class="btn hot" id="fiBack" type="button">Back to the room</button></div>`);
+  document.body.insertAdjacentHTML("beforeend", '<div id="frPop" role="alert" hidden><b id="frPopT"></b><div><button class="btn sm hot" id="frJoin" type="button">Yes, join</button><button class="btn sm" id="frNo" type="button">Not now</button></div></div>');
   $("bFriends").onclick = open; $("frDone").onclick = () => show("friends", false); $("bInvite").onclick = invite; $("fiBack").onclick = back; $("frJoin").onclick = () => answer(true); $("frNo").onclick = () => answer(false);
   addEventListener("keydown", e => { if (e.key !== "Escape") return; if (up("frInvite")) { e.stopImmediatePropagation(); back(); } else if (up("friends")) { e.stopImmediatePropagation(); show("friends", false); } }, true);
   $("frForm").onsubmit = e => { e.preventDefault(); if (!$("frAdd").disabled) add(); };
   for (const id of ["friends", "frInvite"]) $(id).addEventListener("click", e => { const b = e.target.closest("button[data-do]"); if (b && !b.disabled) press(b); });
   $("frCopy").onclick = async () => { if (!d) return; try { await navigator.clipboard.writeText(d.code); say("Copied! Send it to your friend.", true); } catch { say("Your code is " + codeText(d.code), true); } };
-  // look for asks and invites: often on the menu and in a room, once a minute while driving (that also keeps you "online" for your friends)
+  // look for asks and invites every 10 seconds, on every screen (that also keeps you "online" for your friends)
   setInterval(() => { if (up("frInvite") && members.length > crew) back();      // somebody came in: show the room
-    if (document.visibilityState !== "hidden" && performance.now() - at > (up("menu") || up("friends") || up("frInvite") ? 10000 : 60000)) load(); else pop(); }, 1500);
+    if (document.visibilityState !== "hidden" && performance.now() - at > 10000) load(); else pop(); }, 1500);
   draw(); setTimeout(load, 1500);
   return { open, load };
 })();

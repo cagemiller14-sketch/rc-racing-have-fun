@@ -534,6 +534,8 @@ const openGarage = (() => {
     const cb = back, m = from; back = null; disarm(); Garage.finishSwap(); uiSound("back"); show("garageScreen", false); Garage.close(); shown = ""; camPos.set(0, 0, 0);
     if (cb) cb(); else if (typeof openCareer === "function") openCareer(); else if (m) show("menu", true);
   }
+  // out of the garage at once, without going back to where you came from (a friend's invite)
+  openGarage.shut = () => { if (!Garage.on) return; back = null; disarm(); Garage.finishSwap(); show("garageScreen", false); Garage.close(); shown = ""; camPos.set(0, 0, 0); };
   // openGarage("buggy", onBack, { tab, part, look }) shows that car and jumps straight to a tab/item if given.
   function openGarage(id, onBack, opts) {
     gift = null;

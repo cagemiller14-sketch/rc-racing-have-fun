@@ -9,7 +9,7 @@ const SHOP = {      // price, class (for leagues), how much its parts cost compa
   sct: { price: 0, cls: "dirt", k: 1 }, buggy: { price: 10000, cls: "dirt", k: 1.1 }, stadium: { price: 5000, cls: "dirt", k: 1.2 }, rally: { price: 7500, cls: "dirt", k: 1.3 }, truggy: { price: 4000, cls: "dirt", k: 1.4 }, monster: { price: 8000, cls: "dirt", k: 1.4 }, layerup: { price: 250000, cls: "super", k: 2.5 }, supra: { price: 120000, cls: "drift", k: 2.5 }, jesko: { price: 220000, cls: "super", k: 2.8 }, chiron: { price: 200000, cls: "super", k: 3.0 },
   apollo: { price: 350000, cls: "super", k: 3.6, vip: "$9.99" }, tuatara: { price: 360000, cls: "super", k: 3.6, vip: "$9.99" }, daytona: { price: 340000, cls: "super", k: 3.6, vip: "$8.99" }, p918: { price: 330000, cls: "super", k: 3.6, vip: "$8.99" }, gt3rs: { price: 320000, cls: "super", k: 3.6, vip: "$8.99" }, spyker: { price: 310000, cls: "super", k: 3.5, vip: "$7.99" }, thunder: { price: 300000, cls: "super", k: 3.5, vip: "$6.99" },
   baja: { price: 17000, cls: "dirt", k: 1.8 }, rail: { price: 35000, cls: "dirt", k: 2 }, muscle: { price: 30000, cls: "super", k: 2.3 }, hyper: { price: 50000, cls: "super", k: 2.7 }, formula: { price: 120000, cls: "super", k: 3.1 }, volt: { price: 160000, cls: "super", k: 3.6 }, night: { price: 100000, cls: "super", k: 3.3 },
-  dbug: { price: 13000, cls: "dirt", k: 1.5, crate: "street" }, mdog: { price: 14000, cls: "dirt", k: 1.6 }, tcat: { price: 22000, cls: "dirt", k: 1.8 }, dhop: { price: 18000, cls: "dirt", k: 1.7 }, gghost: { price: 100000, cls: "dirt", k: 2.9 },
+  dbug: { price: 13000, cls: "dirt", k: 1.5, crate: "street" }, mdog: { price: 14000, cls: "dirt", k: 1.6 }, tcat: { price: 22000, cls: "dirt", k: 1.8 }, dhop: { price: 18000, cls: "dirt", k: 1.7 }, falcon: { price: 45000, cls: "dirt", k: 2.2 }, clay: { price: 38000, cls: "dirt", k: 2.1 }, ridge: { price: 20000, cls: "dirt", k: 1.7 }, outlaw: { price: 28000, cls: "dirt", k: 1.9 }, gghost: { price: 100000, cls: "dirt", k: 2.9 },
   slide: { price: 12000, cls: "drift", k: 1.5 }, roadster: { price: 26000, cls: "drift", k: 1.6 }, wagon: { price: 6000, cls: "drift", k: 1.7 }, burnout: { price: 22000, cls: "drift", k: 2 }, hauler: { price: 14000, cls: "drift", k: 1.9 }, ratrod: { price: 16000, cls: "drift", k: 2.1 }, bigrig: { price: 20000, cls: "drift", k: 2.4 }, slayer: { price: 75000, cls: "drift", k: 2.9 }, midnight: { price: 42000, cls: "drift", k: 2.3 }, viking: { price: 150000, cls: "super", k: 3.4 }, turbo: { price: 55000, cls: "drift", k: 2.6 }, copper: { price: 34000, cls: "drift", k: 2.5 }, wedge: { price: 40000, cls: "drift", k: 2.5 },
   fang: { price: 150000, cls: "super", k: 3.4, crate: "elite" }, phantom: { price: 200000, cls: "super", k: 3.5, crate: "legend" },      // crate: not for sale, only a prize in that crate
   rboss: { price: 60000, cls: "dirt", k: 2.8, crate: "pro" },
@@ -61,13 +61,13 @@ function groundFx(id, tire, springs, gnd) {
   return { grip: f[0]*TIRE_TYPES[tire].on[gnd], top: f[1], pull: f[2], h: springs ? 1 + 0.1*(SPRING_H[springs] - SPRING_H[home]) : 1, scrape: rough && springs === "low" };
 }
 // Top speed on paved roads with every part, in MPH, like real RC street cars (the fast ones really do about 100). Dirt cars and cars on dirt are not changed.
-// The seven top cars drive exactly the same on roads (the owner asked for this). More speed also brings more pull, grip and brakes, so the bends can still be driven
-const TOP7 = ["phantom", "apollo", "tuatara", "layerup", "gt3rs", "jesko", "volt"];
-const FAST = { phantom: 100, tuatara: 100, apollo: 100, gt3rs: 100, jesko: 100, volt: 100, layerup: 100, daytona: 96, p918: 96, fang: 95, spyker: 94, thunder: 94, chiron: 94, formula: 92, night: 91, hyper: 82, muscle: 76,
+// The top cars drive exactly the same on roads (the owner asked for this). More speed also brings more pull, grip and brakes, so the bends can still be driven
+const TOPS = ["phantom", "apollo", "tuatara", "layerup", "gt3rs", "jesko", "volt", "p918", "daytona", "spyker", "thunder"];
+const FAST = { phantom: 100, tuatara: 100, apollo: 100, gt3rs: 100, jesko: 100, volt: 100, layerup: 100, daytona: 100, p918: 100, spyker: 100, thunder: 100, fang: 95, chiron: 94, formula: 92, night: 91, hyper: 82, muscle: 76,
   viking: 94, slayer: 78, supra: 78, turbo: 76, midnight: 74, copper: 73, wedge: 73, burnout: 72, roadster: 70, hauler: 68, wagon: 68, slide: 66, ratrod: 66, bigrig: 65 };
 function zip(t, id, gnd, slides) {
   const w = { road: 1, wet: 0.75, slush: 0.4 }[gnd]; if (!w || !FAST[id] || slides || TRACK.kind === "drift") return t;
-  const mine = carById(id).phys, like = TOP7.includes(id) ? carById("phantom").phys : mine; if (like !== mine) for (const k of ["mu", "muOff", "drive", "vMax", "I", "h"]) t[k] *= like[k]/mine[k];
+  const mine = carById(id).phys, like = TOPS.includes(id) ? carById("phantom").phys : mine; if (like !== mine) for (const k of ["mu", "muOff", "drive", "vMax", "I", "h"]) t[k] *= like[k]/mine[k];
   const z = t.zip = 1 + Math.max(0, FAST[id]/(like.vMax*0.0568) - 1)*w, g = 1 + (z - 1)*0.5; t.vMax *= z; t.drive *= z; t.brake *= z; t.mu *= g; t.muOff *= g; return t;
 }
 const SETUPS = {      // one press in the garage: the tires and gearing that suit it, and the best parts you own
