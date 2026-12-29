@@ -19,8 +19,9 @@ const CATALOG = {
   vip_spyker:  { name: "Spyker Platinum (VIP)", cents: 799, grant: { cars: ["spyker"], selectCar: "spyker", cash: 20000 } },
   vip_thunder: { name: "Thunder McCallister #95 (VIP)", cents: 699, grant: { cars: ["thunder"], selectCar: "thunder", cash: 20000 } },
 
-  // VIP Exclusive Dirt Beast Bundle
+  // VIP Exclusive Dirt Beasts
   vip_safari911:{ name: "Safari 911 Turbo Rally Bundle (VIP)", cents: 899, grant: { cars: ["safari911"], selectCar: "safari911", body: 2, ups: 3, cash: 30000 } },
+  vip_g63:      { name: "G63 6x6 Raid Monster SUV (VIP)", cents: 999, grant: { cars: ["g63"], selectCar: "g63", cash: 25000 } },
 
   // Flagship & Classic Car Bundles
   bd_chiron:  { name: "LayerUp Chiron Bundle", cents: 699, grant: { cars: ["chiron"], selectCar: "chiron", cash: 25000 } },
