@@ -3,7 +3,7 @@
 // The player gets it on the main menu. Career.s.story.og = the number of the last present that is in this save, so nobody gets one twice.
 const Present = (() => {
   const TXT = { no: "Only the owner can do this.", gone: "That player is not there anymore.", what: "Pick $1 to $100,000,000.", has: "They already have that car, or it is on its way.", full: "They have 20 presents waiting. Let them open those first." }, MAX = 1e8;
-  let who = [], kind = "money", sure = "", busy = false, at = 0, asking = false;
+  let who = [], kind = "money", sure = "", busy = false, at = 0, asking = false, want = "", then = null;
   const up = id => $(id).classList.contains("show");
   async function call(fn, args = {}) { const r = await mvCall(fn, { p_token: Account.token, ...args }); if (!plainObj(r)) throw new Error("That didn't work. Try again in a minute."); if (r.err) throw new Error(TXT[r.err] || "That didn't work. Try again in a minute."); return r; }
 
@@ -25,11 +25,11 @@ const Present = (() => {
     $("prCar").innerHTML = l.length ? l.map(id => `<option value="${id}">${esc(carById(id).name)} (${SHOP[id].crate ? "crate car" : money(SHOP[id].price)})</option>`).join("") : '<option value="">They have every car</option>'; if (l.includes(had)) $("prCar").value = had;
   }
   async function load() {
-    busy = true; draw(); try { const had = $("prWho").value; who = (await call("rc_gift_who")).who; $("prWho").innerHTML = who.length ? who.map(w => `<option value="${+w.id}">${esc(w.name)}${w.driver && w.driver.toLowerCase() !== w.name.toLowerCase() ? " (driver " + esc(w.driver) + ")" : ""}</option>`).join("") : '<option value="">No other players yet</option>'; if (who.some(w => String(w.id) === had)) $("prWho").value = had; } catch (e) { say(e.message); }
+    busy = true; draw(); try { const had = want || $("prWho").value; want = ""; who = (await call("rc_gift_who")).who; $("prWho").innerHTML = who.length ? who.map(w => `<option value="${+w.id}">${esc(w.name)}${w.driver && w.driver.toLowerCase() !== w.name.toLowerCase() ? " (driver " + esc(w.driver) + ")" : ""}</option>`).join("") : '<option value="">No other players yet</option>'; if (who.some(w => String(w.id) === had)) $("prWho").value = had; } catch (e) { say(e.message); }
     busy = false; cars(); sent(); draw();
   }
-  function shut() { show("present", false); openGarage.gift(null); }
-  function open() { sure = ""; say(""); show("present", true); load(); }
+  function shut() { show("present", false); openGarage.gift(null); const f = then; then = null; if (f) f(); }
+  function open(id, after) { want = id ? String(id) : ""; then = after || null; sure = ""; say(""); show("present", true); load(); }
   async function give() {
     const w = to(), t = what(); if (busy || !w || !t) return; const k = w.id + "|" + t; if (sure !== k) { sure = k; say("Give " + t + " to " + w.name + "? You can't take it back."); draw(); return; }
     busy = true; draw(); say("Sending…", true);
