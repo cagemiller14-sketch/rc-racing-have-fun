@@ -22,6 +22,7 @@ const CATALOG = {
   // VIP Exclusive Dirt Beasts
   vip_safari911:{ name: "Safari 911 Turbo Rally Bundle (VIP)", cents: 899, grant: { cars: ["safari911"], selectCar: "safari911", body: 2, ups: 3, cash: 30000 } },
   vip_g63:      { name: "G63 6x6 Raid Monster SUV (VIP)", cents: 999, grant: { cars: ["g63"], selectCar: "g63", cash: 25000 } },
+  vip_broncor:  { name: "Bronco R Desert Baja SUV (VIP)", cents: 899, grant: { cars: ["broncor"], selectCar: "broncor", cash: 25000 } },
 
   // Flagship & Classic Car Bundles
   bd_chiron:  { name: "LayerUp Chiron Bundle", cents: 699, grant: { cars: ["chiron"], selectCar: "chiron", cash: 25000 } },

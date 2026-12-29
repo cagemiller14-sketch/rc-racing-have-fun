@@ -18,6 +18,7 @@ const Shop = (() => {
 
   const VIP_DIRT = [
     { id: "vip_g63",       car: "g63",       name: "G63 6×6 Raid",           usd: "$9.99", cash: 25000, tag: "6×6 BEAST",  has: ["True 6-wheel armored desert SUV", "Bull bar, snorkel, roof LED rack & 6×6 grip"] },
+    { id: "vip_broncor",   car: "broncor",   name: "Bronco R Desert",        usd: "$8.99", cash: 25000, tag: "BAJA 1000",  has: ["Widebody Baja desert race SUV", "Glowing halo LEDs, roof bar & rear spare rack"] },
     { id: "vip_safari911", car: "safari911", name: "Safari 911 Rally Bundle", usd: "$8.99", cash: 30000, tag: "VIP BUNDLE", has: ["Lifted Safari 911 + Metallic finish", "+ 3 instant part upgrades & roof spare"] },
   ];
 
