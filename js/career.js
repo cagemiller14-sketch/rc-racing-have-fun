@@ -63,7 +63,7 @@ function groundFx(id, tire, springs, gnd) {
 // Top speed on paved roads with every part, in MPH (hypercars 65–75, next tier 50–64). Dirt cars and cars on dirt are not changed.
 // Top hypercars share crisp road handling, with Daytona SP3 and 918 Platinum included. More speed also brings more pull, grip and brakes, so the bends can still be driven
 const TOPS = ["phantom", "apollo", "tuatara", "layerup", "gt3rs", "jesko", "volt", "p918", "daytona", "spyker", "thunder"];
-const FAST = { tuatara: 75, apollo: 74, phantom: 73, jesko: 73, daytona: 72, p918: 71, gt3rs: 70, layerup: 70, volt: 69, chiron: 69, spyker: 68, thunder: 67, fang: 66, viking: 66, hyper: 65,
+const FAST = { tuatara: 75, apollo: 74, gt3rs: 73, phantom: 72, jesko: 72, daytona: 71, p918: 70, layerup: 70, volt: 69, chiron: 69, spyker: 68, thunder: 67, fang: 66, viking: 66, hyper: 65,
   formula: 64, night: 62, slayer: 61, supra: 60, muscle: 59, turbo: 58, midnight: 57, copper: 56, wedge: 56, burnout: 55, roadster: 54, hauler: 52, wagon: 52, slide: 51, ratrod: 51, bigrig: 50 };
 function zip(t, id, gnd, slides) {
   const w = { road: 1, wet: 0.75, slush: 0.4 }[gnd]; if (!w || !FAST[id] || slides || TRACK.kind === "drift") return t;
