@@ -255,6 +255,34 @@ const Career = (() => {
   // ev: { id, name, track: TRACKS id, laps, type: "race"|"duel"|"clock"|"knock"|"jump"|"drift", wx: "clear"|"rain"|"snow"|"night", prize, first (bonus for the first win), car (force one owned car),
   //       rivals: [{ name, color, car, skill 0..3, look, boss }], goal (seconds or points, for clock/jump/drift), done(res) called when the player presses Continue, back() called when they leave }
   let ev = null, before = null, watch = null, res = null;
+  // pick same-class cars at the player's race level/tier so Career rivals aren't all identical clones
+  function sameTierCars(carId) {
+    const cls = SHOP[carId] && SHOP[carId].cls || "dirt", k0 = SHOP[carId] && SHOP[carId].k || 1;
+    return Object.keys(SHOP).filter(id => exists(id) && SHOP[id].cls === cls && id !== carId).sort((a, b) => Math.abs(SHOP[a].k - k0) - Math.abs(SHOP[b].k - k0)).slice(0, 8);
+  }
+  // give every Career rival distinct paint, rims, underglow, stripes & finish (never cloning the player's exact look)
+  function rivalLook(seed, base, mine, boss) {
+    let h = 2166136261; for (const ch of String(seed)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    const pick = n => { h = Math.imul(h ^ (h >>> 15), 2246822507) + 3266489917 | 0; return ((h >>> 0) % n); };
+    const diff = (max, avoid, min = 1) => { let v = min + pick(max - min + 1); if (v === avoid) v = min + ((v - min + 1) % (max - min + 1)); return v; };
+    const ml = mine || {}, out = { ...(base || {}) };
+    if (!out.wheels) out.wheels = diff(15, ml.wheels | 0, 1);
+    if (!out.glow) out.glow = pick(5) > 0 ? diff(9, ml.glow | 0, 1) : 0;      // 80% of rivals rock neon underglow
+    if (!boss) {
+      if (!out.main) out.main = diff(COLORS.length, ml.main | 0, 1);
+      if (!out.trim) out.trim = diff(COLORS.length, ml.trim | 0, 1);
+      if (!out.body) out.body = pick(6);
+      if (!out.stripe) out.stripe = pick(7);
+      if (!out.wing) out.wing = pick(3);
+      if (!out.paint && pick(10) < 5) {
+        const cool = [1, 2, 3, 4, 5, 6, 7, 8, 19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 30];
+        let p = cool[pick(cool.length)]; if (p === (ml.paint | 0)) p = cool[(cool.indexOf(p) + 1) % cool.length];
+        out.paint = p;
+      }
+      if (!out.kit && pick(10) < 3) out.kit = [19, 20, 22][pick(3)];
+    }
+    return out;
+  }
   function start(e) {
     const k = TRACKS.findIndex(t => t.id === e.track); if (k < 0) { console.error("no such track", e.track); return false; }
     const id = e.car && has(e.car) ? e.car : s.car; if (!exists(id)) return false;
@@ -266,7 +294,14 @@ const Career = (() => {
     best = recordOf(); ghost = null; applyCarPhysics();
     for (const q of [...others.keys()]) if (others.get(q).bot) others.delete(q);
     botLevel = (e.rivals || []).length ? "career" : null;
-    (e.rivals || []).slice(0, 7).forEach((r, i) => others.set("bot" + i, { bot: true, lvl: botSkill(r.skill ?? 1), pace: 1, name: r.name, color: r.color || BOT_COLORS[i % BOT_COLORS.length], car: exists(r.car) ? r.car : "buggy", look: r.look, boss: !!r.boss, x: null }));
+    const peers = sameTierCars(id);
+    (e.rivals || []).slice(0, 7).forEach((r, i) => {
+      let rCar = exists(r.car) ? r.car : "buggy";
+      if (!r.boss && rCar === id && peers.length && i % 2 === 0) rCar = peers[(i + k) % peers.length];
+      const look = rivalLook((e.id || "ev") + ":" + r.name + ":" + i, r.look, me.look, !!r.boss);
+      const col = r.color && r.color !== me.color ? r.color : COLORS[(look.main ? look.main - 1 : i) % COLORS.length];
+      others.set("bot" + i, { bot: true, lvl: botSkill(r.skill ?? 1), pace: 1, name: r.name, color: col, car: rCar, look, boss: !!r.boss, x: null });
+    });
     watch = { clean: 0, dirty: false, jumps: 0, crashes: 0, bestLap: 0 };
     hostStart(); emit("career", { why: "start", ev }); return true;
   }
@@ -372,7 +407,7 @@ const Career = (() => {
   function openCrates(k) {      // every key you have for this crate, with the same chances as one by one
     const got = []; quiet = true; try { while (got.length < 5000) { const g = openCrate(k); if (!g) break; got.push(g); } } finally { quiet = false; if (got.length) save(); } return got;
   }
-  return { tuned, crateKeys, buyKey, raceMoney, grantPaidCash, maxOutCar, grantUps, grantBundle, nextUps, prizes, openCrate, openCrates, get s() { return s; }, get moved() { return moved; }, KEY, OLD_KEY, hasReward, hasPaint, hasKit, stepOpen, stepWhere, special, reward, wear, refPhys, stock, fits, fitWord, fitSprings, setUpNeeds, cutOf, get ev() { return ev; }, get res() { return res; }, get watch() { return watch; }, save, has, exists, mine, earn, pay, partPrice, buyCar, giveCar, buyPart, fitPart, worn, setUp, setupIs, quick, setQuick, quickOn, quickTick, kindOf, buyTire, buyLook, ground, tune, phys, stats, start, finish, retry, stop, quit, next, reset() { s = fresh(); save(); }, clean };
+  return { tuned, sameTierCars, crateKeys, buyKey, raceMoney, grantPaidCash, maxOutCar, grantUps, grantBundle, nextUps, prizes, openCrate, openCrates, get s() { return s; }, get moved() { return moved; }, KEY, OLD_KEY, hasReward, hasPaint, hasKit, stepOpen, stepWhere, special, reward, wear, refPhys, stock, fits, fitWord, fitSprings, setUpNeeds, cutOf, get ev() { return ev; }, get res() { return res; }, get watch() { return watch; }, save, has, exists, mine, earn, pay, partPrice, buyCar, giveCar, buyPart, fitPart, worn, setUp, setupIs, quick, setQuick, quickOn, quickTick, kindOf, buyTire, buyLook, ground, tune, phys, stats, start, finish, retry, stop, quit, next, reset() { s = fresh(); save(); }, clean };
 })();
 const money = n => "$" + Math.round(n).toLocaleString("en-US");
 function careerSummary(c) { c = Career.clean(typeof c === "string" ? JSON.parse(c) : c); return { money: c.money, cars: Object.keys(c.cars).length }; }      // js/save.js shows this before a save is replaced

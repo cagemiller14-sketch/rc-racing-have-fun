@@ -59,8 +59,9 @@ const Leagues = (() => {
   function race(car) {
     const d = data(car), run = d.run; if (!run || run.over || !Career.has(car)) return;
     const c = CUPS.find(q => q.id === run.cup), rd = run.rounds[run.n], rnd2 = seededRandom(car + c.id + run.n), drift = SHOP[car].cls === "drift";
+    const peers = Career.sameTierCars ? Career.sameTierCars(car) : [];
     Career.start({ id: "cup_" + car + "_" + c.id + "_" + run.n, name: c.name, cup: { car, id: c.id, n: run.n }, car, cap: c.cap, ref: c.ref, track: rd.track, wx: rd.wx, laps: c.laps, type: drift ? "drift" : "race", prize: Math.round(c.pay*k(car)/10)*10,
-      rivals: drift ? [] : run.rivals.map((r, j) => ({ name: r.name, color: r.color, car, skill: c.skill, ratio: c.ratio[j] + (rnd2() - 0.5)*0.03 })),       // everybody drives the same car. A little good or bad luck every race
+      rivals: drift ? [] : run.rivals.map((r, j) => ({ name: r.name, color: r.color, car: peers.length && j !== 1 ? peers[(j + run.n) % peers.length] : car, skill: c.skill, ratio: c.ratio[j] + (rnd2() - 0.5)*0.03 })),       // mix of same-tier rival cars with custom paints, rims & underglow
       done() { screen(car, "table"); }, back() { screen(car, "table"); } });
   }
   // the points are written down as soon as the result is known, so closing the game can't lose them
