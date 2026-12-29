@@ -71,7 +71,7 @@ const trackSvg = (() => {
 
 // ---------- car, color, track ----------
 const sw = $("swatches");
-const COLOR_NAMES = ["Red", "Blue", "Yellow", "Green", "Purple", "Pink", "Orange", "White", "Black"];
+const COLOR_NAMES = ["Red", "Blue", "Yellow", "Green", "Purple", "Pink", "Orange", "White", "Black", "Electric Cyan", "Acid Lime", "Crimson", "24K Gold", "Platinum", "Midnight Navy", "Emerald", "Rose Gold", "Mint Ice"];
 me.color = lsGet("rc_color") || COLORS[(Math.random()*FIRST_COLORS)|0];
 if (!COLORS.includes(me.color)) me.color = COLORS[0];
 function recolorMine() { if (myMesh) { myMesh.dispose(); myMesh = null; } if (ghostMesh) { ghostMesh.dispose(); ghostMesh = null; } }

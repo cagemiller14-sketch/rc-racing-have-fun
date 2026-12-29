@@ -65,10 +65,11 @@ const SETUPS = {      // one press in the garage: the tires and gearing that sui
 };
 const bestFor = id => { const c = SHOP[id].cls; return "Best for " + (c === "drift" ? "drifting" : c === "dirt" || id === "baja" || id === "rail" ? "dirt racing" : "street racing"); };
 const LOOKS = {      // never changes how the car drives. index = the number given to makeCar's `look`
-  wheels: { name: "Wheels", price: [0, 250, 400, 700, null, null, null, null, null], lv: ["Stock", "Style 1", "Style 2", "Style 3", "Red Line", "Blue Ice", "Night Glow", "Purple Blade", "Molten"] },      // null: not for sale, only from a crate
-  body: { name: "Paint", price: [0, 300, 500, 800], lv: ["Stock", "Style 1", "Style 2", "Style 3"] },
+  wheels: { name: "Wheels", price: [0, 250, 400, 700, null, null, null, null, null, 550, 750, 850, 900, 950, 1100, 1200], lv: ["Stock", "Style 1", "Style 2", "Style 3", "Red Line", "Blue Ice", "Night Glow", "Purple Blade", "Molten", "Chrome Star", "Cyan Drift", "Gold Mesh", "Crimson Dish", "Acid Blade", "Platinum Aero", "USA Star"] },      // null: not for sale, only from a crate
+  body: { name: "Paint", price: [0, 300, 500, 800, 1200, 1500], lv: ["Stock", "Style 1", "Style 2", "Style 3", "Chrome", "Pearlescent"] },
   wing: { name: "Wing", price: [0, 350, 600], lv: ["Stock", "Sport", "Big"] },
-  stripe: { name: "Stripes", price: [0, 150, 250, 350], lv: ["None", "One", "Two", "Flames"] },
+  stripe: { name: "Stripes", price: [0, 150, 250, 350, 450, 600, 650], lv: ["None", "One", "Two", "Flames", "Center", "USA", "Cyber"] },
+  glow: { name: "Underglow", price: [0, 350, 350, 350, 400, 400, 450, 450, 600, 900], lv: ["None", "Ice Cyan", "Neon Pink", "Acid Lime", "Solar Gold", "Crimson Fire", "Hyper Violet", "Arctic White", "USA Glow", "Rainbow"] },
 };
 const PAY = [1, 0.62, 0.45, 0.32, 0.26, 0.22, 0.2, 0.2];      // share of the prize for each place: even last place pays
 const START_MONEY = 500, AGAIN = [1, 0.25, 0.1];      // a race you already won pays a quarter once, and then a tenth
@@ -83,7 +84,7 @@ const SPECIAL_FX = 0.6;      // steps
 // `spin` is the prize wheel in order: [prize, chance out of 1000, ...]. The chances add up to 1000 and the crate page shows them. `sub`: money instead of a prize you already have. `goal`: a bonus every n crates opened
 const CRATE_CAR = "wedge", CRATE_CAR_PAY = 5000, CRATE_COLOR = { phantom: "#8a3df0", fang: "#1fae5a", rboss: "#f08a1f", dbug: "#f2c418" };      // `car` in CRATES: a crate with its own car
 // paint jobs that only come out of a crate (look.paint, after the 18 of the story bosses; drawn in js/cars.js). They fit every car
-const CRATE_PAINT = { 19: { name: "Black Gold", crate: "pro" }, 20: { name: "Color Shift", crate: "champ" }, 21: { name: "Purple Venom", crate: "elite" }, 22: { name: "Lava Core", crate: "legend" }, 23: { name: "24K Gold Chrome", shop: 1 } }, PAINT_MAX = 23;
+const CRATE_PAINT = { 19: { name: "Black Gold", crate: "pro" }, 20: { name: "Color Shift", crate: "champ" }, 21: { name: "Purple Venom", crate: "elite" }, 22: { name: "Lava Core", crate: "legend" }, 23: { name: "24K Gold Chrome", shop: 1 }, 24: { name: "Stars & Stripes", free: 1 }, 25: { name: "Miami Vice", free: 1 }, 26: { name: "Gulf Heritage", free: 1 }, 27: { name: "Emerald Gold", free: 1 }, 28: { name: "Cyber Grid", free: 1 }, 29: { name: "Sakura Drift", free: 1 }, 30: { name: "Stealth Carbon", free: 1 } }, PAINT_MAX = 30;
 const CRATES = {
   street: { name: "Street Crate", key: "Street Key", wins: 5, was: [3, 3], free: 1, wheel: 4, sub: 250, car: "dbug", carPay: 1000, goal: { n: 50, key: "pro" }, spin: [["cash", 140, 100], ["look", 130], ["cash", 250, 200], ["wheel", 100], ["cash", 220, 400], ["key", 69], ["cash", 81, 800], ["car", 10]] },
   pro: { name: "Pro Crate", key: "Pro Key", wins: 20, was: [10, 15], free: 0, wheel: 5, paint: 19, sub: 900, car: "rboss", goal: { n: 20, key: "champ" }, spin: [["cash", 271, 400], ["tire", 80], ["cash", 240, 700], ["wheel", 100], ["cash", 120, 1200], ["up", 60, 1], ["key", 50], ["cash", 37, 2500], ["paint", 40], ["car", 2]] },
@@ -99,7 +100,7 @@ const Career = (() => {
   const KEY = "rc_career2", OLD_KEY = "rc_career", clampI = (v, lo, hi, d) => Number.isFinite(+v) ? Math.max(lo, Math.min(hi, Math.round(+v))) : d, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   // parts = the best level you own. fit = a lower level you put back on; a part that is not in fit has its best level on the car
   const worn = c => Object.fromEntries(PARTS.map(p => [p.id, Math.min(c.parts[p.id], c.fit[p.id] ?? PART_MAX)]));
-  const newCar = id => ({ parts: Object.fromEntries(PARTS.map(p => [p.id, 0])), fit: {}, gear: 0.5, tire: homeTire(id), tires: [homeTire(id)], springs: homeSprings(id), springSets: [homeSprings(id)], useParts: true, color: COLORS[0], look: { wheels: 0, body: 0, wing: 0, stripe: 0, paint: 0, kit: 0 }, looks: { wheels: [0], body: [0], wing: [0], stripe: [0] } });
+  const newCar = id => ({ parts: Object.fromEntries(PARTS.map(p => [p.id, 0])), fit: {}, gear: 0.5, tire: homeTire(id), tires: [homeTire(id)], springs: homeSprings(id), springSets: [homeSprings(id)], useParts: true, color: COLORS[0], look: { wheels: 0, body: 0, wing: 0, stripe: 0, glow: 0, paint: 0, kit: 0 }, looks: { wheels: [0], body: [0], wing: [0], stripe: [0], glow: [0] } });
   // w: career wins, n: opened, b: bonus keys, g: 1 when its wheels are won, p: 1 when its paint job is won, sum: money it gave. Saves from before the prize wheel got the wheels with their first crate
   const crateSave = q => { const each = (o, max, f) => Object.fromEntries(Object.keys(CRATES).map(k => [k, clampI(plain(o)[k], 0, max, f ? f(k) : 0)])), n = each(q.n, 1e6), w = clampI(q.w, 0, 1e6, 0), b = each(q.b, 1e6);
     if (q.v !== 3) for (const k in CRATES) if (CRATES[k].was) b[k] += Math.floor(w/CRATES[k].was[q.v === 2 ? 1 : 0]) - Math.floor(w/CRATES[k].wins);      // keys took fewer wins before (`was`, in saves of version 1 and 2): the ones already earned stay
@@ -143,7 +144,7 @@ const Career = (() => {
     let maxGot = d.story && d.story.s2 ? 8 : 0;
     for (let i = 1; i < REWARDS.length; i++) if (plain(r.got)["c" + i] || d.done["c" + i + "-b"] && d.done["c" + i + "-b"].won) maxGot = Math.max(maxGot, i);
     for (let i = 1; i <= maxGot; i++) d.got["c" + i] = 1;
-    for (const id in d.cars) for (const k of ["paint", "kit"]) { const n = d.cars[id].look[k], q = CRATE_PAINT[n]; if (n && !(q ? (q.shop ? (d.story.vip_pass || d.story.gold_paint) : d.crate.p[q.crate]) : d.got["c" + n])) d.cars[id].look[k] = 0; }
+    for (const id in d.cars) for (const k of ["paint", "kit"]) { const n = d.cars[id].look[k], q = CRATE_PAINT[n]; if (n && !(q ? (q.free ? true : q.shop ? (d.story.vip_pass || d.story.gold_paint) : d.crate.p[q.crate]) : d.got["c" + n])) d.cars[id].look[k] = 0; }
     for (const k in d.stats) d.stats[k] = clampI(plain(r.stats)[k], 0, 9999999, 0);
     return d;
   }
@@ -167,7 +168,7 @@ const Career = (() => {
     for (let k = n + 1; k < REWARDS.length; k++) if (s.got["c" + k] || beat("c" + k + "-b")) return true;
     return false;
   }
-  const hasPaint = n => CRATE_PAINT[n] ? (CRATE_PAINT[n].shop ? !!(s.story && (s.story.vip_pass || s.story.gold_paint)) : !!s.crate.p[CRATE_PAINT[n].crate]) : hasReward(n);
+  const hasPaint = n => CRATE_PAINT[n] ? (CRATE_PAINT[n].free ? true : CRATE_PAINT[n].shop ? !!(s.story && (s.story.vip_pass || s.story.gold_paint)) : !!s.crate.p[CRATE_PAINT[n].crate]) : hasReward(n);
   const stepOpen = lv => lv < 4 || hasReward(18) || (lv === 4 ? hasReward(5) || !!s.story.s2 : hasReward(10)), stepWhere = lv => "chapter " + (lv === 4 ? 6 : 11);
   // the special part of a chapter, for one kind of part: { n, name } or null
   const special = part => { const n = REWARDS.findIndex(q => q && q.part === part); return n > 0 && hasReward(n) ? { n, name: REWARDS[n].name } : null; };
