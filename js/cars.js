@@ -1497,13 +1497,13 @@ const CarKit = (() => {
       BUILD.street(k, { d: { xF: 2.68, xR: -2.68, mid: 1.46, r: 0.06, crease: 0.03, creaseY: 1.82, capB: 0.05, tl: 0.06, tt: 0.05, front: { rx: 0.06, ry: 0.04, rw: 0.06, rb: 0.04 }, rear: { rx: 0.05, ry: 0.04, rw: 0.05, rb: 0.04 }, q: f => sstep(0.45, 0.88, f), arches: [{ x: 1.76, y: 1.04, rx: 1.08, ry: 1.02, fl: 0.26, fw: 0.24 }, { x: -1.78, y: 1.04, rx: 1.08, ry: 1.02, fl: 0.26, fw: 0.24 }], bump: (x, z) => x < -0.54 && x > -1.76 && Math.abs(z) < 0.82 ? -0.62 : 0 },
         w: [[-2.68, 1.06], [-1.78, 1.08], [0.95, 1.06], [1.22, 0.94], [2.68, 0.88]], ys: [[-2.68, 1.94], [-0.66, 1.94], [-0.52, 1.28], [0.74, 1.28], [0.94, 1.96], [2.68, 1.9]], yc: [[-2.68, 1.9], [-0.66, 1.9], [-0.52, 1.24], [0.74, 1.24], [0.94, 2.0], [2.68, 1.92]], b: [[-2.68, 1.28], [-0.7, 1.04], [0.9, 1.04], [2.68, 1.28]], fl: [0.26, 0.26], tall: 1, tw: 0.48,
         P: [], cw: [], c: null, win: [], pipes: [], plY: 1.44 });
-      // properly raked (+0.40 rad backward!) toxic-lime Jeep windshield frame with flush dark glass inside + A-pillar mirrors!
-      tr.add(cyl([0.96, 1.96, -0.96], [0.96, 1.96, 0.96], 0.055, 8), lm);
-      tr.add(cyl([0.96, 1.96, 0.96], [0.58, 2.86, 0.94], 0.058, 8), { ...lm, mir: true });
-      tr.add(cyl([0.58, 2.86, -0.96], [0.58, 2.86, 0.96], 0.058, 8), lm);
+      // properly raked (+0.40 rad backward!) painted Jeep windshield frame (takes all Paint Jobs & Colors!) with flush dark glass inside + A-pillar mirrors!
+      addPaint(pa, A, cyl([0.96, 1.96, -0.96], [0.96, 1.96, 0.96], 0.055, 8));
+      addPaint(pa, A, cyl([0.96, 1.96, 0.96], [0.58, 2.86, 0.94], 0.058, 8), null, true);
+      addPaint(pa, A, cyl([0.58, 2.86, -0.96], [0.58, 2.86, 0.96], 0.058, 8));
       tr.add(cbox(0.03, 0.86, 1.8, 0.01, null, 0), { m: T(0.77, 2.41, 0, 0, 0, 0.4), ...gl });
       tr.add(cbox(0.08, 0.17, 0.24, 0.02, null, D), { m: T(0.84, 2.18, 1.16), ...dk, mir: true });
-      // iconic Jeep matte-black 7-slot grille + large glowing white round halo LED headlights + all-lime 392 hood scoop + hood latches
+      // iconic Jeep matte-black 7-slot grille + large glowing white round halo LED headlights + painted 392 hood scoop + hood latches
       tr.add(cbox(0.04, 0.48, 1.56, 0.02, null, D), { m: T(2.68, 1.66, 0), ...dk });
       for (let i = -3; i <= 3; i++) tr.add(cbox(0.03, 0.36, 0.082, 0.01, null, 0), { m: T(2.705, 1.66, i*0.132), c: 0x07080a, k: "satin" });
       for (const z of [0.64]) {
@@ -1511,7 +1511,7 @@ const CarKit = (() => {
         tr.add(ring, { m: T(2.715, 1.66, z), ...LM, mir: true });
         tr.add(new THREE.CircleGeometry(0.125, 16).rotateY(Math.PI/2), { m: T(2.71, 1.66, z), c: 0x10141c, k: "glass", mir: true });
       }
-      tr.add(cbox(0.84, 0.11, 0.66, 0.035, null, D), { m: T(1.74, 2.0, 0), ...lm });
+      addPaint(pa, A, cbox(0.84, 0.11, 0.66, 0.035, null, D), T(1.74, 2.0, 0));
       tr.add(cbox(0.12, 0.08, 0.46, 0.015, null, 0), { m: T(2.14, 2.0, 0), ...dk });
       tr.add(cbox(0.16, 0.06, 0.06, 0.01, null, 0), { m: T(2.4, 1.92, 0.84), ...dk, mir: true });
       // amber fender corner DRL strips + rock-slider side rails (clean unbroken flares built directly by BUILD.street arches!)
