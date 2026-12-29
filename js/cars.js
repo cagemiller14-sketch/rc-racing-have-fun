@@ -1890,36 +1890,29 @@ const CarKit = (() => {
       else if (s === "xp918") { const g = c.createLinearGradient(-3.5, 0, 3.5, 0); g.addColorStop(0, main || "#c8d0da"); g.addColorStop(0.48, main ? mate(main) : "#f6f9fc"); g.addColorStop(1, main || "#d2dae4"); c.fillStyle = g; c.fillRect(-9, -9, 18, 18); const ac = trim || "#c4ff1a", dk = "#15181e"; if (top && trim) { for (const q of [-1, 1]) poly([[2.9, q*0.14], [1.1, q*0.16], [1.1, q*0.21], [2.9, q*0.19]], ac); } else if (!top) { poly([[9, -0.44], [-9, -0.44], [-9, 0], [9, 0]], dk); poly([[9, -0.48], [0.8, -0.48], [-0.8, -0.52], [-9, -0.52], [-9, -0.46], [-0.8, -0.46], [0.8, -0.43], [9, -0.43]], ac); poly([[-0.85, -1.0], [-0.35, -0.5], [0.25, -0.5], [-0.25, -1.0]], dk); } }
       else if (s === "xtuatara") { const g = c.createLinearGradient(-3.5, 0, 3.5, 0); g.addColorStop(0, main || "#e8edf4"); g.addColorStop(0.5, main ? mate(main) : "#ffffff"); g.addColorStop(1, main || "#eef2f7"); c.fillStyle = g; c.fillRect(-9, -9, 18, 18); const dk = "#12151c"; if (top && trim) { for (const q of [-1, 1]) poly([[3.0, q*0.22], [1.0, q*0.46], [-2.5, q*0.4], [-2.5, q*0.44], [1.0, q*0.5], [3.0, q*0.26]], trim); } else if (!top) { poly([[9, -0.44], [-9, -0.44], [-9, 0], [9, 0]], dk); if (trim) poly([[9, -0.49], [-9, -0.49], [-9, -0.44], [9, -0.44]], trim); } }
       else if (s === "xdaytona") { c.fillStyle = main || "#d8141c"; c.fillRect(-9, -9, 18, 18); const dk = "#14161a"; if (top && trim) { poly([[3.0, -0.14], [-3.0, -0.14], [-3.0, 0.14], [3.0, 0.14]], trim); } else if (!top) { poly([[9, -0.44], [-9, -0.44], [-9, 0], [9, 0]], dk); if (trim) poly([[9, -0.49], [-9, -0.49], [-9, -0.44], [9, -0.44]], trim); poly([[-0.85, -0.96], [-0.3, -0.48], [0.35, -0.48], [-0.2, -0.96]], main ? shade(0.75) : "#a40d14"); } }
-      else if (s === "xthunder") { c.fillStyle = main || "#d81418"; c.fillRect(-9, -9, 18, 18); const y1 = trim || "#ffe21a", o1 = trim ? mate(trim) : "#ff6a00", r1 = "#c8120c"; if (top) {
-        // HUGE dramatic Cars 1 sweeping lightning bolt across the entire hood (black outline -> red-orange flame -> electric yellow -> hot white-gold core!)
-        const hg = c.createLinearGradient(2.96, -0.78, 1.02, 0.78); hg.addColorStop(0, "#fff880"); hg.addColorStop(0.28, y1); hg.addColorStop(0.64, o1); hg.addColorStop(0.9, "#e6220a"); hg.addColorStop(1, r1);
-        poly([[2.96, -0.74], [2.16, -0.06], [2.42, 0.22], [1.66, 0.80], [1.86, 0.30], [1.02, 0.82], [1.84, -0.08], [1.56, -0.34], [2.32, -0.84], [2.10, -0.34]], "#14161b");
-        poly([[2.84, -0.64], [2.16, -0.10], [2.36, 0.14], [1.72, 0.68], [1.90, 0.23], [1.16, 0.70], [1.84, -0.04], [1.62, -0.28], [2.24, -0.72], [2.06, -0.28]], hg);
-        poly([[2.66, -0.50], [2.14, -0.12], [2.26, 0.04], [1.80, 0.44], [1.92, 0.14], [1.44, 0.46], [1.86, -0.02], [1.72, -0.18], [2.14, -0.50], [2.04, -0.22]], "#fff68a");
-        // classic Cars 1 hood sponsor emblem ("RUSH-EZE" oval racing badge) + NASCAR hood louvers + rear trunk sponsor
-        c.save(); c.translate(2.02, 0); c.rotate(-Math.PI/2);
-        c.fillStyle = "#14161b"; c.beginPath(); c.ellipse(0, 0, 0.56, 0.25, 0, 0, 7); c.fill();
-        c.fillStyle = "#ffffff"; c.beginPath(); c.ellipse(0, 0, 0.52, 0.215, 0, 0, 7); c.fill();
-        c.fillStyle = "#d81418"; c.beginPath(); c.ellipse(0, 0, 0.47, 0.175, 0, 0, 7); c.fill();
-        c.restore();
-        text(2.02, 0, 0.175, "RUSH-EZE", "#ffe21a", { rot: -Math.PI/2, st: "#14161b", lw: 20, sk: 1 });
-        for (const q of [-1, 1]) poly([[1.58, q*0.72], [1.20, q*0.78], [1.24, q*0.94], [1.60, q*0.88]], "#181a20");
-        poly([[-2.18, -1.16], [-2.58, -1.16], [-2.58, 1.16], [-2.18, 1.16]], main || "#d81418");
-        poly([[-2.22, -0.92], [-2.34, -0.92], [-2.34, 0.92], [-2.22, 0.92]], y1);
-        text(-1.82, 0, 0.16, "RUSH-EZE", "#ffffff", { rot: Math.PI/2, st: "#14161b", lw: 18, sk: 1 });
-      } else {
-        // HUGE bold Cars 1 side lightning bolt sweeping full-length from front fender to rear haunch with fierce licking flame tips & electric core!
-        const g = c.createLinearGradient(2.68, 0, -2.56, 0); g.addColorStop(0, "#fff880"); g.addColorStop(0.24, y1); g.addColorStop(0.58, o1); g.addColorStop(0.86, "#e6220a"); g.addColorStop(1, r1);
-        poly([[2.68, -0.76], [1.34, -1.32], [1.54, -0.94], [-0.08, -1.32], [0.22, -0.94], [-2.56, -1.36], [-0.94, -0.76], [-1.32, -0.62], [0.54, -0.66], [0.20, -0.44], [2.68, -0.44]], "#14161b");
-        poly([[2.56, -0.71], [1.38, -1.23], [1.56, -0.90], [-0.02, -1.23], [0.24, -0.90], [-2.36, -1.27], [-0.84, -0.78], [-1.18, -0.66], [0.56, -0.69], [0.28, -0.50], [2.56, -0.50]], g);
-        poly([[2.22, -0.66], [1.46, -1.04], [1.60, -0.84], [0.52, -1.05], [0.72, -0.84], [-1.12, -1.06], [-0.28, -0.76], [0.92, -0.70], [2.22, -0.57]], "#fff89c");
-        poly([[9, -0.32], [-9, -0.32], [-9, 0], [9, 0]], "#14161b");
-        // classic Cars 1 NASCAR contingency sponsor decals stacked cleanly behind the front wheel arch + rear quarter logos
-        const spn = [[0.92, 1.08, "VOLTIK", "#ffe21a", "#14161b"], [0.92, 0.92, "TORQ", "#ffffff", "#d81418"], [0.92, 0.76, "APEX OIL", "#1978ff", "#ffffff"], [0.62, 1.08, "GRIP-T", "#ff6e00", "#14161b"], [0.62, 0.92, "NITRO+", "#14161b", "#ffe21a"], [0.62, 0.76, "OCTANE", "#ffffff", "#14161b"]];
-        for (const [sx, sy, st, sb, sf] of spn) patch(sx, -sy, 0.082, st, sb, sf, flip);
-        patch(-1.76, -0.98, 0.115, "RUSH-EZE", "#14161b", "#ffe21a", flip);
-        patch(-1.96, -0.62, 0.085, "SPEEDYEAR", "#ffe21a", "#14161b", flip);
-      } }
+      else if (s === "xthunder") { c.fillStyle = main || "#d81418"; c.fillRect(-9, -9, 18, 18); const y1 = trim || "#ffd81a", o1 = trim ? mate(trim) : "#ff6a00", r1 = "#d61c0c";
+        const bolt = (pts, grad) => { c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fillStyle = grad; c.fill(); c.strokeStyle = "#14161b"; c.lineWidth = 0.045; c.lineJoin = "miter"; c.stroke(); };
+        if (top) {
+          // clean, sharp 6-point motorsport lightning bolt on the hood (no cheesy zig-zag clutter!)
+          const hg = c.createLinearGradient(2.90, -0.2, 1.14, 0.35); hg.addColorStop(0, y1); hg.addColorStop(0.58, o1); hg.addColorStop(1, r1);
+          bolt([[2.90, -0.16], [1.86, 0.56], [2.02, 0.10], [1.14, 0.34], [2.16, -0.46], [2.00, 0.00]], hg);
+          // sleek hood sponsor wordmark + NASCAR hood louvers + rear trunk sponsor
+          text(2.46, 0, 0.145, "RUSH-EZE", "#ffffff", { rot: -Math.PI/2, st: "#14161b", lw: 16, sk: 1 });
+          for (const q of [-1, 1]) poly([[1.58, q*0.72], [1.20, q*0.78], [1.24, q*0.94], [1.60, q*0.88]], "#181a20");
+          poly([[-2.18, -1.16], [-2.58, -1.16], [-2.58, 1.16], [-2.18, 1.16]], main || "#d81418");
+          poly([[-2.22, -0.92], [-2.34, -0.92], [-2.34, 0.92], [-2.22, 0.92]], y1);
+          text(-1.82, 0, 0.15, "RUSH-EZE", "#ffffff", { rot: Math.PI/2, st: "#14161b", lw: 16, sk: 1 });
+        } else {
+          // sleek, razor-sharp horizontal 6-point Cars 1 lightning bolt sweeping cleanly from front fender to rear quarter
+          const g = c.createLinearGradient(2.50, 0, -2.36, 0); g.addColorStop(0, y1); g.addColorStop(0.55, o1); g.addColorStop(1, r1);
+          bolt([[2.50, -0.62], [0.54, -1.18], [0.80, -0.82], [-2.36, -1.16], [-0.34, -0.56], [-0.62, -0.88]], g);
+          poly([[9, -0.32], [-9, -0.32], [-9, 0], [9, 0]], "#14161b");
+          // crisp motorsport contingency sponsor decals behind the front wheel arch + rear quarter logos
+          const spn = [[0.96, 1.08, "VOLTIK", "#ffd81a", "#14161b"], [0.96, 0.92, "TORQ", "#ffffff", "#d81418"], [0.96, 0.76, "APEX OIL", "#1978ff", "#ffffff"], [0.66, 1.08, "GRIP-T", "#ff6a00", "#14161b"], [0.66, 0.92, "NITRO+", "#14161b", "#ffd81a"], [0.66, 0.76, "OCTANE", "#ffffff", "#14161b"]];
+          for (const [sx, sy, st, sb, sf] of spn) patch(sx, -sy, 0.078, st, sb, sf, flip);
+          patch(-1.76, -0.96, 0.105, "RUSH-EZE", "#14161b", "#ffd81a", flip);
+          patch(-1.96, -0.62, 0.08, "SPEEDYEAR", "#ffd81a", "#14161b", flip);
+        } }
       else if (s === "xgt3rs") { c.fillStyle = main || "#e6ecf2"; c.fillRect(-9, -9, 18, 18); const rd = trim || "#e01e2b", dk = "#171a20"; if (top && trim) { for (const q of [-1, 1]) poly([[9, q*0.09], [-2.4, q*0.09], [-2.4, q*0.14], [9, q*0.14]], rd); } else if (!top) { poly([[9, -0.46], [-9, -0.46], [-9, 0], [9, 0]], dk); poly([[1.5, -0.82], [-1.3, -0.82], [-1.3, -0.54], [1.5, -0.54]], rd); } }
       else if (s === "patina") { for (let i = 0; i < 90; i++) { const a = rnd(i*3), b = rnd(i*3 + 1), r = 0.03 + rnd(i*3 + 2)**3*0.24; c.fillStyle = ["rgba(120,62,30,.75)", "rgba(74,44,28,.7)", "rgba(20,20,24,.45)"][i % 3]; c.beginPath(); c.ellipse(lerp(A.x0, A.x1, a), top ? (b - 0.5)*2*A.zm : -lerp(A.y0, A.y1, b*b), r*1.4, r, a*6, 0, 7); c.fill(); } if (trim) { if (top) for (const q of [-1, 1]) poly([[-9, q*0.1], [9, q*0.1], [9, q*0.26], [-9, q*0.26]], trim); else poly([[-9, -1.12], [9, -1.12], [9, -1.3], [-9, -1.3]], trim); } else if (top) band(top, -0.72, -0.44, -0.4, 0.2, sec); else { poly([[-9, -1.2], [-0.02, -1.2], [-0.02, -1.28], [-9, -1.28]], sec); poly([[-9, -1.16], [-0.02, -1.16], [-0.02, -1.185], [-9, -1.185]], acc); } }
       if (!s) {} else if (s === "slash") { band(top, -2.3, -1.5, -0.55, 0.55, dark); band(top, -1.5, -1.3, -0.55, 0.55, sec); band(top, -1.16, -1.08, -0.55, 0.55, sec); band(top, -0.98, -0.95, -0.55, 0.55, sec); band(top, 1.95, 2.1, -0.55, 0.55, sec); band(top, 2.1, 9, -0.55, 0.55, deep); }
