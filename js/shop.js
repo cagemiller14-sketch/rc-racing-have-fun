@@ -17,11 +17,7 @@ const Shop = (() => {
   ];
 
   const VIP_DIRT = [
-    { id: "vip_hunter",    car: "hunter",    name: "Dune Hunter X",           usd: "$9.99", cash: 25000, tag: "DIRT KING",    has: ["Fastest desert hyper-buggy coupe", "Twin rear cooling fans & cyan LEDs"] },
-    { id: "vip_etron",     car: "etron",     name: "Volt Dakar E2",           usd: "$9.99", cash: 25000, tag: "ELECTRIC",     has: ["Hardest dirt launch & instant torque", "Acid-lime Dakar aero & synced LEDs"] },
-    { id: "vip_safari911", car: "safari911", name: "Safari 911 Rally Bundle", usd: "$8.99", cash: 30000, tag: "VIP BUNDLE",   has: ["Lifted Safari 911 + Metallic finish", "+ 3 instant part upgrades & roof spare"] },
-    { id: "vip_raptort1",  car: "raptort1",  name: "Apex Raptor T1+",         usd: "$8.99", cash: 25000, tag: "DAKAR V8",     has: ["Widebody platinum & crimson rally truck", "Amber grille lightbar & twin spares"] },
-    { id: "vip_bajaking",  car: "bajaking",  name: "Baja King 1000",          usd: "$8.99", cash: 25000, tag: "TROPHY",       has: ["1,000-hp black & gold Baja truck", "Roof LED bar, bypass shocks & spares"] },
+    { id: "vip_safari911", car: "safari911", name: "Safari 911 Rally Bundle", usd: "$8.99", cash: 30000, tag: "VIP BUNDLE", has: ["Lifted Safari 911 + Metallic finish", "+ 3 instant part upgrades & roof spare"] },
   ];
 
   const BUNDLES = [
@@ -93,12 +89,6 @@ const Shop = (() => {
       <h3>All-7 VIP Hypercar Pack</h3>
       <ul><li>All 7 VIP Hypercars unlocked instantly</li><li>+ $150,000 game money</li><li>+ 24K Gold Chrome paint unlocked</li></ul>
       <button type="button" class="btn hot sp-buy" data-pay="vip_all" data-label="Unlock All $29.99">Unlock All $29.99</button>
-    </section>
-    <section class="bd feat mega" id="spDirtMega">
-      <div class="vip-top"><span class="vip-tag">OFF-ROAD BUNDLE &middot; SAVE 47%</span></div>
-      <h3>All-5 VIP Dirt Beasts Pack</h3>
-      <ul><li>All 5 VIP Dirt Beasts (Hunter X, Volt Dakar, Safari 911, Raptor T1+, Baja King)</li><li>Fastest dirt &amp; off-road cars in RC Rush</li><li>+ $100,000 game money</li></ul>
-      <button type="button" class="btn hot sp-buy" data-pay="vip_dirt_all" data-label="Unlock All 5 $24.99">Unlock All 5 $24.99</button>
     </section>
   </div>`;
 
@@ -217,9 +207,6 @@ const Shop = (() => {
     const allVipOwned = VIP_CARS.every(v => Career.has(v.car));
     const mgBtn = $("spMega").querySelector(".sp-buy");
     mgBtn.disabled = allVipOwned; mgBtn.textContent = allVipOwned ? "All 7 Owned \u2713" : mgBtn.dataset.label;
-    const allDirtOwned = VIP_DIRT.every(v => Career.has(v.car));
-    const dmBtn = $("spDirtMega") && $("spDirtMega").querySelector(".sp-buy");
-    if (dmBtn) { dmBtn.disabled = allDirtOwned; dmBtn.textContent = allDirtOwned ? "All 5 Owned \u2713" : dmBtn.dataset.label; }
   }
 
   function buyKey(k) {
