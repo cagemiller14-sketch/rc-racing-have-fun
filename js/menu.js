@@ -155,7 +155,7 @@ function carView() { if (typeof Prize3 === "undefined") return; const cv = $("cp
 addEventListener("resize", () => setTimeout(carView, 60)); addEventListener("load", () => Prize3.hand($("cpShow")));
 if ($("bPickCar")) $("bPickCar").onclick = () => { show("carPanel", true); carView(); };
 if ($("bPickTrack")) $("bPickTrack").onclick = () => show("trackPanel", true);
-if ($("bPickWx")) $("bPickWx").onclick = () => show("wxPanel", true);
+if ($("bPickWx")) $("bPickWx").onclick = () => { renderLapPickers(); show("wxPanel", true); };
 if ($("bDockCust")) $("bDockCust").onclick = () => { if (typeof openGarage === "function") openGarage(me.car, () => { show("menu", true); recolorMine(); applyCarPhysics(); renderCarPicker(); }, { tab: "parts" }); };
 if ($("bCarClose")) $("bCarClose").onclick = () => { Prize3.hide($("cpShow")); show("carPanel", false); };
 if ($("bTrackClose")) $("bTrackClose").onclick = () => show("trackPanel", false);
@@ -185,7 +185,7 @@ function pickLaps(n) {
 }
 function renderLapPickers() {
   const canPick = !channel || solo || (isHost() && !isPublic), cur = activeLaps();
-  for (const id of ["lLapPick", "lbLapPick"]) {
+  for (const id of ["lLapPick", "lbLapPick", "mLapPick"]) {
     const box = $(id); if (!box) continue;
     if (box.children.length !== LAP_OPTS.length) {
       box.innerHTML = "";
@@ -225,9 +225,8 @@ function pickLobbyCar(id) {
   recolorMine(); applyCarPhysics(); renderCarPicker(); renderLobbyCarPanel(); updateLobby();
   if (channel && !solo) hello(false);
 }
-function renderLobbyCarPanel() {
+function renderCarTiresInto(sBox, tBox, spBox, cBox) {
   const hasC = typeof Career !== "undefined" && Career.has(me.car), mine = hasC ? Career.mine(me.car) : null;
-  const sBox = $("lbSetupPick"), tBox = $("lbTirePick"), spBox = $("lbSpringPick"), cBox = $("lbCarPick");
   if (sBox && typeof SETUPS !== "undefined") {
     sBox.innerHTML = "";
     for (const [k, v] of Object.entries(SETUPS)) {
@@ -276,6 +275,22 @@ function renderLobbyCarPanel() {
     }
   }
 }
+function renderLobbyCarPanel() {
+  renderCarTiresInto($("lbSetupPick"), $("lbTirePick"), $("lbSpringPick"), $("lbCarPick"));
+  renderCarTiresInto($("lSetupPick"), $("lTirePick"), $("lSpringPick"), $("lCarPick"));
+  if ($("lCarName")) $("lCarName").textContent = carById(me.car).name;
+}
+if ($("lCarToggle")) $("lCarToggle").onclick = () => {
+  const box = $("lCarBox"), btn = $("lCarToggle"); if (!box) return;
+  const open = box.hidden; box.hidden = !open; btn.classList.toggle("open", open); btn.setAttribute("aria-expanded", open ? "true" : "false");
+  if (open) renderLobbyCarPanel();
+};
+if ($("lCarFilt")) $("lCarFilt").addEventListener("click", e => {
+  const b = e.target.closest(".lb-fp"); if (!b) return;
+  lbCarCat = b.dataset.cf || "all";
+  document.querySelectorAll("#lbCarFilt .lb-fp, #lCarFilt .lb-fp").forEach(x => x.classList.toggle("on", x.dataset.cf === lbCarCat));
+  renderLobbyCarPanel();
+});
 document.querySelectorAll(".lb-tab").forEach(b => { b.onclick = () => setLbTab(b.dataset.lbtab); });
 if ($("lbTrackFilt")) $("lbTrackFilt").addEventListener("click", e => {
   const b = e.target.closest(".lb-fp"); if (!b) return;
@@ -326,10 +341,11 @@ function renderTrackPickers() {
 function updateLobby() {
   const host = isHost(), laps = activeLaps();
   $("lCode").textContent = roomCode; if ($("lbCode")) $("lbCode").textContent = roomCode; renderTrackPickers(); renderLapPickers();
-  $("lPlayers").innerHTML = members.map((m, i) => `<li class="${m.id === myId ? "me" : ""}"><span class="dot" style="background:${m.color}"></span>${esc(m.name)}${i === 0 ? '<span class="tag">Host</span>' : ""}</li>`).join("");
+  $("lPlayers").innerHTML = members.map((m, i) => `<li class="${m.id === myId ? "me" : ""}"><span class="dot" style="background:${m.color}"></span>${esc(m.name)}<span class="pcar">${esc(carById(m.car || "sct").name)}</span>${i === 0 ? '<span class="tag">Host</span>' : ""}</li>`).join("");
+  if ($("lCarName")) $("lCarName").textContent = carById(me.car).name;
   $("lbText").textContent = solo ? "Free drive · " + laps + (laps === 1 ? " lap" : " laps") : isPublic ? publicText() : channel && !online() ? "Reconnecting…" : "Room " + roomCode + " · " + members.length + (members.length === 1 ? " player" : " players") + " · " + laps + (laps === 1 ? " lap" : " laps") + (host ? "" : " · Waiting");
-  $("lbTrack").innerHTML = trackSvg(TRACK) + esc(TRACK.name); $("lbTrack").disabled = false; $("lbTrack").title = "Room options, track, weather & laps";
-  if ($("lbCarBtn")) { $("lbCarBtn").textContent = carById(me.car).name; $("lbCarBtn").style.display = isPublic ? "none" : ""; }
+  $("lbTrack").innerHTML = trackSvg(TRACK) + "Race Setup"; $("lbTrack").disabled = false; $("lbTrack").title = "Change track, laps, weather & invite friends";
+  if ($("lbCarBtn")) { $("lbCarBtn").textContent = "Change Car (" + carById(me.car).name + ")"; $("lbCarBtn").style.display = isPublic ? "none" : ""; }
   $("lbStart").style.display = host && !isPublic ? "" : "none"; $("lbTrack").style.display = isPublic ? "none" : "";
   if ($("lbInvite")) $("lbInvite").style.display = !solo && !isPublic ? "" : "none";
   if ($("lbInvRow")) $("lbInvRow").style.display = !solo && !isPublic ? "" : "none";

@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:ital,wght@1,800;1,900&family=Sofia+Sans+Semi+Condensed:wght@500..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/ui.css?v=192">
+<link rel="stylesheet" href="css/ui.css?v=193">
 <link rel="stylesheet" href="css/phone.css?v=189">
 <link rel="stylesheet" href="css/account.css?v=189">
 <link rel="stylesheet" href="css/leagues.css?v=189">
@@ -225,9 +225,11 @@
 <!-- SEASON / WEATHER POPUP -->
 <div class="overlay panel" id="wxPanel" role="dialog" aria-label="Pick a season or weather">
   <div class="sheet">
-    <h2>Season &amp; Weather</h2>
-    <p class="hint">Changes the sky, ground grip, and lighting on the track.</p>
+    <h2>Season, Weather &amp; Laps</h2>
+    <p class="hint">Changes the sky, ground grip, lighting, and lap count.</p>
     <div class="wxPick"></div>
+    <span class="lbl">Laps</span>
+    <div class="lapPick" id="mLapPick"></div>
     <div class="acts"><button type="button" class="btn hot" id="bWxClose">Done</button></div>
   </div>
 </div>
@@ -242,6 +244,24 @@
     <p class="note" id="lNote"></p>
     <p class="hint" id="lSame">Your car drives with the upgrades you bought.</p>
     <ul class="players" id="lPlayers"></ul>
+    <button type="button" class="btn lCarBtn" id="lCarToggle" aria-expanded="false"><span>Your car: <b id="lCarName">Short Course</b></span><span class="lb-caret" aria-hidden="true">▾</span></button>
+    <div class="lCarBox" id="lCarBox" hidden>
+      <div class="lb-sec"><span class="lb-lbl">Quick setup</span><div class="lapPick" id="lSetupPick"></div></div>
+      <div class="lb-sec"><span class="lb-lbl">Tires</span><div class="lapPick" id="lTirePick"></div></div>
+      <div class="lb-sec"><span class="lb-lbl">Springs</span><div class="lapPick" id="lSpringPick"></div></div>
+      <div class="lb-sec">
+        <div class="lb-sec-h">
+          <span class="lb-lbl">Pick your car</span>
+          <div class="lb-filt" id="lCarFilt">
+            <button type="button" class="lb-fp on" data-cf="all">All</button>
+            <button type="button" class="lb-fp" data-cf="dirt">Dirt</button>
+            <button type="button" class="lb-fp" data-cf="super">Super</button>
+            <button type="button" class="lb-fp" data-cf="drift">Drift</button>
+          </div>
+        </div>
+        <div class="lb-cars" id="lCarPick"></div>
+      </div>
+    </div>
     <span class="lbl" id="lTrackNote">Track</span>
     <div class="trow" id="lTrackPick"></div>
     <div class="wxPick"></div>
@@ -335,9 +355,9 @@
 <script src="js/audio.js?v=189"></script>
 <script src="js/weather.js?v=189"></script>
 <script src="js/render.js?v=189"></script>
-<script src="js/net.js?v=190"></script>
+<script src="js/net.js?v=193"></script></script>
 <script src="js/bots.js?v=189"></script>
-<script src="js/menu.js?v=191"></script>
+<script src="js/menu.js?v=193"></script></script>
 <script src="js/career.js?v=189"></script>
 <script src="js/phone.js?v=189"></script>
 <script src="js/save.js?v=189"></script>

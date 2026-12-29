@@ -114,7 +114,7 @@ function refreshMembers() {
   const list = [...seen.values()]; if (joinedAt) list.push(myMeta());
   list.sort((a, b) => a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1));
   members = list;
-  const sig = list.map(m => [m.id, m.name, m.color, m.track, m.wx, m.laps || 0].join()).join("|"); if (sig === memberSig) return; memberSig = sig;
+  const sig = list.map(m => [m.id, m.name, m.color, m.car, m.track, m.wx, m.laps || 0].join()).join("|"); if (sig === memberSig) return; memberSig = sig;
   const ids = new Set(list.map(m => m.id));
   for (const id of [...others.keys()]) if (!ids.has(id)) others.delete(id);
   for (const m of list) if (m.id !== myId && !others.has(m.id)) others.set(m.id, { name: m.name, color: m.color, car: cleanCar(m.car) });
