@@ -2,7 +2,7 @@
 // Presents from the owner: game money or a car for one player. The button is behind OWNER in the garage; the database (rc_gift_*) only lets the owner's account send them.
 // The player gets it on the main menu. Career.s.story.og = the number of the last present that is in this save, so nobody gets one twice.
 const Present = (() => {
-  const TXT = { no: "Only the owner can do this.", gone: "That player is not there anymore.", what: "Pick $1 to $10,000,000.", has: "They already have that car, or it is on its way.", full: "They have 20 presents waiting. Let them open those first." }, MAX = 1e7;
+  const TXT = { no: "Only the owner can do this.", gone: "That player is not there anymore.", what: "Pick $1 to $100,000,000.", has: "They already have that car, or it is on its way.", full: "They have 20 presents waiting. Let them open those first." }, MAX = 1e8;
   let who = [], kind = "money", sure = "", busy = false, at = 0, asking = false;
   const up = id => $(id).classList.contains("show");
   async function call(fn, args = {}) { const r = await mvCall(fn, { p_token: Account.token, ...args }); if (!plainObj(r)) throw new Error("That didn't work. Try again in a minute."); if (r.err) throw new Error(TXT[r.err] || "That didn't work. Try again in a minute."); return r; }
@@ -42,7 +42,7 @@ const Present = (() => {
   async function check() {
     if (asking || !Account.token || navigator.onLine === false || !free()) return; asking = true; at = performance.now(); const key = Account.token;
     try {
-      const l = (await call("rc_gift_list", { p_v: 2 })).gifts, last = () => Math.max(0, Math.round(+Career.s.story.og) || 0); if (key !== Account.token || !l.length || !free()) return;
+      const l = (await call("rc_gift_list", { p_v: 3 })).gifts, last = () => Math.max(0, Math.round(+Career.s.story.og) || 0); if (key !== Account.token || !l.length || !free()) return;
       if (!Account.same) { Account.sync(); at -= 55000; return; }      // only into a save that is the account's own, and safely sent up
       if (l.some(g => g.id <= last())) await call("rc_gift_done", { p_upto: last() });
       if (key !== Account.token || !free() || !Account.same) return;
@@ -58,7 +58,7 @@ const Present = (() => {
 
   addPanel("present", "Give a gift", `<h2>Give a gift</h2><label>Who gets it?<select id="prWho"></select></label>
     <div class="acTabs"><button type="button" id="prM">Money</button><button type="button" id="prC">A car</button></div>
-    <div id="prMoneyBox"><div class="prAmt">${[1e3, 1e4, 1e5, 1e6].map(n => `<button type="button" data-n="${n}">${money(n)}</button>`).join("")}</div><label>Or type how much<input type="text" id="prMoney" inputmode="numeric" maxlength="12" autocomplete="off" value="1,000"></label></div>
+    <div id="prMoneyBox"><div class="prAmt">${[1e4, 1e5, 1e6, 1e7, 5e7, 1e8].map(n => `<button type="button" data-n="${n}">${money(n)}</button>`).join("")}</div><label>Or type how much<input type="text" id="prMoney" inputmode="numeric" maxlength="12" autocomplete="off" value="1,000"></label></div>
     <label id="prCarBox" hidden>Which car?<select id="prCar"></select></label>
     <section id="prSent" hidden><h3 id="prSentT"></h3><p id="prSentN"></p><ul id="prSentL"></ul></section>
     <p class="err" id="prErr" role="status"></p><div class="acts"><button class="btn hot" id="prGo" type="button">Give it</button><button class="btn" id="prX" type="button">Done</button></div>`);
