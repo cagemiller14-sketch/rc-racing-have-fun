@@ -66,6 +66,8 @@ function plateOk(v) {
 }
 const plateText = v => String(v ?? "").toUpperCase().replace(/[^A-Z0-9 ]/g, "").replace(/\s+/g, " ").replace(/^ /, "").slice(0, 8), cleanPlate = v => { const t = plateText(v).trim(); return t && plateOk(t) ? t : ""; };
 let plateRaw = null, plateNow = ""; function myPlate() { let r = ""; try { r = localStorage.getItem("rc_plate") || ""; } catch {} if (r !== plateRaw) { plateRaw = r; plateNow = cleanPlate(r); } return plateNow; }
+const numText = v => String(v ?? "").replace(/\D/g, "").slice(0, 2), cleanNum = v => numText(v);
+let numRaw = null, numNow = ""; function myNum() { let r = ""; try { r = localStorage.getItem("rc_num") || ""; } catch {} if (r !== numRaw) { numRaw = r; numNow = cleanNum(r); } return numNow; }
 const nameBad = s => {
   const raw = String(s || "").toLowerCase().replace(/[\s._\-*]/g, "");
   if (!raw) return true;
@@ -107,7 +109,7 @@ async function joinRoom(code, pub) {
     const o = others.get(p.id), s = seen.get(p.id); if (s) s.at = performance.now();
     if (!o) { if (joinedAt && performance.now() - lastAsk > 1000) hello(true); return; }     // we missed them checking in: ask again
     if (![p.x, p.y, p.a].every(Number.isFinite)) return;
-    Object.assign(o, { name: cleanName(p.n), color: cleanColor(p.c), car: cleanCar(p.cr), plate: p.pl ? cleanPlate(p.pl) : "", ph: p.ph || 0, t: performance.now(), look: null, gear: null }); const wear = p.w === o.wearRaw ? o.wear : readWear(p.w); o.wearRaw = p.w; o.wear = wear; if (wear) o.gear = wear.gear;
+    Object.assign(o, { name: cleanName(p.n), color: cleanColor(p.c), car: cleanCar(p.cr), plate: p.pl ? cleanPlate(p.pl) : "", rnum: p.rn ? cleanNum(p.rn) : "", ph: p.ph || 0, t: performance.now(), look: null, gear: null }); const wear = p.w === o.wearRaw ? o.wear : readWear(p.w); o.wearRaw = p.w; o.wear = wear; if (wear) o.gear = wear.gear;
     const c1 = Math.max(0, Math.min(COLORS.length, p.c1 | 0)), c2 = Math.max(0, Math.min(COLORS.length, p.c2 | 0));
     if (wear || c1 > 0 || c2 > 0) o.look = { ...(wear ? wear.look : {}), main: c1, trim: c2 };
     if (raceId && p.r === raceId) { o.prog = num(p.pr, -1e9); o.laps = num(p.l); if (p.ft) markFinished(o, p.ft); }
@@ -422,7 +424,7 @@ function netTick(now) {
   const gap = now - lastSend;
   if (gap < (members.length <= 3 ? 66 : members.length <= 5 ? 100 : 140)) return;      // slower in big rooms so the server keeps up
   const lk = me.look || {}, p = { n: me.name, c: me.color, c2: lk.trim || undefined, c1: lk.main || undefined, cr: me.car, tk: curTrack, r: raceId, ph: myPhase(), ft: me.finished ? me.time : 0, x: Math.round(me.x), y: Math.round(me.y), z: +me.z.toFixed(2), vz: +me.vz.toFixed(1), p: +me.pitch.toFixed(2), a: +me.a.toFixed(3), vx: Math.round(me.vx), vy: Math.round(me.vy), s: +me.steer.toFixed(2), k: +(me.tumble || 0).toFixed(2), l: me.laps, pr: progressScore(me.laps, me.idx, me.nextCp) };
-  p.w = wearText(); const pl = myPlate(); if (pl) p.pl = pl;
+  p.w = wearText(); const pl = myPlate(); if (pl) p.pl = pl; const rn = myNum(); if (rn) p.rn = rn;
   const js = JSON.stringify(p);
   if (js === lastSent && gap < 1000) return;                                            // parked: once a second is enough
   lastSend = now; lastSent = js; send("st", p);

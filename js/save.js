@@ -1,6 +1,6 @@
 "use strict";
 // Move my save: a player's progress goes to another device with an 8 letter code (database functions rc_save_put and rc_save_get).
-const SAVE_MAX = 60000, SAVE_KEYS = ["rc_name", "rc_color", "rc_car", "rc_assist", "rc_setup", "rc_plate", "rc_parts", "rc_smoke"], BEST_KEY = /^rc_best_[A-Za-z0-9_-]{1,24}$/;
+const SAVE_MAX = 60000, SAVE_KEYS = ["rc_name", "rc_color", "rc_car", "rc_assist", "rc_setup", "rc_plate", "rc_num", "rc_parts", "rc_smoke"], BEST_KEY = /^rc_best_[A-Za-z0-9_-]{1,24}$/;
 const plainObj = o => !!o && typeof o === "object" && !Array.isArray(o);
 function careerOk(s) {                                                  // text that holds one JSON object, with no odd keys and only normal numbers
   if (typeof s !== "string" || s.length > SAVE_MAX - 4000) return false;
@@ -13,6 +13,7 @@ function prefOk(k, v) {
   if (k === "rc_color") return /^#[0-9a-f]{6}$/i.test(v);
   if (k === "rc_car") return /^[A-Za-z0-9_-]{1,24}$/.test(v);
   if (k === "rc_plate") return /^[A-Z0-9 ]{1,8}$/.test(v) && v === cleanPlate(v);
+  if (k === "rc_num") return /^\d{1,2}$/.test(v);
   if (k === "rc_assist") return ["easy", "normal", "pro"].includes(v);
   if (k === "rc_parts") return v === "0" || v === "1";
   if (k === "rc_smoke") return /^[a-z0-9_-]{1,16}$/i.test(v);

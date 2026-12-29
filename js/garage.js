@@ -192,7 +192,7 @@ const Garage = (() => {
   }
   function setCar(id, color, look, parts, tire, how) {      // how: "drop" lands on the table, "keep" stays put (new paint)
     const old = R.car; if (old && old.id !== id) clearSwap(); dropCar();
-    const m = makeCar(color, null, id, look, myPlate()), s = m.spec, c = R.car = { id, m, mine: [], slot: {}, on: {}, parts: { ...parts }, tire }; R.sc.add(m.g, m.blob); m.blob.renderOrder = 1;
+    const m = makeCar(color, null, id, look, myPlate(), null, myNum()), s = m.spec, c = R.car = { id, m, mine: [], slot: {}, on: {}, parts: { ...parts }, tire }; R.sc.add(m.g, m.blob); m.blob.renderOrder = 1;
     // the shell comes off like on a real RC car
     const trim = m.body.children.find(o => o.isMesh && o.geometry.cut > 0); c.shell = new THREE.Group();
     if (trim) { const [a, d, d2, gut] = halves(trim.geometry).map(q => new THREE.Mesh(q, trim.material)); c.gut = gut; for (const o of [a, d, d2, gut]) { o.castShadow = true; o.receiveShadow = Q > 0; } for (const o of [...m.body.children]) if (o !== trim) c.shell.add(o); trim.removeFromParent(); c.shell.add(a); m.body.add(d, d2, gut, c.shell); }
@@ -384,7 +384,7 @@ const openGarage = (() => {
       const k = "gift " + gift; if (shown !== k) { shown = k; Garage.setCar(gift, CRATE_COLOR[gift] || COLORS[(Object.keys(SHOP).indexOf(gift)*3 + 1) % FIRST_COLORS], { wheels: 0, body: 0, wing: 0, stripe: 0, paint: 0, kit: 0 }, Object.fromEntries(PARTS.map(p => [p.id, 0])), homeTire(gift), "drop"); Garage.veil(null); }
       Garage.R.car.m.lift = springLift(gift, homeSprings(gift)); Garage.dim(false); Garage.R.back = false; Garage.focus(null); return;
     }
-    const w = wear(), c = mine(), key = JSON.stringify([car, w, myPlate()]); if (key !== shown || !Garage.R.car) { const swapCar = !Garage.R.car || Garage.R.car.id !== car; shown = key; Garage.setCar(car, w.color, w.look, c ? Career.worn(c) : Object.fromEntries(PARTS.map(p => [p.id, 0])), c ? c.tire : homeTire(car), swapCar ? "drop" : how || "keep"); Garage.veil(hidden(car) ? car : null); }
+    const w = wear(), c = mine(), key = JSON.stringify([car, w, myPlate(), myNum()]); if (key !== shown || !Garage.R.car) { const swapCar = !Garage.R.car || Garage.R.car.id !== car; shown = key; Garage.setCar(car, w.color, w.look, c ? Career.worn(c) : Object.fromEntries(PARTS.map(p => [p.id, 0])), c ? c.tire : homeTire(car), swapCar ? "drop" : how || "keep"); Garage.veil(hidden(car) ? car : null); }
     if (Garage.R.car) Garage.R.car.m.lift = springLift(car, c ? (tab === "parts" && part === "shocks" && spr) || c.springs : homeSprings(car));
     Garage.dim(!c && !SHOP[car].crate && !SHOP[car].vip && Career.s.money < SHOP[car].price);
     Garage.R.back = tab === "looks" && look === "plate";
@@ -409,6 +409,7 @@ const openGarage = (() => {
     if (pick && WON[pick.k]) return { key: "won" + pick.v, no: CRATE_PAINT[pick.v] ? (CRATE_PAINT[pick.v].shop ? "Unlock in the VIP Shop" : "Win it in the " + CRATES[CRATE_PAINT[pick.v].crate].name) : "Beat the chapter " + pick.v + " boss to win it", note: "You are trying it on now." };
     if (pick && pick.k !== "color") { const L = LOOKS[pick.k]; if (L.price[pick.v] == null) { const q = Object.values(CRATES).find(x => x.wheel === pick.v); return { key: "crate" + pick.v, no: "A prize in the " + q.name, note: "Win races to get its key. You are trying it on now." }; } return buy("look-" + pick.k + pick.v, "Buy " + lookName(pick.k, pick.v) + " " + kindName(pick.k).toLowerCase(), L.price[pick.v], buyLook, "You are trying it on now."); }
     if (look === "plate") return { key: "look", done: "It goes on all your cars" };
+    if (look === "num") return { key: "look", done: "Your racing number goes on all your cars" };
     return { key: "look", done: look === "color" ? "All colors are free" : "This is on your car" };
   }
   const special = id => { const n = REWARDS.findIndex(q => q && q.part === id), got = Career.special(id); return n < 0 ? "" : `<p class="g-spec${got ? " got" : ""}">${icon(got ? "check" : "lock")}<span><b>${esc(REWARDS[n].name)}</b><small>${got ? "Special part. It works on every car you own." : "Special part. Beat the chapter " + n + " boss to win it."}</small></span></p>`; };
@@ -434,9 +435,10 @@ const openGarage = (() => {
       if (part === "shocks") h += `<h3>Kind of springs<small>How high the car sits</small></h3><div class="g-tires">` + Object.keys(SPRINGS).map(k => { const q = SPRINGS[k], own = c.springSets.includes(k), on2 = k === (spr || c.springs); return `<button type="button" data-k="spr-${k}" class="g-tire${on2 ? " on" : ""}" aria-pressed="${on2}"><b>${esc(q.name)}</b><small>${q.best}</small><span>${k === c.springs ? icon("check") + "On" : own ? "Yours" : money(springPrice(car))}</span></button>`; }).join("") + `</div><p class="hint">Low cars stick to roads but scrape on dirt. For dirt you need tall springs and dirt tires.</p>`;
       h += "</div>";
     } else {
-      const kinds = [["color", "Colors"], ["paint", "Paint job"], ["kit", "Body kit"], ...Object.keys(LOOKS).map(k => [k, kindName(k)]), ["plate", "Plate"]];
+      const kinds = [["color", "Colors"], ["paint", "Paint job"], ["kit", "Body kit"], ...Object.keys(LOOKS).map(k => [k, kindName(k)]), ["num", "Number"], ["plate", "Plate"]];
       h = `<div class="g-kinds">` + kinds.map(([k, n]) => `<button type="button" data-k="kind-${k}" class="${k === look ? "on" : ""}" aria-pressed="${k === look}">${esc(n)}</button>`).join("") + "</div>";
       if (look === "color") h += colorRows(c) + (c.look.paint ? `<p class="hint">Your paint job covers these colors. Take it off under Paint job to see them.</p>` : "");
+      else if (look === "num") h += `<div class="g-plate"><label for="gNum">Your racing number (0–99)</label><input type="text" inputmode="numeric" id="gNum" maxlength="2" value="${esc(myNum())}" placeholder="95" autocomplete="off" enterkeyhint="done" aria-describedby="gNumNote"><p class="hint" id="gNumNote">Shows on your doors and roof. Leave blank for the car's default.</p></div>`;
       else if (look === "plate") h += `<div class="g-plate"><label for="gPlate">Your license plate</label><input type="text" id="gPlate" maxlength="8" value="${esc(myPlate())}" placeholder="RUSH" autocomplete="off" spellcheck="false" autocapitalize="characters" enterkeyhint="done" aria-describedby="gPlateNote"><p class="hint" id="gPlateNote" role="status">${PLATE_SAY}</p></div>`;
       else if (WON[look]) { const cur = pick && pick.k === look ? pick.v : c.look[look], list = look === "kit" ? [0, ...Object.keys(PRO_KITS).map(Number), ...[...REWARDS.keys()].slice(1)] : [0, ...Object.keys(CRATE_PAINT).map(Number).filter(i => CRATE_PAINT[i].free), ...[...REWARDS.keys()].slice(1), ...Object.keys(CRATE_PAINT).map(Number).filter(i => !CRATE_PAINT[i].free)]; h += `<div class="g-opts">` + list.map(i => { const own = !i || (look === "paint" ? Career.hasPaint(i) : Career.hasKit(i)); return `<button type="button" data-k="opt-${i}" class="g-opt${i === cur ? " on" : ""}${own ? "" : " lock"}" aria-pressed="${i === cur}"><b>${esc(wonName(look, i))}</b><span>${c.look[look] === i ? icon("check") + "On" : own ? "Yours" : icon("lock") + (look === "paint" && CRATE_PAINT[i] ? (CRATE_PAINT[i].shop ? "VIP Shop" : CRATES[CRATE_PAINT[i].crate].name) : "Chapter " + i)}</span></button>`; }).join("") + `</div><p class="hint">${look === "kit" ? "Real motorsport widebody & aero kits are ready to equip! Boss kits unlock in Story chapters." : "Custom dream liveries are ready to equip! Story bosses, crates, and the VIP Shop unlock more."} Tap one to try it on.</p>`; }
       else { const L = LOOKS[look], cur = pick && pick.k === look ? pick.v : c.look[look]; h += `<div class="g-opts">` + L.lv.map((_, i) => { const n = lookName(look, i), own = c.looks[look].includes(i); return `<button type="button" data-k="opt-${i}" class="g-opt${i === cur ? " on" : ""}" aria-pressed="${i === cur}"><b>${esc(n)}</b><span>${c.look[look] === i ? icon("check") + "On" : own ? "Yours" : L.price[i] == null ? icon("lock") + "Crate" : money(L.price[i])}</span></button>`; }).join("") + `</div><p class="hint">Tap one to try it on. Looks never change how the car drives.</p>`; }
@@ -513,10 +515,15 @@ const openGarage = (() => {
     if (!good) return; const v = t.trim(); if (v === myPlate()) return; try { if (v) localStorage.setItem("rc_plate", v); else localStorage.removeItem("rc_plate"); } catch {}
     clearTimeout(plateT); plateT = setTimeout(() => { if (Garage.on) sync(); }, 180);
   }
-  function slide(e) { if (e.target.id === "gPlate") return plateTyped(e); if (e.target.id !== "gGear") return; const v = e.target.value/100; e.target.style.setProperty("--v", e.target.value + "%"); mine().gear = v; mine().useParts = true; Career.setQuick(true, car); drawInfo(); for (const k in SETUPS) { const b = el.querySelector(`[data-k="set-${k}"]`), o = Career.setupIs(car, k); if (b) { b.classList.toggle("on", o); b.setAttribute("aria-pressed", o); } } }
+  function numTyped(e) {                                    // racing number shows up live on the car while you type
+    const i = e.target, t = numText(i.value); if (i.value !== t) i.value = t;
+    if (t === myNum()) return; try { if (t) localStorage.setItem("rc_num", t); else localStorage.removeItem("rc_num"); } catch {}
+    clearTimeout(plateT); plateT = setTimeout(() => { if (Garage.on) sync(); }, 180);
+  }
+  function slide(e) { if (e.target.id === "gPlate") return plateTyped(e); if (e.target.id === "gNum") return numTyped(e); if (e.target.id !== "gGear") return; const v = e.target.value/100; e.target.style.setProperty("--v", e.target.value + "%"); mine().gear = v; mine().useParts = true; Career.setQuick(true, car); drawInfo(); for (const k in SETUPS) { const b = el.querySelector(`[data-k="set-${k}"]`), o = Career.setupIs(car, k); if (b) { b.classList.toggle("on", o); b.setAttribute("aria-pressed", o); } } }
   function keys(e) {
     if (!Garage.on || !el.classList.contains("show") || $("present").classList.contains("show") || e.ctrlKey || e.metaKey || e.altKey) return; const f = document.activeElement, range = f && f.id === "gGear"; initAudio();
-    if (f && f.id === "gPlate" && e.code !== "Escape") { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); f.blur(); } return; }
+    if (f && (f.id === "gPlate" || f.id === "gNum") && e.code !== "Escape") { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); f.blur(); } return; }
     const D = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0] }[e.code];
     if (e.code === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); leave(); return; }
     if ((e.code === "Enter" || e.code === "Space") && e.repeat) { e.preventDefault(); e.stopPropagation(); return; }      // holding the key is not a second press

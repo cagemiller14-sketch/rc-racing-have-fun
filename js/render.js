@@ -79,7 +79,7 @@ function render(dt) {
   }
   if (typeof Prize3 !== "undefined") Prize3.frame(dt);
   const g0 = myGear(), gk = gearKeyOf(g0);
-  if (!myMesh || myMesh.plate !== myPlate() || (myMesh.gearKey || "") !== gk) { if (myMesh) myMesh.dispose(); myMesh = makeCar(me.color, null, me.car, me.look, myPlate(), g0); }
+  if (!myMesh || myMesh.plate !== myPlate() || myMesh.rnum !== myNum() || (myMesh.gearKey || "") !== gk) { if (myMesh) myMesh.dispose(); myMesh = makeCar(me.color, null, me.car, me.look, myPlate(), g0, myNum()); }
   myMesh.k = 110 + 130*(1 - setup.susp);
   myMesh.accLat = me.air ? 0 : (me.ay || 0); myMesh.accLong = me.air ? 0 : (me.ax || 0);
   myMesh.rollG = -(me.rollG || 0); myMesh.brake = (me.thr || 0) < -0.1 && me.speed > 20 ? 1 : 0;
@@ -90,7 +90,7 @@ function render(dt) {
     if (o.dx == null) { if (m) { m.dispose(); carMeshes.delete(id); } continue; }
     const lk = o.look ? JSON.stringify(o.look) : "";
     const bg = botGear(o);
-    if (!m || m.gearKey !== gearKeyOf(bg) || m.color !== o.color || m.name !== o.name || m.car !== (o.car || "sct") || m.lookKey !== lk || m.plate !== (o.plate || "")) { if (m) m.dispose(); m = makeCar(o.color, o.name, o.car, o.look, o.plate, bg); m.lookKey = lk; m.color = o.color; m.name = o.name; m.car = o.car || "sct"; carMeshes.set(id, m); }
+    if (!m || m.gearKey !== gearKeyOf(bg) || m.color !== o.color || m.name !== o.name || m.car !== (o.car || "sct") || m.lookKey !== lk || m.plate !== (o.plate || "") || m.rnum !== (o.rnum || "")) { if (m) m.dispose(); m = makeCar(o.color, o.name, o.car, o.look, o.plate, bg, o.rnum || ""); m.lookKey = lk; m.color = o.color; m.name = o.name; m.car = o.car || "sct"; carMeshes.set(id, m); }
     const n = nearest(o.dx, o.dy, o.idx ?? -1); o.idx = n.i;
     const gh = groundAt(o.dx, o.dy, n.i, n.d);
     const z = Math.max(gh, o.dz || 0), air = z > gh + 0.12;

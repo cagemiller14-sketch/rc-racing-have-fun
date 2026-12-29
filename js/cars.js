@@ -1802,13 +1802,13 @@ const CarKit = (() => {
     vec3 k = mix(vec3(0.20, 0.03, 0.62), vec3(0.02, 0.20, 0.72), smoothstep(0.06, 0.3, f)); k = mix(k, vec3(0.0, 0.55, 0.42), smoothstep(0.28, 0.52, f)); k = mix(k, vec3(0.42, 0.62, 0.06), smoothstep(0.52, 0.74, f)); k = mix(k, vec3(0.85, 0.36, 0.05), smoothstep(0.74, 0.95, f)); diffuseColor.rgb = mix(c0, k, m); }`;
   function kitFor(s, n) { return n ? kitGeo(s, n) : null; }
 
-  function drawLivery(c, W, H, id, color, num, look = NOLOOK, plate, flat) {
+  function drawLivery(c, W, H, id, color, num, look = NOLOOK, plate, flat, customNum) {
     const isLu = id === "layerup" || id === "supra" || id === "jesko" || id === "chiron", VIP_DEF = { apollo: ["#dce4ef", "#49e6ff", "#141820"], spyker: ["#dfd0b4", "#ffa62b", "#241912"], p918: ["#d2dae4", "#c4ff1a", "#15181e"], tuatara: ["#eef2f7", "#ff3b1f", "#12151c"], daytona: ["#d8141c", "#ffffff", "#14161a"], thunder: ["#e61919", "#ffd21a", "#ff6a00"], gt3rs: ["#e6ecf2", "#e01e2b", "#171a20"] }[id], INV = id === "phantom" || id === "fang", main = isLu || VIP_DEF || INV || id === "rboss" ? pickHex(look.main) : null, trim = pickHex(look.trim);
     const A = LAY[id], hsl = new THREE.Color(main || (VIP_DEF ? VIP_DEF[0] : color)).getHSL({}, THREE.SRGBColorSpace), black = hsl.l < 0.1, white = hsl.s < 0.15 && !black, PT = look.paint ? PAINTS[look.paint] : null, light = PT && PT.b ? !!PT.light : white || (hsl.h > 0.1 && hsl.h < 0.2 && hsl.l > 0.45);
     const base = PT && PT.b ? PT.b : main || (VIP_DEF ? VIP_DEF[0] : isLu ? "#15181f" : color), shade = (l, s = 1) => "#" + new THREE.Color().setHSL(hsl.h, cl(hsl.s*s), cl(hsl.l*l), THREE.SRGBColorSpace).getHexString(), dark = "#15171c", deep = white ? "#b9bec6" : black ? "#24272d" : shade(0.62);
     const sec = PT && PT.s ? PT.s : INV && main ? color : trim ? trim : VIP_DEF ? VIP_DEF[1] : isLu ? "#19d3f3" : light ? dark : "#f7f7f4", acc = PT && PT.a ? PT.a : INV && main ? mate(color) : trim ? mate(trim) : VIP_DEF ? VIP_DEF[2] : isLu ? "#ff5a26" : black ? "#ff5a1f" : white ? "#e02d1b" : light ? "#e8381f" : hsl.h > 0.5 && hsl.h < 0.7 ? "#ff8a1f" : hsl.h > 0.3 && hsl.h < 0.5 ? "#f5e11c" : hsl.h > 0.7 && hsl.h < 0.85 ? "#33e0c8" : hsl.h > 0.85 ? "#35256b" : "#15171c";
     const obs = main || "#15181f", cyn = trim || "#19d3f3", cor = trim ? mate(trim) : "#ff5a26";
-    let sd = num*7919 + 13; const rr = () => (sd = (sd*16807) % 2147483647)/2147483647;
+    let sd = (+num || 0)*7919 + 13; const rr = () => (sd = (sd*16807) % 2147483647)/2147483647;
     const reg = (n, fn) => { const r = RG[n], y = r[0]*H, h = (r[1] - r[0])*H; c.save(); c.beginPath(); c.rect(0, y, W, h); c.clip();
       if (n === "W") { c.translate(0, y); fn(h); } else { const sx = W/(A.x1 - A.x0); if (n === "T") { c.translate(-A.x0*sx, y + h/2); c.scale(sx, h/(2*A.zm)); } else { const sy = h/(A.y1 - A.y0); c.translate(-A.x0*sx, y + A.y1*sy); c.scale(sx, sy); } fn(n === "T", n === "L" ? -1 : 1); } c.restore(); };
     const poly = (p, col) => { c.fillStyle = col; c.beginPath(); p.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fill(); };
@@ -1893,7 +1893,7 @@ const CarKit = (() => {
       if (look.body === 3) { const t = document.createElement("canvas"); t.width = t.height = 16; const q = t.getContext("2d"); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { q.fillStyle = (x + y) % 4 < 2 ? "#3b3e43" : "#17181b"; q.fillRect(x*4, y*4, 4, 4); } const pt = c.createPattern(t, "repeat"); pt.setTransform(new DOMMatrix().scale(0.0085)); if (top) { const z = A.zE*0.56; poly([[9, -z*0.8], [-9, -z], [-9, z], [9, z*0.8]], pt); for (const q of [-1, 1]) line([[9, q*z*0.8], [-9, q*z]], 0.9, 0.025); } else { const y = lerp(A.y0, A.yref, 0.24); poly([[-9, -y], [9, -y], [9, 0], [-9, 0]], pt); line([[-9, -y], [9, -y]], 0.9, 0.025); } }
     };
     if (flat) { c.save(); c.translate(flat.x, flat.y); c.scale(flat.k, flat.k); design(false, 1); c.restore(); return; }      // only the paint of one side, for the small pictures in the menus
-    const lh = (sec === dark || light) ? dark : "#ffffff", lo = lh === dark ? "#ffffff" : dark, plateNum = (x, y, h, o) => { c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot); c.scale(o.flip || 1, 1); const w = h*(num > 9 ? 1.55 : 1.15); c.fillStyle = dark; c.beginPath(); c.roundRect(-w/2 - 0.035, -h/2 - 0.035, w + 0.07, h + 0.07, h*0.2); c.fill(); c.fillStyle = "#fbfbf8"; c.beginPath(); c.roundRect(-w/2, -h/2, w, h, h*0.17); c.fill(); c.fillStyle = acc === "#15171c" ? base : acc; c.fillRect(-w/2 + 0.02, h*0.33, w - 0.04, h*0.08); c.restore(); text(x, y - (o.rot ? 0 : h*0.05), h*0.78, String(num), "#14161a", { rot: o.rot, flip: o.flip }); };
+    const lh = (sec === dark || light) ? dark : "#ffffff", lo = lh === dark ? "#ffffff" : dark, plateNum = (x, y, h, o) => { c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot); c.scale(o.flip || 1, 1); const w = h*(String(num).length > 1 ? 1.55 : 1.15); c.fillStyle = dark; c.beginPath(); c.roundRect(-w/2 - 0.035, -h/2 - 0.035, w + 0.07, h + 0.07, h*0.2); c.fill(); c.fillStyle = "#fbfbf8"; c.beginPath(); c.roundRect(-w/2, -h/2, w, h, h*0.17); c.fill(); c.fillStyle = acc === "#15171c" ? base : acc; c.fillRect(-w/2 + 0.02, h*0.33, w - 0.04, h*0.08); c.restore(); text(x, y - (o.rot ? 0 : h*0.05), h*0.78, String(num), "#14161a", { rot: o.rot, flip: o.flip }); };
     reg("T", () => { design(true);
       const g = c.createLinearGradient(0, -A.zm, 0, A.zm); g.addColorStop(0, "rgba(0,0,0,.16)"); g.addColorStop(.3, "rgba(255,255,255,.05)"); g.addColorStop(.5, "rgba(255,255,255,.1)"); g.addColorStop(.7, "rgba(255,255,255,.05)"); g.addColorStop(1, "rgba(0,0,0,.16)"); c.fillStyle = g; c.fillRect(-9, -9, 18, 18);
       if (id === "bigrig") { const w = 2.1, h = 1.12, s = h/13; c.save(); c.translate(-0.21, 0); c.rotate(Math.PI/2);      // the American flag covers the cab roof, the right way up from behind
@@ -1910,7 +1910,8 @@ const CarKit = (() => {
     for (const n of ["R", "L"]) reg(n, (t, flip) => { design(false, flip);
       const g = c.createLinearGradient(0, -A.y1, 0, -A.y0); g.addColorStop(0, "rgba(255,255,255,.08)"); g.addColorStop(.5, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.38)"); c.fillStyle = g; c.fillRect(-9, -9, 18, 18);
       if (A.doors) { const [a, b, y0] = A.doors, t1 = A.yref; line([[a, -t1], [a + 0.02, -(y0 + 0.12)], [a + 0.12, -y0], [b - 0.06, -y0], [b, -(y0 + 0.1)], [b, -t1]]); c.fillStyle = "rgba(10,11,14,.85)"; c.beginPath(); c.roundRect(a + 0.08, -(t1 - 0.12), 0.22, 0.055, 0.02); c.fill(); c.fillStyle = "rgba(255,255,255,.35)"; c.fillRect(a + 0.1, -(t1 - 0.12), 0.18, 0.012); }
-      plateNum(A.num[0], -A.num[1], A.num[2], { flip });
+      if (A.num[1]) plateNum(A.num[0], -A.num[1], A.num[2], { flip });
+      else if (customNum) plateNum(id === "fang" ? 0.12 : 0.08, -(id === "gt3rs" ? 0.98 : 0.82), 0.38, { flip });
       A.sides.forEach((q, i) => { if (q[2]) { if (i === 0) text(q[0], -q[1], q[2]*1.25, q[3], isLu ? (trim ? cor : "#ff6e38") : "#ffffff", { flip, st: dark, sk: 1 }); else patch(q[0], -q[1], q[2], q[3], i & 1 ? "#ffd21f" : "#fbfbf8", dark, flip); } });
       // arch edges, then trail dust thrown up over the lower body
       for (const a of A.arches || []) { c.strokeStyle = "rgba(10,11,14,.8)"; c.lineWidth = 0.05; c.beginPath(); c.ellipse(a[0], -a[1], a[2] + 0.02, a[3] + 0.02, 0, Math.PI, 0); c.stroke(); }
@@ -1921,8 +1922,8 @@ const CarKit = (() => {
       const vipW = !PT ? { apollo: ["#151922", "#49e6ff", "#eef4fc"], spyker: ["#241912", "#ffa62b", "#fff5e0"], p918: ["#15181e", "#c4ff1a", "#eef4fc"], tuatara: ["#12151c", "#ff3b1f", "#ffffff"], daytona: ["#14161a", "#d8141c", "#ffffff"], thunder: ["#e61919", "#ffd21a", "#ffffff"], gt3rs: ["#171a20", "#e01e2b", "#f4f8fc"] }[id] : null;
       const wb = vipW ? (main && id === "thunder" ? main : vipW[0]) : base, wa = vipW ? (trim || vipW[1]) : (lu ? cor : sec), wt = vipW ? vipW[2] : (lu ? cyn : lh);
       c.fillStyle = wb; c.fillRect(0, 0, W, h); c.fillStyle = dark; c.fillRect(0, h*0.8, w, h); c.fillStyle = wa; c.fillRect(0, h*0.74, w, h*0.06); for (const q of [0, 1]) { c.fillStyle = dark; c.beginPath(); c.moveTo(q ? w : 0, 0); c.lineTo(q ? w*0.86 : w*0.14, 0); c.lineTo(q ? w*0.92 : w*0.08, h); c.lineTo(q ? w : 0, h); c.fill(); }
-      const t = WINGTXT[id]; c.save(); c.translate(w/2, h*0.4); const kx = (W*0.74/1.95)/(h/0.8), sy = h*0.0058; c.font = `100px ${FONT}`; const mw = c.measureText(t).width, fit = Math.min(1, (w*0.84)/Math.max(1, mw*sy*Math.min(1.25, kx))); c.scale(sy*Math.min(1.25, kx)*fit, sy*fit); c.textAlign = "center"; c.textBaseline = "middle"; c.lineWidth = 14; c.strokeStyle = (lu || vipW) ? "#0d1016" : lo; c.lineJoin = "round"; c.strokeText(t, 0, 4); c.fillStyle = wt; c.fillText(t, 0, 4); c.restore();
-      const x = W*0.76; c.fillStyle = dark; c.fillRect(x, 0, W, h); c.fillStyle = vipW ? wa : (lu ? cor : base); c.beginPath(); c.moveTo(x, 0); c.lineTo(W, 0); c.lineTo(W, h*0.3); c.lineTo(x, h*0.55); c.fill(); c.fillStyle = vipW ? wt : (lu ? cyn : "#fff"); c.font = `${h*0.34}px ${FONT}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(id === "layerup" ? "F1" : id === "supra" ? "MK4" : id === "jesko" ? "JESKO" : id === "chiron" ? "W16" : id === "gt3rs" ? "RS" : id === "thunder" ? "95" : VIP_DEF ? "VIP" : "TORQ", x + W*0.12, h*0.62); });
+      const t = id === "thunder" ? "THUNDER " + num : WINGTXT[id]; c.save(); c.translate(w/2, h*0.4); const kx = (W*0.74/1.95)/(h/0.8), sy = h*0.0058; c.font = `100px ${FONT}`; const mw = c.measureText(t).width, fit = Math.min(1, (w*0.84)/Math.max(1, mw*sy*Math.min(1.25, kx))); c.scale(sy*Math.min(1.25, kx)*fit, sy*fit); c.textAlign = "center"; c.textBaseline = "middle"; c.lineWidth = 14; c.strokeStyle = (lu || vipW) ? "#0d1016" : lo; c.lineJoin = "round"; c.strokeText(t, 0, 4); c.fillStyle = wt; c.fillText(t, 0, 4); c.restore();
+      const x = W*0.76; c.fillStyle = dark; c.fillRect(x, 0, W, h); c.fillStyle = vipW ? wa : (lu ? cor : base); c.beginPath(); c.moveTo(x, 0); c.lineTo(W, 0); c.lineTo(W, h*0.3); c.lineTo(x, h*0.55); c.fill(); c.fillStyle = vipW ? wt : (lu ? cyn : "#fff"); c.font = `${h*0.34}px ${FONT}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(id === "layerup" ? "F1" : id === "supra" ? "MK4" : id === "jesko" ? "JESKO" : id === "chiron" ? "W16" : id === "gt3rs" ? "RS" : id === "thunder" ? String(num) : VIP_DEF ? "VIP" : "TORQ", x + W*0.12, h*0.62); });
   }
 
   // ---------- caches ----------
@@ -1996,14 +1997,15 @@ const CarKit = (() => {
       return S1.geo();
     });
   }
-  function make(color, label, carId, look, plate, gear) {
+  function make(color, label, carId, look, plate, gear, rnum) {
     plate = plate || "";
+    const customNum = rnum != null && rnum !== "" ? String(rnum) : (label == null && typeof myNum === "function" ? myNum() : "");
     const gTire = gear ? pinsFor(carId, gear.tire) : "dirt", gLv = gear && gear.tireLv || 0, gearKey = gearKeyOf(gear);
     look = cleanLook(look); const rs = look.wheels, s = carById(carId), D = Q === 0 ? 0 : Q === 2 && label == null ? 2 : 1, md = model(s, D, look), g = new THREE.Group(); g.rotation.order = "YZX";
-    const num = s.id === "thunder" ? 95 : numOf(label || (typeof me !== "undefined" && me.name) || "RUSH"), SZ = Q === 2 && label == null ? 2048 : Q === 0 && label != null ? 512 : 1024;
-    let dead = false; const liv = canvasTex(SZ, SZ, (c, w, h) => drawLivery(c, w, h, s.id, color, num, look, plate)); liv.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const num = customNum !== "" ? customNum : (s.id === "thunder" ? 95 : numOf(label || (typeof me !== "undefined" && me.name) || "RUSH")), SZ = Q === 2 && label == null ? 2048 : Q === 0 && label != null ? 512 : 1024;
+    let dead = false; const liv = canvasTex(SZ, SZ, (c, w, h) => drawLivery(c, w, h, s.id, color, num, look, plate, null, customNum !== "")); liv.anisotropy = renderer.capabilities.getMaxAnisotropy();
     const redo = f => { if (document.fonts && !document.fonts.check("20px 'Russo One'")) document.fonts.load("20px 'Russo One'").then(() => { if (!dead) f(); }).catch(() => {}); };
-    redo(() => { drawLivery(liv.image.getContext("2d"), SZ, SZ, s.id, color, num, look, plate); liv.needsUpdate = true; });
+    redo(() => { drawLivery(liv.image.getContext("2d"), SZ, SZ, s.id, color, num, look, plate, null, customNum !== ""); liv.needsUpdate = true; });
     const pc = new THREE.Color(1, 1, 1), paint = Q === 2 ? new THREE.MeshPhysicalMaterial({ map: liv, color: pc, roughness: 0.5, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ map: liv, color: pc, roughness: 0.24, metalness: 0.08, side: THREE.DoubleSide });
     let shKey = "rcpaint";
     paint.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n{ float l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb = max(vec3(0.0), mix(vec3(l), diffuseColor.rgb, 1.28)); }\nif (!gl_FrontFacing) diffuseColor.rgb = vec3(0.012);"); };
@@ -2073,7 +2075,7 @@ const CarKit = (() => {
     // other racers switch to the light model when they are far away
     let far = false; const lod = d => { const f = d > (far ? 0.9 : 1)*(Q === 2 ? 48 : 24); if (f === far || D === 0 || label == null) return; far = f; const e = f ? 0 : D, k = model(s, e, look); M1.geometry = k.paint; M2.geometry = k.trim; M3.geometry = k.tail; wmA.geometry = wg(true, e); if (!same) wmB.geometry = wg(false, e); arms.geometry = ag(e); shocks.geometry = kg(e); if (rods) rods.visible = !f; };
     if (label != null && D > 0) { model(s, 0, look); wg(true, 0); wg(false, 0); ag(0); kg(0); }
-    return { plate, gearKey, lift: gear && gear.springs ? springLift(s.id, gear.springs) : 0, tread, g, lod, lm, body, blob, glowPool, glowTubeMat, glowKind: look.glow, wheels, cy: md.cy, rearSteer: s.rearSteer || 0, shockH: s.shockH ?? 0.95, spin: 0, sus: 0, susV: 0, pitchA: 0, roll: 0, lastZ: null, lastVz: 0, lastAir: false, lastSpeed: 0,
+    return { plate, rnum: customNum, gearKey, lift: gear && gear.springs ? springLift(s.id, gear.springs) : 0, tread, g, lod, lm, body, blob, glowPool, glowTubeMat, glowKind: look.glow, wheels, cy: md.cy, rearSteer: s.rearSteer || 0, shockH: s.shockH ?? 0.95, spin: 0, sus: 0, susV: 0, pitchA: 0, roll: 0, lastZ: null, lastVz: 0, lastAir: false, lastSpeed: 0,
       spec: s, arms, shocks, rods, ant, tailMat, blobL: [len + 2.9, s.wz[0]*2 + 1.6], ax: 0, az: 0, avx: 0, avz: 0, brk: 0, rough: 0,
       dispose() { if (dead) return; dead = true; scene.remove(g); scene.remove(blob); blob.material.dispose(); if (glowPool) glowPool.material.dispose(); if (glowTubeMat) glowTubeMat.dispose(); if (glowTubeGeo) glowTubeGeo.dispose(); liv.dispose(); paint.dispose(); if (pMat) { pTex.dispose(); pMat.dispose(); pGeo.dispose(); } tailMat.dispose(); if (lt) { lt.dispose(); lm.dispose(); } for (const m of [wmA, wmB, tread, arms, shocks, rods]) if (m) m.dispose(); } };
   }
@@ -2085,7 +2087,7 @@ const CarKit = (() => {
 })();
 const gearKeyOf = g => g ? (g.tire || "dirt") + ":" + (g.tireLv || 0) + ":" + (g.springs || "") : "";
 const pinsFor = (id, t) => (t || "dirt") === "dirt" && typeof homeTire === "function" && SHOP[id] && homeTire(id) !== "dirt" ? "pins" : t || "dirt";
-function makeCar(color, label, carId, look, plate, gear) { return CarKit.make(color, label, carId, look, plate, gear); }
+function makeCar(color, label, carId, look, plate, gear, rnum) { return CarKit.make(color, label, carId, look, plate, gear, rnum); }
 
 const poseTmp = (() => { const v = () => new THREE.Vector3(); return { a: v(), b: v(), c: v(), s: v(), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), m: new THREE.Matrix4(), up: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }; })();
 // x,y in world px; z = height (units); pitch = slope angle; air = airborne
