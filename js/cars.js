@@ -886,11 +886,9 @@ const CarKit = (() => {
       // razor double-blade ice-blue headlights + extreme carbon splitter & double dive planes
       tr.add(skin(k, "y", [[2.92, 0.28], [2.16, 0.98], [2.0, 1.14], [2.42, 0.92]], 8, 3, 0.016), { ...BLK, mir: true });
       tr.add(skin(k, "y", [[2.86, 0.34], [2.2, 0.96], [2.1, 1.06], [2.36, 0.88]], 8, 2, 0.032), { ...ICE, mir: true });
-      tr.add(bar(k, [[3.22, 0.28, 0.08], [3.04, 0.28, 0.72], [2.66, 0.28, 1.26]], 0.022, 10), { ...GLW, mir: true });
       tr.add(cbox(0.84, 0.04, 2.7, 0.014, v => { v.x -= v.z*v.z*0.26*(v.x > 0 ? 1 : 0); }, D ? 1 : 0), { m: T(2.82, 0.26, 0), ...cb });
-      for (const [cy, cw] of [[0.38, 1.24], [0.58, 1.28]]) { tr.add(cbox(0.42, 0.22, 0.035, 0.01, v => { if (v.x > 0 && v.y > 0) v.y = -0.02; }, D), { m: T(2.62, cy, cw), ...cb, mir: true }); tr.add(bar(k, [[2.82, cy - 0.04, cw + 0.02], [2.42, cy + 0.08, cw + 0.02]], 0.016, 4), { ...GLW, mir: true }); }
+      for (const [cy, cw] of [[0.38, 1.24], [0.58, 1.28]]) { tr.add(cbox(0.42, 0.22, 0.035, 0.01, v => { if (v.x > 0 && v.y > 0) v.y = -0.02; }, D), { m: T(2.62, cy, cw), ...cb, mir: true }); }
       tr.add(cbox(1.86, 0.045, 0.22, 0.012, null, D), { m: T(0.08, 0.26, 1.28), ...cb, mir: true });
-      tr.add(bar(k, [[-0.78, 0.28, 1.39], [1.02, 0.28, 1.39]], 0.024, 4), { ...GLW, mir: true });
       tr.add(cbox(0.68, 0.38, 0.16, 0.03, v => { if (v.x < 0) v.z -= 0.08; }, D), { m: T(-0.62, 0.9, 1.22), ...BLK, mir: true });
       tr.add(bar(k, [[-0.3, 0.62, 1.26], [-0.46, 1.18, 1.24]], 0.02, 4), { ...GLW, mir: true });
       addPaint(pa, A, cbox(0.22, 0.1, 0.2, 0.035, null, D), T(0.84, 1.36, 1.16), true);
@@ -929,16 +927,11 @@ const CarKit = (() => {
       for (const z of [0.22]) tr.add(cyl([2.95, 0.4, z], [2.94, 0.82, z], 0.032, 8), { ...GLD, mir: true });
       // round outer aviation headlights mounted on the blunt corners
       for (const z of [0.84]) { tr.add(cyl([2.72, 1.0, z], [2.94, 1.0, z], 0.14, D ? 16 : 8), { ...GLD, mir: true }); tr.add(new THREE.CircleGeometry(0.115, 14).rotateY(Math.PI/2), { m: T(2.945, 1.0, z), ...ICE, mir: true }); }
-      // oversized Spyker jet-turbine side pods with glowing amber-gold turbine cores!
-      tr.add(cyl([-1.4, 1.24, 1.24], [-0.86, 1.28, 1.36], 0.18, D ? 18 : 8, 0.21, true), { ...GLD, mir: true });
-      tr.add(new THREE.CircleGeometry(0.16, 14).rotateY(Math.PI/2), { m: T(-0.87, 1.28, 1.36), ...JET, mir: true });
-      tr.add(new THREE.CircleGeometry(0.095, 12).rotateY(Math.PI/2), { m: T(-0.86, 1.28, 1.36), c: 0x100804, mir: true });
-      tr.add(cyl([-1.28, 0.6, 1.24], [-0.74, 0.6, 1.36], 0.19, D ? 18 : 8, 0.22, true), { ...GLD, mir: true });
-      tr.add(new THREE.CircleGeometry(0.17, 14).rotateY(Math.PI/2), { m: T(-0.75, 0.6, 1.36), ...JET, mir: true });
-      tr.add(new THREE.CircleGeometry(0.1, 12).rotateY(Math.PI/2), { m: T(-0.74, 0.6, 1.36), c: 0x100804, mir: true });
+      // sleek Spyker aviation jet-turbine side intake cleanly AHEAD of the rear wheel arch (zero tire overlap!)
+      tr.add(cyl([-0.74, 0.9, 1.18], [-0.36, 0.9, 1.22], 0.105, D ? 16 : 8, 0.12, true), { ...GLD, mir: true });
+      tr.add(new THREE.CircleGeometry(0.095, 14).rotateY(Math.PI/2), { m: T(-0.365, 0.9, 1.22), c: 0x100804, mir: true });
       tr.add(cbox(0.46, 0.04, 2.42, 0.012, v => { v.x -= v.z*v.z*0.14; }, D ? 1 : 0), { m: T(2.84, 0.27, 0), ...cb });
       tr.add(cbox(1.74, 0.045, 0.18, 0.012, null, D), { m: T(0.1, 0.27, 1.22), ...cb, mir: true });
-      tr.add(bar(k, [[-0.68, 0.29, 1.31], [0.96, 0.29, 1.31]], 0.022, 4), { ...JET, mir: true });
       addPaint(pa, A, new THREE.SphereGeometry(0.11, 12, 8).scale(1.2, 0.75, 1.0), T(0.48, 1.44, 1.16), true);
       tr.add(cyl([0.46, 1.38, 1.0], [0.48, 1.43, 1.14], 0.018, 6), { ...GLD, mir: true });
       tr.add(skin(k, "N", rect(-1.12, 1.12, 0.72, 1.12), 10, 4, 0.016), { c: 0xffffff, uv: "mesh", k: "gloss" });
@@ -981,9 +974,7 @@ const CarKit = (() => {
       tr.add(skin(k, "X", [[0.28, 0.34], [0.96, 0.34], [0.9, 0.58], [0.32, 0.56]], 6, 3, 0.016), { c: 0xffffff, uv: "mesh", k: "gloss", mir: true });
       tr.add(cbox(0.56, 0.44, 0.16, 0.03, v => { if (v.x < 0) v.z -= 0.08; }, D), { m: T(-0.62, 0.82, 1.2), ...BLK, mir: true });
       tr.add(cbox(0.54, 0.04, 2.46, 0.014, v => { v.x -= v.z*v.z*0.18; }, D ? 1 : 0), { m: T(2.74, 0.265, 0), ...cb });
-      tr.add(bar(k, [[2.98, 0.275, 0.08], [2.84, 0.275, 0.68], [2.56, 0.275, 1.18]], 0.02, 10), { ...LIME, mir: true });
       tr.add(cbox(1.76, 0.045, 0.18, 0.012, null, D), { m: T(0.1, 0.265, 1.22), ...cb, mir: true });
-      tr.add(bar(k, [[-0.68, 0.285, 1.31], [0.96, 0.285, 1.31]], 0.022, 4), { ...LIME, mir: true });
       addPaint(pa, A, cbox(0.2, 0.1, 0.18, 0.035, null, D), T(0.76, 1.24, 1.16), true);
       tr.add(skin(k, "N", rect(-1.14, 1.14, 0.72, 1.08), 12, 4, 0.016), { c: 0xffffff, uv: "mesh", k: "gloss" });
       k.tail.add(skin(k, "N", rect(-1.12, 1.12, 0.98, 1.05), 12, 1, 0.034));
@@ -1013,7 +1004,6 @@ const CarKit = (() => {
       tr.add(skin(k, "X", [[-0.78, 0.28], [0.78, 0.28], [0.68, 0.42], [-0.68, 0.42]], 10, 2, 0.016), { c: 0xffffff, uv: "mesh", k: "gloss" });
       tr.add(cbox(0.62, 0.04, 2.52, 0.014, v => { v.x -= v.z*v.z*0.2*(v.x > 0 ? 1 : 0); }, D ? 1 : 0), { m: T(2.94, 0.25, 0), ...cb });
       tr.add(cbox(1.84, 0.05, 0.2, 0.012, null, D), { m: T(0.08, 0.25, 1.24), ...cb, mir: true });
-      tr.add(bar(k, [[-0.72, 0.27, 1.34], [0.96, 0.27, 1.34]], 0.02, 4), { ...RED, mir: true });
       tr.add(cbox(0.7, 0.36, 0.16, 0.03, v => { if (v.x < 0) v.z -= 0.08; }, D), { m: T(-0.66, 0.84, 1.2), ...BLK, mir: true });
       tr.add(skin(k, "N", rect(-1.18, 1.18, 0.68, 1.1), 12, 4, 0.016), { c: 0xffffff, uv: "mesh", k: "gloss" });
       k.tail.add(skin(k, "N", [[0.3, 0.98], [1.14, 1.04], [1.14, 1.1], [0.3, 1.04]], 6, 1, 0.034), { mir: true });
