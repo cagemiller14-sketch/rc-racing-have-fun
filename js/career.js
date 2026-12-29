@@ -255,9 +255,11 @@ const Career = (() => {
   // ev: { id, name, track: TRACKS id, laps, type: "race"|"duel"|"clock"|"knock"|"jump"|"drift", wx: "clear"|"rain"|"snow"|"night", prize, first (bonus for the first win), car (force one owned car),
   //       rivals: [{ name, color, car, skill 0..3, look, boss }], goal (seconds or points, for clock/jump/drift), done(res) called when the player presses Continue, back() called when they leave }
   let ev = null, before = null, watch = null, res = null;
-  // pick same-class cars at the player's race level/tier so Career rivals aren't all identical clones
-  function sameTierCars(carId) {
-    const cls = SHOP[carId] && SHOP[carId].cls || "dirt", k0 = SHOP[carId] && SHOP[carId].k || 1;
+  // pick cars matching the TRACK surface (dirt cars on dirt, drift cars on drift, supercars on street) at the player's tier
+  function sameTierCars(carId, trackId) {
+    const tr = trackId ? TRACKS.find(q => q.id === trackId) : null;
+    const cls = tr ? (tr.kind === "drift" ? "drift" : (tr.theme && THEMES[tr.theme].paved ? "super" : "dirt")) : (SHOP[carId] && SHOP[carId].cls || "dirt");
+    const k0 = SHOP[carId] && SHOP[carId].k || 1;
     return Object.keys(SHOP).filter(id => exists(id) && SHOP[id].cls === cls && id !== carId).sort((a, b) => Math.abs(SHOP[a].k - k0) - Math.abs(SHOP[b].k - k0)).slice(0, 8);
   }
   // give every Career rival distinct paint, rims, underglow, stripes & finish (never cloning the player's exact look)
@@ -294,10 +296,11 @@ const Career = (() => {
     best = recordOf(); ghost = null; applyCarPhysics();
     for (const q of [...others.keys()]) if (others.get(q).bot) others.delete(q);
     botLevel = (e.rivals || []).length ? "career" : null;
-    const peers = sameTierCars(id);
+    const onDirt = !(TRACKS[k].theme && THEMES[TRACKS[k].theme].paved);
+    const peers = sameTierCars(id, e.track);
     (e.rivals || []).slice(0, 7).forEach((r, i) => {
       let rCar = exists(r.car) ? r.car : "buggy";
-      if (!r.boss && rCar === id && peers.length && i % 2 === 0) rCar = peers[(i + k) % peers.length];
+      if (!r.boss && peers.length && ((onDirt && SHOP[rCar] && SHOP[rCar].cls !== "dirt") || (rCar === id && i % 2 === 0))) rCar = peers[(i + k) % peers.length];
       const look = rivalLook((e.id || "ev") + ":" + r.name + ":" + i, r.look, me.look, !!r.boss);
       const col = r.color && r.color !== me.color ? r.color : COLORS[(look.main ? look.main - 1 : i) % COLORS.length];
       others.set("bot" + i, { bot: true, lvl: botSkill(r.skill ?? 1), pace: 1, name: r.name, color: col, car: rCar, look, boss: !!r.boss, x: null });
