@@ -9,8 +9,8 @@ const CATALOG = {
   gold_paint: { name: "24K Gold Chrome Paint Pack", cents: 299, grant: { goldPaint: 1 } },
   name_change:{ name: "Name Change", cents: 199, grant: { nameChange: 1 } },
 
-  // VIP Exclusive Hypercars (real-money only, faster & higher-grip)
-  vip_all:     { name: "All-7 VIP Hypercar Mega Pack", cents: 2999, grant: { cars: ["apollo", "tuatara", "daytona", "p918", "gt3rs", "spyker", "thunder"], selectCar: "apollo", goldPaint: 1, cash: 150000 } },
+  // VIP Exclusive Hypercars & Dirt Beasts (real-money only, faster & higher-grip)
+  vip_all:     { name: "All-10 VIP Hypercar & Dirt Car Pack", cents: 2999, grant: { cars: ["apollo", "tuatara", "daytona", "p918", "gt3rs", "spyker", "thunder", "safari911", "g63", "broncor"], selectCar: "apollo", goldPaint: 1, cash: 150000 } },
   vip_apollo:  { name: "Apollo Platinum (VIP)", cents: 999, grant: { cars: ["apollo"], selectCar: "apollo", cash: 25000 } },
   vip_tuatara: { name: "Tuatara Platinum (VIP)", cents: 999, grant: { cars: ["tuatara"], selectCar: "tuatara", cash: 25000 } },
   vip_daytona: { name: "Daytona SP3 (VIP)", cents: 899, grant: { cars: ["daytona"], selectCar: "daytona", cash: 25000 } },

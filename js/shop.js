@@ -73,6 +73,7 @@ const Shop = (() => {
     <button type="button" class="btn hot sp-buy" data-pay="${id}" data-label="Buy ${usd}">Buy ${usd}</button>
   </section>`;
 
+  const ALL_VIP = [...VIP_CARS, ...VIP_DIRT];
   const FEATURED = `<div class="sp-feat" id="spS0">
     <section class="bd feat starter" id="spStarter">
       <div class="vip-top"><span class="vip-tag">ONE-TIME OFFER</span></div>
@@ -87,9 +88,9 @@ const Shop = (() => {
       <button type="button" class="btn hot sp-buy" data-pay="vip_pass" data-label="Unlock $9.99">Unlock $9.99</button>
     </section>
     <section class="bd feat mega" id="spMega">
-      <div class="vip-top"><span class="vip-tag">BEST VALUE &middot; SAVE 50%</span></div>
-      <h3>All-7 VIP Hypercar Pack</h3>
-      <ul><li>All 7 VIP Hypercars unlocked instantly</li><li>+ $150,000 game money</li><li>+ 24K Gold Chrome paint unlocked</li></ul>
+      <div class="vip-top"><span class="vip-tag">BEST VALUE &middot; SAVE 65%</span></div>
+      <h3>All-${ALL_VIP.length} VIP Hypercar &amp; Dirt Pack</h3>
+      <ul><li>All ${VIP_CARS.length} VIP Hypercars + all ${VIP_DIRT.length} VIP Dirt Beasts unlocked</li><li>+ $150,000 game money</li><li>+ 24K Gold Chrome paint unlocked</li></ul>
       <button type="button" class="btn hot sp-buy" data-pay="vip_all" data-label="Unlock All $29.99">Unlock All $29.99</button>
     </section>
   </div>`;
@@ -206,9 +207,9 @@ const Shop = (() => {
     vpBtn.disabled = !!st.vip_pass; vpBtn.textContent = st.vip_pass ? "Active VIP \u2713" : vpBtn.dataset.label;
     const gpBtn = el.querySelector('[data-pay="gold_paint"]');
     if (gpBtn) { const hg = !!(st.vip_pass || st.gold_paint); gpBtn.disabled = hg; gpBtn.textContent = hg ? "Owned \u2713" : gpBtn.dataset.label; }
-    const allVipOwned = VIP_CARS.every(v => Career.has(v.car));
+    const allVipOwned = ALL_VIP.every(v => Career.has(v.car));
     const mgBtn = $("spMega").querySelector(".sp-buy");
-    mgBtn.disabled = allVipOwned; mgBtn.textContent = allVipOwned ? "All 7 Owned \u2713" : mgBtn.dataset.label;
+    mgBtn.disabled = allVipOwned; mgBtn.textContent = allVipOwned ? `All ${ALL_VIP.length} Owned \u2713` : mgBtn.dataset.label;
   }
 
   function buyKey(k) {
