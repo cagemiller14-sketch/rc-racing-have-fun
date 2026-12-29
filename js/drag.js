@@ -18,7 +18,7 @@ const Drag = (() => {
     return { time: 0, mph: 0, car: "" };
   }
   function saveRec(id, time, mph, carName) {
-    const old = getRec(id), next = { ...old };
+    const old = getRec(id), next = { ...old }; if (time > 0) Laps.add(time, "drag" + DIST[id].ft);      // the leaderboard has its own list for each distance
     let beatTime = false, beatMph = false;
     if (time > 0 && (!old.time || time < old.time)) { next.time = +time.toFixed(3); next.car = carName; beatTime = true; }
     if (mph > (old.mph || 0)) { next.mph = mph; beatMph = true; }

@@ -1,11 +1,36 @@
 "use strict";
 // Online rooms (Supabase Realtime) and lap records.
 function getSb() { return sb || (sb = window.supabase.createClient(SB_URL, SB_KEY, { realtime: { params: { eventsPerSecond: 30 } }, auth: { persistSession: false } })); }
-function submitLap(t) {
-  const ms = Math.round(t*1000); if (ms < 8000 || !me.name) return;
-  const nm = me.name.trim().slice(0, 12); if (!nm || RUDE.test(nm.replace(/[\s._\-*]/g, ""))) return;
-  try { getSb().from("rc_laps").insert({ track: TRACK.id, car: me.car, name: nm, ms }).then(() => {}, () => {}); } catch {}
-}
+// Lap records: every lap of every race counts, with any car. The database (rc_lap) keeps one time for each player and track, and only a faster one replaces it.
+// A time that could not be sent (no internet) waits in rc_lapq and goes up later.
+const Laps = (() => {
+  const KEY = "rc_lapq", tok = () => typeof Account !== "undefined" && Account.token; let who = "", known = {}, got = false, busy = false, again = 0;
+  let q = {}; try { const o = JSON.parse(lsGet(KEY)); if (o && typeof o.who === "string" && o.t && typeof o.t === "object") q = o; } catch {}
+  const keep = () => lsSet(KEY, JSON.stringify(q)), me_ = () => String(Account.name || "").toLowerCase();
+  function mine() {      // another player logged in on this device: their own times, and nothing of the one before
+    const n = tok() ? me_() : ""; if (n !== who) { who = n; known = {}; got = false; again = 0; } if (n && q.who !== n) { q = { who: n, t: {} }; } return !!n;
+  }
+  const refresh = () => { if (state !== "race" || me.finished) best = recordOf(); };      // never changes under you in the middle of a race
+  async function flush() {
+    if (!mine() || busy || navigator.onLine === false || performance.now() < again) return; busy = true; const n = who;
+    try {
+      if (!got) { const d = await mvCall("rc_lap_mine", { p_token: tok() }); if (n === who && d && d.mine) { for (const k in d.mine) known[k] = Math.min(known[k] || 1e9, d.mine[k]); got = true; refresh(); } }
+      for (const id of Object.keys(q.t)) {
+        const w = q.t[id], d = await mvCall("rc_lap", { p_token: tok(), p_track: id, p_car: String(w[0]), p_ms: w[1] }); if (n !== who || !d || d.err === "out") break;
+        if (d.ok) known[id] = d.ms; if (q.t[id] && q.t[id][1] >= w[1]) delete q.t[id]; keep();
+      }
+    } catch { again = performance.now() + 30000; }
+    busy = false;
+  }
+  function add(t, id = TRACK.id) {
+    const ms = Math.round(t*1000); if (!(ms >= 1000 && ms <= 600000) || !mine()) return;
+    if (known[id] <= ms || (q.t[id] && q.t[id][1] <= ms)) return; q.t[id] = [me.car, ms]; keep(); flush();
+  }
+  setInterval(() => { if (tok() && (!got || me_() !== who || Object.keys(q.t).length)) flush(); }, 4000); addEventListener("online", () => { again = 0; flush(); });
+  return { add, flush, ms(id) { const a = known[id] || 0, w = tok() && q.who === me_() && q.t[id], b = w ? w[1] : 0; return a && b ? Math.min(a, b) : a || b; } };
+})();
+// your best time on a track in seconds, from this device or from your account. 0 = none yet
+function recordOf(id = TRACK.id) { const a = parseFloat(lsGet(bestKey(id))) || 0, b = Laps.ms(id)/1000; return a && b ? Math.min(a, b) : a || b; }
 
 // ---------- multiplayer (Supabase Realtime) ----------
 const ALPH = "ABCDEFGHJKLMNPQRSTUVWXYZ";

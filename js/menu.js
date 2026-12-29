@@ -98,7 +98,7 @@ const PART_PICKS = { basic: "Basic", drift: "Drift", dirt: "Dirt", street: "Stre
 function renderParts(msg) {
   if (typeof Career === "undefined") return; const id = me.car, has = Career.has(id), now = Career.quick(id), box = $("mParts"), f = box.contains(document.activeElement) && document.activeElement.dataset.p;
   box.innerHTML = "<b>Parts</b>" + Object.keys(PART_PICKS).filter(k => k === "mine" ? has && Career.kindOf(id) === "mine" : has || k === "basic").map(k => `<button type="button" data-p="${k}" class="${k === now ? "on" : ""}" aria-pressed="${k === now}">${PART_PICKS[k]}</button>`).join("");
-  box.parentElement.classList.toggle("say", !!msg); $("mPartsNote").textContent = msg || (!has ? "Buy this car in Career to change its parts." : now === "basic" ? "The parts every car starts with." : "These parts work in every race, online too. Lap records use Basic.");
+  box.parentElement.classList.toggle("say", !!msg); $("mPartsNote").textContent = msg || (!has ? "Buy this car in Career to change its parts." : now === "basic" ? "The parts every car starts with." : "These parts work in every race, online too.");
   if (f) { const b = box.querySelector(`[data-p="${f}"]`); if (b) b.focus({ preventScroll: true }); }
 }
 $("mParts").onclick = e => {
@@ -478,34 +478,34 @@ function menuCarOffset() {
 }
 
 // ---------- leaderboard ----------
-// Laps: the best lap on every track, and the ten best of one track. Money, wins and jumps come from the saves of players with an account (rc_board in the database).
-const BOARDS = { laps: ["Fastest laps", "The fastest driver on every track. Tap a track to see its top 10."], money: ["Money", "Who has the most money right now."], wins: ["Wins", "Who has won the most career races."], jumps: ["Jumps", "Who has done the most jumps in career races."] };
+// Laps: the best lap on every track, and the ten best players of one track (rc_lap_top). Money, wins and jumps come from the saves of players with an account (rc_board in the database).
+const BOARDS = { laps: ["Fastest laps", "The fastest driver on every track, and your own best. Tap a track to see its top 10."], money: ["Money", "Who has the most money right now."], wins: ["Wins", "Who has won the most career races."], jumps: ["Jumps", "Who has done the most jumps in career races."] };
 let boardAsk = 0;
-const boardName = s => { const t = String(s || "").trim().slice(0, 12); return !t || RUDE.test(t.replace(/[\s._\-*]/g, "")) ? "Racer" : t; };
-const boardMine = n => { const typed = $("name").value.trim().toLowerCase(), k = n.toLowerCase(); return k !== "racer" && (k === typed || k === String(me.name || "").trim().toLowerCase()); };
+const lapText = ms => { const c = Math.floor(ms/10); return Math.floor(c/6000) + ":" + String(Math.floor(c/100) % 60).padStart(2, "0") + "." + String(c % 100).padStart(2, "0"); };      // hundredths, so you see it when you beat your time by a little
+const BOARD_TRACKS = () => TRACKS.flatMap(t => t.id === "drag" ? [{ id: "drag66", name: "Drag Race, 66 Feet" }, { id: "drag132", name: "Drag Race, 132 Feet" }, { id: "drag330", name: "Drag Race, 330 Feet" }, { id: "drag", name: "Drag Strip, Full Laps" }] : [t]);      // a drag run and a whole lap can't share one list
+const boardName = s => { const t = String(s || "").trim().slice(0, 16); return !t || RUDE.test(t.replace(/[\s._\-*]/g, "")) ? "Racer" : t; };
 async function showBoard(tab = "laps", tid = null) {
-  const ask = ++boardAsk, box = $("bTable"), tr = tid && TRACKS.find(t => t.id === tid), late = () => ask !== boardAsk || !$("board").classList.contains("show");
-  show("board", true); $("bBoardBack").hidden = !tr; $("bTitle").textContent = tr ? tr.name : "Leaderboard"; $("bHint").textContent = tr ? "The 10 fastest laps." : BOARDS[tab][1];
+  const ask = ++boardAsk, box = $("bTable"), tr = tid && BOARD_TRACKS().find(t => t.id === tid), late = () => ask !== boardAsk || !$("board").classList.contains("show");
+  show("board", true); $("bBoardBack").hidden = !tr; $("bTitle").textContent = tr ? tr.name : "Leaderboard"; $("bHint").textContent = tr ? "The 10 fastest drivers." : BOARDS[tab][1];
   $("bTabs").innerHTML = Object.keys(BOARDS).map(k => `<button type="button" data-k="${k}" class="${k === tab ? "on" : ""}" aria-pressed="${k === tab}">${BOARDS[k][0]}</button>`).join("");
   for (const b of $("bTabs").children) b.onclick = () => { showBoard(b.dataset.k); $("bTabs").querySelector(".on").focus({ preventScroll: true }); };
   box.className = "res" + (tab === "laps" && !tr ? " trks" : ""); box.innerHTML = "<tr><td>Loading…</td></tr>"; $("board").querySelector(".sheet").scrollTop = 0;
   const line = (i, name, mid, end, mine) => `<tr class="${i === 0 ? "first " : ""}${mine ? "me" : ""}"><td class="p">${i + 1}</td><td class="n">${esc(name)}</td>${mid}<td class="t">${end}</td></tr>`;
   try {
     if (tr) {
-      const { data, error } = await getSb().from("rc_laps").select("name,car,ms").eq("track", tid).order("ms").limit(60);
-      if (error) throw error; if (late()) return;
-      const seen = new Set(), rows = [];
-      for (const r of data || []) { const nm = boardName(r.name), k = nm.toLowerCase() + "|" + r.car; if (seen.has(k)) continue; seen.add(k); rows.push({ ...r, name: nm }); if (rows.length >= 10) break; }
-      box.innerHTML = rows.length ? rows.map((r, i) => line(i, r.name, `<td class="c">${CAR_SVG(carById(r.car).id)}</td>`, fmt(r.ms/1000), boardMine(r.name))).join("") : "<tr><td>No times yet. Race a lap here to set the first record!</td></tr>";
+      await Laps.flush(); const { data: d, error } = await getSb().rpc("rc_lap_top", { p_token: Account.token || null, p_track: tid });
+      if (error || !d) throw error || new Error("empty"); if (late()) return;
+      const row = (r, mine) => line(r.place - 1, boardName(r.name), `<td class="c">${CAR_SVG(carById(r.car).id)}</td>`, lapText(r.ms), mine), rows = d.top || [];
+      box.innerHTML = rows.length ? rows.map(r => row(r, r.me)).join("") + (d.me && !rows.some(r => r.me) ? row(d.me, true) : "") : "<tr><td>No times yet. Race here to set the first record!</td></tr>";
       return;
     }
+    if (tab === "laps") await Laps.flush();
     const { data: d, error } = await getSb().rpc("rc_board", { p_token: Account.token || null });
     if (error || !d) throw error || new Error("empty"); if (late()) return;
     if (tab === "laps") {
       const by = Object.fromEntries((d.laps || []).map(r => [r.track, r]));
-      box.innerHTML = TRACKS.map(t => { const r = by[t.id], n = r && boardName(r.name); return `<tr class="${r && boardMine(n) ? "me" : ""}"><td class="n"><button type="button" data-t="${t.id}">${esc(t.name)}</button><small>${r ? esc(n) : "No time yet"}</small></td><td class="c">${r ? CAR_SVG(carById(r.car).id) : ""}</td><td class="t">${r ? fmt(r.ms/1000) : "–"}</td></tr>`; }).join("");
+      box.innerHTML = BOARD_TRACKS().map(t => { const r = by[t.id], n = r && boardName(r.name), my = Laps.ms(t.id); return `<tr class="${r && r.me ? "me" : ""}"><td class="n"><button type="button" data-t="${t.id}">${esc(t.name)}</button><small>${r ? r.me ? esc(n) + ", that is you!" : esc(n) + (my ? ". Your best: " + lapText(my) : "") : "No time yet"}</small></td><td class="c">${r ? CAR_SVG(carById(r.car).id) : ""}</td><td class="t">${r ? lapText(r.ms) : "–"}</td></tr>`; }).join("");
       for (const b of box.querySelectorAll("button")) b.closest("tr").onclick = () => { showBoard("laps", b.dataset.t); $("bBoardBack").focus({ preventScroll: true }); };
-      $("bHint").textContent = BOARDS.laps[1] + " Only laps with the Basic parts count.";
       return;
     }
     const val = n => tab === "money" ? money(n) : Math.round(n).toLocaleString("en-US"), rows = d[tab] || [], m = d.me;

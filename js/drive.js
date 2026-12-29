@@ -562,10 +562,8 @@ function lapLogic() {
   } else if (me.idx < 25) {
     me.laps++; me.nextCp = 1;
     const now = performance.now(), lapT = (now - lapStart)/1000; lapStart = now;
-    const inCareer = typeof Career !== "undefined" && !!Career.ev;                         // upgraded cars never touch the normal records
-    const quickParts = typeof Career !== "undefined" && Career.quickOn();
-    const delta = best ? lapT - best : 0, isBest = (inCareer || wxCounts()) && (!best || lapT < best);
-    if (isBest) { best = lapT; if (!inCareer && !quickParts) { lsSet(bestKey(), String(best)); saveGhost(); submitLap(lapT); } flash("BEST LAP " + fmt(lapT), 1200); }
+    const delta = best ? lapT - best : 0, isBest = !best || lapT < best; Laps.add(lapT);      // every race counts: career, online, any car and any weather
+    if (isBest) { best = lapT; lsSet(bestKey(), String(best)); if (!TRACK.rev) { saveGhost(); if (Career.ev) ghost = null; } flash("BEST LAP " + fmt(lapT), 1200); }      // no ghost car in the career, and none from a track driven backwards
     else flash("LAP " + fmt(lapT) + (delta > 0 ? "  +" + delta.toFixed(2) : ""), 1100);
     emit("lap", { time: lapT, best: isBest, delta, left: LAPS - me.laps });
     ghostRec = []; ghostRecT = 0;

@@ -1,7 +1,7 @@
 "use strict";
 // Career core: money, cars, parts, saving, and running one career event. No screens in here:
 //   js/garage.js = shop and garage, js/story.js = story map, js/leagues.js = cups, js/events.js = race types and the pay-out screen.
-// Practice and bot races use your parts when you pick them on the main menu (those laps are not records). Online never uses upgraded parts. Everything is game money, saved in localStorage "rc_career2" ("rc_career" was the save before the new chapters).
+// Practice and bot races use your parts when you pick them on the main menu (every lap counts for the leaderboard). Online never uses upgraded parts. Everything is game money, saved in localStorage "rc_career2" ("rc_career" was the save before the new chapters).
 
 // ---------- the shop ----------
 // a car that isn't in SHOP (or whose model isn't in CARS yet) simply isn't sold
@@ -220,7 +220,7 @@ const Career = (() => {
   function setQuick(on2, id = me.car) { if (has(id)) { s.cars[id].useParts = !!on2; save(); } lsSet("rc_parts", on2 ? "1" : "0"); }
   const quickOn = () => !ev && quick() !== "basic";      // online too: your car drives the way you built it
   let qKey = "";
-  function quickTick() { const k = ev ? "ev" : me.car + "|" + TRACK.id + "|" + WX + (quickOn() ? "|" + rev : ""); if (k === qKey) return; qKey = k; applyCarPhysics(); if (state === "menu" && !ev) renderCarPicker(); if (!ev) { best = parseFloat(lsGet(bestKey())) || 0; ghost = ghostData(); } }  // every frame: the car always has the right parts for the mode, track and weather
+  function quickTick() { const k = ev ? "ev" : me.car + "|" + TRACK.id + "|" + WX + (quickOn() ? "|" + rev : ""); if (k === qKey) return; qKey = k; applyCarPhysics(); if (state === "menu" && !ev) renderCarPicker(); if (!ev) { best = recordOf(); ghost = ghostData(); } }  // every frame: the car always has the right parts for the mode, track and weather
   function phys(t) {
     if (quickOn()) { const c = s.cars[me.car]; tune(t, { ...c, parts: worn(c), extra: true }, ground(TRACK.id, WX), me.car); return; }
     if (!ev || !has(me.car)) { stock(t, me.car, ground(TRACK.id, WX)); return; }
@@ -258,7 +258,7 @@ const Career = (() => {
     ev = e; res = null; LAPS = e.laps || 3; solo = true;
     me.name = me.name || lsGet("rc_name") || "You"; me.car = id; me.color = s.cars[id].color; me.look = { ...s.cars[id].look }; recolorMine();
     setTrack(k, !!e.rev); lsSet("rc_track", String(before.track)); if (typeof setWeather === "function") setWeather(e.wx || "clear", e.storm);
-    best = 0; ghost = null; applyCarPhysics();
+    best = recordOf(); ghost = null; applyCarPhysics();
     for (const q of [...others.keys()]) if (others.get(q).bot) others.delete(q);
     botLevel = (e.rivals || []).length ? "career" : null;
     (e.rivals || []).slice(0, 7).forEach((r, i) => others.set("bot" + i, { bot: true, lvl: botSkill(r.skill ?? 1), pace: 1, name: r.name, color: r.color || BOT_COLORS[i % BOT_COLORS.length], car: exists(r.car) ? r.car : "buggy", look: r.look, boss: !!r.boss, x: null }));
@@ -291,7 +291,7 @@ const Career = (() => {
   function stop() {                                      // back to normal: quick race car, laps, weather, records
     if (!ev && !before) return; ev = null; res = null; watch = null; LAPS = 3; botLevel = null;
     for (const q of [...others.keys()]) if (others.get(q).bot) others.delete(q);
-    if (before) { me.car = before.car; me.color = before.color; me.look = before.look; const k = before.track; before = null; if (typeof setWeather === "function") setWeather("clear"); setTrack(k); recolorMine(); applyCarPhysics(); best = parseFloat(lsGet(bestKey())) || 0; ghost = ghostData(); renderCarPicker(); }
+    if (before) { me.car = before.car; me.color = before.color; me.look = before.look; const k = before.track; before = null; if (typeof setWeather === "function") setWeather("clear"); setTrack(k); recolorMine(); applyCarPhysics(); best = recordOf(); ghost = ghostData(); renderCarPicker(); }
     emit("career", { why: "stop" });
   }
   // leave the event without a result and go back to the screen it came from
