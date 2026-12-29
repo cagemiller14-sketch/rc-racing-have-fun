@@ -1082,20 +1082,25 @@ const CarKit = (() => {
       loft(pa, tr, A, d, D);
       const P = [[0.98, 1.36], [0.16, 1.94], [-0.94, 1.94], [-2.04, 1.4]], cab = { prof: P, base: 1.34, w: sp([[-2.04, 0.98], [-0.9, 1.08], [0, 1.1], [0.98, 1.0]]), tum: 0.24, tumC: 0.07, r: 0.16, crown: 0.065, pr: 0.22, bow: sp([[-2.04, -0.04], [-0.94, 0], [0.16, 0], [0.98, 0.14]]) };
       loft(pa, tr, A, cab, D);
-      // realistic confident Pixar-style NASCAR windshield: dark rubber gasket, curved white eye-shield, sculpted confident half-closed eyelids & ocean-blue irises!
-      { const S0 = new Soup(), S1 = new Soup(), S2 = new Soup(), nw = D ? 12 : 6, nh = 4;
+      // realistic confident Pixar-style NASCAR windshield: dark rubber gasket, curved white eye-shield, sculpted confident half-closed eyelids + dark lash crease & rich 3-tone ocean-blue irises!
+      { const S0 = new Soup(), S1 = new Soup(), S2 = new Soup(), S2b = new Soup(), nw = D ? 14 : 6, nh = 4;
         const wp = (t, q, ox, oy) => { const x0 = lerp(P[0][0], P[1][0], t), y0 = lerp(P[0][1], P[1][1], t), w0 = cab.w(x0) - cab.tum*(y0 - cab.base); return [x0 + cab.bow(x0)*(1 - q*q) + ox, y0 + cab.crown*(1 - q*q)*t*0.6 + oy, q*w0]; };
-        grid(S0, nh, nw, (i, j) => wp(0.05 + i/nh*0.9, (j/nw*2 - 1)*0.93, 0.068, 0.015)); weld(S0, 0.9); tr.add(S0.geo0(), { c: 0x14161b, k: "satin" });
-        grid(S1, nh, nw, (i, j) => wp(0.09 + i/nh*0.82, (j/nw*2 - 1)*0.88, 0.078, 0.02)); weld(S1, 0.9); tr.add(S1.geo0(), { c: 0xf4f6f9, k: "gloss" });
-        grid(S2, 2, nw, (i, j) => { const q = (j/nw*2 - 1)*0.91, brow = 0.56 - (1 - Math.abs(q))*0.07; return wp(lerp(brow, 0.93, i/2), q, 0.088, 0.025); }); weld(S2, 0.9); flat(k, S2.geo0(), 0);
+        grid(S0, nh, nw, (i, j) => wp(0.05 + i/nh*0.9, (j/nw*2 - 1)*0.93, 0.068, 0.015)); weld(S0, 0.9); tr.add(S0.geo0(), { c: 0x121419, k: "satin" });
+        grid(S1, nh, nw, (i, j) => wp(0.09 + i/nh*0.82, (j/nw*2 - 1)*0.88, 0.078, 0.02)); weld(S1, 0.9); tr.add(S1.geo0(), { c: 0xf7f9fc, k: "gloss" });
+        // sculpted painted racing brow / half-closed confident eyelids + crisp dark liner shadow right under the brow edge
+        const browAt = q => 0.54 - (1 - Math.abs(q))*0.10 - Math.max(0, 0.28 - Math.abs(q))*0.09;
+        grid(S2, 2, nw, (i, j) => { const q = (j/nw*2 - 1)*0.91, b = browAt(q); return wp(lerp(b, 0.93, i/2), q, 0.092, 0.026); }); weld(S2, 0.9); flat(k, S2.geo0(), 0);
+        grid(S2b, 1, nw, (i, j) => { const q = (j/nw*2 - 1)*0.89, b = browAt(q); return wp(lerp(b - 0.032, b + 0.008, i), q, 0.089, 0.024); }); weld(S2b, 0.9); tr.add(S2b.geo0(), { c: 0x14171f, k: "satin" });
       }
       winTop(tr, cab, P[2], P[3], 0.12, 0.84, 0.88, 0.88, D); winSide(tr, cab, 1.46, 1.82, -0.84, 0.52, -0.56, 0.14, D);
-      // expressive ocean-blue irises with dark outer rim, crisp black pupils & catchlights tucked under the confident eyelids
-      for (const z of [-0.27, 0.27]) {
-        tr.add(new THREE.SphereGeometry(0.135, 14, 10).scale(0.32, 1.0, 1.08), { m: T(0.755, 1.62, z, 0, 0, -0.62), c: 0x0b3a78, k: "gloss" });
-        tr.add(new THREE.SphereGeometry(0.118, 14, 10).scale(0.32, 1.0, 1.06), { m: T(0.768, 1.622, z, 0, 0, -0.62), c: 0x2294ff, k: "gloss" });
-        tr.add(new THREE.SphereGeometry(0.064, 12, 8).scale(0.32, 1.0, 1.02), { m: T(0.78, 1.624, z, 0, 0, -0.62), c: 0x080a0f, k: "gloss" });
-        tr.add(new THREE.SphereGeometry(0.024, 8, 6), { m: T(0.795, 1.655, z + 0.035), c: 0xffffff, k: "lamp" });
+      // expressive 3-tone sapphire-to-sky-blue irises tucked cleanly under the brow with dark limbal ring, deep pupil & dual glossy catchlights
+      for (const z of [-0.255, 0.255]) {
+        tr.add(new THREE.SphereGeometry(0.168, 16, 12).scale(0.24, 1.02, 1.08), { m: T(0.754, 1.592, z, 0, 0, -0.62), c: 0x072654, k: "gloss" });
+        tr.add(new THREE.SphereGeometry(0.148, 16, 12).scale(0.24, 1.01, 1.06), { m: T(0.764, 1.595, z, 0, 0, -0.62), c: 0x1674e8, k: "gloss" });
+        tr.add(new THREE.SphereGeometry(0.108, 14, 10).scale(0.24, 1.0, 1.04), { m: T(0.773, 1.596, z, 0, 0, -0.62), c: 0x5ec8ff, k: "gloss" });
+        tr.add(new THREE.SphereGeometry(0.072, 14, 10).scale(0.24, 1.0, 1.02), { m: T(0.782, 1.598, z, 0, 0, -0.62), c: 0x05070c, k: "gloss" });
+        tr.add(new THREE.SphereGeometry(0.030, 10, 8).scale(0.5, 1, 1), { m: T(0.798, 1.630, z + 0.042, 0, 0, -0.62), c: 0xffffff, k: "lamp" });
+        tr.add(new THREE.SphereGeometry(0.015, 8, 6).scale(0.5, 1, 1), { m: T(0.808, 1.564, z - 0.034, 0, 0, -0.62), c: 0xdff4ff, k: "lamp" });
       }
       // sleek NASCAR angled headlight decals + subtle confident racing bumper grin
       tr.add(skin(k, "X", [[0.54, 0.62], [1.0, 0.66], [0.96, 0.78], [0.56, 0.75]], 5, 2, 0.018), { ...BLK, mir: true });
