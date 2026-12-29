@@ -60,11 +60,11 @@ function groundFx(id, tire, springs, gnd) {
   if (springs && !rough && home === "tall" && springs !== "tall") f[0] *= 0.985;
   return { grip: f[0]*TIRE_TYPES[tire].on[gnd], top: f[1], pull: f[2], h: springs ? 1 + 0.1*(SPRING_H[springs] - SPRING_H[home]) : 1, scrape: rough && springs === "low" };
 }
-// Top speed on paved roads with every part, in MPH, like real RC street cars (the fast ones really do about 100). Dirt cars and cars on dirt are not changed.
+// Top speed on paved roads with every part, in MPH (fast street/VIP cars top out around 65). Dirt cars and cars on dirt are not changed.
 // The seven top cars drive exactly the same on roads (the owner asked for this). More speed also brings more pull, grip and brakes, so the bends can still be driven
 const TOP7 = ["phantom", "apollo", "tuatara", "layerup", "gt3rs", "jesko", "volt"];
-const FAST = { phantom: 100, tuatara: 100, apollo: 100, gt3rs: 100, jesko: 100, volt: 100, layerup: 100, daytona: 96, p918: 96, fang: 95, spyker: 94, thunder: 94, chiron: 94, formula: 92, night: 91, hyper: 82, muscle: 76,
-  viking: 94, slayer: 78, supra: 78, turbo: 76, midnight: 74, copper: 73, wedge: 73, burnout: 72, roadster: 70, hauler: 68, wagon: 68, slide: 66, ratrod: 66, bigrig: 65 };
+const FAST = { phantom: 65, tuatara: 65, apollo: 65, gt3rs: 65, jesko: 65, volt: 65, layerup: 65, daytona: 63, p918: 63, fang: 62, spyker: 62, thunder: 62, chiron: 62, formula: 60, night: 60, hyper: 56, muscle: 54,
+  viking: 62, slayer: 55, supra: 55, turbo: 54, midnight: 52, copper: 52, wedge: 52, burnout: 51, roadster: 51, hauler: 49, wagon: 49, slide: 48, ratrod: 48, bigrig: 48 };
 function zip(t, id, gnd, slides) {
   const w = { road: 1, wet: 0.75, slush: 0.4 }[gnd]; if (!w || !FAST[id] || slides || TRACK.kind === "drift") return t;
   const mine = carById(id).phys, like = TOP7.includes(id) ? carById("phantom").phys : mine; if (like !== mine) for (const k of ["mu", "muOff", "drive", "vMax", "I", "h"]) t[k] *= like[k]/mine[k];
