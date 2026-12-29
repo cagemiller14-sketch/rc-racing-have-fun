@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:ital,wght@1,800;1,900&family=Sofia+Sans+Semi+Condensed:wght@500..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/ui.css?v=190">
+<link rel="stylesheet" href="css/ui.css?v=191">
 <link rel="stylesheet" href="css/phone.css?v=189">
 <link rel="stylesheet" href="css/account.css?v=189">
 <link rel="stylesheet" href="css/leagues.css?v=189">
@@ -69,29 +69,71 @@
     </button>
     <div class="lb-acts">
       <button id="lbTrack" class="btn sm" type="button">Track</button>
+      <button id="lbCarBtn" class="btn sm" type="button">Car &amp; Tires</button>
       <button id="lbInvite" class="btn sm" type="button">Invite</button>
       <button id="lbStart" class="btn sm hot" type="button">Start race</button>
     </div>
   </div>
   <div id="lbDrop" class="lb-drop" hidden>
-    <div class="lb-sec lb-inv-row" id="lbInvRow">
-      <span class="lb-lbl">Room <b id="lbCode">----</b></span>
-      <div class="lb-inv-btns">
-        <button id="lbDropInvite" class="btn sm hot" type="button">Invite friends</button>
-        <button id="lbDropCopy" class="btn sm" type="button">Copy link</button>
+    <div class="lb-tabs" role="tablist">
+      <button type="button" class="lb-tab on" data-lbtab="room" role="tab" aria-selected="true">Room &amp; Track</button>
+      <button type="button" class="lb-tab" data-lbtab="car" role="tab" aria-selected="false">Car &amp; Tires</button>
+    </div>
+    <div class="lb-pane" id="lbPaneRoom">
+      <div class="lb-sec lb-inv-row" id="lbInvRow">
+        <span class="lb-lbl">Room <b id="lbCode">----</b></span>
+        <div class="lb-inv-btns">
+          <button id="lbDropInvite" class="btn sm hot" type="button">Invite friends</button>
+          <button id="lbDropCopy" class="btn sm" type="button">Copy link</button>
+        </div>
+      </div>
+      <div class="lb-sec">
+        <span class="lb-lbl" id="lbLapNote">Laps</span>
+        <div class="lapPick" id="lbLapPick"></div>
+      </div>
+      <div class="lb-sec">
+        <span class="lb-lbl">Weather</span>
+        <div class="wxPick"></div>
+      </div>
+      <div class="lb-sec">
+        <div class="lb-sec-h">
+          <span class="lb-lbl" id="lbTrackNote">Track</span>
+          <div class="lb-filt" id="lbTrackFilt">
+            <button type="button" class="lb-fp on" data-tf="all">All</button>
+            <button type="button" class="lb-fp" data-tf="dirt">Dirt</button>
+            <button type="button" class="lb-fp" data-tf="street">Street</button>
+            <button type="button" class="lb-fp" data-tf="drift">Drift</button>
+            <button type="button" class="lb-fp" data-tf="drag">Drag</button>
+          </div>
+        </div>
+        <div class="trow lb-trow" id="lbTrackPick"></div>
       </div>
     </div>
-    <div class="lb-sec">
-      <span class="lb-lbl" id="lbLapNote">Laps</span>
-      <div class="lapPick" id="lbLapPick"></div>
-    </div>
-    <div class="lb-sec">
-      <span class="lb-lbl">Weather</span>
-      <div class="wxPick"></div>
-    </div>
-    <div class="lb-sec">
-      <span class="lb-lbl" id="lbTrackNote">Track</span>
-      <div class="trow lb-trow" id="lbTrackPick"></div>
+    <div class="lb-pane" id="lbPaneCar" hidden>
+      <div class="lb-sec">
+        <span class="lb-lbl">Quick setup</span>
+        <div class="lapPick" id="lbSetupPick"></div>
+      </div>
+      <div class="lb-sec">
+        <span class="lb-lbl">Tires</span>
+        <div class="lapPick" id="lbTirePick"></div>
+      </div>
+      <div class="lb-sec">
+        <span class="lb-lbl">Springs</span>
+        <div class="lapPick" id="lbSpringPick"></div>
+      </div>
+      <div class="lb-sec">
+        <div class="lb-sec-h">
+          <span class="lb-lbl">Your cars</span>
+          <div class="lb-filt" id="lbCarFilt">
+            <button type="button" class="lb-fp on" data-cf="all">All</button>
+            <button type="button" class="lb-fp" data-cf="dirt">Dirt</button>
+            <button type="button" class="lb-fp" data-cf="super">Super</button>
+            <button type="button" class="lb-fp" data-cf="drift">Drift</button>
+          </div>
+        </div>
+        <div class="lb-cars" id="lbCarPick"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -281,7 +323,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/core.js?v=190"></script>
+<script src="js/core.js?v=191"></script></script>
 <script src="js/world.js?v=189"></script>
 <script src="js/people.js?v=189"></script>
 <script src="js/nature.js?v=189"></script>
@@ -295,7 +337,7 @@
 <script src="js/render.js?v=189"></script>
 <script src="js/net.js?v=190"></script>
 <script src="js/bots.js?v=189"></script>
-<script src="js/menu.js?v=190"></script>
+<script src="js/menu.js?v=191"></script>
 <script src="js/career.js?v=189"></script>
 <script src="js/phone.js?v=189"></script>
 <script src="js/save.js?v=189"></script>

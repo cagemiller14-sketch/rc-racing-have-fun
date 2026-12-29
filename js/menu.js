@@ -199,14 +199,98 @@ function renderLapPickers() {
   if ($("lLapNote")) $("lLapNote").textContent = canPick ? "Laps" : "Laps (the host picks)";
   if ($("lbLapNote")) $("lbLapNote").textContent = canPick ? "Laps" : "Laps (the host picks)";
 }
-function toggleLobbyDrop(force) {
+let lbTab = "room", lbTrackCat = "all", lbCarCat = "all";
+const trackCat = t => t.kind === "drag" ? "drag" : t.kind === "drift" ? "drift" : THEMES[t.theme].paved ? "street" : "dirt";
+function setLbTab(tab) {
+  lbTab = tab === "car" ? "car" : "room";
+  if ($("lbPaneRoom")) $("lbPaneRoom").hidden = lbTab !== "room";
+  if ($("lbPaneCar")) $("lbPaneCar").hidden = lbTab !== "car";
+  document.querySelectorAll(".lb-tab").forEach(b => { const on = b.dataset.lbtab === lbTab; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
+  if (lbTab === "car") renderLobbyCarPanel(); else { renderTrackPickers(); renderLapPickers(); }
+}
+function toggleLobbyDrop(force, tab) {
   const bar = $("lobbyBar"), drop = $("lbDrop"), tog = $("lbToggle"); if (!bar || !drop) return;
-  const open = typeof force === "boolean" ? force : !bar.classList.contains("open");
+  const wasOpen = bar.classList.contains("open");
+  const open = typeof force === "boolean" ? force : (tab && wasOpen && lbTab !== tab ? true : !wasOpen);
   bar.classList.toggle("open", open); drop.hidden = !open;
   if (tog) tog.setAttribute("aria-expanded", open ? "true" : "false");
-  if (open) { renderTrackPickers(); renderLapPickers(); }
+  if (open) setLbTab(tab || lbTab);
 }
+function pickLobbyCar(id) {
+  if (!CARS.some(c => c.id === id)) return;
+  me.car = id; lsSet("rc_car", id);
+  if (typeof Career !== "undefined" && !Career.ev && Career.has(id)) {
+    const m = Career.mine(id); Career.s.car = id; me.color = m.color; me.look = { ...m.look }; Career.save();
+  } else { me.look = null; }
+  recolorMine(); applyCarPhysics(); renderCarPicker(); renderLobbyCarPanel(); updateLobby();
+  if (channel && !solo) hello(false);
+}
+function renderLobbyCarPanel() {
+  const hasC = typeof Career !== "undefined" && Career.has(me.car), mine = hasC ? Career.mine(me.car) : null;
+  const sBox = $("lbSetupPick"), tBox = $("lbTirePick"), spBox = $("lbSpringPick"), cBox = $("lbCarPick");
+  if (sBox && typeof SETUPS !== "undefined") {
+    sBox.innerHTML = "";
+    for (const [k, v] of Object.entries(SETUPS)) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "lapb" + (hasC && Career.setupIs(me.car, k) ? " on" : "");
+      b.textContent = v.name.replace(" racing", "");
+      b.disabled = !hasC;
+      b.onclick = () => { if (!hasC) return; if (!Career.setUp(me.car, k)) { const need = Career.setUpNeeds(me.car, k); flash(need ? "Buy " + need + " in Garage first" : "Ready", 1400); } applyCarPhysics(); renderLobbyCarPanel(); };
+      sBox.appendChild(b);
+    }
+  }
+  if (tBox && typeof TIRE_TYPES !== "undefined") {
+    tBox.innerHTML = "";
+    const list = mine ? mine.tires : [];
+    for (const k of list) {
+      const t = TIRE_TYPES[k]; if (!t) continue;
+      const b = document.createElement("button"); b.type = "button"; b.className = "lapb" + (mine.tire === k ? " on" : "");
+      b.textContent = t.name;
+      b.onclick = () => { Career.buyTire(me.car, k); applyCarPhysics(); renderLobbyCarPanel(); };
+      tBox.appendChild(b);
+    }
+    if (!list.length) tBox.innerHTML = '<span class="hint">Stock tires</span>';
+  }
+  if (spBox && typeof SPRINGS !== "undefined") {
+    spBox.innerHTML = "";
+    const list = mine ? mine.springSets : [];
+    for (const k of list) {
+      const sp = SPRINGS[k]; if (!sp) continue;
+      const b = document.createElement("button"); b.type = "button"; b.className = "lapb" + (mine.springs === k ? " on" : "");
+      b.textContent = sp.name.replace(" springs", "");
+      b.onclick = () => { Career.fitSprings(me.car, k); applyCarPhysics(); renderLobbyCarPanel(); };
+      spBox.appendChild(b);
+    }
+    if (!list.length) spBox.innerHTML = '<span class="hint">Stock springs</span>';
+  }
+  if (cBox) {
+    cBox.innerHTML = "";
+    const owned = CARS.filter(c => typeof Career === "undefined" ? true : Career.has(c.id));
+    for (const c of owned) {
+      const cls = (typeof SHOP !== "undefined" && SHOP[c.id] && SHOP[c.id].cls) || "dirt";
+      const b = document.createElement("button"); b.type = "button"; b.className = "lb-car" + (c.id === me.car ? " on" : "");
+      b.hidden = lbCarCat !== "all" && cls !== lbCarCat;
+      const own = typeof Career !== "undefined" && Career.has(c.id) ? Career.mine(c.id) : null;
+      b.innerHTML = CAR_SVG(c.id, own ? { color: own.color, look: own.look } : null) + "<span>" + esc(c.name) + "</span>";
+      b.onclick = () => pickLobbyCar(c.id);
+      cBox.appendChild(b);
+    }
+  }
+}
+document.querySelectorAll(".lb-tab").forEach(b => { b.onclick = () => setLbTab(b.dataset.lbtab); });
+if ($("lbTrackFilt")) $("lbTrackFilt").addEventListener("click", e => {
+  const b = e.target.closest(".lb-fp"); if (!b) return;
+  lbTrackCat = b.dataset.tf || "all";
+  $("lbTrackFilt").querySelectorAll(".lb-fp").forEach(x => x.classList.toggle("on", x === b));
+  renderTrackPickers();
+});
+if ($("lbCarFilt")) $("lbCarFilt").addEventListener("click", e => {
+  const b = e.target.closest(".lb-fp"); if (!b) return;
+  lbCarCat = b.dataset.cf || "all";
+  $("lbCarFilt").querySelectorAll(".lb-fp").forEach(x => x.classList.toggle("on", x === b));
+  renderLobbyCarPanel();
+});
 if ($("lbToggle")) $("lbToggle").onclick = () => toggleLobbyDrop();
+if ($("lbCarBtn")) $("lbCarBtn").onclick = () => toggleLobbyDrop(undefined, "car");
 if ($("lbInvite")) $("lbInvite").onclick = () => { toggleLobbyDrop(false); if ($("bInvite")) $("bInvite").click(); };
 if ($("lbDropInvite")) $("lbDropInvite").onclick = () => { toggleLobbyDrop(false); if ($("bInvite")) $("bInvite").click(); };
 if ($("lbDropCopy")) $("lbDropCopy").onclick = async () => {
@@ -222,7 +306,10 @@ function renderTrackPickers() {
       box.innerHTML = "";
       TRACKS.forEach((t, k) => { const b = document.createElement("button"); b.type = "button"; b.className = "trk"; b.innerHTML = trackSvg(t) + "<span>" + esc(t.name) + "<em>" + trackKind(t) + "</em></span>"; b.onclick = () => { pickTrack(k); if (id === "trackPick") show("trackPanel", false); }; box.appendChild(b); });
     }
-    [...box.children].forEach((b, k) => { b.classList.toggle("on", k === curTrack); b.setAttribute("aria-pressed", k === curTrack); b.disabled = !canPick && k !== curTrack; });
+    [...box.children].forEach((b, k) => {
+      b.classList.toggle("on", k === curTrack); b.setAttribute("aria-pressed", k === curTrack); b.disabled = !canPick && k !== curTrack;
+      if (id === "lbTrackPick") b.hidden = lbTrackCat !== "all" && trackCat(TRACKS[k]) !== lbTrackCat;
+    });
   }
   const tr = TRACKS[curTrack];
   if (tr) {
@@ -242,6 +329,7 @@ function updateLobby() {
   $("lPlayers").innerHTML = members.map((m, i) => `<li class="${m.id === myId ? "me" : ""}"><span class="dot" style="background:${m.color}"></span>${esc(m.name)}${i === 0 ? '<span class="tag">Host</span>' : ""}</li>`).join("");
   $("lbText").textContent = solo ? "Free drive · " + laps + (laps === 1 ? " lap" : " laps") : isPublic ? publicText() : channel && !online() ? "Reconnecting…" : "Room " + roomCode + " · " + members.length + (members.length === 1 ? " player" : " players") + " · " + laps + (laps === 1 ? " lap" : " laps") + (host ? "" : " · Waiting");
   $("lbTrack").innerHTML = trackSvg(TRACK) + esc(TRACK.name); $("lbTrack").disabled = false; $("lbTrack").title = "Room options, track, weather & laps";
+  if ($("lbCarBtn")) { $("lbCarBtn").textContent = carById(me.car).name; $("lbCarBtn").style.display = isPublic ? "none" : ""; }
   $("lbStart").style.display = host && !isPublic ? "" : "none"; $("lbTrack").style.display = isPublic ? "none" : "";
   if ($("lbInvite")) $("lbInvite").style.display = !solo && !isPublic ? "" : "none";
   if ($("lbInvRow")) $("lbInvRow").style.display = !solo && !isPublic ? "" : "none";
