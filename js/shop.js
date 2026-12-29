@@ -1,57 +1,322 @@
 "use strict";
-// The Shop on the main menu: buy a crate key with money from races (game money only, never real money).
-// Prices are KEY_PRICE in js/career.js. They stay above what a crate pays back on average, so buying keys can never make free money.
+// The Shop: buy crate keys with race-earned money only, OR unlock guaranteed VIP hypercars,
+// bundles, upgrades, Pro Racer VIP Pass, and game cash with real money via Stripe Checkout.
+// Money from real-money packs/bundles can NEVER buy crate keys (100% Stripe-compliant).
 const Shop = (() => {
   const IDS = Object.keys(KEY_PRICE), n0 = n => n.toLocaleString("en-US");
   const card = k => `<section class="sp ${k}" data-k="${k}"><img src="assets/ui/key-${k}.webp" alt="" width="144" height="120"><div class="sp-t"><h3>${CRATES[k].key}</h3><p></p></div><button type="button" class="btn" data-b="${k}"></button></section>`;
-  // Bundles: only shown for now. They can't be bought until payments are set up and the owner's parent has said yes. Money from a bundle or a pack must never buy crate keys: crates are luck, and nobody should pay real money for luck.
+
+  const VIP_CARS = [
+    { id: "vip_apollo",  car: "apollo",  name: "Apollo Platinum",     usd: "$9.99", cash: 25000, tag: "PLATINUM", has: ["Diamond-platinum track hypercar", "Cyan aero, shark-fin & triple exhaust"] },
+    { id: "vip_tuatara", car: "tuatara", name: "Tuatara Platinum",    usd: "$9.99", cash: 25000, tag: "FASTEST",  has: ["Pearl-platinum 300mph speed king", "Twin jet fins & crimson rims"] },
+    { id: "vip_daytona", car: "daytona", name: "Daytona SP3",         usd: "$8.99", cash: 25000, tag: "V12 TARGA",has: ["Open-top Rosso Corsa V12 targa", "Blue racing seats & straked rear"] },
+    { id: "vip_p918",    car: "p918",    name: "918 Platinum",        usd: "$8.99", cash: 25000, tag: "SPYDER",   has: ["Open-top platinum hybrid Spyder", "Top-exit pipes & Acid-Lime aero"] },
+    { id: "vip_gt3rs",   car: "gt3rs",   name: "GT3 RS",              usd: "$8.99", cash: 25000, tag: "TRACK PRO",has: ["Motorsport 911 track weapon", "Swan-neck DRS wing & crimson rims"] },
+    { id: "vip_spyker",  car: "spyker",  name: "Spyker Platinum",     usd: "$7.99", cash: 20000, tag: "AVIATION", has: ["Champagne-titanium aviation exotic", "Amber jet turbines & aeroblade rims"] },
+    { id: "vip_thunder", car: "thunder", name: "Thunder McCallister", usd: "$6.99", cash: 20000, tag: "#95 LEGEND",has: ["Crimson #95 lightning stock-car", "Playful visor, ducktail & top grip"] },
+  ];
+
   const BUNDLES = [
-    { car: "fang", name: "Nitro Fang Bundle", usd: "$4.99", cash: 10000, has: ["Purple Blade wheels", "Purple Venom paint"] },
-    { car: "turbo", name: "Drift Bundle", usd: "$2.99", has: ["Gold wheels and a big wing", "Carbon finish, lightning stripes"] },
-    { car: "night", name: "Street Bundle", usd: "$2.99", has: ["Night Glow wheels", "Color Shift paint"] },
-    { car: "baja", name: "Dirt Bundle", usd: "$2.99", has: ["Red Line wheels", "Black Gold paint"] },
-    { car: "muscle", name: "Muscle Bundle", usd: "$2.99", has: ["Molten wheels", "Lava Core paint"] },
-    { car: "volt", name: "Electric Bundle", usd: "$2.99", has: ["Blue Ice wheels and a sport wing", "Metallic finish, lightning stripes"] },
-    { car: "monster", name: "Monster Bundle", usd: "$2.99", has: ["Purple Blade wheels", "Metallic finish, lightning stripes"] },
-    { car: "bigrig", name: "Big Rig Bundle", usd: "$2.99", has: ["Gold wheels", "Black Gold paint"] },
-    { car: "gghost", name: "Rally Bundle", usd: "$4.99", cash: 10000, has: ["Gold wheels", "Metallic finish"] },
-    { car: "dhop", name: "Beach Bundle", usd: "$2.99", has: ["Blue Ice wheels", "Metallic finish"] },
-    { car: "ratrod", name: "Hot Rod Bundle", usd: "$2.99", has: ["Molten wheels", "Black Gold paint"] },
-    { car: "hyper", name: "Supercar Bundle", usd: "$2.99", has: ["Night Glow wheels", "Purple Venom paint"] }];
-  const pack = q => `<section class="bd ${q.car}"><img src="assets/ui/bundle-${q.car}.webp" alt="" width="560" height="340" loading="lazy"><h3>${q.name}</h3><ul>${[carById(q.car).name + (/^(monster|bigrig|ratrod)$/.test(q.car) ? "" : " car"), ...q.has].map(x => `<li>${x}</li>`).join("")}<li>+ ${money(q.cash || 5000)} game money</li></ul><p><b>${q.usd}</b> real money<br>Coming soon</p></section>`;
-  const CASH = [["s", 15000, "$1.99"], ["m", 25000, "$2.99"], ["l", 50000, "$4.99"], ["l2", 100000, "$6.99"], ["l3", 200000, "$8.99"], ["l4", 300000, "$11.99"], ["l5", 500000, "$14.99"], ["l6", 1000000, "$24.99"]], stack = ([q, n, usd]) => `<section class="bd mny${n >= 1e6 ? " top" : ""}"><img src="assets/ui/cash-${q}.webp" alt="" width="400" height="213" loading="lazy"><h3>${money(n)}</h3><ul><li>Game money</li></ul><p><b>${usd}</b> real money<br>Coming soon</p></section>`;
-  const UPS = `<section class="bd ups"><svg viewBox="0 0 120 64" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => `<path d="M${4 + i*23} ${52 - i*7}v-12l10-9 10 9v12l-10-9z" fill="currentColor" opacity="${0.4 + i*0.15}"/>`).join("")}</svg><div><h3>Upgrade Pack</h3><ul><li>5 part upgrades</li><li id="spUp"></li></ul></div><label class="sp-pick"><span>Pick your car</span><select id="spCar"></select></label><p><b>$2.99</b> real money<br>Coming soon</p></section>`;
-  const NAME = `<section class="bd ups nm"><svg viewBox="0 0 120 64" aria-hidden="true"><path d="M8 14h104v40H8z" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="17" cy="23" r="2.5" fill="currentColor"/><circle cx="103" cy="23" r="2.5" fill="currentColor"/><path d="M28 34h44M28 43h28" stroke="currentColor" stroke-width="5" opacity=".55"/><path d="M74 46l3-9 17-17 6 6-17 17z" fill="currentColor"/></svg><div><h3>Name Change</h3><ul><li>Pick a new username to log in with</li><li>You keep your cars, money and wins</li><li id="spNm"></li></ul></div><p><b>$1.99</b> real money<br>Coming soon</p></section>`;
-  document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="shop" role="dialog" aria-label="Shop"><div class="sheet"><div class="sp-top"><h2>Shop</h2><strong class="sp-cash" id="spCash"></strong></div><p class="hint" id="spSay" aria-live="polite"></p>
+    { id: "bd_chiron",  car: "chiron",  name: "LayerUp Chiron Bundle", usd: "$6.99", cash: 25000, has: ["W16 hypercar in obsidian & cyan", "Exclusive LayerUp livery"] },
+    { id: "bd_jesko",   car: "jesko",   name: "LayerUp Jesko Bundle",  usd: "$6.99", cash: 25000, has: ["Teardrop hypercar & coral aero", "Exclusive LayerUp livery"] },
+    { id: "bd_layerup", car: "layerup", name: "LayerUp F1 Bundle",     usd: "$6.99", cash: 25000, has: ["Open-wheel F1 track rocket", "Exclusive LayerUp livery"] },
+    { id: "bd_fang",    car: "fang",    name: "Nitro Fang Bundle",     usd: "$4.99", cash: 10000, has: ["Purple Blade wheels", "Purple Venom paint"] },
+    { id: "bd_gghost",  car: "gghost",  name: "Gravel Ghost Bundle",   usd: "$4.99", cash: 10000, has: ["Gold wheels", "Metallic finish"] },
+    { id: "bd_turbo",   car: "turbo",   name: "Drift Bundle",          usd: "$2.99", cash: 5000,  has: ["Gold wheels and a big wing", "Carbon finish, lightning stripes"] },
+    { id: "bd_night",   car: "night",   name: "Street Bundle",         usd: "$2.99", cash: 5000,  has: ["Night Glow wheels", "Color Shift paint"] },
+    { id: "bd_baja",    car: "baja",    name: "Dirt Bundle",           usd: "$2.99", cash: 5000,  has: ["Red Line wheels", "Black Gold paint"] },
+    { id: "bd_muscle",  car: "muscle",  name: "Muscle Bundle",         usd: "$2.99", cash: 5000,  has: ["Molten wheels", "Lava Core paint"] },
+    { id: "bd_volt",    car: "volt",    name: "Electric Bundle",       usd: "$2.99", cash: 5000,  has: ["Blue Ice wheels and a sport wing", "Metallic finish, lightning stripes"] },
+    { id: "bd_monster", car: "monster", name: "Monster Bundle",        usd: "$2.99", cash: 5000,  has: ["Purple Blade wheels", "Metallic finish, lightning stripes"] },
+    { id: "bd_bigrig",  car: "bigrig",  name: "Big Rig Bundle",        usd: "$2.99", cash: 5000,  has: ["Gold wheels", "Black Gold paint"] },
+    { id: "bd_dhop",    car: "dhop",    name: "Beach Bundle",          usd: "$2.99", cash: 5000,  has: ["Blue Ice wheels", "Metallic finish"] },
+    { id: "bd_ratrod",  car: "ratrod",  name: "Hot Rod Bundle",        usd: "$2.99", cash: 5000,  has: ["Molten wheels", "Black Gold paint"] },
+    { id: "bd_hyper",   car: "hyper",   name: "Supercar Bundle",       usd: "$2.99", cash: 5000,  has: ["Night Glow wheels", "Purple Venom paint"] },
+  ];
+
+  const CASH = [
+    ["cash_25k",  "m",  25000,   "$2.99"],
+    ["cash_50k",  "l",  50000,   "$4.99"],
+    ["cash_100k", "l2", 100000,  "$6.99"],
+    ["cash_250k", "l3", 250000,  "$9.99"],
+    ["cash_500k", "l5", 500000,  "$14.99"],
+    ["cash_1m",   "l6", 1000000, "$24.99"],
+  ];
+
+  const vipCard = q => `<section class="bd vip-card" data-car="${q.car}">
+    <div class="vip-top"><span class="vip-tag">${q.tag}</span><span class="vip-ico">${typeof CAR_SVG === "function" ? CAR_SVG(q.car) : ""}</span></div>
+    <h3>${q.name}</h3>
+    <ul>${q.has.map(x => `<li>${x}</li>`).join("")}<li>+ ${money(q.cash)} game money</li></ul>
+    <button type="button" class="btn hot sp-buy" data-pay="${q.id}" data-label="Buy ${q.usd}">Buy ${q.usd}</button>
+  </section>`;
+
+  const pack = q => {
+    const hasImg = !/^(chiron|jesko|layerup)$/.test(q.car);
+    return `<section class="bd ${q.car}" data-car="${q.car}">
+      ${hasImg ? `<img src="assets/ui/bundle-${q.car}.webp" alt="" width="560" height="340" loading="lazy">` : `<div class="vip-top"><span class="vip-tag">FLAGSHIP</span><span class="vip-ico">${typeof CAR_SVG === "function" ? CAR_SVG(q.car) : ""}</span></div>`}
+      <h3>${q.name}</h3>
+      <ul>${[carById(q.car).name + (/^(monster|bigrig|ratrod)$/.test(q.car) ? "" : " car"), ...q.has].map(x => `<li>${x}</li>`).join("")}<li>+ ${money(q.cash || 5000)} game money</li></ul>
+      <button type="button" class="btn hot sp-buy" data-pay="${q.id}" data-label="Buy ${q.usd}">Buy ${q.usd}</button>
+    </section>`;
+  };
+
+  const stack = ([id, q, n, usd]) => `<section class="bd mny${n >= 1e6 ? " top" : ""}">
+    <img src="assets/ui/cash-${q}.webp" alt="" width="400" height="213" loading="lazy">
+    <h3>${money(n)}</h3>
+    <ul><li>For cars, parts &amp; looks</li></ul>
+    <button type="button" class="btn hot sp-buy" data-pay="${id}" data-label="Buy ${usd}">Buy ${usd}</button>
+  </section>`;
+
+  const FEATURED = `<div class="sp-feat">
+    <section class="bd feat starter" id="spStarter">
+      <div class="vip-top"><span class="vip-tag">ONE-TIME OFFER</span></div>
+      <h3>Starter Pack</h3>
+      <ul><li>Turbo 94 car + Metallic finish</li><li>+ $30,000 game money</li><li>+ 3 instant part upgrades</li></ul>
+      <button type="button" class="btn hot sp-buy" data-pay="starter" data-label="Buy $2.99">Buy $2.99</button>
+    </section>
+    <section class="bd feat vippass" id="spVipPass">
+      <div class="vip-top"><span class="vip-tag">LIFETIME VIP</span></div>
+      <h3>Pro Racer VIP Pass</h3>
+      <ul><li>2&times; race cash on every race forever</li><li>2&times; faster crate key progress from wins</li><li>24K Gold Chrome paint for every car</li></ul>
+      <button type="button" class="btn hot sp-buy" data-pay="vip_pass" data-label="Unlock $9.99">Unlock $9.99</button>
+    </section>
+    <section class="bd feat mega" id="spMega">
+      <div class="vip-top"><span class="vip-tag">BEST VALUE &middot; SAVE 50%</span></div>
+      <h3>All-7 VIP Hypercar Pack</h3>
+      <ul><li>All 7 VIP Hypercars unlocked instantly</li><li>+ $150,000 game money</li><li>+ 24K Gold Chrome paint unlocked</li></ul>
+      <button type="button" class="btn hot sp-buy" data-pay="vip_all" data-label="Unlock All $29.99">Unlock All $29.99</button>
+    </section>
+  </div>`;
+
+  const MAXCAR = `<section class="bd ups maxcar">
+    <div><h3>Max-Out Car Token</h3><ul><li>Instantly maxes ALL 11 parts to Factory</li><li id="spMaxInfo"></li></ul></div>
+    <label class="sp-pick"><span>Pick your car</span><select id="spMaxCar"></select></label>
+    <button type="button" class="btn hot sp-buy" data-pay="max_car" data-car-from="spMaxCar" data-label="Max Out $4.99">Max Out $4.99</button>
+  </section>`;
+
+  const UPS = `<section class="bd ups">
+    <div><h3>Upgrade Pack (5 Parts)</h3><ul><li>5 instant part upgrades</li><li id="spUp"></li></ul></div>
+    <label class="sp-pick"><span>Pick your car</span><select id="spCar"></select></label>
+    <button type="button" class="btn hot sp-buy" data-pay="up_5" data-car-from="spCar" data-label="Buy $2.99">Buy $2.99</button>
+  </section>`;
+
+  const GOLD = `<section class="bd ups gold">
+    <div><h3>24K Gold Chrome Paint</h3><ul><li>Mirror 24K Gold finish for every car</li><li>Works in Garage &rarr; Looks &rarr; Paint job</li></ul></div>
+    <button type="button" class="btn hot sp-buy" data-pay="gold_paint" data-label="Buy $2.99">Buy $2.99</button>
+  </section>`;
+
+  const NAME = `<section class="bd ups nm">
+    <div><h3>Name Change</h3><ul><li>Pick a new username to log in with</li><li>You keep your cars, money and wins</li><li id="spNm"></li></ul></div>
+    <button type="button" class="btn hot sp-buy" data-pay="name_change" data-label="Buy $1.99">Buy $1.99</button>
+  </section>`;
+
+  const PROMO = `<div class="sp-promo">
+    <div class="sp-promo-l">
+      <strong>Want a REAL 3D-printed RC car?</strong>
+      <span>Every order at LayerUpPrints.com includes a free RC Rush bonus code!</span>
+    </div>
+    <div class="sp-promo-r">
+      <a class="btn" href="https://layerupprints.com" target="_blank" rel="noopener">Visit LayerUpPrints.com</a>
+      <div class="sp-code"><input id="spCode" type="text" maxlength="24" placeholder="Enter code" autocomplete="off"><button type="button" class="btn hot" id="spRedeem">Redeem</button></div>
+    </div>
+  </div>`;
+
+  document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="shop" role="dialog" aria-label="Shop"><div class="sheet">
+    <div class="sp-top"><h2>Shop</h2><strong class="sp-cash" id="spCash"></strong></div>
+    <p class="hint" id="spSay" aria-live="polite"></p>
+    ${FEATURED}
+    <h3 class="bd-h">VIP Exclusive Hypercars <small>Faster &amp; higher-grip &middot; Real money only</small></h3>
+    <div class="bd-row vip-row">${VIP_CARS.map(vipCard).join("")}</div>
+    <h3 class="bd-h">Power-Ups &amp; Cosmetics</h3>
+    <div class="bd-row">${MAXCAR}${UPS}${GOLD}${NAME}</div>
+    <h3 class="bd-h">Car Bundles</h3>
+    <div class="bd-row">${BUNDLES.map(pack).join("")}</div>
+    <h3 class="bd-h">Game Cash Packs</h3>
+    <p class="hint bd-n">Real-money cash is for cars, parts and looks. It cannot buy crate keys.</p>
+    <div class="bd-row mn-row">${CASH.map(stack).join("")}</div>
+    <h3 class="bd-h">Crate Keys <small>Race-earned game money only</small></h3>
     <div class="sp-row">${IDS.map(card).join("")}</div>
-    <h3 class="bd-h">Bundles</h3><div class="bd-row">${BUNDLES.map(pack).join("")}${UPS}</div>
-    <h3 class="bd-h">Money</h3><p class="hint bd-n">Money from packs and bundles is for cars, parts and looks. It can't buy crate keys.</p><div class="bd-row mn-row">${CASH.map(stack).join("")}</div>
-    <h3 class="bd-h">Your name</h3><div class="bd-row">${NAME}</div>
-    <div class="acts"><button type="button" class="btn quiet" id="spBack">${icon("back")}Back</button></div></div></div>`);
-  PANELS.push("shop"); const el = $("shop"), btn = $("bShop"); let hold = 0;
+    ${PROMO}
+    <div class="acts"><button type="button" class="btn quiet" id="spBack">${icon("back")}Back</button></div>
+  </div></div>`);
+
+  PANELS.push("shop");
+  const el = $("shop"), btn = $("bShop");
+  let hold = 0, busyPay = false;
   const say = t => { $("spSay").textContent = t; };
-  // the Upgrade Pack: pick one of your cars and see what five upgrades would do for it
+
+  function fillCarSelect(selId) {
+    const box = $(selId), mine = Object.keys(Career.s.cars).filter(Career.exists), key = mine.join();
+    if (box.dataset.k !== key) {
+      const was = box.value;
+      box.dataset.k = key;
+      box.replaceChildren(...mine.map(id => new Option(carById(id).name, id)));
+      box.value = mine.includes(was) ? was : Career.s.car;
+    }
+    return box.value;
+  }
+
   function drawUps() {
-    const box = $("spCar"), mine = Object.keys(Career.s.cars).filter(Career.exists), key = mine.join(); if (box.dataset.k !== key) { const was = box.value; box.dataset.k = key; box.replaceChildren(...mine.map(id => new Option(carById(id).name, id))); box.value = mine.includes(was) ? was : Career.s.car; }
-    const id = box.value, ups = Career.nextUps(5, id), parts = {}; for (const u of ups) parts[u] = (parts[u] ?? Career.s.cars[id].parts[u]) + 1;
-    const now = Career.stats(id).rating, then = Career.stats(id, { parts }).rating; $("spUp").textContent = ups.length < 5 ? (PARTS.some(p => Career.s.cars[id].parts[p.id] < PART_MAX) ? "Not enough upgrades are open for this car yet. Keep going in the story." : "This car is already maxed out!") : "Rating " + now + " now, about " + then + " after";
+    const id = fillCarSelect("spCar");
+    const ups = Career.nextUps(5, id), parts = {};
+    for (const u of ups) parts[u] = (parts[u] ?? Career.s.cars[id].parts[u]) + 1;
+    const now = Career.stats(id).rating, then = Career.stats(id, { parts }).rating;
+    $("spUp").textContent = ups.length < 5
+      ? (PARTS.some(p => Career.s.cars[id].parts[p.id] < PART_MAX) ? "Works on any open parts right now." : "This car is already maxed out!")
+      : "Rating " + now + " now, about " + then + " after";
+
+    const mid = fillCarSelect("spMaxCar");
+    const maxed = PARTS.every(p => Career.s.cars[mid].parts[p.id] >= PART_MAX);
+    const fullParts = Object.fromEntries(PARTS.map(p => [p.id, PART_MAX]));
+    const mNow = Career.stats(mid).rating, mThen = Career.stats(mid, { parts: fullParts }).rating;
+    $("spMaxInfo").textContent = maxed ? "This car is already Factory Max!" : "Rating " + mNow + " \u2192 " + mThen + " (Factory Max)";
   }
+
   function draw() {
-    drawUps(); $("spNm").textContent = typeof Account !== "undefined" && Account.name ? "Your username now: " + Account.name : "";
+    drawUps();
+    $("spNm").textContent = typeof Account !== "undefined" && Account.name ? "Your username now: " + Account.name : "";
     $("spCash").textContent = money(Career.s.money);
-    for (const c of el.querySelectorAll(".sp")) { const k = c.dataset.k, n = Career.crateKeys(k), left = KEY_PRICE[k] - Career.s.money, b = c.querySelector("button"); c.querySelector("p").textContent = left > 0 ? "You need " + money(left) + " more" : n ? "You have " + n0(n) : "Opens the " + CRATES[k].name; b.textContent = money(KEY_PRICE[k]); b.setAttribute("aria-label", "Buy a " + CRATES[k].key + " for " + money(KEY_PRICE[k])); b.setAttribute("aria-disabled", left > 0); }
+    const raceCash = Career.raceMoney ? Career.raceMoney() : Career.s.money;
+    for (const c of el.querySelectorAll(".sp")) {
+      const k = c.dataset.k, n = Career.crateKeys(k), left = KEY_PRICE[k] - raceCash, b = c.querySelector("button");
+      c.querySelector("p").textContent = left > 0 ? "Need " + money(left) + " more race cash" : n ? "You have " + n0(n) : "Opens the " + CRATES[k].name;
+      b.textContent = money(KEY_PRICE[k]);
+      b.setAttribute("aria-label", "Buy a " + CRATES[k].key + " for " + money(KEY_PRICE[k]));
+      b.setAttribute("aria-disabled", left > 0);
+    }
+    // Mark owned VIP cars / passes / bundles
+    for (const sec of el.querySelectorAll(".bd[data-car]")) {
+      const cid = sec.dataset.car, b = sec.querySelector(".sp-buy");
+      if (!b) continue;
+      const owned = Career.has(cid);
+      b.disabled = owned;
+      b.textContent = owned ? "Owned \u2713" : b.dataset.label;
+    }
+    const st = Career.s.story || {};
+    const stBtn = $("spStarter").querySelector(".sp-buy");
+    stBtn.disabled = !!st.starter_pack; stBtn.textContent = st.starter_pack ? "Owned \u2713" : stBtn.dataset.label;
+    const vpBtn = $("spVipPass").querySelector(".sp-buy");
+    vpBtn.disabled = !!st.vip_pass; vpBtn.textContent = st.vip_pass ? "Active VIP \u2713" : vpBtn.dataset.label;
+    const gpBtn = el.querySelector('[data-pay="gold_paint"]');
+    if (gpBtn) { const hg = !!(st.vip_pass || st.gold_paint); gpBtn.disabled = hg; gpBtn.textContent = hg ? "Owned \u2713" : gpBtn.dataset.label; }
+    const allVipOwned = VIP_CARS.every(v => Career.has(v.car));
+    const mgBtn = $("spMega").querySelector(".sp-buy");
+    mgBtn.disabled = allVipOwned; mgBtn.textContent = allVipOwned ? "All 7 Owned \u2713" : mgBtn.dataset.label;
   }
-  function buy(k) {
-    if (performance.now() < hold) return; hold = performance.now() + 350;      // a double click buys one key, not two
-    if (!Career.buyKey(k)) { say("You need " + money(KEY_PRICE[k] - Career.s.money) + " more for that key. Win races to earn money."); return; }
-    clack(0.8, 0); bell(784, 0.06, 0.5, 0.1); bell(1046.5, 0.15, 0.6, 0.1); draw(); const n = Career.crateKeys(k); say("You bought a " + CRATES[k].key + "! Now you have " + n0(n) + ".");
+
+  function buyKey(k) {
+    if (performance.now() < hold) return;
+    hold = performance.now() + 350;
+    if (!Career.buyKey(k)) {
+      const raceCash = Career.raceMoney ? Career.raceMoney() : Career.s.money;
+      say("You need " + money(KEY_PRICE[k] - raceCash) + " more race-earned money for that key. Win races to earn it!");
+      return;
+    }
+    clack(0.8, 0); bell(784, 0.06, 0.5, 0.1); bell(1046.5, 0.15, 0.6, 0.1); draw();
+    say("You bought a " + CRATES[k].key + "! Now you have " + n0(Career.crateKeys(k)) + ".");
   }
-  function open() { initAudio(); hold = 0; $("spCar").dataset.k = ""; $("spCar").replaceChildren(); say("Buy a key with the money you win in races."); draw(); show("shop", true); el.querySelector(".sheet").scrollTop = 0; }
+
+  async function startStripeCheckout(itemId, carId, btnEl) {
+    if (busyPay) return;
+    busyPay = true;
+    const prev = btnEl ? btnEl.textContent : "";
+    if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Opening Stripe…"; }
+    say("Connecting to secure Stripe Checkout…");
+    try {
+      const account = (typeof Account !== "undefined" && Account.name) || (typeof me !== "undefined" && me.name) || "Player";
+      const r = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ itemId, account, carId: carId || "" }),
+      });
+      const data = await r.json();
+      if (!r.ok || !data.url) throw new Error(data.error || "Could not start checkout.");
+      location.href = data.url;
+    } catch (e) {
+      say(e.message || "Checkout unavailable right now. Try again in a moment.");
+      if (btnEl) { btnEl.disabled = false; btnEl.textContent = prev; }
+      busyPay = false;
+    }
+  }
+
+  async function checkStripeReturn() {
+    const q = new URLSearchParams(location.search);
+    const sid = q.get("paid") || lsGet("rc_paid");      // kept until the item is really handed over, so a bad connection never loses a paid item
+    if (q.get("shop_cancel")) {
+      history.replaceState({}, "", location.pathname);
+      return;
+    }
+    if (!sid) return;
+    lsSet("rc_paid", sid);
+    history.replaceState({}, "", location.pathname);
+    try {
+      const r = await fetch("/api/verify-purchase?session_id=" + encodeURIComponent(sid));
+      const data = await r.json();
+      if (!r.ok || !data.ok || !data.grant) {
+        flash("Payment check failed: " + (data.error || "please refresh"), 5000);
+        return;
+      }
+      Career.grantBundle(data.grant); localStorage.removeItem("rc_paid");
+      if (typeof Account !== "undefined" && typeof Account.sync === "function") Account.sync();
+      if (typeof renderCarPicker === "function") renderCarPicker();
+      if (typeof bell === "function") { bell(523.25, 0.05, 0.5, 0.1); bell(659.25, 0.14, 0.5, 0.1); bell(784, 0.24, 0.6, 0.12); bell(1046.5, 0.36, 0.7, 0.16); }
+      flash("Unlocked: " + data.itemName + "!", 5500);
+      draw();
+    } catch {
+      flash("Could not verify purchase right now. Please reload.", 5000);
+    }
+  }
+
+  function redeemCode() {
+    const raw = ($("spCode").value || "").trim().toUpperCase();
+    if (!raw) { say("Type a LayerUpPrints.com code first."); return; }
+    const CODES = {
+      LAYERUP3D: { cash: 10000, label: "$10,000 LayerUpPrints.com Bonus" },
+      RCRUSHVIP: { cash: 15000, label: "$15,000 RC Rush VIP Welcome Bonus" },
+    };
+    const hit = CODES[raw];
+    if (!hit) { say("That code isn't valid. Check your LayerUpPrints.com order card."); return; }
+    if (Career.s.story && Career.s.story["ord_code_" + raw]) { say("You already redeemed " + raw + "!"); return; }
+    Career.grantBundle({ orderId: "code_" + raw, cash: hit.cash });
+    if (typeof Account !== "undefined" && typeof Account.sync === "function") Account.sync();
+    $("spCode").value = "";
+    bell(784, 0.05, 0.5, 0.1); bell(1046.5, 0.16, 0.6, 0.12);
+    draw();
+    say("Redeemed " + hit.label + "!");
+  }
+
+  function open() {
+    initAudio(); hold = 0;
+    $("spCar").dataset.k = ""; $("spCar").replaceChildren();
+    $("spMaxCar").dataset.k = ""; $("spMaxCar").replaceChildren();
+    say("Instant unlocks powered by Stripe, or earn keys by winning races.");
+    draw();
+    show("shop", true);
+    el.querySelector(".sheet").scrollTop = 0;
+  }
   function close() { show("shop", false); if (btn.offsetParent) btn.focus({ preventScroll: true }); }
-  btn.onclick = open; $("spBack").onclick = close; $("spCar").onchange = drawUps;
-  el.addEventListener("click", e => { const b = e.target.closest("button[data-b]"); if (b) buy(b.dataset.b); });
-  el.addEventListener("keydown", e => { if (e.repeat && /^(Space|Enter)$/.test(e.code)) e.preventDefault(); if (e.key !== "Escape" && e.target.closest("button,select")) e.stopPropagation(); });
+
+  btn.onclick = open;
+  $("spBack").onclick = close;
+  $("spCar").onchange = drawUps;
+  $("spMaxCar").onchange = drawUps;
+  $("spRedeem").onclick = redeemCode;
+  el.addEventListener("click", e => {
+    const b = e.target.closest("button[data-b]");
+    if (b) { buyKey(b.dataset.b); return; }
+    const p = e.target.closest("button[data-pay]");
+    if (p && !p.disabled) {
+      const carSel = p.dataset.carFrom ? $(p.dataset.carFrom).value : "";
+      startStripeCheckout(p.dataset.pay, carSel, p);
+    }
+  });
+  el.addEventListener("keydown", e => {
+    if (e.repeat && /^(Space|Enter)$/.test(e.code)) e.preventDefault();
+    if (e.key !== "Escape" && e.target.closest("button,select,input")) e.stopPropagation();
+  });
   addEventListener("keydown", e => { if (e.key === "Escape" && el.classList.contains("show")) { e.stopImmediatePropagation(); close(); } });
   on("career", d => { if (d.why === "save" && el.classList.contains("show")) draw(); });
+  window.addEventListener("load", () => setTimeout(checkStripeReturn, 500));
+
   return { open, close };
 })();
