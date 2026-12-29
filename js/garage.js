@@ -435,7 +435,9 @@ const openGarage = (() => {
       if (part === "shocks") h += `<h3>Kind of springs<small>How high the car sits</small></h3><div class="g-tires">` + Object.keys(SPRINGS).map(k => { const q = SPRINGS[k], own = c.springSets.includes(k), on2 = k === (spr || c.springs); return `<button type="button" data-k="spr-${k}" class="g-tire${on2 ? " on" : ""}" aria-pressed="${on2}"><b>${esc(q.name)}</b><small>${q.best}</small><span>${k === c.springs ? icon("check") + "On" : own ? "Yours" : money(springPrice(car))}</span></button>`; }).join("") + `</div><p class="hint">Low cars stick to roads but scrape on dirt. For dirt you need tall springs and dirt tires.</p>`;
       h += "</div>";
     } else {
-      const kinds = [["color", "Colors"], ["paint", "Paint job"], ["kit", "Body kit"], ...Object.keys(LOOKS).map(k => [k, kindName(k)]), ["num", "Number"], ["plate", "Plate"]];
+      const noW = typeof NO_WING !== "undefined" && NO_WING[car];
+      if (noW && look === "wing") look = "color";
+      const kinds = [["color", "Colors"], ["paint", "Paint job"], ["kit", "Body kit"], ...Object.keys(LOOKS).filter(k => !(noW && k === "wing")).map(k => [k, kindName(k)]), ["num", "Number"], ["plate", "Plate"]];
       h = `<div class="g-kinds">` + kinds.map(([k, n]) => `<button type="button" data-k="kind-${k}" class="${k === look ? "on" : ""}" aria-pressed="${k === look}">${esc(n)}</button>`).join("") + "</div>";
       if (look === "color") h += colorRows(c) + (c.look.paint ? `<p class="hint">Your paint job covers these colors. Take it off under Paint job to see them.</p>` : "");
       else if (look === "num") h += `<div class="g-plate"><label for="gNum">Your racing number (0–99)</label><input type="text" inputmode="numeric" id="gNum" maxlength="2" value="${esc(myNum())}" placeholder="95" autocomplete="off" enterkeyhint="done" aria-describedby="gNumNote"><p class="hint" id="gNumNote">Shows on your doors and roof. Leave blank for the car's default.</p></div>`;

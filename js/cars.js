@@ -57,6 +57,7 @@ const CARS = [
   { id: "broncor", buy: 1, name: "Bronco R Desert", emoji: "🏜️", desc: "VIP Baja 1000 widebody desert race SUV with halo LEDs, roof bar & rear spare rack", fixedColor: true, wrF: 0.90, wrR: 0.92, twF: 0.64, twR: 0.66, trF: "dirt", trR: "dirt", wx: [1.74, -1.62], wz: [1.34, 1.36], shockH: 0.54, visSteer: 0.60, drop: 0, labelY: 4.3, phys: { mu: 1.14, muOff: 0.97, drive: 1880, vMax: 855, I: 182, h: 4.2 } },
   { id: "rubicon", buy: 1, name: "Rubicon 392 Trail", emoji: "🐊", desc: "VIP lifted open-top toxic-lime V8 4×4 crawler with 7-slot grille, winch bumper, roll cage & upright spare", fixedColor: true, wrF: 0.94, wrR: 0.94, twF: 0.66, twR: 0.66, trF: "dirt", trR: "dirt", wx: [1.76, -1.78], wz: [1.36, 1.36], shockH: 0.56, visSteer: 0.62, drop: 0, labelY: 4.3, phys: { mu: 1.14, muOff: 0.99, drive: 1885, vMax: 852, I: 184, h: 4.3 } },
 ];
+const NO_WING = { rubicon: 1, g63: 1, broncor: 1, ridge: 1, rboss: 1, mdog: 1, monster: 1, bigrig: 1, hauler: 1, wagon: 1, baja: 1, sct: 1, tcat: 1, dhop: 1, dbug: 1, ratrod: 1 };
 const carById = (id) => CARS.find(c => c.id === id) || CARS[0];
 
 const CarKit = (() => {
@@ -550,6 +551,7 @@ const CarKit = (() => {
   const roundLamp = (k, x, y, z, r, up, out, o = {}) => { const n = k.D ? 20 : 10, m = T(x, y, z, 0, -out, up, 1), disc = (rr, th, dx, c) => k.tr.add(new THREE.SphereGeometry(1, n, k.D ? 10 : 6).scale(th, rr*(o.tall || 1), rr), { m: m.clone().multiply(T(dx, 0, 0)), ...c, mir: true });
     disc(r, r*0.34, 0, o.ring || BLK); disc(r*0.86, r*0.34, r*0.07, o.lens || { c: 0xb9cad8, k: "bright" }); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) k.tr.add(new THREE.SphereGeometry(r*0.17, 8, 6), { m: m.clone().multiply(T(r*0.35, a*r*0.3*(o.tall || 1), b*r*0.3)), c: 0xffffff, k: "lamp", mir: true }); };
   function carWing(k, base) {
+    if (NO_WING[k.s.id]) return;
     const o = k.look.wing, alt = WALT[k.s.id]; if (!base && (!o || !alt)) return; const { tr, A, D } = k, w = base || alt[o - 1];
     if (!o) return wing(k.wing, tr, A, w, D);
     if (o === 2) { const up = base ? 0.14 : 0, b = { ...w, y: w.y + up, h: w.h + up, w: w.w*1.06, len: w.len*1.04 }; wing(k.wing, tr, A, b, D); foil(k, { x: b.x - b.len*0.2, y: b.y + 0.3, len: b.len*0.5, w: b.w*0.985, kick: 0.5 }, 3); for (const z of [-0.18, 0.18]) tr.add(cbox(0.1, 0.28, 0.03, 0.008, null, D), { m: T(b.x - b.len*0.1, b.y + 0.2, z*b.w), c: 0x17181b }); return; }
