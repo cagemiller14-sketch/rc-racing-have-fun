@@ -60,11 +60,11 @@ function groundFx(id, tire, springs, gnd) {
   if (springs && !rough && home === "tall" && springs !== "tall") f[0] *= 0.985;
   return { grip: f[0]*TIRE_TYPES[tire].on[gnd], top: f[1], pull: f[2], h: springs ? 1 + 0.1*(SPRING_H[springs] - SPRING_H[home]) : 1, scrape: rough && springs === "low" };
 }
-// Top speed on paved roads with every part, in MPH (fast street/VIP cars top out around 65). Dirt cars and cars on dirt are not changed.
-// The top cars drive exactly the same on roads (the owner asked for this). More speed also brings more pull, grip and brakes, so the bends can still be driven
+// Top speed on paved roads with every part, in MPH (hypercars 60–70, next tier 55–60). Dirt cars and cars on dirt are not changed.
+// Top hypercars share crisp road handling, with Daytona SP3 and 918 Platinum included. More speed also brings more pull, grip and brakes, so the bends can still be driven
 const TOPS = ["phantom", "apollo", "tuatara", "layerup", "gt3rs", "jesko", "volt", "p918", "daytona", "spyker", "thunder"];
-const FAST = { phantom: 65, tuatara: 65, apollo: 65, gt3rs: 65, jesko: 65, volt: 65, layerup: 65, daytona: 65, p918: 65, fang: 62, spyker: 65, thunder: 65, chiron: 62, formula: 60, night: 60, hyper: 56, muscle: 54,
-  viking: 62, slayer: 55, supra: 55, turbo: 54, midnight: 52, copper: 52, wedge: 52, burnout: 51, roadster: 51, hauler: 49, wagon: 49, slide: 48, ratrod: 48, bigrig: 48 };
+const FAST = { tuatara: 70, apollo: 69, phantom: 68, jesko: 68, daytona: 67, p918: 67, gt3rs: 66, layerup: 66, volt: 65, chiron: 65, spyker: 64, thunder: 63, fang: 62, viking: 61, hyper: 60,
+  formula: 59, night: 58, slayer: 58, supra: 57, muscle: 57, turbo: 56, midnight: 56, copper: 55, wedge: 55, burnout: 54, roadster: 54, hauler: 52, wagon: 52, slide: 51, ratrod: 51, bigrig: 50 };
 function zip(t, id, gnd, slides) {
   const w = { road: 1, wet: 0.75, slush: 0.4 }[gnd]; if (!w || !FAST[id] || slides || TRACK.kind === "drift") return t;
   const mine = carById(id).phys, like = TOPS.includes(id) ? carById("phantom").phys : mine; if (like !== mine) for (const k of ["mu", "muOff", "drive", "vMax", "I", "h"]) t[k] *= like[k]/mine[k];
