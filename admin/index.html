@@ -11,14 +11,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:ital,wght@1,800;1,900&family=Sofia+Sans+Semi+Condensed:wght@500..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/admin/style.css?v=2">
+<link rel="stylesheet" href="/admin/style.css?v=3">
 </head>
 <body>
 <main id="lock">
   <form id="lockF" autocomplete="on">
     <p class="logo"><b>RC</b> RUSH <span>Admin</span></p>
     <p id="lockTip" class="hint"></p>
-    <label>Admin name<input id="lName" name="username" maxlength="30" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+    <label>Admin name or email<input id="lName" name="username" maxlength="60" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
     <label>Password<span class="pw"><input id="lPass" name="password" type="password" maxlength="64" autocomplete="current-password"><button type="button" id="lEye" aria-label="Show password">Show</button></span></label>
     <label id="lBox2" hidden>Password again<input id="lPass2" type="password" maxlength="64" autocomplete="new-password"></label>
     <button class="btn hot" type="submit" id="lGo">Sign in</button>
@@ -30,6 +30,6 @@
   <aside id="side"><p class="logo"><b>RC</b> RUSH <span>Admin</span></p><nav id="nav" aria-label="Pages"></nav><div class="who"><p id="whoN"></p><button type="button" class="btn" id="outB">Sign out</button></div></aside>
   <main id="body"><div class="top"><h1 id="title" tabindex="-1"></h1><button type="button" class="lnk" id="again">Refresh</button></div><div id="page"></div></main>
 </div>
-<script src="/admin/app.js?v=2"></script>
+<script src="/admin/app.js?v=3"></script>
 </body>
 </html>
