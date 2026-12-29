@@ -134,20 +134,20 @@ const Story = (() => {
   }
   // How hard a race is. Rivals are measured against the car you bring: 1 = one lap of your car with the Easy help and only the gas pressed, 0.95 = 5% faster than that.
   // 1. LEAD: every chapter the rivals get faster. 2. edge: a better car than the race asks for still helps, about half at first and less and less.
-  // 3. pace: what the game has learned about this player. Steps are chosen so that somebody who keeps playing wins about AIM of the races. 4. After 3 lost tries at one race the rivals slow down a little.
+  // 3. pace: what the game has learned about this player. Steps are chosen so that somebody who keeps playing wins about AIM of the races. 4. After 2 lost tries at one race the rivals slow down a little more with every try, until you win it.
   const TOUR_HELP = { easy: 1, normal: 1.1, pro: 1.12 };          // how much slower a child drives than the Easy help with only the gas pressed
-  const AIM = [0.8, 0.8, 0.8, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.6, 0.6, 0.6, 0.6, 0.6, 0.6, 0.5, 0.5, 0.5], num = v => Number.isFinite(+v) ? +v : 0, lim = (v, a, z) => Math.max(a, Math.min(z, v));
+  const AIM = [0.82, 0.82, 0.82, 0.77, 0.77, 0.77, 0.77, 0.77, 0.77, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.65, 0.65, 0.65], num = v => Number.isFinite(+v) ? +v : 0, lim = (v, a, z) => Math.max(a, Math.min(z, v));
   const boss = (c, i) => i === c.ev.length - 1, no = c => Math.max(0, CH.indexOf(c)), aim = (c, i) => AIM[no(c)] - (boss(c, i) ? 0.08 : 0);
   const lead = (c, i) => 1.05 - 0.005*no(c) - 0.002*i - (boss(c, i) ? 0.006 : 0) + (c.id === "c1" && i < 2 ? 0.03 - 0.015*i : 0);
   const over = (c, i, car) => Career.stats(car).rating - (c.rec[i] || c.rec[0]), edge = d => d < 0 ? Math.max(-60, d) : 120*(1 - Math.exp(-d/240));
   const pace = () => { const s = S(), h = getAssist(); return lim(s.pace[h] == null ? 0.08*lim(num(s.adj[h]), -0.9, 0.8) : num(s.pace[h]), -0.28, 0.22); };      // s.adj: the same idea in older saves
   function skill(c, i) {      // everything except the car: driving help, what we learned, lost tries
     const h = getAssist(), lost = num(S().tries[eid(c, i)]), tr = c.tracks ? c.tracks[i] : c.track, slide = h !== "pro" && (TRACKS.find(t => t.id === tr) || {}).kind === "drift" ? (h === "easy" ? 1.18 : 1.13) : 1;      // on drift tracks the car slides by itself, and a fast car loses more time to that
-    return TOUR_HELP[h]*slide*(1 - pace())*(1 + Math.min(0.06, 0.015*Math.max(0, lost - 2)));
+    return TOUR_HELP[h]*slide*(1 - pace())*(1 + Math.min(0.08, 0.025*Math.max(0, lost - 1)));
   }
   const tourRef = (c, i, car) => Math.exp(0.00045*edge(over(c, i, car)))*skill(c, i);
   function tough(ev) {      // the word on the race card
-    const c = ev.chap, i = ev.idx, d = over(c, i, ev.car), p = aim(c, i) + (d < 0 ? Math.max(-60, d)/200 : 0.1*(1 - Math.exp(-d/240))) + Math.min(0.12, 0.04*Math.max(0, num(S().tries[ev.id]) - 2)) - lim(0.95 - Career.fits(ev.car, Career.ground(ev.track, ev.wx)).v, 0, 0.4);      // the wrong tires or springs count too
+    const c = ev.chap, i = ev.idx, d = over(c, i, ev.car), p = aim(c, i) + (d < 0 ? Math.max(-60, d)/200 : 0.1*(1 - Math.exp(-d/240))) + Math.min(0.12, 0.05*Math.max(0, num(S().tries[ev.id]) - 1)) - lim(0.95 - Career.fits(ev.car, Career.ground(ev.track, ev.wx)).v, 0, 0.4);      // the wrong tires or springs count too
     return p > 0.76 ? ["Easy", "d1"] : p > 0.61 ? ["Medium", "d2"] : p > 0.49 ? ["Hard", "d3"] : ["Very hard", "d4"];
   }
   // goals without rivals: the car counts too. t: seconds on Easy with only the gas pressed in a car of rating `at`
@@ -194,7 +194,7 @@ const Story = (() => {
   on("career", d => {
     if (d.why !== "result" || !d.res.ev.story) return; const r = d.res, ev = r.ev, s = S(), p = aim(ev.chap, ev.idx), top = ev.rivals[0], run = typeof EV !== "undefined" && EV.ev === ev && EV.ref;
     const by = run && top && top.ratio && r.time > 0 && ev.type !== "knock" ? 1 - r.time/(run*top.ratio*ev.laps + 1.6) : ev.type === "clock" && ev.goal && r.time > 0 ? 1 - r.time/ev.goal : /jump|drift/.test(ev.type) && ev.goal && r.score >= 0 ? lim(0.25*(r.score/ev.goal - 1), -0.1, 0.1) : 0;      // 0.03: you were 3% faster than the best rival
-    s.pace[getAssist()] = +lim(pace() + (r.won ? 0.025*(1 - p) + lim((by - 0.02)*0.5, 0, 0.04) : -0.025*p + lim((by + 0.04)*0.5, -0.04, 0)), -0.28, 0.22).toFixed(4);
+    s.pace[getAssist()] = +lim(pace() + (r.won ? 0.025*(1 - p) + lim((by - 0.06)*0.4, 0, 0.03) : -0.03*p + lim((by + 0.03)*0.5, -0.04, 0)), -0.28, 0.22).toFixed(4);
     if (r.won) delete s.tries[ev.id]; else s.tries[ev.id] = num(s.tries[ev.id]) + 1;
     Career.save(); const n = build(ev.chap, ev.idx); ev.rivals = n.rivals; ev.goal = n.goal; ev.adv = n.adv;
   });
