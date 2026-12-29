@@ -11,23 +11,23 @@ const CATALOG = {
 
   // VIP Exclusive Hypercars & Dirt Beasts (real-money only, faster & higher-grip)
   vip_all:     { name: "All-11 VIP Hypercar & Dirt Car Pack", cents: 2999, grant: { cars: ["apollo", "tuatara", "daytona", "p918", "gt3rs", "spyker", "thunder", "safari911", "g63", "broncor", "rubicon"], selectCar: "apollo", goldPaint: 1, cash: 150000 } },
-  vip_apollo:  { name: "Apollo Platinum (VIP)", cents: 999, grant: { cars: ["apollo"], selectCar: "apollo", cash: 25000 } },
-  vip_tuatara: { name: "Tuatara Platinum (VIP)", cents: 999, grant: { cars: ["tuatara"], selectCar: "tuatara", cash: 25000 } },
-  vip_daytona: { name: "Daytona SP3 (VIP)", cents: 899, grant: { cars: ["daytona"], selectCar: "daytona", cash: 25000 } },
-  vip_p918:    { name: "918 Platinum (VIP)", cents: 899, grant: { cars: ["p918"], selectCar: "p918", cash: 25000 } },
-  vip_gt3rs:   { name: "GT3 RS (VIP)", cents: 899, grant: { cars: ["gt3rs"], selectCar: "gt3rs", cash: 25000 } },
-  vip_spyker:  { name: "Spyker Platinum (VIP)", cents: 799, grant: { cars: ["spyker"], selectCar: "spyker", cash: 20000 } },
+  vip_apollo:  { name: "Apex Nova Platinum (VIP)", cents: 999, grant: { cars: ["apollo"], selectCar: "apollo", cash: 25000 } },
+  vip_tuatara: { name: "Mach 300 Platinum (VIP)", cents: 999, grant: { cars: ["tuatara"], selectCar: "tuatara", cash: 25000 } },
+  vip_daytona: { name: "Rosso V12 Targa (VIP)", cents: 899, grant: { cars: ["daytona"], selectCar: "daytona", cash: 25000 } },
+  vip_p918:    { name: "Hyper-9 Platinum (VIP)", cents: 899, grant: { cars: ["p918"], selectCar: "p918", cash: 25000 } },
+  vip_gt3rs:   { name: "Track RS-3 (VIP)", cents: 899, grant: { cars: ["gt3rs"], selectCar: "gt3rs", cash: 25000 } },
+  vip_spyker:  { name: "Aerojet Platinum (VIP)", cents: 799, grant: { cars: ["spyker"], selectCar: "spyker", cash: 20000 } },
   vip_thunder: { name: "Thunder McCallister #95 (VIP)", cents: 699, grant: { cars: ["thunder"], selectCar: "thunder", cash: 20000 } },
 
   // VIP Exclusive Dirt Beasts
-  vip_safari911:{ name: "Safari 911 Turbo Rally Bundle (VIP)", cents: 899, grant: { cars: ["safari911"], selectCar: "safari911", body: 2, ups: 3, cash: 30000 } },
-  vip_g63:      { name: "G63 6x6 Raid Monster SUV (VIP)", cents: 999, grant: { cars: ["g63"], selectCar: "g63", cash: 25000 } },
-  vip_broncor:  { name: "Bronco R Desert Baja SUV (VIP)", cents: 899, grant: { cars: ["broncor"], selectCar: "broncor", cash: 25000 } },
-  vip_rubicon:  { name: "Rubicon 392 Trail V8 Crawler (VIP)", cents: 899, grant: { cars: ["rubicon"], selectCar: "rubicon", cash: 25000 } },
+  vip_safari911:{ name: "Safari Turbo Rally Pack (VIP)", cents: 899, grant: { cars: ["safari911"], selectCar: "safari911", body: 2, ups: 3, cash: 30000 } },
+  vip_g63:      { name: "Goliath 6x6 Raid Monster SUV (VIP)", cents: 999, grant: { cars: ["g63"], selectCar: "g63", cash: 25000 } },
+  vip_broncor:  { name: "Badlands R Desert Baja SUV (VIP)", cents: 899, grant: { cars: ["broncor"], selectCar: "broncor", cash: 25000 } },
+  vip_rubicon:  { name: "Summit 392 Trail V8 Crawler (VIP)", cents: 899, grant: { cars: ["rubicon"], selectCar: "rubicon", cash: 25000 } },
 
   // Flagship & Classic Car Bundles
-  bd_chiron:  { name: "LayerUp Chiron Bundle", cents: 699, grant: { cars: ["chiron"], selectCar: "chiron", cash: 25000 } },
-  bd_jesko:   { name: "LayerUp Jesko Bundle", cents: 699, grant: { cars: ["jesko"], selectCar: "jesko", cash: 25000 } },
+  bd_chiron:  { name: "LayerUp W16 Bundle", cents: 699, grant: { cars: ["chiron"], selectCar: "chiron", cash: 25000 } },
+  bd_jesko:   { name: "LayerUp Hyper-X Bundle", cents: 699, grant: { cars: ["jesko"], selectCar: "jesko", cash: 25000 } },
   bd_layerup: { name: "LayerUp F1 Bundle", cents: 699, grant: { cars: ["layerup"], selectCar: "layerup", cash: 25000 } },
   bd_fang:    { name: "Nitro Fang Bundle", cents: 499, grant: { cars: ["fang"], selectCar: "fang", wheel: 7, paint: 21, cash: 10000 } },
   bd_gghost:  { name: "Gravel Ghost Bundle", cents: 499, grant: { cars: ["gghost"], selectCar: "gghost", wheel: 3, body: 2, cash: 10000 } },
