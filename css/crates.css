@@ -80,6 +80,11 @@
 #shop .vip-ico svg { width:92px; height:36px; display:block; filter:drop-shadow(0 2px 6px rgba(73,230,255,.35)); }
 #shop .sp-buy { width:100%; margin-top:auto; justify-content:center; font-weight:800; }
 #shop .sp-buy:disabled { opacity:.55; cursor:default; filter:grayscale(.4); }
+#shop .bd.ups { flex-wrap:wrap; align-items:center; gap:12px 16px; }
+#shop .bd.ups > div { flex:1 1 240px; min-width:200px; }
+#shop .bd.ups .sp-pick { flex:0 1 210px; min-width:170px; width:auto; }
+#shop .bd.ups .sp-buy { width:auto; flex:0 0 auto; min-width:170px; margin-top:0; padding:0 22px; white-space:nowrap; }
+@media (max-width:600px) { #shop .bd.ups .sp-pick, #shop .bd.ups .sp-buy { flex:1 1 100%; width:100%; } }
 #shop .bd.gold { border-color:rgba(255,210,48,.45); }
 #shop .sp-promo { margin:18px 0 8px; padding:14px; border-radius:14px; border:1px solid rgba(25,211,243,.35); background:linear-gradient(135deg,rgba(25,211,243,.12),rgba(255,90,38,.12)); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
 #shop .sp-promo-l { display:flex; flex-direction:column; gap:3px; }
