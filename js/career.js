@@ -68,7 +68,9 @@ const FAST = { tuatara: 70, apollo: 69, phantom: 68, jesko: 68, daytona: 67, p91
 function zip(t, id, gnd, slides) {
   const w = { road: 1, wet: 0.75, slush: 0.4 }[gnd]; if (!w || !FAST[id] || slides || TRACK.kind === "drift") return t;
   const mine = carById(id).phys, like = TOPS.includes(id) ? carById("phantom").phys : mine; if (like !== mine) for (const k of ["mu", "muOff", "drive", "vMax", "I", "h"]) t[k] *= like[k]/mine[k];
-  const z = t.zip = 1 + Math.max(0, FAST[id]/(like.vMax*0.0568) - 1)*w, g = 1 + (z - 1)*0.5; t.vMax *= z; t.drive *= z; t.brake *= z; t.mu *= g; t.muOff *= g; return t;
+  const z = t.zip = 1 + Math.max(0, FAST[id]/(like.vMax*0.0692) - 1)*w, g = 1 + (z - 1)*0.5; t.vMax *= z; t.drive *= z; t.brake *= z; t.mu *= g; t.muOff *= g;
+  if (w === 1) t.vMax = Math.min(t.vMax, FAST[id]/0.05);
+  return t;
 }
 const SETUPS = {      // one press in the garage: the tires and gearing that suit it, and the best parts you own
   drift: { name: "Drifting", tire: "drift", gear: 0.75 }, dirt: { name: "Dirt racing", tire: "dirt", gear: 0.75 }, street: { name: "Street racing", tire: "road", gear: 1 }, drag: { name: "Drag racing", tire: "drag", gear: 1 },
