@@ -537,8 +537,8 @@ function resetToTrack(c) {
   Object.assign(c, STILL, { x: t.x, y: t.y, a: t.a, z: h, gh: h, lastGh: h, idx: i });
   c.mx = null; if (c === me) emit("reset");
 }
-function collideOthers() {
-  const pro = assist === "pro";
+function collideOthers(dt = 1/60) {
+  const pro = assist === "pro", step = Math.min(1, dt * 60);
   for (const o of others.values()) {
     if (o.dx == null) continue;
     if (!o.bot && (o.ph === 1) !== (myPhase() === 1)) continue;   // racers and people just driving around don't bump
@@ -546,10 +546,10 @@ function collideOthers() {
     const dx = me.x - o.dx, dy = me.y - o.dy, d = Math.hypot(dx, dy);
     if (d > 0.01 && d < 38) {
       const nx = dx/d, ny = dy/d, push = (38 - d);
-      me.x += nx*push*0.6; me.y += ny*push*0.6;
+      me.x += nx*push*0.6*step; me.y += ny*push*0.6*step;
       const rel = (me.vx - (o.vx||0))*nx + (me.vy - (o.vy||0))*ny;
-      if (rel < 0) { const k = pro ? 1.2 : 0.75; me.vx -= rel*nx*k; me.vy -= rel*ny*k; bumped(me, -rel/350, (me.x + o.dx)/2, (me.y + o.dy)/2); }
-      if (o.bot) bumpBot(o, -nx, -ny, push, Math.max(0, -rel));
+      if (rel < 0) { const k = (pro ? 1.2 : 0.75)*Math.min(1, step + 0.25); me.vx -= rel*nx*k; me.vy -= rel*ny*k; bumped(me, -rel/350, (me.x + o.dx)/2, (me.y + o.dy)/2); }
+      if (o.bot) bumpBot(o, -nx, -ny, push*step, Math.max(0, -rel));
     }
   }
 }

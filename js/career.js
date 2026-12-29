@@ -328,7 +328,9 @@ const Career = (() => {
     if (opts.goldPaint) s.story.gold_paint = 1;
     if (opts.starter) s.story.starter_pack = 1;
     if (opts.maxCar && has(opts.maxCar)) maxOutCar(opts.maxCar);
-    if (opts.ups && opts.upsCar && has(opts.upsCar)) grantUps(opts.upsCar, opts.ups);
+    const upTarget = opts.upsCar || opts.selectCar || (opts.cars && opts.cars[0]);
+    if (opts.ups && upTarget && has(upTarget)) grantUps(upTarget, opts.ups);
+    if (opts.nameChange) s.story.name_changes = (s.story.name_changes || 0) + 1;
     if (opts.cash) grantPaidCash(opts.cash);
     save(); return true;
   }

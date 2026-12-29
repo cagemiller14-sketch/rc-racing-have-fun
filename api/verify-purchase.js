@@ -31,15 +31,16 @@ module.exports = async function handler(req, res) {
     const carId = meta.carId || "";
     const grant = { ...item.grant, orderId: session.id };
     if (grant.maxCar && carId) grant.maxCar = carId;
-    if (grant.ups && carId) grant.upsCar = carId;
+    if (grant.ups) grant.upsCar = carId || grant.selectCar || (grant.cars && grant.cars[0]) || "";
 
-    await recordSale({
+    const saleRes = await recordSale({
       account,
       item: item.name,
       cents: session.amount_total || item.cents,
       ref: session.id,
       at: session.created*1000,
-    }).catch(() => {});
+    }).catch(err => { console.error("verify-purchase recordSale error:", err && err.message); return { ok: false }; });
+    if (saleRes && !saleRes.ok) console.error("verify-purchase sale not persisted:", session.id, saleRes);
 
     return res.status(200).json({ ok: true, account, itemId, itemName: item.name, cents: session.amount_total || item.cents, grant });
   } catch (e) {

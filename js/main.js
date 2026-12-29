@@ -47,7 +47,7 @@ function frame(now) {
   const nSub = Math.max(4, Math.min(16, Math.ceil(dt/0.0021)));
   for (let i = 0; i < nSub; i++) physics(me, key, dt/nSub, locked);
   recordGhost(dt);
-  if (others.size) collideOthers();
+  if (others.size) collideOthers(dt);
   lapLogic();
   updateBots(dt);
   smoothOthers(dt, now);

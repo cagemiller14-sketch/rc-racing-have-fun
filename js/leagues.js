@@ -82,7 +82,7 @@ const Leagues = (() => {
     Career.save();
   });
   // equal points: the better last race goes first
-  const table = run => run.pts.map((p, i) => ({ i, p, g: run.gain ? run.gain[i] : 0, name: i ? run.rivals[i - 1].name : me.name || localStorage.getItem("rc_name") || "You", color: i ? run.rivals[i - 1].color : null })).sort((a, b) => b.p - a.p || b.g - a.g || a.i - b.i);
+  const table = run => run.pts.map((p, i) => ({ i, p, g: run.gain ? run.gain[i] : 0, name: i ? run.rivals[i - 1].name : me.name || lsGet("rc_name") || "You", color: i ? run.rivals[i - 1].color : null })).sort((a, b) => b.p - a.p || b.g - a.g || a.i - b.i);
 
   // ---------- the screen ----------
   document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="leagues" role="dialog" aria-label="Leagues"><div class="sheet">

@@ -9,7 +9,14 @@ function submitLap(t) {
 
 // ---------- multiplayer (Supabase Realtime) ----------
 const ALPH = "ABCDEFGHJKLMNPQRSTUVWXYZ";
-const newCode = () => Array.from({ length: 4 }, () => ALPH[(Math.random()*ALPH.length)|0]).join("");
+const newCode = () => {
+  for (let t = 0; t < 30; t++) {
+    const c = Array.from({ length: 4 }, () => ALPH[(Math.random()*ALPH.length)|0]).join("");
+    const low = c.toLowerCase();
+    if (!RUDE.test(low) && !PLATE_BAD.test(low) && !PLATE_WORD.test(low)) return c;
+  }
+  return "RACE";
+};
 function isHost() { if (solo) return true; return members.length ? members[0].id === myId : true; }
 function send(event, payload) { if (!solo && online()) channel.send({ type: "broadcast", event, payload: { id: myId, ...payload } }); }
 
@@ -34,7 +41,14 @@ function plateOk(v) {
 }
 const plateText = v => String(v ?? "").toUpperCase().replace(/[^A-Z0-9 ]/g, "").replace(/\s+/g, " ").replace(/^ /, "").slice(0, 8), cleanPlate = v => { const t = plateText(v).trim(); return t && plateOk(t) ? t : ""; };
 let plateRaw = null, plateNow = ""; function myPlate() { let r = ""; try { r = localStorage.getItem("rc_plate") || ""; } catch {} if (r !== plateRaw) { plateRaw = r; plateNow = cleanPlate(r); } return plateNow; }
-const cleanName = n => { n = String(n ?? "").trim().slice(0, 12); return !n || (isPublic && RUDE.test(n.replace(/[\s._\-*]/g, ""))) ? "Racer" : n; };
+const nameBad = s => {
+  const raw = String(s || "").toLowerCase().replace(/[\s._\-*]/g, "");
+  if (!raw) return true;
+  if (RUDE.test(raw)) return true;
+  const norm = raw.replace(/[013456789v]/g, d => ({ 0: "o", 1: "i", 3: "e", 4: "a", 5: "s", 6: "g", 7: "t", 8: "b", 9: "g", v: "u" }[d] || d)).replace(/(.)\1+/g, "$1");
+  return RUDE.test(norm) || PLATE_BAD.test(norm) || PLATE_WORD.test(norm);
+};
+const cleanName = n => { n = String(n ?? "").trim().slice(0, 12); return !n || nameBad(n) ? "Racer" : n; };
 const cleanColor = c => COLORS.includes(c) ? c : COLORS[0];
 const cleanCar = c => CARS.some(k => k.id === c) ? c : "sct";
 // Everything a player has on the car, short enough to send many times a second: wheels.body.wing.stripe.glow.paint.kit:tires:tire level:springs
@@ -47,7 +61,8 @@ function readWear(v) {      // from another player's game, so only known things 
 const num = (v, d = 0) => Number.isFinite(v) ? v : d;
 
 function markFinished(o, time) {
-  if (o.fin || !Number.isFinite(time) || time <= 0) return;
+  const minT = TRACK && TRACK.kind === "drag" ? 1 : 3;
+  if (o.fin || !Number.isFinite(time) || time < minT) return;
   o.fin = true; o.time = time; firstFin = firstFin || performance.now(); showResults();
 }
 async function joinRoom(code, pub) {
@@ -68,7 +83,8 @@ async function joinRoom(code, pub) {
     if (!o) { if (joinedAt && performance.now() - lastAsk > 1000) hello(true); return; }     // we missed them checking in: ask again
     if (![p.x, p.y, p.a].every(Number.isFinite)) return;
     Object.assign(o, { name: cleanName(p.n), color: cleanColor(p.c), car: cleanCar(p.cr), plate: p.pl ? cleanPlate(p.pl) : "", ph: p.ph || 0, t: performance.now(), look: null, gear: null }); const wear = p.w === o.wearRaw ? o.wear : readWear(p.w); o.wearRaw = p.w; o.wear = wear; if (wear) o.gear = wear.gear;
-    if (wear || p.c1 > 0 || p.c2 > 0) o.look = { ...(wear ? wear.look : {}), main: p.c1 | 0, trim: p.c2 | 0 };
+    const c1 = Math.max(0, Math.min(COLORS.length, p.c1 | 0)), c2 = Math.max(0, Math.min(COLORS.length, p.c2 | 0));
+    if (wear || c1 > 0 || c2 > 0) o.look = { ...(wear ? wear.look : {}), main: c1, trim: c2 };
     if (raceId && p.r === raceId) { o.prog = num(p.pr, -1e9); o.laps = num(p.l); if (p.ft) markFinished(o, p.ft); }
     if (p.tk != null && p.tk !== curTrack) { o.x = o.dx = null; return; }   // they're on a different track right now
     Object.assign(o, { x: p.x, y: p.y, z: num(p.z), vz: num(p.vz), p: num(p.p), a: p.a, vx: num(p.vx), vy: num(p.vy), steer: num(p.s), k: num(p.k) });
@@ -85,9 +101,9 @@ async function joinRoom(code, pub) {
   on("propose", p => {
     if (isPublic || !Array.isArray(p.ids) || !members[0] || p.id !== members[0].id || !p.pid) return;
     if (!p.ids.includes(myId)) return;
-    if (TRACKS[p.track]) wxTrack(p.track, p.wx);
+    if (TRACKS[p.track] && !(state === "race" && !me.finished)) wxTrack(p.track, p.wx);
     if (Number.isInteger(p.laps) && p.laps >= 0 && p.laps <= 10) roomLaps = p.laps;
-    readyReq = { pid: p.pid, ids: p.ids, yes: new Set([p.id]), track: p.track, wx: p.wx, laps: p.laps, hostName: cleanName(p.name || members[0].name), answered: false, endsAt: Date.now() + 60000 };
+    readyReq = { pid: p.pid, hostId: p.id, ids: p.ids, yes: new Set([p.id]), track: p.track, wx: p.wx, laps: p.laps, hostName: cleanName(p.name || members[0].name), answered: false, endsAt: Date.now() + 60000 };
     startReadyClock();
     drawReady();
   });
@@ -104,12 +120,13 @@ async function joinRoom(code, pub) {
     checkReadyDone();
   });
   on("rcancel", p => {
-    if (!readyReq || p.pid !== readyReq.pid) return;
+    if (!readyReq || p.pid !== readyReq.pid || !members[0] || p.id !== members[0].id) return;
     clearReady();
     if (p.by) flash(cleanName(p.by).toUpperCase() + " ISN'T READY YET", 1800);
   });
   on("rdrop", p => {
-    if (readyReq && p.pid === readyReq.pid) clearReady();
+    if (!readyReq || p.pid !== readyReq.pid || !members[0] || p.id !== members[0].id) return;
+    clearReady();
     if (Array.isArray(p.dropped) && p.dropped.includes(myId)) flash("SKIPPED RACE — DIDN'T SAY YES IN TIME", 2600);
   });
   on("fin", p => { const o = others.get(p.id); if (o && p.r === raceId) markFinished(o, p.time); });
@@ -152,7 +169,10 @@ function refreshMembers() {
   followHostTrack();
   updateLobby();
   showResults();
-  if (readyReq && isHost()) checkReadyDone();
+  if (readyReq) {
+    if (readyReq.hostId && !members.some(m => m.id === readyReq.hostId)) clearReady();
+    else if (isHost()) checkReadyDone();
+  }
 }
 function followHostTrack() {
   const host = members[0];
@@ -162,6 +182,7 @@ function followHostTrack() {
   wxTrack(host.track, host.wx); placeCar(Math.max(0, members.findIndex(m => m.id === myId)) % MAX_PLAYERS); camPos.set(0, 0, 0);
 }
 function leaveRoom() {
+  if (readyReq && isHost() && channel && joinedAt) send("rcancel", { pid: readyReq.pid });
   if (channel) { if (joinedAt) send("bye", {}); const c = channel; channel = null; sb.removeChannel(c); }
   seen.clear(); memberSig = "";
   clearReady();
@@ -302,11 +323,12 @@ function startReadyClock() {
         const dropped = active.filter(id => !readyReq.yes.has(id));
         const pid = readyReq.pid;
         clearReady();
-        if (dropped.length) send("rdrop", { pid, dropped });
         if (yesIds.length >= 2) {
+          if (dropped.length) send("rdrop", { pid, dropped });
           flash("TIMED OUT PLAYERS SKIPPED — STARTING!", 2000);
           launchRace(yesIds);
         } else {
+          send("rcancel", { pid });
           flash("NOBODY SAID YES IN TIME", 2200);
         }
       } else {
@@ -345,20 +367,21 @@ function launchRace(ids) {
 function checkReadyDone() {
   if (!readyReq || !isHost()) return;
   const active = readyReq.ids.filter(id => members.some(m => m.id === id));
-  if (active.length <= 1 || active.every(id => readyReq.yes.has(id))) {
-    const ids = active.length ? active : [myId];
+  if (active.length <= 1) { clearReady(); return; }
+  if (active.every(id => readyReq.yes.has(id))) {
     clearReady();
-    launchRace(ids);
+    launchRace(active);
   } else drawReady();
 }
 function hostStart() {
   if (!solo && !isHost()) return;
-  if (state === "countdown") return;
+  if (state === "countdown" || readyReq) return;
   if (!solo && !online()) { flash("RECONNECTING…", 1200); return; }
+  if (!solo && !isPublic && [...others.values()].some(o => o.ph === 1)) { flash("WAIT FOR EVERYONE TO FINISH", 1600); return; }
   const ids = solo ? [myId, ...[...others.keys()].filter(id => others.get(id).bot)] : members.slice(0, roomMax()).map(m => m.id);
   if (!solo && !isPublic && ids.length > 1) {
     const pid = Math.random().toString(36).slice(2, 8);
-    readyReq = { pid, ids, yes: new Set([myId]), track: curTrack, wx: WX, laps: roomLaps, hostName: me.name, answered: true, endsAt: Date.now() + 60000 };
+    readyReq = { pid, hostId: myId, ids, yes: new Set([myId]), track: curTrack, wx: WX, laps: roomLaps, hostName: me.name, answered: true, endsAt: Date.now() + 60000 };
     startReadyClock();
     drawReady();
     send("propose", { pid, ids, track: curTrack, wx: WX, laps: roomLaps, name: me.name });

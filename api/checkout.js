@@ -17,8 +17,12 @@ module.exports = async function handler(req, res) {
 
     const account = String(body.account || "Player").trim().slice(0, 40) || "Player";
     const carId = String(body.carId || "").replace(/[^a-z0-9_]/gi, "").slice(0, 24);
-    const proto = req.headers["x-forwarded-proto"] || "https";
-    const host = req.headers["x-forwarded-host"] || req.headers.host || "rc-racing-have-fun.vercel.app";
+    if (item.needsCar && !carId) return res.status(400).json({ error: "Pick a car first before buying this item." });
+    const rawHost = String(req.headers["x-forwarded-host"] || req.headers.host || "").toLowerCase().split(":")[0];
+    const ALLOWED_HOSTS = new Set(["rcrush.app", "www.rcrush.app", "rc-racing-have-fun.vercel.app"]);
+    const isLocal = rawHost === "localhost" || rawHost === "127.0.0.1";
+    const host = ALLOWED_HOSTS.has(rawHost) || isLocal ? String(req.headers["x-forwarded-host"] || req.headers.host) : "rcrush.app";
+    const proto = isLocal ? (req.headers["x-forwarded-proto"] === "https" ? "https" : "http") : "https";
     const origin = `${proto}://${host}`;
 
     const params = new URLSearchParams();

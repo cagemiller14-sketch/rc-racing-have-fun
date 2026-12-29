@@ -106,7 +106,7 @@ const Shop = (() => {
 
   const NAME = `<section class="bd ups nm">
     <div><h3>Name Change</h3><ul><li>Pick a new username to log in with</li><li>You keep your cars, money and wins</li><li id="spNm"></li></ul></div>
-    <button type="button" class="btn hot sp-buy" data-pay="name_change" data-label="Buy $1.99">Buy $1.99</button>
+    <button type="button" class="btn sp-buy" disabled data-label="Coming soon">Coming soon</button>
   </section>`;
 
   const PROMO = `<div class="sp-promo">

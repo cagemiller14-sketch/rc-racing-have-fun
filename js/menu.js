@@ -341,7 +341,7 @@ function renderTrackPickers() {
 function updateLobby() {
   const host = isHost(), laps = activeLaps();
   $("lCode").textContent = roomCode; if ($("lbCode")) $("lbCode").textContent = roomCode; renderTrackPickers(); renderLapPickers();
-  $("lPlayers").innerHTML = members.map((m, i) => `<li class="${m.id === myId ? "me" : ""}"><span class="dot" style="background:${m.color}"></span>${esc(m.name)}<span class="pcar">${esc(carById(m.car || "sct").name)}</span>${i === 0 ? '<span class="tag">Host</span>' : ""}</li>`).join("");
+  $("lPlayers").innerHTML = members.map((m, i) => `<li class="${m.id === myId ? "me" : ""}"><span class="dot" style="background:${esc(m.color)}"></span>${esc(m.name)}<span class="pcar">${esc(carById(m.car || "sct").name)}</span>${i === 0 ? '<span class="tag">Host</span>' : ""}</li>`).join("");
   if ($("lCarName")) $("lCarName").textContent = carById(me.car).name;
   $("lbText").textContent = solo ? "Free drive · " + laps + (laps === 1 ? " lap" : " laps") : isPublic ? publicText() : channel && !online() ? "Reconnecting…" : "Room " + roomCode + " · " + members.length + (members.length === 1 ? " player" : " players") + " · " + laps + (laps === 1 ? " lap" : " laps") + (host ? "" : " · Waiting");
   $("lbTrack").innerHTML = trackSvg(TRACK) + "Race Setup"; $("lbTrack").disabled = false; $("lbTrack").title = "Change track, laps, weather & invite friends";
