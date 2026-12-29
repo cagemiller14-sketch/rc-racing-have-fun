@@ -15,13 +15,18 @@ const Present = (() => {
     const w = to(); $("prM").setAttribute("aria-pressed", kind === "money"); $("prC").setAttribute("aria-pressed", kind === "car"); $("prMoneyBox").hidden = kind !== "money"; $("prCarBox").hidden = kind !== "car";
     const t = w && what(), k = w ? w.id + "|" + t : ""; if (sure && sure !== k) sure = ""; $("prGo").disabled = busy || !t; if (up("present")) openGarage.gift(kind === "car" && $("prCar").value || null); $("prGo").textContent = !t ? "Give it" : sure ? "Yes, give it!" : "Give " + t;
   }
+  function sent() {      // everything you gave this player, newest first
+    const w = to(), l = w && w.sent || [], n = l.filter(g => g.car).length, sum = [+(w && w.cash) > 0 ? money(+w.cash) : "", n ? n + (n === 1 ? " car" : " cars") : ""].filter(Boolean).join(" and "), day = t => { const d = new Date(t); return isNaN(d) ? "" : d.toLocaleDateString("en-US", { month: "short", day: "numeric" }); };
+    $("prSent").hidden = !w; if (!w) return; $("prSentT").textContent = "You gave " + w.name; $("prSentN").textContent = l.length ? sum : "Nothing yet";
+    $("prSentL").innerHTML = l.map(g => `<li><b>${g.car ? esc(Career.exists(g.car) ? carById(g.car).name : g.car) : money(+g.money || 0)}</b><small>${day(g.at)}</small><span class="${g.got ? "got" : ""}">${g.got ? icon("check") + "Got it" : "Waiting"}</span></li>`).join("");
+  }
   function cars() {      // every car they don't have, crate cars at the end
     const w = to(), had = $("prCar").value, no = w ? [...w.cars, ...w.coming] : [], l = Object.keys(SHOP).filter(id => Career.exists(id) && !no.includes(id)).sort((a, b) => !!SHOP[a].crate - !!SHOP[b].crate || SHOP[a].price - SHOP[b].price);
     $("prCar").innerHTML = l.length ? l.map(id => `<option value="${id}">${esc(carById(id).name)} (${SHOP[id].crate ? "crate car" : money(SHOP[id].price)})</option>`).join("") : '<option value="">They have every car</option>'; if (l.includes(had)) $("prCar").value = had;
   }
   async function load() {
     busy = true; draw(); try { const had = $("prWho").value; who = (await call("rc_gift_who")).who; $("prWho").innerHTML = who.length ? who.map(w => `<option value="${+w.id}">${esc(w.name)}${w.driver && w.driver.toLowerCase() !== w.name.toLowerCase() ? " (driver " + esc(w.driver) + ")" : ""}</option>`).join("") : '<option value="">No other players yet</option>'; if (who.some(w => String(w.id) === had)) $("prWho").value = had; } catch (e) { say(e.message); }
-    busy = false; cars(); draw();
+    busy = false; cars(); sent(); draw();
   }
   function shut() { show("present", false); openGarage.gift(null); }
   function open() { sure = ""; say(""); show("present", true); load(); }
@@ -55,9 +60,10 @@ const Present = (() => {
     <div class="acTabs"><button type="button" id="prM">Money</button><button type="button" id="prC">A car</button></div>
     <div id="prMoneyBox"><div class="prAmt">${[1e3, 1e4, 1e5, 1e6].map(n => `<button type="button" data-n="${n}">${money(n)}</button>`).join("")}</div><label>Or type how much<input type="text" id="prMoney" inputmode="numeric" maxlength="12" autocomplete="off" value="1,000"></label></div>
     <label id="prCarBox" hidden>Which car?<select id="prCar"></select></label>
+    <section id="prSent" hidden><h3 id="prSentT"></h3><p id="prSentN"></p><ul id="prSentL"></ul></section>
     <p class="err" id="prErr" role="status"></p><div class="acts"><button class="btn hot" id="prGo" type="button">Give it</button><button class="btn" id="prX" type="button">Done</button></div>`);
   addPanel("presentGot", "You got a gift", `<h2>You got a gift!</h2><p class="hint">From the owner of RC Rush</p><p id="pgWhat"></p><div class="acts"><button class="btn hot" id="pgOk" type="button">Thanks!</button></div>`);
-  $("prM").onclick = () => { kind = "money"; say(""); draw(); }; $("prC").onclick = () => { kind = "car"; say(""); draw(); }; $("prWho").onchange = () => { say(""); cars(); draw(); }; $("prCar").onchange = $("prMoney").oninput = () => { say(""); draw(); };
+  $("prM").onclick = () => { kind = "money"; say(""); draw(); }; $("prC").onclick = () => { kind = "car"; say(""); draw(); }; $("prWho").onchange = () => { say(""); cars(); sent(); draw(); }; $("prCar").onchange = $("prMoney").oninput = () => { say(""); draw(); };
   $("prMoneyBox").querySelector(".prAmt").onclick = e => { const n = +e.target.dataset.n; if (n) { $("prMoney").value = n.toLocaleString("en-US"); say(""); draw(); } }; $("prGo").onclick = give; $("prX").onclick = shut; $("pgOk").onclick = () => show("presentGot", false);
   addEventListener("keydown", e => { if (!up("present")) return; if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); shut(); } }, true);
   setInterval(() => { if (performance.now() - at > 60000) check(); }, 3000); at = performance.now() - 56000;
