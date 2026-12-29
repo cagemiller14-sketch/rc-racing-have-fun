@@ -45,29 +45,4 @@ const CATALOG = {
   cash_1m:    { name: "$1,000,000 Game Cash", cents: 2499, grant: { cash: 1000000 } },
 };
 
-const SB_URL = process.env.SUPABASE_URL || "https://oajikunohrbmotvmhvml.supabase.co";
-
-async function recordSale({ account, item, cents, ref }) {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!key || !ref) return { ok: false, skipped: true };
-  // rc_sales.account is the player's number, not the name: a name there makes the database refuse the whole sale
-  let id = null; const name = String(account || "").trim().toLowerCase();
-  if (/^[a-z0-9_]{3,16}$/.test(name)) { const a = await fetch(`${SB_URL}/rest/v1/rc_accounts?key=eq.${name}&select=id`, { headers: { apikey: key, Authorization: `Bearer ${key}` } }); if (a.ok) id = ((await a.json())[0] || {}).id || null; }
-  // Deduplicate by ref (Stripe checkout session ID)
-  const check = await fetch(`${SB_URL}/rest/v1/rc_sales?ref=eq.${encodeURIComponent(ref)}&select=id`, {
-    headers: { apikey: key, Authorization: `Bearer ${key}` },
-  });
-  if (check.ok) {
-    const rows = await check.json();
-    if (Array.isArray(rows) && rows.length > 0) return { ok: true, existing: true };
-  }
-  const ins = await fetch(`${SB_URL}/rest/v1/rc_sales`, {
-    method: "POST",
-    headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", Prefer: "return=minimal" },
-    body: JSON.stringify({ account: id, item: String(item || "Shop Item").slice(0, 60), cents: Math.round(+cents || 0), at: new Date().toISOString(), ref: String(ref).slice(0, 128) }),
-  });
-  if (!ins.ok && ins.status !== 409) console.error("sale not saved", ins.status, ref);      // 409: the other one (webhook or return page) saved it first
-  return { ok: ins.ok || ins.status === 409, status: ins.status };
-}
-
-module.exports = { CATALOG, recordSale };
+module.exports = { CATALOG };

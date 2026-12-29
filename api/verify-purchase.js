@@ -1,4 +1,4 @@
-const { CATALOG, recordSale } = require("./_catalog");
+const { CATALOG } = require("./_catalog"), { recordSale, charge } = require("./_sales");
 
 module.exports = async function handler(req, res) {
   if (req.method !== "GET" && req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
@@ -11,7 +11,7 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const r = await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}`, {
+    const r = await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}?expand[]=payment_intent.latest_charge`, {
       headers: { Authorization: `Bearer ${key}` },
     });
     const session = await r.json();
@@ -21,6 +21,8 @@ module.exports = async function handler(req, res) {
     }
 
     const meta = session.metadata || {};
+    if (meta.app !== "rc-rush") return res.status(400).json({ error: "Not a game order." });
+    if (charge(session).refunded) return res.status(400).json({ error: "This order was refunded." });
     const itemId = String(meta.itemId || "");
     const item = CATALOG[itemId];
     if (!item) return res.status(400).json({ error: "Unknown purchased item." });
@@ -36,6 +38,7 @@ module.exports = async function handler(req, res) {
       item: item.name,
       cents: session.amount_total || item.cents,
       ref: session.id,
+      at: session.created*1000,
     }).catch(() => {});
 
     return res.status(200).json({ ok: true, account, itemId, itemName: item.name, cents: session.amount_total || item.cents, grant });

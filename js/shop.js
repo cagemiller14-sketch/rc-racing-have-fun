@@ -143,6 +143,7 @@ const Shop = (() => {
   PANELS.push("shop");
   const el = $("shop"), btn = $("bShop");
   let hold = 0, busyPay = false;
+  const CLOSED = "Buying with real money is closed right now. You can still use your race money.";
   const say = t => { $("spSay").textContent = t; };
 
   function fillCarSelect(selId) {
@@ -218,6 +219,7 @@ const Shop = (() => {
 
   async function startStripeCheckout(itemId, carId, btnEl) {
     if (busyPay) return;
+    if (typeof Live !== "undefined" && !Live.shop) return say(CLOSED);
     busyPay = true;
     const prev = btnEl ? btnEl.textContent : "";
     if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Opening Stripe…"; }
@@ -243,24 +245,26 @@ const Shop = (() => {
   // orders that are not handed over yet (rc_paid). They wait for the right account and a finished sync, then each one is checked with Stripe
   const paidIds = () => (lsGet("rc_paid") || "").split(",").filter(x => /^cs_(live|test)_\w+$/.test(x));
   function keepPaid(l) { l = [...new Set(l)].slice(-6); try { l.length ? localStorage.setItem("rc_paid", l.join(",")) : localStorage.removeItem("rc_paid"); } catch {} }
-  let handing = false, askedAt = -1e9;
+  let handing = false, askedAt = -1e9, owedAt = -1e9; const owed = new Map();      // owed: paid orders of this account the server still waits for (another device, a closed page, or sent again by the owner)
+  async function askOwed() { owedAt = performance.now(); try { const r = await mvCall("rc_orders", { p_token: Account.token }); owed.clear(); for (const o of plainObj(r) && Array.isArray(r.list) ? r.list : []) if (/^cs_(live|test)_\w+$/.test(o.ref)) owed.set(o.ref, Math.max(0, Math.floor(+o.n) || 0)); if (owed.size) askedAt = -1e9; } catch {} }
   function checkStripeReturn() {
     const q = new URLSearchParams(location.search), back = q.get("paid");
     if (back) keepPaid([...paidIds(), back]);
     if (back || q.get("shop_cancel")) history.replaceState({}, "", location.pathname);
     if (back) flash("Checking your payment…", 3000);
-    setInterval(() => { if (paidIds().length && !handing && performance.now() - askedAt > 60000 && state === "menu" && !Career.ev && Account.same) handOver(back); }, 1000);
+    setInterval(() => { if (state === "menu" && !Career.ev && !handing && !document.hidden && Account.same && Account.token && performance.now() - owedAt > 3e5) askOwed(); }, 1000);
+    setInterval(() => { if ((paidIds().length || owed.size) && !handing && performance.now() - askedAt > 60000 && state === "menu" && !Career.ev && Account.same) handOver(back); }, 1000);
   }
   async function handOver(back) {
     handing = true; askedAt = performance.now();
-    for (const sid of paidIds()) {
+    for (const sid of new Set([...paidIds(), ...owed.keys()])) {
       try {
-        const r = await fetch("/api/verify-purchase?session_id=" + encodeURIComponent(sid)), d = await r.json().catch(() => ({})), done = () => keepPaid(paidIds().filter(x => x !== sid));
+        const r = await fetch("/api/verify-purchase?session_id=" + encodeURIComponent(sid)), d = await r.json().catch(() => ({})), again = owed.get(sid), done = () => { owed.delete(sid); keepPaid(paidIds().filter(x => x !== sid)); };
         if (r.status === 402) { if (d.expired) done(); continue; }      // not paid (yet)
         if (r.status === 400) { done(); continue; }
         if (!r.ok || !d.ok || !d.grant) { if (sid === back) flash("We could not check your payment yet. It tries again by itself.", 5000); continue; }
-        if (d.account && Account.name && d.account.toLowerCase() !== Account.name.toLowerCase()) { if (sid === back) flash("This was bought by " + d.account + ". Log in as " + d.account + " to get it.", 6000); continue; }
-        const fresh = Career.grantBundle(d.grant); done(); Account.sync();
+        if (again === undefined && d.account && Account.name && d.account.toLowerCase() !== Account.name.toLowerCase()) { if (sid === back) flash("This was bought by " + d.account + ". Log in as " + d.account + " to get it.", 6000); continue; }
+        const fresh = Career.grantBundle(again ? { ...d.grant, orderId: d.grant.orderId + "_r" + again } : d.grant); done(); Account.sync();
         if (!fresh) continue;
         bell(523.25, 0.05, 0.5, 0.1); bell(659.25, 0.14, 0.5, 0.1); bell(784, 0.24, 0.6, 0.12); bell(1046.5, 0.36, 0.7, 0.16);
         flash("Unlocked: " + d.itemName + "!", 5500); draw();
@@ -291,7 +295,7 @@ const Shop = (() => {
     initAudio(); hold = 0;
     $("spCar").dataset.k = ""; $("spCar").replaceChildren();
     $("spMaxCar").dataset.k = ""; $("spMaxCar").replaceChildren();
-    say("Instant unlocks powered by Stripe, or earn keys by winning races.");
+    say(typeof Live !== "undefined" && !Live.shop ? CLOSED : "Instant unlocks powered by Stripe, or earn keys by winning races.");
     draw();
     show("shop", true);
     const sheet = el.querySelector(".sheet");

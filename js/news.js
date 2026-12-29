@@ -2,13 +2,13 @@
 // What the owner sets on the admin website (rcrush.app/admin) reaches the game here: the message on the main menu, money events and switches.
 // Also "Report a problem" in Settings, and a short note to the owner when the game itself breaks (no names, only what broke).
 const Live = (() => {
-  const L = { boost: 1, online: true }; let msg = null, looked = -1e9;
+  const L = { boost: 1, online: true, shop: true }; let msg = null, looked = -1e9;
   document.body.insertAdjacentHTML("beforeend", '<div id="news" role="status" hidden><p></p><button type="button" aria-label="Close message">OK</button></div>'); const N = $("news");
   const free = () => state === "menu" && $("menu").classList.contains("show") && !Career.ev && !document.body.classList.contains("must-login") && !PANELS.some(p => $(p).classList.contains("show")), place = () => { N.hidden = !(msg && lsGet("rc_news") !== msg.id && free()); };
   async function look() {
     looked = performance.now();
     try {
-      const r = await mvCall("rc_news", {}); if (!plainObj(r)) return; L.online = r.online !== false; L.boost = r.boost === 2 || r.boost === 3 ? r.boost : 1;
+      const r = await mvCall("rc_news", {}); if (!plainObj(r)) return; L.online = r.online !== false; L.shop = r.shop !== false; L.boost = r.boost === 2 || r.boost === 3 ? r.boost : 1;
       msg = r.id && typeof r.body === "string" ? { id: String(r.id), body: r.body.slice(0, 160) } : L.boost > 1 ? { id: "boost" + L.boost + new Date().toDateString(), body: "Money event! Career races pay " + L.boost + " times the money." } : null; if (msg) N.firstChild.textContent = msg.body;
     } catch {} place();
   }

@@ -1,5 +1,5 @@
 const crypto = require("crypto");
-const { CATALOG, recordSale } = require("./_catalog");
+const { CATALOG } = require("./_catalog"), { recordSale } = require("./_sales");
 
 function verifySignature(rawBody, sigHeader, secret) {
   if (!sigHeader || !secret) return false;
@@ -23,7 +23,7 @@ module.exports = async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
   const raw = await readRaw(req);
-  if (secret && !verifySignature(raw, req.headers["stripe-signature"], secret)) {
+  if (!verifySignature(raw, req.headers["stripe-signature"], secret)) {
     return res.status(400).json({ error: "Invalid Stripe signature." });
   }
   try {

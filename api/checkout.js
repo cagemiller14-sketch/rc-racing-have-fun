@@ -1,4 +1,5 @@
 const { CATALOG } = require("./_catalog");
+const DB = "https://oajikunohrbmotvmhvml.supabase.co", PUBLIC = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9hamlrdW5vaHJibW90dm1odm1sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3NDcwNTMsImV4cCI6MjExMTMyMzA1M30.HdQz_CNfo9a-ji5BcXRjSNzQOxTejdLLU_AVN4x_KQA";
 
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
@@ -6,6 +7,9 @@ module.exports = async function handler(req, res) {
   if (!key) return res.status(503).json({ error: "Stripe checkout is not configured yet." });
 
   try {
+    // the owner can close the shop in the admin; no answer means closed too, so nobody pays for something the game can't save
+    const news = await fetch(DB + "/rest/v1/rpc/rc_news", { method: "POST", headers: { apikey: PUBLIC, authorization: "Bearer " + PUBLIC, "content-type": "application/json" }, body: "{}", signal: AbortSignal.timeout(8000) }).then(r => r.ok ? r.json() : null).catch(() => null);
+    if (!news || news.shop === false) return res.status(503).json({ error: news ? "Buying with real money is closed right now. Try again later." : "The shop is not answering. You did not pay anything. Try again in a minute." });
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
     const itemId = String(body.itemId || "");
     const item = CATALOG[itemId];
