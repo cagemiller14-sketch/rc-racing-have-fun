@@ -144,7 +144,9 @@ const Prize3 = (() => {
   }
   // ---------- transparent 3D studio snapshot for Shop cards (matches bundle-*.webp look!) ----------
   const snaps = {}, SRGB = Uint8Array.from({ length: 256 }, (_, i) => Math.min(255, Math.round(Math.pow(i/255, 1/2.2)*255))); let S = null;
-  const snap = guard((id, look = null) => {
+  function snap(id, look = null) {
+    if (dead) return "";
+    try {
     const key = id + (look ? JSON.stringify(look) : "");
     if (snaps[key]) return snaps[key];
     if (!S) {
@@ -183,6 +185,7 @@ const Prize3 = (() => {
     }
     ctx.putImageData(img, 0, 0);
     return (snaps[key] = c.toDataURL("image/png"));
-  });
+    } catch (e) { console.warn("3D snap", id, e); return ""; }
+  }
   return { cloth(id) { try { return cloth(id); } catch (e) { console.warn("3D prize", e); return null; } }, stage, ready, reveal, stop, hand, snap, show: show3, hide: hide3, frame(dt) { if (R) draw(dt); }, get ok() { return !dead; }, get state() { return R && { big: R.big, cover: !!(R.c || R.k === "legend" && !R.big && R.a && !R.a.m), t: R.t }; } };
 })();
