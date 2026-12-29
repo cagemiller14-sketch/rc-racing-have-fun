@@ -1084,27 +1084,8 @@ const CarKit = (() => {
       // sleek swept fastback NASCAR greenhouse — rounded roof dome & smooth tapered rear glass
       const P = [[1.04, 1.29], [0.16, 1.86], [-0.96, 1.86], [-2.14, 1.36]], cab = { prof: P, base: 1.27, w: sp([[-2.14, 0.96], [-0.96, 1.08], [0.05, 1.10], [1.04, 1.00]]), tum: 0.26, tumC: 0.08, r: 0.18, crown: 0.075, pr: 0.24, bow: sp([[-2.14, -0.05], [-0.96, 0], [0.16, 0.02], [1.04, 0.16]]) };
       loft(pa, tr, A, cab, D);
-      // Cars 1 expressive windshield: dark rubber gasket, curved glossy white sclera (proud of cowl so zero body bleed), friendly-confident painted eyelids & soft dark lash crease
-      { const S0 = new Soup(), S1 = new Soup(), S2 = new Soup(), S2b = new Soup(), nw = D ? 16 : 6, nh = 5;
-        const wp = (t, q, ox, oy) => { const x0 = lerp(P[0][0], P[1][0], t), y0 = lerp(P[0][1], P[1][1], t), w0 = cab.w(x0) - cab.tum*(y0 - cab.base); return [x0 + cab.bow(x0)*(1 - q*q) + ox, y0 + cab.crown*(1 - q*q)*t*0.65 + oy, q*w0]; };
-        grid(S0, nh, nw, (i, j) => wp(0.11 + i/nh*0.84, (j/nw*2 - 1)*0.93, 0.084, 0.022)); weld(S0, 0.9); tr.add(S0.geo0(), { c: 0x121419, k: "satin" });
-        grid(S1, nh, nw, (i, j) => wp(0.15 + i/nh*0.76, (j/nw*2 - 1)*0.88, 0.096, 0.028)); weld(S1, 0.9); tr.add(S1.geo0(), { c: 0xf8fafd, k: "gloss" });
-        // high, smooth friendly-confident eyelids (t = 0.68..0.75 so the full blue eyes sit cleanly below!)
-        const browAt = q => 0.72 - Math.pow(1 - Math.abs(q), 1.8)*0.05 + Math.max(0, Math.abs(q) - 0.5)*0.05;
-        grid(S2, 2, nw, (i, j) => { const q = (j/nw*2 - 1)*0.91, b = browAt(q); return wp(lerp(b, 0.93, i/2), q, 0.110, 0.036); }); weld(S2, 0.9); flat(k, S2.geo0(), 0);
-        grid(S2b, 1, nw, (i, j) => { const q = (j/nw*2 - 1)*0.89, b = browAt(q); return wp(lerp(b - 0.022, b + 0.008, i), q, 0.107, 0.034); }); weld(S2b, 0.9); tr.add(S2b.geo0(), { c: 0x14171f, k: "satin" });
-      }
-      winTop(tr, cab, P[2], P[3], 0.12, 0.84, 0.88, 0.88, D); winSide(tr, cab, 1.40, 1.74, -0.88, 0.56, -0.58, 0.16, D);
-      // large expressive Cars 1 ocean-blue irises flush with the windshield normal (+0.98 rad) cleanly centered below the eyelids!
-      for (const z of [-0.25, 0.25]) {
-        const ex = 0.836, ey = 1.580, nx = 0.544, ny = 0.839;
-        tr.add(new THREE.SphereGeometry(0.168, 18, 12).scale(0.18, 1.0, 1.08), { m: T(ex + nx*0.006, ey + ny*0.006, z, 0, 0, 0.98), c: 0x062452, k: "gloss" });
-        tr.add(new THREE.SphereGeometry(0.148, 18, 12).scale(0.18, 1.0, 1.06), { m: T(ex + nx*0.013, ey + ny*0.013, z, 0, 0, 0.98), c: 0x1478ee, k: "gloss" });
-        tr.add(new THREE.SphereGeometry(0.108, 16, 10).scale(0.18, 1.0, 1.04), { m: T(ex + nx*0.020, ey + ny*0.020, z, 0, 0, 0.98), c: 0x5cd0ff, k: "gloss" });
-        tr.add(new THREE.SphereGeometry(0.068, 14, 10).scale(0.18, 1.0, 1.02), { m: T(ex + nx*0.026, ey + ny*0.026, z, 0, 0, 0.98), c: 0x04060b, k: "gloss" });
-        tr.add(new THREE.SphereGeometry(0.032, 10, 8).scale(0.45, 1, 1), { m: T(ex + nx*0.036 - 0.035, ey + ny*0.036 + 0.028, z + 0.044, 0, 0, 0.98), c: 0xffffff, k: "gloss" });
-        tr.add(new THREE.SphereGeometry(0.016, 8, 6).scale(0.45, 1, 1), { m: T(ex + nx*0.036 + 0.032, ey + ny*0.036 - 0.022, z - 0.034, 0, 0, 0.98), c: 0xdff5ff, k: "gloss" });
-      }
+      // sleek tinted-black NASCAR front, rear & side windows (clean motorsport look matching the rest of RC Rush)
+      winTop(tr, cab, P[0], P[1], 0.10, 0.84, 0.90, 0.90, D); winTop(tr, cab, P[2], P[3], 0.12, 0.84, 0.88, 0.88, D); winSide(tr, cab, 1.40, 1.74, -0.88, 0.56, -0.58, 0.16, D);
       // Cars 1 racing headlight stickers (crisp glossy decals — zero blinding bloom so the face stays super sharp!)
       tr.add(skin(k, "X", [[0.54, 0.56], [0.97, 0.62], [0.93, 0.74], [0.56, 0.69]], 6, 2, 0.016), { ...BLK, mir: true });
       tr.add(skin(k, "X", [[0.57, 0.58], [0.94, 0.64], [0.90, 0.72], [0.59, 0.67]], 6, 2, 0.022), { c: 0xeef3fa, k: "gloss", mir: true });
@@ -1896,8 +1877,8 @@ const CarKit = (() => {
           // clean, sharp 6-point motorsport lightning bolt on the hood (no cheesy zig-zag clutter!)
           const hg = c.createLinearGradient(2.90, -0.2, 1.14, 0.35); hg.addColorStop(0, y1); hg.addColorStop(0.58, o1); hg.addColorStop(1, r1);
           bolt([[2.90, -0.16], [1.86, 0.56], [2.02, 0.10], [1.14, 0.34], [2.16, -0.46], [2.00, 0.00]], hg);
-          // sleek hood sponsor wordmark + NASCAR hood louvers + rear trunk sponsor
-          text(2.46, 0, 0.145, "RUSH-EZE", "#ffffff", { rot: -Math.PI/2, st: "#14161b", lw: 16, sk: 1 });
+          // sleek hood sponsor wordmark centered on the hood + NASCAR hood louvers + rear trunk sponsor
+          text(2.00, 0, 0.17, "RUSH-EZE", "#ffffff", { rot: -Math.PI/2, st: "#14161b", lw: 18, sk: 1 });
           for (const q of [-1, 1]) poly([[1.58, q*0.72], [1.20, q*0.78], [1.24, q*0.94], [1.60, q*0.88]], "#181a20");
           poly([[-2.18, -1.16], [-2.58, -1.16], [-2.58, 1.16], [-2.18, 1.16]], main || "#d81418");
           poly([[-2.22, -0.92], [-2.34, -0.92], [-2.34, 0.92], [-2.22, 0.92]], y1);
