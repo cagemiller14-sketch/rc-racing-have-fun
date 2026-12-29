@@ -217,7 +217,7 @@ const Career = (() => {
   }      // ev.cap: a cup's parts limit (0 = stock truck)
   // the bars in the garage. `change` tries something out before buying, e.g. { parts: { motor: 2 } } or { gear: 1 }
   function stats(id, change = {}) {
-    const base = has(id) ? s.cars[id] : newCar(id), c = { ...base, extra: has(id), ...change, parts: { ...worn(base), ...change.parts } }, t = tune({ ...TIRE_BASE, ...carById(id).phys }, c, null), f = (v, lo, hi) => Math.max(0.05, (v - lo)/(hi - lo));
+    const has2 = has(id) && !change.stock, base = has2 ? s.cars[id] : newCar(id), c = { ...base, extra: has2, ...change, parts: { ...worn(base), ...change.parts } }, t = tune({ ...TIRE_BASE, ...carById(id).phys }, c, null), f = (v, lo, hi) => Math.max(0.05, (v - lo)/(hi - lo));
     const r = { speed: f(t.vMax, 560, 1010), power: f(t.drive, 1150, 2450), grip: f(t.mu, 0.86, 1.3), handling: f(1/(t.I*Math.sqrt(t.h)), 0.0014, 0.0042) }, o = {}; for (const k in r) o[k] = Math.min(1, r[k]/1.35);      // bars: full = the best car with every part
     o.rating = Math.round(100 + 900*(r.speed*0.3 + r.power*0.25 + r.grip*0.3 + Math.min(1.1, r.handling)*0.15) + 5*t.stop); return o;
   }

@@ -13,7 +13,7 @@ const Present = (() => {
   const what = () => kind === "money" ? amount() ? money(amount()) : "" : $("prCar").value ? "the " + carById($("prCar").value).name : "";
   function draw() {
     const w = to(); $("prM").setAttribute("aria-pressed", kind === "money"); $("prC").setAttribute("aria-pressed", kind === "car"); $("prMoneyBox").hidden = kind !== "money"; $("prCarBox").hidden = kind !== "car";
-    const t = w && what(), k = w ? w.id + "|" + t : ""; if (sure && sure !== k) sure = ""; $("prGo").disabled = busy || !t; $("prGo").textContent = !t ? "Give it" : sure ? "Yes, give it!" : "Give " + t;
+    const t = w && what(), k = w ? w.id + "|" + t : ""; if (sure && sure !== k) sure = ""; $("prGo").disabled = busy || !t; if (up("present")) openGarage.gift(kind === "car" && $("prCar").value || null); $("prGo").textContent = !t ? "Give it" : sure ? "Yes, give it!" : "Give " + t;
   }
   function cars() {      // every car they don't have, crate cars at the end
     const w = to(), had = $("prCar").value, no = w ? [...w.cars, ...w.coming] : [], l = Object.keys(SHOP).filter(id => Career.exists(id) && !no.includes(id)).sort((a, b) => !!SHOP[a].crate - !!SHOP[b].crate || SHOP[a].price - SHOP[b].price);
@@ -23,6 +23,7 @@ const Present = (() => {
     busy = true; draw(); try { const had = $("prWho").value; who = (await call("rc_gift_who")).who; $("prWho").innerHTML = who.length ? who.map(w => `<option value="${+w.id}">${esc(w.name)}${w.driver && w.driver.toLowerCase() !== w.name.toLowerCase() ? " (driver " + esc(w.driver) + ")" : ""}</option>`).join("") : '<option value="">No other players yet</option>'; if (who.some(w => String(w.id) === had)) $("prWho").value = had; } catch (e) { say(e.message); }
     busy = false; cars(); draw();
   }
+  function shut() { show("present", false); openGarage.gift(null); }
   function open() { sure = ""; say(""); show("present", true); load(); }
   async function give() {
     const w = to(), t = what(); if (busy || !w || !t) return; const k = w.id + "|" + t; if (sure !== k) { sure = k; say("Give " + t + " to " + w.name + "? You can't take it back."); draw(); return; }
@@ -57,8 +58,8 @@ const Present = (() => {
     <p class="err" id="prErr" role="status"></p><div class="acts"><button class="btn hot" id="prGo" type="button">Give it</button><button class="btn" id="prX" type="button">Done</button></div>`);
   addPanel("presentGot", "You got a gift", `<h2>You got a gift!</h2><p class="hint">From the owner of RC Rush</p><p id="pgWhat"></p><div class="acts"><button class="btn hot" id="pgOk" type="button">Thanks!</button></div>`);
   $("prM").onclick = () => { kind = "money"; say(""); draw(); }; $("prC").onclick = () => { kind = "car"; say(""); draw(); }; $("prWho").onchange = () => { say(""); cars(); draw(); }; $("prCar").onchange = $("prMoney").oninput = () => { say(""); draw(); };
-  $("prMoneyBox").querySelector(".prAmt").onclick = e => { const n = +e.target.dataset.n; if (n) { $("prMoney").value = n.toLocaleString("en-US"); say(""); draw(); } }; $("prGo").onclick = give; $("prX").onclick = () => show("present", false); $("pgOk").onclick = () => show("presentGot", false);
-  addEventListener("keydown", e => { if (!up("present")) return; if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); show("present", false); } }, true);
+  $("prMoneyBox").querySelector(".prAmt").onclick = e => { const n = +e.target.dataset.n; if (n) { $("prMoney").value = n.toLocaleString("en-US"); say(""); draw(); } }; $("prGo").onclick = give; $("prX").onclick = shut; $("pgOk").onclick = () => show("presentGot", false);
+  addEventListener("keydown", e => { if (!up("present")) return; if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); shut(); } }, true);
   setInterval(() => { if (performance.now() - at > 60000) check(); }, 3000); at = performance.now() - 56000;
   return { open, check };
 })();

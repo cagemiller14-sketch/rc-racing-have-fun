@@ -376,7 +376,13 @@ const openGarage = (() => {
 
   // ---------- what the player sees on the car ----------
   function wear() { const c = mine(); return { color: c ? pick && pick.k === "color" ? pick.v : c.color : CRATE_COLOR[car] || COLORS[(Object.keys(SHOP).indexOf(car)*3 + 1) % FIRST_COLORS], look: { ...(c ? c.look : { wheels: 0, body: 0, wing: 0, stripe: 0, paint: 0, kit: 0 }), ...(pick && pick.k !== "color" ? { [pick.k]: pick.v } : {}) } }; }
+  let gift = null;                                           // the car picked in Give a Gift (js/present.js) stands on the bench the way the player gets it: no upgrades
+  function showGift(id) { if (!Garage.on || gift === id) return; gift = id; drawInfo(); sync(); }
   function sync(how) {                                       // rebuild the 3D car only when something on it changed
+    if (gift) {
+      const k = "gift " + gift; if (shown !== k) { shown = k; Garage.setCar(gift, CRATE_COLOR[gift] || COLORS[(Object.keys(SHOP).indexOf(gift)*3 + 1) % FIRST_COLORS], { wheels: 0, body: 0, wing: 0, stripe: 0, paint: 0, kit: 0 }, Object.fromEntries(PARTS.map(p => [p.id, 0])), homeTire(gift), "drop"); Garage.veil(null); }
+      Garage.R.car.m.lift = springLift(gift, homeSprings(gift)); Garage.dim(false); Garage.R.back = false; Garage.focus(null); return;
+    }
     const w = wear(), c = mine(), key = JSON.stringify([car, w, myPlate()]); if (key !== shown || !Garage.R.car) { const swapCar = !Garage.R.car || Garage.R.car.id !== car; shown = key; Garage.setCar(car, w.color, w.look, c ? Career.worn(c) : Object.fromEntries(PARTS.map(p => [p.id, 0])), c ? c.tire : homeTire(car), swapCar ? "drop" : how || "keep"); Garage.veil(hidden(car) ? car : null); }
     if (Garage.R.car) Garage.R.car.m.lift = springLift(car, c ? (tab === "parts" && part === "shocks" && spr) || c.springs : homeSprings(car));
     Garage.dim(!c && !SHOP[car].crate && Career.s.money < SHOP[car].price);
@@ -445,10 +451,11 @@ const openGarage = (() => {
   }
   function setColor(k, n) { const c = mine(); if (!Number.isInteger(n) || n < 0 || n > COLORS.length) return; if (k === "main" ? !ownBody(car) : colorStripes(car)) c.color = n ? COLORS[n - 1] : CRATE_COLOR[car] || COLORS[0]; else if (n) c.look[k] = n; else delete c.look[k]; if (me.car === car) wearColor(); }
   function wearColor() { const c = mine(); if (!c || Career.ev) return; me.color = c.color; lsSet("rc_color", c.color); me.look = { ...c.look }; }      // the same colors on the main menu
+  const carOn = () => car;
   function drawInfo() {
-    const c = mine(), a = Career.stats(car); let b = null; if (tab === "parts" && c && !(part === "tires" && tire && tire !== c.tire) && c.parts[part] < PART_MAX) b = Career.stats(car, { parts: { [part]: c.parts[part] + 1 } });
+    const car = gift || carOn(), c = gift ? null : mine(), a = Career.stats(car, gift ? { stock: true } : {}); let b = null; if (tab === "parts" && c && !(part === "tires" && tire && tire !== c.tire) && c.parts[part] < PART_MAX) b = Career.stats(car, { parts: { [part]: c.parts[part] + 1 } });
     if (!$("gInfo").children.length) $("gInfo").innerHTML = `<div class="g-name"><b></b><small></small></div><div class="g-rate"><small>Rating</small><b></b><em></em></div><dl class="g-stats">${STATS.map(s => `<div><dt>${s[1]}</dt><dd><i></i><u></u></dd></div>`).join("")}</dl>`;
-    const I = $("gInfo"), [n, r] = I.children; setText2(n.children[0], nameOf(car)); setText2(n.children[1], ((d, r) => "Dirt: " + Career.fitWord(d) + ". Road: " + Career.fitWord(r) + ". ")(Career.fits(car, "dirt").v, Career.fits(car, "road").v) + bestFor(car) + "."); setText2(r.children[1], String(a.rating)); setText2(r.children[2], b && b.rating > a.rating ? "+" + (b.rating - a.rating) : "");
+    const I = $("gInfo"), [n, r] = I.children; setText2(n.children[0], nameOf(car)); setText2(n.children[1], ((d, r) => "Dirt: " + Career.fitWord(d) + ". Road: " + Career.fitWord(r) + ". ")(Career.fits(car, "dirt", !!gift).v, Career.fits(car, "road", !!gift).v) + bestFor(car) + "."); setText2(r.children[1], String(a.rating)); setText2(r.children[2], b && b.rating > a.rating ? "+" + (b.rating - a.rating) : "");
     I.querySelectorAll("dd").forEach((d, i) => { const k = STATS[i][0], v = a[k], w = b ? Math.max(0, b[k] - v) : 0; d.children[0].style.width = v*100 + "%"; d.children[1].style.cssText = `left:${v*100}%;width:${w*100}%`; d.parentElement.classList.toggle("gain", w > 0.002); });
   }
   function draw(how) {
@@ -527,7 +534,8 @@ const openGarage = (() => {
     if (cb) cb(); else if (typeof openCareer === "function") openCareer(); else if (m) show("menu", true);
   }
   // openGarage("buggy", onBack, { tab, part, look }) shows that car and jumps straight to a tab/item if given.
-  return function openGarage(id, onBack, opts) {
+  function openGarage(id, onBack, opts) {
+    gift = null;
     if (!el) build(); if (Garage.on && !el.classList.contains("show")) Garage.close();
     if (typeof Story !== "undefined") for (const k of ["c1-b", "c6-b", "c8-b"]) if (Story.won(k)) Story.gift(k);
     back = typeof onBack === "function" ? onBack : null; from = $("menu").classList.contains("show"); pick = null; tire = null; shown = ""; disarm();
@@ -537,5 +545,6 @@ const openGarage = (() => {
     if (opts && opts.look) look = opts.look;
     $("gCash").textContent = "";
     for (const p of PANELS) if (p !== "garageScreen") show(p, false); show("menu", false); document.body.classList.add("in-garage"); show("garageScreen", true); Garage.open(); draw(); setTimeout(() => { if (Garage.on) focusPicked(); }, 45);
-  };
+  }
+  openGarage.gift = showGift; return openGarage;
 })();

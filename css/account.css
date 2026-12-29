@@ -31,3 +31,7 @@
 #present :is(select,input) { width:100%; min-height:48px; padding:0 14px; background:var(--ink); color:var(--text); border:2px solid var(--ink3); font:inherit; font-size:20px; user-select:text; -webkit-user-select:text; } #present :is(select,input):focus { border-color:var(--hot); outline:none; }
 .prAmt { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:8px 0; } .prAmt button { min-height:46px; padding:0 4px; text-align:center; background:var(--ink3); color:var(--gold); border:0; font:inherit; font-size:18px; font-weight:700; cursor:pointer; } .prAmt button:hover { background:var(--hot); color:#111; }
 #presentGot { text-align:center; } #pgWhat { font:italic 900 46px/1.05 var(--display); color:var(--gold); overflow-wrap:anywhere; } #presentGot .acts { justify-content:center; }
+/* the gift page is as wide as the garage list, so the car and its name stay in view */
+#present .sheet, #present::after { width:clamp(430px,34vw,540px); }
+@media (max-height:500px) and (orientation:landscape) { #present .sheet, #present::after { width:min(430px,50vw); } }
+@media (orientation:portrait) and (max-width:900px) { #present::after { display:none; } #present .sheet { inset:auto 0 0 0; width:100%; height:56%; max-height:none; clip-path:none; padding:14px 14px calc(12px + var(--sb)); } }
