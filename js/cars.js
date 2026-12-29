@@ -1086,16 +1086,8 @@ const CarKit = (() => {
       // sleek swept fastback NASCAR greenhouse — rounded roof dome & smooth tapered rear glass
       const P = [[1.04, 1.29], [0.16, 1.86], [-0.96, 1.86], [-2.14, 1.36]], cab = { prof: P, base: 1.27, w: sp([[-2.14, 0.96], [-0.96, 1.08], [0.05, 1.10], [1.04, 1.00]]), tum: 0.26, tumC: 0.08, r: 0.18, crown: 0.075, pr: 0.24, bow: sp([[-2.14, -0.05], [-0.96, 0], [0.16, 0.02], [1.04, 0.16]]) };
       loft(pa, tr, A, cab, D);
-      // sleek tinted-black NASCAR front, rear & side windows with crisp white expressive racing eyes curved flush onto the black glass
+      // sleek tinted-black side & rear windows (front windshield gets high-res Pixar Cars 1 painted eyes in CarKit.make!)
       winTop(tr, cab, P[0], P[1], 0.10, 0.84, 0.90, 0.90, D); winTop(tr, cab, P[2], P[3], 0.12, 0.84, 0.88, 0.88, D); winSide(tr, cab, 1.40, 1.74, -0.88, 0.56, -0.58, 0.16, D);
-      { const a = P[0], b = P[1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), nnx = (b[1] - a[1])/L, ny = (a[0] - b[0])/L;
-        const eyePt = (f, z, off) => { const x = lerp(a[0], b[0], f), y = lerp(a[1], b[1], f), w = cab.w(x), zE = sideZ(cab, x, y - 0.05, w) - (cab.r ?? 0.12), q = z/zE, bx = cab.bow(x)*(1 - (z/w)**2); return [x + bx + nnx*off, y + cab.crown*(1 - q*q) + ny*off, z]; };
-        for (const sg of [-1, 1]) {
-          const E = new Soup(), nr = 1, nt = D ? 20 : 10, zc = sg*0.30, fc = 0.48, rz = 0.19, rf = 0.135;
-          grid(E, nr, nt, (i, j) => { const ang = j/nt*Math.PI*2, rad = i/nr, dz = Math.cos(ang)*rz*rad, df = Math.sin(ang)*rf*rad, slant = -sg*dz*0.18; return eyePt(fc + df + slant, zc + dz, 0.038); }, true);
-          weld(E, 0.9); tr.add(E.geo0(), { c: 0xffffff, k: "gloss" });
-        }
-      }
       // Cars 1 racing headlight stickers (crisp glossy decals — zero blinding bloom so the face stays super sharp!)
       tr.add(skin(k, "X", [[0.54, 0.56], [0.97, 0.62], [0.93, 0.74], [0.56, 0.69]], 6, 2, 0.016), { ...BLK, mir: true });
       tr.add(skin(k, "X", [[0.57, 0.58], [0.94, 0.64], [0.90, 0.72], [0.59, 0.67]], 6, 2, 0.022), { c: 0xeef3fa, k: "gloss", mir: true });
@@ -2012,6 +2004,101 @@ const CarKit = (() => {
     return { x: (lo + hi)/2, y: ym, z: (z0 + z1)/2, w: z1 - z0, h: y1 - y0, tilt: Math.atan2(hi - lo, y1 - y0) };
   });
   const drawPlate = (c, w, h, t) => { c.fillStyle = "#15171b"; c.fillRect(0, 0, w, h); c.fillStyle = "#f6f5ef"; c.beginPath(); c.roundRect(6, 6, w - 12, h - 12, 18); c.fill(); c.strokeStyle = "#1c3f94"; c.lineWidth = 5; c.beginPath(); c.roundRect(14, 14, w - 28, h - 28, 12); c.stroke(); c.fillStyle = "#1c3f94"; c.textAlign = "center"; c.textBaseline = "middle"; let q = 92; do { c.font = `${q}px ${FONT}`; q -= 3; } while (c.measureText(t).width > w - 48 && q > 30); c.fillText(t, w/2, h/2 + 4); };
+  // high-resolution Pixar Cars 1 Lightning-style eyes painted cleanly onto Thunder McCallister's curved windshield
+  function drawThunderEyes(c, w, h, lidCol) {
+    // 1. Dark rubber windshield gasket frame
+    c.fillStyle = "#12141a"; c.fillRect(0, 0, w, h);
+    const padX = w*0.032, padT = h*0.045, padB = h*0.055;
+    c.save(); c.beginPath(); c.roundRect(padX, padT, w - padX*2, h - padT - padB, 34); c.clip();
+    // 2. Softly shaded Pixar ivory-white sclera (warm bright center, subtle realistic shadow along bottom & sides)
+    const sg = c.createLinearGradient(0, padT, 0, h - padB);
+    sg.addColorStop(0, "#dbe2ec"); sg.addColorStop(0.24, "#f9fbfe"); sg.addColorStop(0.76, "#f4f7fb"); sg.addColorStop(1, "#cfd8e4");
+    c.fillStyle = sg; c.fillRect(0, 0, w, h);
+    const vig = c.createRadialGradient(w*0.5, h*0.54, w*0.18, w*0.5, h*0.54, w*0.56);
+    vig.addColorStop(0, "rgba(255,255,255,0)"); vig.addColorStop(1, "rgba(20,30,48,0.18)");
+    c.fillStyle = vig; c.fillRect(0, 0, w, h);
+    // subtle nose-bridge crease shadow between the two eyes
+    const brg = c.createLinearGradient(w*0.44, 0, w*0.56, 0);
+    brg.addColorStop(0, "rgba(40,56,82,0)"); brg.addColorStop(0.5, "rgba(40,56,82,0.11)"); brg.addColorStop(1, "rgba(40,56,82,0)");
+    c.fillStyle = brg; c.fillRect(w*0.44, padT, w*0.12, h - padT - padB);
+    // 3. Large expressive Pixar Cars 1 ocean-blue irises (rich radial gradient + subtle iris fibers + deep pupil + dual glossy catchlights!)
+    const eyes = [[w*0.355, h*0.535], [w*0.645, h*0.535]], ir = h*0.295;
+    for (const [ex, ey] of eyes) {
+      // soft ambient shadow ring around iris
+      const sh = c.createRadialGradient(ex, ey, ir*0.85, ex, ey, ir*1.12);
+      sh.addColorStop(0, "rgba(10,20,38,0.22)"); sh.addColorStop(1, "rgba(10,20,38,0)");
+      c.fillStyle = sh; c.beginPath(); c.arc(ex, ey, ir*1.12, 0, Math.PI*2); c.fill();
+      // dark sapphire outer limbal ring
+      c.fillStyle = "#06214e"; c.beginPath(); c.arc(ex, ey, ir, 0, Math.PI*2); c.fill();
+      // rich ocean-blue to luminous sky-blue iris gradient (brighter lower half like Pixar Cars!)
+      const ig = c.createRadialGradient(ex, ey + ir*0.18, ir*0.08, ex, ey, ir*0.92);
+      ig.addColorStop(0, "#7ee0ff"); ig.addColorStop(0.42, "#2498ff"); ig.addColorStop(0.78, "#0d5bd4"); ig.addColorStop(1, "#072a66");
+      c.fillStyle = ig; c.beginPath(); c.arc(ex, ey, ir*0.91, 0, Math.PI*2); c.fill();
+      // subtle radial iris fibers for movie-like depth
+      c.save(); c.translate(ex, ey);
+      for (let i = 0; i < 36; i++) {
+        const a = i/36*Math.PI*2;
+        c.strokeStyle = i & 1 ? "rgba(160,235,255,0.18)" : "rgba(6,28,74,0.20)";
+        c.lineWidth = 2.6; c.beginPath(); c.moveTo(Math.cos(a)*ir*0.42, Math.sin(a)*ir*0.42); c.lineTo(Math.cos(a)*ir*0.88, Math.sin(a)*ir*0.88); c.stroke();
+      }
+      // bright lower-crescent Pixar light caustic inside the iris
+      const cg = c.createRadialGradient(0, ir*0.42, 4, 0, ir*0.42, ir*0.52);
+      cg.addColorStop(0, "rgba(180,244,255,0.58)"); cg.addColorStop(1, "rgba(120,220,255,0)");
+      c.fillStyle = cg; c.beginPath(); c.arc(0, 0, ir*0.88, 0, Math.PI*2); c.fill();
+      // deep glossy jet-black pupil
+      c.fillStyle = "#04060b"; c.beginPath(); c.arc(0, 0, ir*0.44, 0, Math.PI*2); c.fill();
+      // signature Pixar dual specular catchlights (big crisp upper-left + soft lower-right bounce)
+      c.fillStyle = "rgba(255,255,255,0.96)"; c.beginPath(); c.ellipse(-ir*0.26, -ir*0.28, ir*0.18, ir*0.13, -0.45, 0, Math.PI*2); c.fill();
+      c.fillStyle = "rgba(220,246,255,0.72)"; c.beginPath(); c.arc(ir*0.24, ir*0.28, ir*0.075, 0, Math.PI*2); c.fill();
+      c.restore();
+    }
+    // 4. Confident Cars 1 painted upper eyelids (smooth charming brow curve + soft cast shadow onto the eyes!)
+    const lidY = u => h*(0.24 + 0.08*Math.sin(u*Math.PI) - 0.035*Math.cos(u*Math.PI*2));
+    // soft shadow cast by upper eyelids onto sclera & top of irises
+    c.beginPath(); c.moveTo(0, 0); for (let i = 0; i <= 32; i++) { const u = i/32; c.lineTo(u*w, lidY(u) + h*0.075); } c.lineTo(w, 0); c.closePath();
+    const lsh = c.createLinearGradient(0, h*0.2, 0, h*0.42); lsh.addColorStop(0, "rgba(10,16,28,0.44)"); lsh.addColorStop(1, "rgba(10,16,28,0)");
+    c.fillStyle = lsh; c.fill();
+    // painted body-colored upper eyelids with subtle glossy dome shading
+    c.beginPath(); c.moveTo(0, 0); for (let i = 0; i <= 32; i++) { const u = i/32; c.lineTo(u*w, lidY(u)); } c.lineTo(w, 0); c.closePath();
+    c.fillStyle = lidCol || "#d81418"; c.fill();
+    const lhi = c.createLinearGradient(0, padT, 0, h*0.36); lhi.addColorStop(0, "rgba(255,255,255,0.22)"); lhi.addColorStop(0.6, "rgba(255,255,255,0)"); lhi.addColorStop(1, "rgba(0,0,0,0.32)");
+    c.fillStyle = lhi; c.fill();
+    // crisp dark eyelid rim line
+    c.beginPath(); for (let i = 0; i <= 32; i++) { const u = i/32, y = lidY(u); i ? c.lineTo(u*w, y) : c.moveTo(u*w, y); }
+    c.strokeStyle = "#101218"; c.lineWidth = 10; c.stroke();
+    // 5. Subtle diagonal glossy windshield reflection sheen
+    const shn = c.createLinearGradient(w*0.1, 0, w*0.55, h);
+    shn.addColorStop(0, "rgba(255,255,255,0)"); shn.addColorStop(0.45, "rgba(255,255,255,0.08)"); shn.addColorStop(0.55, "rgba(255,255,255,0.14)"); shn.addColorStop(0.65, "rgba(255,255,255,0)");
+    c.fillStyle = shn; c.fillRect(0, 0, w, h);
+    c.restore();
+  }
+  function thunderEyeGeo(D) {
+    return memo("thunderEye" + D, () => {
+      const a = [1.04, 1.29], b = [0.16, 1.86], wFn = sp([[-2.14, 0.96], [-0.96, 1.08], [0.05, 1.10], [1.04, 1.00]]), bowFn = sp([[-2.14, -0.05], [-0.96, 0], [0.16, 0.02], [1.04, 0.16]]);
+      const cab = { base: 1.27, w: wFn, tum: 0.26, tumC: 0.08, r: 0.18, crown: 0.075, bow: bowFn };
+      const m = D ? 10 : 4, nz = D ? 14 : 6, L = Math.hypot(b[0] - a[0], b[1] - a[1]), nnx = (b[1] - a[1])/L, ny = (a[0] - b[0])/L, off = 0.036;
+      const pos = [], uv = [], idx = [];
+      for (let i = 0; i <= m; i++) {
+        const v = i/m, f = lerp(0.10, 0.85, v);
+        const x = lerp(a[0], b[0], f), y = lerp(a[1], b[1], f), w = cab.w(x);
+        const zE = sideZ(cab, x, y - 0.05, w) - cab.r;
+        for (let j = 0; j <= nz; j++) {
+          const u = j/nz, z = zE*0.90*(1 - 2*u), q = z/zE, bx = cab.bow(x)*(1 - (z/w)**2);
+          pos.push(x + bx + nnx*off, y + cab.crown*(1 - q*q) + ny*off, z);
+          uv.push(u, v);
+        }
+      }
+      for (let i = 0; i < m; i++) for (let j = 0; j < nz; j++) {
+        const p0 = i*(nz + 1) + j, p1 = p0 + 1, p2 = p0 + nz + 1, p3 = p2 + 1;
+        idx.push(p0, p1, p2, p1, p3, p2);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(idx); g.computeVertexNormals();
+      return g;
+    });
+  }
   function treadGeo(type, lv) {
     return memo("tread_" + type + "_" + lv, () => {
       const S1 = new Soup(), HP = Math.PI/2;
@@ -2068,6 +2155,13 @@ const CarKit = (() => {
     const M1 = mesh(md.paint, paint, body), M2 = mesh(md.trim, partMat, body), M3 = mesh(md.tail, tailMat, body, false);
     if (look.kit) mesh(kitFor(s, look.kit), partMat, body);
     if (look.paint === 14) { paint.roughness = 0.62; if (Q === 2) { paint.clearcoat = 0.2; paint.clearcoatRoughness = 0.55; } else paint.metalness = 0; }
+    let eTex = null, eMat = null;
+    if (s.id === "thunder") {
+      const PT = look.paint ? PAINTS[look.paint] : null, lidCol = (PT && PT.b) || pickHex(look.main) || "#d81418";
+      eTex = canvasTex(1024, 512, (c, w, h) => drawThunderEyes(c, w, h, lidCol)); eTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      eMat = Q === 2 ? new THREE.MeshPhysicalMaterial({ map: eTex, roughness: 0.16, metalness: 0.04, clearcoat: 1, clearcoatRoughness: 0.05 }) : new THREE.MeshStandardMaterial({ map: eTex, roughness: 0.22, metalness: 0.05 });
+      mesh(thunderEyeGeo(D), eMat, body, false);
+    }
     let pTex = null, pMat = null, pGeo = null; const spot = plate ? plateSpot(s, look) : null;
     if (spot) { const ph = Math.max(0.31, spot.h*1.6), pw = ph*2; pTex = canvasTex(256, 128, (c, w, h) => drawPlate(c, w, h, plate)); pTex.anisotropy = 4; redo(() => { drawPlate(pTex.image.getContext("2d"), 256, 128, plate); pTex.needsUpdate = true; });
       pMat = new THREE.MeshStandardMaterial({ map: pTex, roughness: 0.45, metalness: 0 }); pGeo = new THREE.PlaneGeometry(pw, ph); const m = mesh(pGeo, pMat, body, false); m.rotation.order = "YXZ"; m.rotation.set(-spot.tilt, -Math.PI/2, 0); m.position.set(spot.x - 0.03, spot.y, spot.z); }
@@ -2108,7 +2202,7 @@ const CarKit = (() => {
     if (label != null && D > 0) { model(s, 0, look); wg(true, 0); wg(false, 0); ag(0); kg(0); }
     return { plate, rnum: customNum, gearKey, lift: gear && gear.springs ? springLift(s.id, gear.springs) : 0, tread, g, lod, lm, body, blob, glowPool, glowTubeMat, glowKind: look.glow, wheels, cy: md.cy, rearSteer: s.rearSteer || 0, shockH: s.shockH ?? 0.95, spin: 0, sus: 0, susV: 0, pitchA: 0, roll: 0, lastZ: null, lastVz: 0, lastAir: false, lastSpeed: 0,
       spec: s, arms, shocks, rods, ant, tailMat, blobL: [len + 2.9, s.wz[0]*2 + 1.6], ax: 0, az: 0, avx: 0, avz: 0, brk: 0, rough: 0,
-      dispose() { if (dead) return; dead = true; scene.remove(g); scene.remove(blob); blob.material.dispose(); if (glowPool) glowPool.material.dispose(); if (glowTubeMat) glowTubeMat.dispose(); if (glowTubeGeo) glowTubeGeo.dispose(); liv.dispose(); paint.dispose(); if (pMat) { pTex.dispose(); pMat.dispose(); pGeo.dispose(); } tailMat.dispose(); if (lt) { lt.dispose(); lm.dispose(); } for (const m of [wmA, wmB, tread, arms, shocks, rods]) if (m) m.dispose(); } };
+      dispose() { if (dead) return; dead = true; scene.remove(g); scene.remove(blob); blob.material.dispose(); if (glowPool) glowPool.material.dispose(); if (glowTubeMat) glowTubeMat.dispose(); if (glowTubeGeo) glowTubeGeo.dispose(); liv.dispose(); paint.dispose(); if (eMat) { eTex.dispose(); eMat.dispose(); } if (pMat) { pTex.dispose(); pMat.dispose(); pGeo.dispose(); } tailMat.dispose(); if (lt) { lt.dispose(); lm.dispose(); } for (const m of [wmA, wmB, tread, arms, shocks, rods]) if (m) m.dispose(); } };
   }
   // the paint of one side as a picture, W by H. x, y: where the point under the front wheel goes, k: pixels per unit
   function sidePaint(id, color, look, W, H, x, y, k) {
