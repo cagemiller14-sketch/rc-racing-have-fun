@@ -911,45 +911,52 @@ const CarKit = (() => {
       carWing(k, { x: -2.36, y: 2.12, len: 0.66, w: 2.66, h: 0.86, post: [0.58], px: 0.26 });
       if (!k.look.wing) tr.add(bar(k, [[-2.7, 2.18, 1.34], [-2.02, 2.12, 1.34]], 0.024, 4), { ...GLW, mir: true });
     },
-    spyker(k) {        // Spyker Platinum: Sleek low-slung Spyker C8 Preliator — long smooth hood, low wide oval gold-chrome air mouth, swept teardrop aviation lamps, NACA hood scoops & turbine side pods
-      k.noTower = k.noGuts = true; const { D, tr, pa, A } = k, cb = D ? CB : { c: 0x0b0c0e }, JET = { c: 0xffa62b, k: "strip" }, GLD = { c: 0xe8b84a, k: "chrome" };
-      const d = { xF: 3.12, xR: -2.54, mid: 0.84, tl: 0.08, tt: 0.08, r: 0.18, crease: 0, creaseY: 0.96,
-        w: sp([[-2.54, 1.18], [-1.52, 1.38], [-0.48, 1.2], [0.52, 1.2], [1.76, 1.32], [2.52, 1.2], [3.12, 0.98]]),
-        ys: sp([[-2.54, 1.24], [-1.52, 1.36], [-0.45, 1.2], [0.55, 1.18], [1.76, 1.22], [2.5, 0.98], [3.12, 0.62]]),
-        yc: sp([[-2.54, 1.24], [-1.4, 1.3], [0.2, 1.22], [1.35, 1.2], [2.38, 0.96], [3.12, 0.58]]),
-        b: sp([[-2.54, 0.54], [-2.18, 0.34], [0, 0.27], [2.35, 0.27], [3.12, 0.31]]),
-        arches: [{ x: 1.76, y: 0.57, rx: 0.75, ry: 0.66, fl: 0.05, fw: 0.17 }, { x: -1.52, y: 0.65, rx: 0.83, ry: 0.73, fl: 0.08, fw: 0.17 }],
-        front: { rx: 0.3, ry: 0.1, rw: 0.26, rb: 0.04 }, rear: { rx: 0.18, ry: 0.08, rw: 0.16, rb: 0.05 }, capB: 0.1, q: f => sstep(0.35, 0.75, f), nT: [5, 8, 12] };
+    spyker(k) {        // Spyker Platinum: Champagne-Titanium aviation exotic — swept stealth headlights, twin rear aviation nacelles, glowing amber jet-turbine side pods (cleanly ahead of rear tire!), oval gold grille & glowing gold skirts
+      k.noTower = k.noGuts = true; const { D, tr, pa, A } = k, cb = D ? CB : { c: 0x0b0c0e }, tHex = pickHex(k.look.trim), tCol = tHex ? parseInt(tHex.slice(1), 16) : 0xffa62b, ICE = { c: 0xfff0c8, k: "lamp" }, JET = { c: tCol, k: "strip" }, GLD = { c: 0xe8b84a, k: "chrome" };
+      const d = { xF: 2.94, xR: -2.54, mid: 0.88, tl: 0.1, tt: 0.08, r: 0.19, crease: 0, creaseY: 1.04,
+        w: sp([[-2.54, 1.18], [-1.52, 1.38], [-0.48, 1.2], [0.52, 1.18], [1.76, 1.32], [2.42, 1.18], [2.94, 0.96]]),
+        ys: sp([[-2.54, 1.3], [-1.52, 1.44], [-0.45, 1.28], [0.55, 1.24], [1.76, 1.34], [2.38, 1.12], [2.94, 0.72]]),
+        yc: sp([[-2.54, 1.26], [-1.4, 1.34], [0, 1.26], [1.25, 1.18], [2.25, 0.96], [2.94, 0.68]]),
+        b: sp([[-2.54, 0.56], [-2.18, 0.36], [0, 0.28], [2.25, 0.28], [2.94, 0.32]]),
+        arches: [{ x: 1.76, y: 0.57, rx: 0.75, ry: 0.66, fl: 0.06, fw: 0.17 }, { x: -1.52, y: 0.65, rx: 0.83, ry: 0.73, fl: 0.08, fw: 0.17 }],
+        front: { rx: 0.4, ry: 0.1, rw: 0.34, rb: 0.04 }, rear: { rx: 0.18, ry: 0.07, rw: 0.16, rb: 0.04 }, capB: 0.1, q: f => sstep(0.24, 0.56, f), nT: [5, 8, 12] };
       loft(pa, tr, A, d, D);
-      // sleek rearward-set teardrop aviation greenhouse
-      const P = [[0.78, 1.2], [-0.14, 1.76], [-0.94, 1.76], [-2.26, 1.26]], cab = { prof: P, base: 1.18, w: sp([[-2.26, 0.74], [-1.1, 0.92], [-0.2, 0.96], [0.78, 0.84]]), tum: 0.28, tumC: 0.14, r: 0.16, crown: 0.07, pr: 0.3, bow: sp([[-2.26, 0], [-0.14, 0], [0.78, 0.18]]) };
+      // long rounded aviation canopy + gold-rimmed roof jet scoop + twin sculpted rear aviation nacelles
+      const P = [[1.26, 1.1], [0.16, 1.76], [-0.66, 1.78], [-2.28, 1.28]], cab = { prof: P, base: 1.06, w: sp([[-2.28, 0.66], [-1.1, 0.9], [-0.2, 0.96], [0.5, 0.92], [1.26, 0.72]]), tum: 0.32, tumC: 0.16, r: 0.16, crown: 0.08, pr: 0.34, bow: sp([[-2.28, 0], [0.2, 0], [1.26, 0.22]]) };
       loft(pa, tr, A, cab, D);
-      winTop(tr, cab, P[0], P[1], 0.09, 0.92, 0.95, 0.92, D); winTop(tr, cab, P[2], P[3], 0.14, 0.82, 0.86, 0.84, D); winSide(tr, cab, 1.32, 1.66, -0.96, 0.38, -0.62, -0.02, D);
-      tr.add(cbox(0.54, 0.14, 0.3, 0.04, v => { if (v.x < 0) v.y *= 0.35; }, D), { m: T(-0.56, 1.81, 0), ...GLD });
-      tr.add(cbox(0.03, 0.09, 0.22, 0.01, null, 0), { m: T(-0.29, 1.82, 0), ...JET });
-      // sleek twin gold-rimmed aviation NACA hood scoops seated cleanly on the lower hood
-      for (const z of [0.38]) {
-        addPaint(pa, A, cbox(0.72, 0.1, 0.28, 0.03, v => { if (v.x < 0) v.y *= 0.35; }, D), T(1.66, 1.21, z, 0, 0, -0.1), true);
-        tr.add(cbox(0.035, 0.06, 0.22, 0.01, null, 0), { m: T(2.02, 1.18, z), ...GLD, mir: true });
-      }
-      // iconic Spyker wide LOW oval mesh air mouth with bright gold-chrome surround
-      tr.add(skin(k, "X", [[-0.68, 0.34], [0.68, 0.34], [0.62, 0.58], [-0.62, 0.58]], 10, 4, 0.018), { c: 0xffffff, uv: "mesh", k: "gloss" });
-      tr.add(bar(k, [[3.1, 0.36, -0.58], [3.11, 0.46, -0.68], [3.1, 0.57, -0.56], [3.09, 0.6, 0], [3.1, 0.57, 0.56], [3.11, 0.46, 0.68], [3.1, 0.36, 0.58], [3.1, 0.34, 0], [3.1, 0.36, -0.58]], 0.03, 26), GLD);
-      tr.add(cyl([3.11, 0.35, 0], [3.1, 0.59, 0], 0.026, 8), GLD);
-      // swept-back Spyker oval teardrop headlights flush on the sleek fenders
-      roundLamp(k, 2.54, 0.9, 0.88, 0.19, 0.62, 0.22, { tall: 1.25 });
-      // sleek Spyker aviation jet-turbine side intake cleanly AHEAD of the rear wheel arch
-      tr.add(cyl([-0.74, 0.86, 1.18], [-0.36, 0.86, 1.22], 0.1, D ? 16 : 8, 0.115, true), { ...GLD, mir: true });
-      tr.add(new THREE.CircleGeometry(0.09, 14).rotateY(Math.PI/2), { m: T(-0.365, 0.86, 1.22), c: 0x100804, mir: true });
-      tr.add(cbox(0.46, 0.04, 2.38, 0.012, v => { v.x -= v.z*v.z*0.16; }, D ? 1 : 0), { m: T(3.0, 0.265, 0), ...cb });
-      tr.add(cbox(1.74, 0.045, 0.18, 0.012, null, D), { m: T(0.1, 0.265, 1.22), ...cb, mir: true });
-      addPaint(pa, A, new THREE.SphereGeometry(0.11, 12, 8).scale(1.2, 0.75, 1.0), T(0.48, 1.34, 1.16), true);
-      tr.add(cyl([0.46, 1.28, 1.0], [0.48, 1.33, 1.14], 0.018, 6), { ...GLD, mir: true });
-      tr.add(skin(k, "N", rect(-1.12, 1.12, 0.7, 1.08), 10, 4, 0.016), { c: 0xffffff, uv: "mesh", k: "gloss" });
-      for (const z of [0.58, 0.88]) k.tail.add(cyl([-2.62, 0.92, z], [-2.52, 0.92, z], 0.11, D ? 14 : 8), { mir: true });
+      winTop(tr, cab, P[0], P[1], 0.09, 0.92, 0.95, 0.92, D); winTop(tr, cab, P[2], P[3], 0.14, 0.82, 0.86, 0.84, D); winSide(tr, cab, 1.24, 1.62, -0.72, 0.56, -0.36, 0.18, D);
+      tr.add(cbox(0.56, 0.18, 0.34, 0.05, v => { if (v.x < 0) v.y *= 0.35; }, D), { m: T(-0.3, 1.84, 0), ...GLD });
+      tr.add(cbox(0.03, 0.11, 0.24, 0.01, null, 0), { m: T(-0.01, 1.85, 0), ...JET });
+      // twin sculpted platinum fighter-jet rear nacelle buttresses with glowing amber edge
+      addPaint(pa, A, plate([[0.72, 0], [-0.7, 0], [-0.96, 0.4], [-0.45, 0.5]], 0.07, 0.02, D), T(-1.66, 1.34, 0.72, 0.12), true);
+      tr.add(bar(k, [[-1.06, 1.5, 0.76], [-2.32, 1.76, 0.8]], 0.024, 6), { ...JET, mir: true });
+      // iconic Spyker wide oval front mesh grille with bright gold-chrome ring + hood NACA vents
+      tr.add(skin(k, "X", [[-0.64, 0.36], [0.64, 0.36], [0.58, 0.68], [-0.58, 0.68]], 10, 4, 0.016), { c: 0xffffff, uv: "mesh", k: "gloss" });
+      tr.add(bar(k, [[2.94, 0.37, -0.58], [2.95, 0.52, -0.64], [2.94, 0.67, -0.54], [2.93, 0.69, 0], [2.94, 0.67, 0.54], [2.95, 0.52, 0.64], [2.94, 0.37, 0.58], [2.94, 0.36, 0], [2.94, 0.37, -0.58]], 0.032, 24), GLD);
+      if (D) for (const z of [0.42]) tr.add(skin(k, "y", [[2.16, z - 0.15], [1.62, z - 0.19], [1.62, z + 0.19], [2.16, z + 0.15]], 4, 3, 0.016), { c: 0x101216, uv: "mesh", mir: true });
+      // swept angular stealth aviation headlights with warm-white LED cores
+      tr.add(skin(k, "y", [[2.7, 0.56], [2.22, 0.96], [2.06, 1.04], [2.52, 0.54]], 8, 3, 0.016), { ...BLK, mir: true });
+      tr.add(skin(k, "y", [[2.64, 0.6], [2.28, 0.92], [2.2, 0.96], [2.52, 0.59]], 6, 1, 0.028), { ...ICE, mir: true });
+      // twin stacked Spyker jet-turbine side pods with glowing amber-gold turbine rings cleanly AHEAD of the rear tire!
+      tr.add(cyl([-0.78, 1.18, 1.2], [-0.36, 1.2, 1.28], 0.145, D ? 18 : 8, 0.165, true), { ...GLD, mir: true });
+      tr.add(new THREE.CircleGeometry(0.13, 14).rotateY(Math.PI/2), { m: T(-0.365, 1.2, 1.28), ...JET, mir: true });
+      tr.add(new THREE.CircleGeometry(0.075, 12).rotateY(Math.PI/2), { m: T(-0.355, 1.2, 1.28), c: 0x100804, mir: true });
+      tr.add(cyl([-0.76, 0.64, 1.2], [-0.34, 0.64, 1.28], 0.15, D ? 18 : 8, 0.17, true), { ...GLD, mir: true });
+      tr.add(new THREE.CircleGeometry(0.135, 14).rotateY(Math.PI/2), { m: T(-0.345, 0.64, 1.28), ...JET, mir: true });
+      tr.add(new THREE.CircleGeometry(0.08, 12).rotateY(Math.PI/2), { m: T(-0.335, 0.64, 1.28), c: 0x100804, mir: true });
+      // gold-edged carbon splitter & side skirts + chrome mirrors
+      tr.add(cbox(0.5, 0.04, 2.42, 0.012, v => { v.x -= v.z*v.z*0.18; }, D ? 1 : 0), { m: T(2.8, 0.27, 0), ...cb });
+      tr.add(bar(k, [[3.02, 0.28, 0.08], [2.9, 0.28, 0.68], [2.62, 0.28, 1.16]], 0.022, 10), { ...JET, mir: true });
+      tr.add(cbox(1.74, 0.045, 0.18, 0.012, null, D), { m: T(0.1, 0.27, 1.22), ...cb, mir: true });
+      tr.add(bar(k, [[-0.68, 0.29, 1.31], [0.96, 0.29, 1.31]], 0.022, 4), { ...JET, mir: true });
+      addPaint(pa, A, new THREE.SphereGeometry(0.11, 12, 8).scale(1.2, 0.75, 1.0), T(0.76, 1.4, 1.16), true);
+      tr.add(cyl([0.74, 1.34, 1.0], [0.76, 1.39, 1.14], 0.018, 6), { ...GLD, mir: true });
+      // aviation rear: mesh panel, quad glowing afterburner taillights, carbon diffuser, twin wide jet-cannon exhausts
+      tr.add(skin(k, "N", rect(-1.12, 1.12, 0.72, 1.12), 10, 4, 0.016), { c: 0xffffff, uv: "mesh", k: "gloss" });
+      for (const z of [0.58, 0.88]) k.tail.add(cyl([-2.62, 0.96, z], [-2.52, 0.96, z], 0.115, D ? 14 : 8), { mir: true });
       tr.add(cbox(0.6, 0.06, 1.76, 0.02, v => { if (v.x < 0) v.y += 0.22; }, D), { m: T(-2.42, 0.34, 0), ...cb });
-      for (const z of [0.34]) { tr.add(cyl([-2.84, 0.56, z], [-2.42, 0.54, z], 0.12, D ? 16 : 7, 0.125, true), { ...GLD, mir: true }); tr.add(new THREE.CircleGeometry(0.095, 12).rotateY(-Math.PI/2), { m: T(-2.81, 0.56, z), ...JET, mir: true }); }
-      if (k.look.wing) carWing(k, { x: -2.28, y: 1.88, len: 0.52, w: 2.28, h: 0.56, post: [0.6], px: 0.2 });
+      for (const z of [0.34]) { tr.add(cyl([-2.84, 0.58, z], [-2.42, 0.56, z], 0.125, D ? 16 : 7, 0.13, true), { ...GLD, mir: true }); tr.add(new THREE.CircleGeometry(0.1, 12).rotateY(-Math.PI/2), { m: T(-2.81, 0.58, z), ...JET, mir: true }); }
+      if (k.look.wing) carWing(k, { x: -2.28, y: 1.94, len: 0.52, w: 2.28, h: 0.58, post: [0.6], px: 0.2 });
     },
     p918(k) {          // 918 Platinum: True Porsche 918 Spyder — smooth low sloping Porsche nose, flush rounded 918 headlights, curved wrap-around Spyder windshield, twin roll-hoops & TOP-EXIT twin pipes
       k.noTower = k.noGuts = true; k.bump = 0; const { D, tr, pa, A } = k, cb = D ? CB : { c: 0x0b0c0e }, tHex = pickHex(k.look.trim), tCol = tHex ? parseInt(tHex.slice(1), 16) : 0xc4ff1a, LIME = { c: tCol, k: "strip" };
@@ -1813,7 +1820,7 @@ const CarKit = (() => {
     return m; });
   const SPARE = { sct: 1, baja: 1, wagon: 1 };    // cars that carry a spare wheel
   function model(s, D, look = NOLOOK) {
-    const keyT = s.id === "layerup" || s.id === "apollo" || s.id === "p918" || s.id === "tuatara";
+    const keyT = s.id === "layerup" || s.id === "apollo" || s.id === "spyker" || s.id === "p918" || s.id === "tuatara";
     return memo("model" + s.id + D + "w" + look.wing + (SPARE[s.id] ? "r" + look.wheels : "") + (keyT ? "m" + (look.main | 0) + "t" + (look.trim | 0) : ""), () => {
       const k = { s, D, look, late: new Soup(), tr: new Soup(), pa: new Soup(), wing: new Soup(), tail: new Soup(), A: LAY[s.id] };
       BUILD[s.id](k);
