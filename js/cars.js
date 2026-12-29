@@ -990,29 +990,29 @@ const CarKit = (() => {
       carWing(k, { x: -2.3, y: 1.66, len: 0.46, w: 2.22, h: 0.38, post: [0.58], px: 0.16 });
       tr.add(bar(k, [[-2.52, 1.7, 1.12], [-2.08, 1.68, 1.12]], 0.02, 4), { ...LIME, mir: true });
     },
-    tuatara(k) {       // Tuatara Platinum: ULTRA-LOW FLAT NEEDLE-NOSE LAND-SPEED JET — long flat low hood (ys=1.08, yc=1.02), seamless black fighter-jet bubble canopy, twin vertical rear tail fins
+    tuatara(k) {       // Tuatara Platinum: SSC Tuatara pearl-platinum jet-canopy hypercar — clean arched fenders over front tires, low center hood, seamless black fighter-jet bubble canopy, sleek swept twin rear fins
       k.noTower = k.noGuts = true; const { D, tr, pa, A } = k, cb = D ? CB : { c: 0x0b0c0e }, RED = { c: 0xff3b1f, k: "strip" }, ICE = { c: 0xf6f9ff, k: "lamp" };
       const d = { xF: 3.24, xR: -2.7, mid: 0.72, tl: 0.04, tt: 0.04, r: 0.09, crease: 0.05, creaseY: 0.82,
-        w: sp([[-2.7, 1.12], [-1.56, 1.42], [-0.46, 1.14], [0.56, 1.14], [1.78, 1.36], [2.56, 1.06], [3.24, 0.5]]),
-        ys: sp([[-2.7, 1.12], [-1.56, 1.38], [-0.46, 1.1], [0.64, 1.06], [1.78, 1.34], [2.5, 0.98], [3.24, 0.5]]),
+        w: sp([[-2.7, 1.12], [-1.56, 1.42], [-0.46, 1.14], [0.56, 1.14], [1.78, 1.38], [2.56, 1.06], [3.24, 0.5]]),
+        ys: sp([[-2.7, 1.12], [-1.56, 1.4], [-0.46, 1.12], [0.64, 1.08], [1.78, 1.38], [2.5, 0.98], [3.24, 0.5]]),
         yc: sp([[-2.7, 1.2], [-1.3, 1.24], [0.4, 1.14], [1.3, 1.24], [1.78, 1.27], [2.5, 1.04], [3.24, 0.56]]),
         b: sp([[-2.7, 0.5], [-2.2, 0.3], [0, 0.25], [2.35, 0.25], [3.24, 0.28]]),
-        arches: [{ x: 1.78, y: 0.6, rx: 0.8, ry: 0.7, fl: 0.06, fw: 0.16 }, { x: -1.56, y: 0.68, rx: 0.86, ry: 0.76, fl: 0.08, fw: 0.16 }],
+        arches: [{ x: 1.78, y: 0.6, rx: 0.8, ry: 0.7, fl: 0.07, fw: 0.16 }, { x: -1.56, y: 0.68, rx: 0.86, ry: 0.76, fl: 0.09, fw: 0.16 }],
         front: { rx: 0.5, ry: 0.12, rw: 0.36, rb: 0.03 }, rear: { rx: 0.12, ry: 0.05, rw: 0.08, rb: 0.04 }, capB: 0.05, q: f => f*f, nT: [5, 8, 12] };
       loft(pa, tr, A, d, D);
       // seamless all-black fighter-jet teardrop bubble canopy
-      const P = [[1.68, 0.98], [0.36, 1.66], [-0.52, 1.68], [-2.36, 1.2]], cab = { prof: P, base: 0.94, w: sp([[-2.36, 0.34], [-1.1, 0.72], [-0.2, 0.86], [0.5, 0.84], [1.68, 0.58]]), tum: 0.38, tumC: 0.2, r: 0.18, crown: 0.07, pr: 0.4, bow: sp([[-2.36, 0], [0.3, 0], [1.68, 0.26]]) }, C = new Soup();
+      const P = [[1.64, 1.0], [0.34, 1.68], [-0.52, 1.7], [-2.34, 1.24]], cab = { prof: P, base: 0.96, w: sp([[-2.34, 0.34], [-1.1, 0.72], [-0.2, 0.86], [0.5, 0.84], [1.64, 0.56]]), tum: 0.38, tumC: 0.2, r: 0.18, crown: 0.07, pr: 0.4, bow: sp([[-2.34, 0], [0.3, 0], [1.64, 0.26]]) }, C = new Soup();
       loft(C, tr, A, cab, D); weld(C, 0.8); tr.add(C.geo0(), { c: 0x0b1018, k: "glass" });
-      // iconic SSC Tuatara TALL twin vertical flying-buttress jet fins on the rear fenders!
-      addPaint(pa, A, plate([[0.82, 0], [-0.68, 0], [-0.98, 0.76], [-0.56, 0.8]], 0.055, 0.016, D), T(-2.06, 1.2, 1.08, 0.14), true);
-      tr.add(bar(k, [[-1.36, 1.28, 1.12], [-2.74, 1.94, 1.18]], 0.024, 6), { ...RED, mir: true });
+      // sleek low-profile SSC Tuatara swept twin rear flying-buttress winglets
+      addPaint(pa, A, plate([[0.72, 0], [-0.56, 0], [-0.82, 0.38], [-0.42, 0.42]], 0.045, 0.014, D), T(-2.06, 1.22, 1.02, 0.14), true);
+      tr.add(bar(k, [[-1.42, 1.28, 1.05], [-2.56, 1.6, 1.1]], 0.018, 6), { ...RED, mir: true });
       tr.add(skin(k, "y", [[2.62, 0.62], [1.86, 0.98], [1.8, 1.14], [2.5, 0.92]], 10, 4, 0.018), { ...BLK, mir: true });
       tr.add(skin(k, "y", [[2.58, 0.8], [1.9, 1.08], [1.88, 1.13], [2.52, 0.9]], 10, 1, 0.034), { ...ICE, mir: true }); tr.add(skin(k, "y", [[2.6, 0.65], [2.5, 0.68], [2.44, 0.86], [2.52, 0.88]], 4, 3, 0.034), { ...ICE, mir: true });
       tr.add(skin(k, "X", [[0.12, 0.36], [0.62, 0.38], [0.74, 0.62], [0.2, 0.5]], 8, 5, 0.02), { ...BLK, mir: true });
       tr.add(skin(k, "X", [[0.78, 0.4], [1.06, 0.44], [1.06, 0.74], [0.86, 0.64]], 5, 4, 0.02), { ...BLK, mir: true });
-      tr.add(cbox(0.62, 0.04, 2.52, 0.014, v => { v.x -= v.z*v.z*0.2*(v.x > 0 ? 1 : 0); }, D ? 1 : 0), { m: T(2.94, 0.25, 0), ...cb });
-      tr.add(cbox(1.84, 0.05, 0.2, 0.012, null, D), { m: T(0.08, 0.25, 1.24), ...cb, mir: true });
-      tr.add(cbox(0.7, 0.36, 0.16, 0.03, v => { if (v.x < 0) v.z -= 0.08; }, D), { m: T(-0.66, 0.84, 1.2), ...BLK, mir: true });
+      tr.add(cbox(0.46, 0.04, 2.26, 0.012, v => { v.x -= v.z*v.z*0.2*(v.x > 0 ? 1 : 0); }, D ? 1 : 0), { m: T(2.86, 0.255, 0), ...cb });
+      tr.add(cbox(1.8, 0.045, 0.16, 0.012, null, D), { m: T(0.08, 0.255, 1.18), ...cb, mir: true });
+      tr.add(cbox(0.62, 0.34, 0.14, 0.03, v => { if (v.x < 0) v.z -= 0.08; }, D), { m: T(-0.66, 0.84, 1.18), ...BLK, mir: true });
       tr.add(skin(k, "N", [[0.36, 0.6], [1.0, 0.64], [1.08, 0.94], [0.46, 0.88]], 6, 3, 0.02), { ...BLK, mir: true });
       k.tail.add(skin(k, "N", [[0.34, 0.98], [1.08, 1.02], [1.08, 1.06], [0.34, 1.02]], 6, 1, 0.036), { mir: true }); k.tail.add(skin(k, "N", [[1.02, 0.74], [1.08, 0.75], [1.1, 1.04], [1.04, 1.03]], 2, 1, 0.036), { mir: true });
       tr.add(cbox(0.64, 0.06, 1.84, 0.02, v => { if (v.x < 0) v.y += 0.24; }, D), { m: T(-2.52, 0.34, 0), ...cb });
