@@ -1492,38 +1492,64 @@ const CarKit = (() => {
       for (const y of [1.54, 1.78]) k.tail.add(cbox(0.06, 0.18, 0.16, 0.02, null, D), { m: T(-2.66, y, 0.96), mir: true });
       if (k.look.wing) carWing(k, null);
     },
-    rubicon(k) {       // Rubicon 392 Trail: Lifted open-top toxic-lime & matte-black V8 4x4 Jeep crawler — iconic 7-slot grille, round halo LEDs, steel winch bumper with amber pods, full open-air roll cage with visible seats & full-detail upright tailgate spare!
-      const { D, tr, pa, A } = k, dk = { c: 0x15171b, k: "satin" }, lm = { c: 0x5cd622, k: "gloss" }, rd = { c: 0xd81e28, k: "gloss" }, LM = { c: 0xf4f9ff, k: "lamp" }, AMB = { c: 0xff9b1a, k: "lamp" };
-      BUILD.street(k, { d: { xF: 2.66, xR: -2.56, mid: 1.5, r: 0.08, crease: 0.04, creaseY: 1.82, capB: 0.06, tl: 0.08, tt: 0.06, front: { rx: 0.08, ry: 0.05, rw: 0.08, rb: 0.04 }, rear: { rx: 0.06, ry: 0.05, rw: 0.06, rb: 0.04 }, q: f => sstep(0.48, 0.88, f), arches: [{ x: 1.72, y: 1.06, rx: 1.16, ry: 1.08, fl: 0.24, fw: 0.24 }, { x: -1.56, y: 1.06, rx: 1.16, ry: 1.08, fl: 0.24, fw: 0.24 }] },
-        w: [[-2.56, 1.12], [-1.56, 1.16], [0.1, 1.12], [1.72, 1.16], [2.66, 1.02]], ys: [[-2.56, 1.94], [-0.9, 1.96], [0.9, 1.98], [2.66, 1.92]], yc: [[-2.56, 1.88], [-0.9, 1.96], [0.9, 2.02], [2.66, 1.94]], b: [[-2.56, 1.32], [-0.4, 1.08], [0.9, 1.08], [2.66, 1.32]], fl: [0.24, 0.24], tall: 1, tw: 0.52,
-        P: [[1.04, 2.0], [0.66, 2.86], [0.5, 2.86], [0.88, 2.0]], cw: [[0.88, 1.04], [0.5, 1.04], [0.66, 1.04], [1.04, 1.02]], c: { base: 1.98, tum: 0.1, r: 0.05, pr: 0.05, crown: 0.02 }, win: [], pipes: [], plY: 1.44 });
-      // iconic 7-slot matte-black Jeep grille, glowing white round halo LED headlights, hood scoop, steel winch bumper with amber LED fog pods, winch & red hook
-      tr.add(skin(k, "X", rect(-0.96, 0.96, 1.42, 1.88), 10, 3, 0.014), BLK);
-      for (let i = -3; i <= 3; i++) tr.add(cbox(0.03, 0.34, 0.095, 0.01, null, 0), { m: T(2.68, 1.66, i*0.155), ...dk });
-      for (const z of [0.72]) {
-        const ring = new THREE.TorusGeometry(0.145, 0.028, 8, 20); ring.rotateY(Math.PI/2);
+    rubicon(k) {       // Rubicon 392 Trail: Authentic lifted open-top toxic-lime & matte-black Jeep Wrangler Rubicon 392 — tapered hood, flat-top high-clearance fender flares with amber LEDs, 7-slot grille, round halo LEDs, real windshield glass, open-door tubular half-doors, full roll cage, visible interior seats & steering wheel, winch bumper & full-detail upright tailgate spare!
+      const { D, tr, pa, A } = k, dk = { c: 0x15171b, k: "satin" }, lm = { c: 0x5cd622, k: "gloss" }, rd = { c: 0xd81e28, k: "gloss" }, st = { c: 0x7a828c, k: "steel" }, gl = { c: 0x0b0e14, k: "glass" }, LM = { c: 0xf4f9ff, k: "lamp" }, AMB = { c: 0xff9b1a, k: "lamp" };
+      BUILD.street(k, { d: { xF: 2.66, xR: -2.56, mid: 1.48, r: 0.06, crease: 0.03, creaseY: 1.82, capB: 0.05, tl: 0.06, tt: 0.05, front: { rx: 0.06, ry: 0.04, rw: 0.06, rb: 0.04 }, rear: { rx: 0.05, ry: 0.04, rw: 0.05, rb: 0.04 }, q: f => sstep(0.45, 0.88, f), arches: [{ x: 1.72, y: 1.06, rx: 1.14, ry: 1.06, fl: 0.14, fw: 0.14 }, { x: -1.56, y: 1.06, rx: 1.14, ry: 1.06, fl: 0.14, fw: 0.14 }] },
+        w: [[-2.56, 1.06], [-1.56, 1.06], [0.92, 1.06], [1.14, 0.9], [2.66, 0.86]], ys: [[-2.56, 1.94], [-0.84, 1.94], [-0.66, 1.54], [0.68, 1.54], [0.96, 1.96], [2.66, 1.92]], yc: [[-2.56, 1.9], [-0.84, 1.94], [-0.66, 1.54], [0.68, 1.54], [0.96, 2.02], [2.66, 1.94]], b: [[-2.56, 1.3], [-0.7, 1.06], [0.9, 1.06], [2.66, 1.3]], fl: [0.12, 0.12], tall: 1, tw: 0.5,
+        P: [[1.02, 1.98], [0.64, 2.86], [0.5, 2.86], [0.88, 1.98]], cw: [[0.88, 1.02], [0.5, 1.02], [0.64, 1.02], [1.02, 1.02]], c: { base: 1.98, tum: 0.06, r: 0.04, pr: 0.04, crown: 0.015 }, win: [], pipes: [], plY: 1.44 });
+      // real dark Jeep windshield glass set inside the toxic-lime upright windshield frame + A-pillar side mirrors
+      tr.add(cbox(0.05, 0.72, 1.72, 0.01, null, 0), { m: T(0.84, 2.42, 0, 0, 0, -0.41), ...gl });
+      tr.add(cbox(0.08, 0.16, 0.22, 0.02, null, D), { m: T(0.86, 2.18, 1.16), ...dk, mir: true });
+      // iconic Jeep 7-slot grille + large glowing white round halo LED headlights + 392 hood scoop + hood latches
+      tr.add(skin(k, "X", rect(-0.82, 0.82, 1.42, 1.88), 10, 3, 0.014), BLK);
+      for (let i = -3; i <= 3; i++) {
+        tr.add(cbox(0.03, 0.36, 0.085, 0.01, null, 0), { m: T(2.68, 1.66, i*0.135), c: 0x090a0d, k: "satin" });
+        if (i < 3) tr.add(cbox(0.035, 0.38, 0.03, 0.008, null, 0), { m: T(2.68, 1.66, (i + 0.5)*0.135), ...dk });
+      }
+      for (const z of [0.66]) {
+        const ring = new THREE.TorusGeometry(0.15, 0.03, 8, 22); ring.rotateY(Math.PI/2);
         tr.add(ring, { m: T(2.69, 1.66, z), ...LM, mir: true });
+        tr.add(new THREE.CircleGeometry(0.125, 16).rotateY(Math.PI/2), { m: T(2.685, 1.66, z), c: 0x10141c, k: "glass", mir: true });
       }
-      tr.add(cbox(0.68, 0.12, 0.58, 0.04, null, D), { m: T(1.76, 2.02, 0), ...dk });
-      tr.add(cbox(0.32, 0.22, 2.18, 0.04, null, D), { m: T(2.8, 1.32, 0), ...dk });
-      tr.add(bar(k, both([[2.86, 1.42, 0.54], [2.98, 1.72, 0.44], [2.98, 1.74, 0]]), 0.045, 16), dk);
-      tr.add(cyl([2.84, 1.48, -0.26], [2.84, 1.48, 0.26], 0.095, 12), { c: 0x626872, k: "steel" });
-      tr.add(cbox(0.12, 0.12, 0.08, 0.02, null, 0), { m: T(2.98, 1.32, 0), ...rd });
-      for (const z of [0.78]) tr.add(cbox(0.04, 0.12, 0.14, 0.01, null, 0), { m: T(2.97, 1.32, z), ...AMB, mir: true });
+      tr.add(cbox(0.76, 0.11, 0.62, 0.035, null, D), { m: T(1.74, 2.02, 0), ...lm });
+      tr.add(cbox(0.12, 0.09, 0.44, 0.015, null, 0), { m: T(2.1, 2.02, 0), ...dk });
+      tr.add(cbox(0.16, 0.06, 0.06, 0.01, null, 0), { m: T(2.38, 1.94, 0.86), ...dk, mir: true });
+      // distinct protruding high-clearance flat-top matte-black Jeep fender flares + glowing amber front LED strips + rock-slider side steps!
+      tr.add(cbox(1.52, 0.08, 0.54, 0.025, null, D), { m: T(1.82, 1.92, 1.14), ...dk, mir: true });
+      tr.add(cbox(0.56, 0.08, 0.52, 0.02, null, D), { m: T(2.56, 1.68, 1.14, 0, 0, -0.96), ...dk, mir: true });
+      tr.add(cbox(0.48, 0.08, 0.48, 0.02, null, D), { m: T(1.02, 1.64, 1.14, 0, 0, 0.96), ...dk, mir: true });
+      tr.add(cbox(0.06, 0.045, 0.34, 0.01, null, 0), { m: T(2.6, 1.88, 1.22), ...AMB, mir: true });
+      tr.add(cbox(1.56, 0.08, 0.44, 0.025, null, D), { m: T(-1.58, 1.92, 1.18), ...dk, mir: true });
+      tr.add(cbox(0.52, 0.08, 0.42, 0.02, null, D), { m: T(-0.78, 1.64, 1.18, 0, 0, -0.96), ...dk, mir: true });
+      tr.add(cbox(0.52, 0.08, 0.42, 0.02, null, D), { m: T(-2.36, 1.64, 1.18, 0, 0, 0.96), ...dk, mir: true });
+      tr.add(cyl([0.92, 1.04, 1.2], [-0.72, 1.04, 1.2], 0.055, 8), { ...dk, mir: true });
+      // heavy steel winch bumper, angled bull hoop, steel winch drum, red tow hook, dual D-rings, amber cube fog LEDs & aluminum skid plate
+      tr.add(cbox(0.34, 0.22, 2.08, 0.04, null, D), { m: T(2.8, 1.32, 0), ...dk });
+      tr.add(bar(k, both([[2.86, 1.42, 0.56], [2.98, 1.74, 0.44], [2.98, 1.76, 0]]), 0.048, 16), dk);
+      tr.add(cyl([2.84, 1.48, -0.28], [2.84, 1.48, 0.28], 0.095, 12), st);
+      tr.add(cbox(0.12, 0.14, 0.09, 0.02, null, 0), { m: T(2.98, 1.3, 0), ...rd });
+      for (const z of [0.46]) tr.add(new THREE.TorusGeometry(0.065, 0.022, 6, 12).rotateY(Math.PI/2), { m: T(2.99, 1.3, z), ...st, mir: true });
+      for (const z of [0.78]) tr.add(cbox(0.04, 0.12, 0.15, 0.01, null, 0), { m: T(2.98, 1.32, z), ...AMB, mir: true });
       tr.add(plate([[-0.5, -0.42], [0.42, -0.52], [0.54, 0], [0.42, 0.52], [-0.5, 0.42]], 0.038, 0.01, D), { m: T(2.56, 1.06, 0, -Math.PI/2, -0.44, 0), c: 0xaab2bc, k: "alu" });
-      // open-top matte-black tubular roll cage + crossbars + lime/black bucket seats + tubular half-door rails + upright full-detail tailgate spare wheel!
-      tr.add(bar(k, [[0.62, 2.86, 0.94], [-0.4, 2.88, 0.94], [-1.52, 2.86, 0.92], [-2.28, 2.02, 0.98]], 0.052, 16), { ...dk, mir: true });
-      tr.add(cyl([-0.38, 2.88, 0.94], [-0.38, 1.98, 0.98], 0.048, 8), { ...dk, mir: true });
-      tr.add(cyl([-1.46, 2.86, 0.92], [-1.46, 1.98, 0.98], 0.048, 8), { ...dk, mir: true });
-      for (const x of [0.56, -0.38, -1.46]) tr.add(cyl([x, 2.87, -0.94], [x, 2.87, 0.94], 0.044, 8), dk);
-      for (const z of [0.44]) {
-        tr.add(cbox(0.42, 0.62, 0.46, 0.05, null, D), { m: T(-0.22, 2.26, z, 0, 0, 0.16), ...dk, mir: true });
-        tr.add(cbox(0.14, 0.56, 0.24, 0.03, null, 0), { m: T(-0.14, 2.28, z, 0, 0, 0.16), ...lm, mir: true });
+      // open-air cabin: full tubular roll cage, overhead soundbar, tubular half-doors with X-braces, dashboard, steering wheel & 4 lime/black seats!
+      tr.add(bar(k, [[0.62, 2.86, 0.94], [-0.4, 2.88, 0.94], [-1.52, 2.86, 0.92], [-2.28, 1.98, 0.98]], 0.056, 16), { ...dk, mir: true });
+      tr.add(cyl([-0.38, 2.88, 0.94], [-0.38, 1.62, 0.98], 0.052, 8), { ...dk, mir: true });
+      tr.add(cyl([-1.46, 2.86, 0.92], [-1.46, 1.96, 0.98], 0.05, 8), { ...dk, mir: true });
+      for (const x of [0.56, -0.38, -1.46]) tr.add(cyl([x, 2.87, -0.94], [x, 2.87, 0.94], 0.048, 8), dk);
+      tr.add(bar(k, [[0.68, 1.92, 1.04], [-0.62, 1.92, 1.04], [-0.62, 1.48, 1.04], [0.68, 1.48, 1.04], [0.68, 1.92, 1.04]], 0.042, 12), { ...dk, mir: true });
+      tr.add(cyl([0.62, 1.9, 1.04], [-0.58, 1.5, 1.04], 0.036, 6), { ...dk, mir: true });
+      tr.add(cyl([0.62, 1.5, 1.04], [-0.58, 1.9, 1.04], 0.036, 6), { ...dk, mir: true });
+      tr.add(cbox(0.42, 0.36, 1.88, 0.04, null, D), { m: T(0.68, 1.84, 0), ...dk });
+      tr.add(new THREE.TorusGeometry(0.18, 0.028, 6, 16).rotateY(Math.PI/2), { m: T(0.44, 2.02, -0.44, 0, 0, 0.35), ...dk });
+      for (const x of [-0.18, -1.24]) for (const z of [0.44]) {
+        tr.add(cbox(0.38, 0.72, 0.46, 0.05, null, D), { m: T(x, 2.18, z, 0, 0, 0.16), ...dk, mir: true });
+        tr.add(cbox(0.14, 0.62, 0.24, 0.03, null, 0), { m: T(x + 0.08, 2.2, z, 0, 0, 0.16), ...lm, mir: true });
       }
+      // upright full-detail tailgate spare wheel + steel rear bumper + protruding square Jeep corner taillights!
       tr.add(cbox(0.24, 0.24, 0.24, 0.03, null, D), { m: T(-2.58, 1.92, 0), ...dk });
-      spare(k, T(-2.82, 1.92, 0, 0, -Math.PI/2, 0, 0.84));
-      tr.add(cbox(0.24, 0.2, 2.16, 0.04, null, D), { m: T(-2.6, 1.28, 0), ...dk });
-      for (const y of [1.54, 1.78]) k.tail.add(cbox(0.06, 0.18, 0.16, 0.02, null, D), { m: T(-2.56, y, 0.94), mir: true });
+      spare(k, T(-2.82, 1.92, 0, 0, -Math.PI/2, 0, 0.86));
+      tr.add(cbox(0.24, 0.2, 2.14, 0.04, null, D), { m: T(-2.6, 1.28, 0), ...dk });
+      k.tail.add(cbox(0.12, 0.3, 0.2, 0.025, null, D), { m: T(-2.58, 1.66, 1.04), mir: true });
       if (k.look.wing) carWing(k, null);
     },
     wedge(k) {         // 80s Countach-style retro wedge supercar: razor nose, steep glass, side scoops, louvres, wide wing
