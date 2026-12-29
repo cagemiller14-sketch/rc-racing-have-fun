@@ -334,7 +334,7 @@ function wxCar(m) {
   if (m.wx) return m.wx; let lens = null;
   m.g.traverse(o => {
     if (!o.isMesh) return; const rm = o.geometry.attributes.rme;
-    if (rm && !lens) { const key = m.spec && m.spec.id; lens = wxLens.get(key); if (!lens) { const P = o.geometry.attributes.position, z0 = LOW ? 0.65 : 1.6; let x = -9, y = 0, z = 0, n = 0; for (let i = 0; i < P.count; i++) if (rm.getZ(i) > z0 && P.getX(i) > 1.4) { const w = 1; x = Math.max(x, P.getX(i)); y += P.getY(i)*w; z += Math.abs(P.getZ(i)); n++; } lens = n ? [x + 0.05, y/n, z/n] : [2.6, 1.2, 0.8]; wxLens.set(key, lens); } lens = { o, p: lens }; }
+    if (rm && !lens) { const key = m.spec && m.spec.id; lens = wxLens.get(key); if (!lens) { const P = o.geometry.attributes.position, z0 = LOW ? 0.65 : 1.6; let x = -9, y = 0, z = 0, n = 0; for (let i = 0; i < P.count; i++) if (rm.getZ(i) > z0 && P.getX(i) > 1.4 && P.getY(i) > 0.55) { const w = 1; x = Math.max(x, P.getX(i)); y += P.getY(i)*w; z += Math.abs(P.getZ(i)); n++; } lens = n ? [x + 0.05, y/n, z/n] : [2.6, 1.2, 0.8]; wxLens.set(key, lens); } lens = { o, p: lens }; }
     for (const q of Array.isArray(o.material) ? o.material : [o.material]) { if (!(q.isMeshStandardMaterial || q.isMeshLambertMaterial) || wxDone.has(q)) continue; wxDone.add(q); const old = q.onBeforeCompile, key = Object.prototype.hasOwnProperty.call(q, "customProgramCacheKey") ? q.customProgramCacheKey() : old.toString();
       q.onBeforeCompile = (s, r) => { old.call(q, s, r); for (const k in WU) if (/^uWx/.test(k)) s.uniforms[k] = WU[k]; wxWorldPos(s, null); s.fragmentShader = s.fragmentShader.replace("diffuseColor.rgb*vRme.z", "diffuseColor.rgb*vRme.z*uWxLens"); }; q.customProgramCacheKey = () => "wx" + key; q.needsUpdate = true; }
   });
