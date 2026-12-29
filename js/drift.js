@@ -49,7 +49,6 @@ const Drift = (() => {
         c.burn = Math.min(3, (c.burn || 0) + dt); c.thr = Math.min(1, c.thr + dt*8); c.si = 0; const wig = Math.sin(performance.now()*0.011)*0.32*Math.min(1, c.burn*2);
         fwd += (24 - fwd)*Math.min(1, dt*5); lat *= Math.exp(-8*dt); c.yr = wig; c.a += wig*dt; c.steer = -wig; c.ax += (-120 - c.ax)*Math.min(1, dt*6); c.ay = wig*300; c.drifting = false; c.slipR = 0; return [fwd, lat];
       }
-      if (c.burn > 0.7 && (!want || c.burnEnd) && gas > 0) { c.bL = c.burn > 1.6 ? 0.5 : 0.35; c.bT = c.bT0 = c.burn > 1.6 ? 1.0 : 0.7; emit("boost", { level: c.burn > 1.6 ? 2 : 1 }); }      // let go: launch
       c.burn = 0;
       let dir = Math.abs(s) > 0.3 ? Math.sign(s) : 0;
       if (!dir && easy && want && V > 150) { const L = raceLine(), k = lineAt(L.kc, sOf(c.x, c.y, n.i) + V*0.35); if (Math.abs(k) > 0.0016) dir = Math.sign(k); }      // easy: hold drift alone and the car picks the side
@@ -104,7 +103,7 @@ const Drift = (() => {
     }
     V = Math.max(0, V + ax*dt); const np = psi + bend*dt, was = c.a; c.a = np + c.ang; c.yr = (c.a - was)/dt; fwd = V*Math.cos(c.ang); lat = -V*Math.sin(c.ang);
     c.ax += (ax*0.6 - c.ax)*Math.min(1, dt*12); c.ay = (c.ay || 0) + (bend*V - (c.ay || 0))*Math.min(1, dt*10); c.slipR = c.slipF = -c.ang; c.steer = clamp1(-c.ang/0.72 + si*0.3); c.drifting = Math.abs(c.ang) > 0.16 && V > 45;
-    if (!want && Math.abs(c.ang) < 0.09 && Math.abs(c.angV) < 1.4 || V < 45 && (gas <= 0 || brk > 0)) { c.sl = false; c.donut = false; c.rel = 0.4; c.ang = 0; if (c.autoT > 0.8 && V > 120 && gas > 0 && !isEvent()) { const big = c.autoT > 2; c.bL = big ? 0.65 : 0.45; c.bT = c.bT0 = big ? 0.9 : 0.6; emit("boost", { level: big ? 2 : 1 }); } c.autoT = 0; }
+    if (!want && Math.abs(c.ang) < 0.09 && Math.abs(c.angV) < 1.4 || V < 45 && (gas <= 0 || brk > 0)) { c.sl = false; c.donut = false; c.rel = 0.4; c.ang = 0; c.autoT = 0; }
     return [fwd, lat];
   }
 

@@ -201,12 +201,9 @@ const HELP = {
   normal: { grip: 1.32, line: 0, safe: 0.70, ease: 1300, top: 1, turnIn: 4.5, calm: 0.8 },
 };
 const clamp1 = v => Math.max(-1, Math.min(1, v));
-function endDrift(c, reward) {
-  if (c.dr) {
-    c.rel = 0.4;
-    if (reward && c.charge > 0) { c.bL = c.charge > 1 ? 1 : 0.65; c.bT = c.bT0 = c.charge > 1 ? 1.5 : 0.85; if (c === me) emit("boost", { level: c.charge }); }
-  }
-  c.dr = 0; c.drT = 0; c.charge = 0;
+function endDrift(c) {
+  if (c.dr) c.rel = 0.4;
+  c.dr = 0; c.drT = 0; c.charge = 0; c.bT = 0; c.boost = 0;
 }
 function arcadeStep(c, inp, dt, locked, n) {
   const H = HELP[assist] || HELP.normal, ease = H.ease*(TIRE.zip || 1), racing = !locked, air = c.air, gas = racing ? inp.gas : 0, brk = racing ? inp.brk : 0, s = racing ? inp.s : 0;
@@ -264,14 +261,9 @@ function arcadeStep(c, inp, dt, locked, n) {
   if (c.dr) {
     if (!inp.drift || locked) endDrift(c, true);
     else if (V < 120 || fwd < 0) endDrift(c, false);
-    else if ((c.outT = si*c.dr < -0.55 || aid && hs*c.dr < -0.45 && si*c.dr < 0.2 ? (c.outT || 0) + dt : 0) > 0.42) { endDrift(c, true); c.noDr = 0.2; }   // sustained counter-steer finishes the drift cleanly without snapping on light feathers
-    else if (!air && !c.off) {
-      c.drT += dt*(0.75 + 0.35*Math.max(0, si*c.dr))*(TIRE.boostMul || 1);
-      const lv = c.drT > 1.75 ? 2 : c.drT > 0.75 ? 1 : 0;
-      if (lv > c.charge) { c.charge = lv; if (c === me) emit("charge", { level: lv }); }
-    }
+    else if ((c.outT = si*c.dr < -0.55 || aid && hs*c.dr < -0.45 && si*c.dr < 0.2 ? (c.outT || 0) + dt : 0) > 0.42) { endDrift(c); c.noDr = 0.2; }   // sustained counter-steer finishes the drift cleanly without snapping on light feathers
   }
-  c.bT = Math.max(0, (c.bT || 0) - dt); c.boost = c.bT > 0 ? c.bL*Math.min(1, c.bT/(c.bT0*0.6)) : 0;
+  c.bT = 0; c.boost = 0; c.charge = 0;
   c.rel = Math.max(0, (c.rel || 0) - dt); if (c.noDr > 0) c.noDr -= dt;
 
   // ---- motor, brakes, automatic slowing before tight bends ----

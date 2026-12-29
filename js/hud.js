@@ -131,9 +131,8 @@ function uiLoop(now) {
   if (state === "menu") { if (warnNow) setWarn(""); return; }
   const mph = Math.round(Math.abs(me.speed || 0)/PH.maxF*35);
   if (mph !== gSpd) { gSpd = mph; $("spd").textContent = mph; $("gFill").style.strokeDasharray = Math.min(100, mph/(TIRE.zip > 1 ? 54*TIRE.zip : 42)*100).toFixed(1) + " 200"; }
-  const bst = me.boost || 0, chg = me.charge || 0, mode = bst > 0.02 ? "bst" : chg >= 2 ? "c2" : chg >= 1 ? "c1" : "", v = Math.round(bst > 0.02 ? Math.min(1, bst)*100 : chg >= 2 ? 100 : chg >= 1 ? 50 : 0);
-  if (v !== gChg) { gChg = v; $("gCharge").style.strokeDasharray = v + " 200"; }
-  if (mode !== gMode) { gMode = mode; const s = $("speedo").classList; for (const c of ["bst", "c1", "c2"]) s.toggle(c, c === mode); $("gLabel").textContent = mode === "bst" ? "Boost" : mode === "c2" ? "Super" : mode === "c1" ? "Charge" : ""; }
+  if (gChg !== 0) { gChg = 0; $("gCharge").style.strokeDasharray = "0 200"; }
+  if (gMode !== "") { gMode = ""; const s = $("speedo").classList; for (const c of ["bst", "c1", "c2"]) s.toggle(c, false); $("gLabel").textContent = ""; }
   // warnings
   const racing = state === "race" && !me.finished, vel = Math.hypot(me.vx, me.vy), t = T[me.idx];
   const back = racing && t && vel > 90 && (me.vx*Math.cos(t.a) + me.vy*Math.sin(t.a))/vel < -0.4 && Math.cos(me.a - t.a) < 0.2;
