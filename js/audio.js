@@ -118,7 +118,7 @@ let audioAcc = 0;
 function audioFrame(dt) {
   audioAcc += dt; if (!AC || !SND || audioAcc < 0.03) return;            // 30 times a second is plenty
   const h = audioAcc, s = SND; audioAcc = 0;
-  const live = state !== "menu", top = PH.maxF, v = Math.hypot(me.vx || 0, me.vy || 0), sp = Math.min(1.15, v/top), gas = live && state !== "countdown" ? Math.max(0, me.thr || 0) : live && key.up ? 0.45 : 0, onG = !me.air && !(me.crash > 0);
+  const live = state !== "menu", top = PH.maxF*(TIRE.zip || 1), v = Math.hypot(me.vx || 0, me.vy || 0), sp = Math.min(1.15, v/top), gas = live && state !== "countdown" ? Math.max(0, me.thr || 0) : live && key.up ? 0.45 : 0, onG = !me.air && !(me.crash > 0);
   const slip = Math.min(1, Math.abs(me.slipR || 0)/0.5), bst = me.boost || 0;
   // the motor revs up in the air and when the wheels spin, and runs down slowly when you let go
   const want = me.air ? (gas > 0 ? 1.1 : sp*0.75) : Math.max(sp, gas*0.16) + slip*gas*0.12 + bst*0.1;

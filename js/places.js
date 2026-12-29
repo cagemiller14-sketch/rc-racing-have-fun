@@ -461,7 +461,7 @@ PLACES.neon = {
   rails: true, barrier() {},
   props() {
     const w = WORLD.w*S, h = WORLD.h*S, houses = [], roof = LOW ? 16 : 1e3; let n = 0; skyline(LOW ? 48 : 90);
-    [[60, 235], [140, 235], [205, 330], [420, 480], [560, 625], [700, 760], [860, 930]].forEach(([a, b], k) => { const i = straightest(a, Math.min(b, N)); if (k !== 2 && k !== 5 && [1, -1].every(s => { const p = edge(T[i], s*(TW/2 + 60), 0); return isFree(p[0], p[2], 26, TW/2 + 28); })) neonGate(i, n++); });
+    [[60, 235], [140, 235], [205, 330], [420, 480], [560, 625], [700, 760], [860, 930]].forEach(([a, b], k) => { if (a > N - 6) return; const i = straightest(a, Math.min(b, N - 1)); if (k !== 2 && k !== 5 && [1, -1].every(s => { const p = edge(T[i], s*(TW/2 + 60), 0); return isFree(p[0], p[2], 26, TW/2 + 28); })) neonGate(i, n++); });
     // low walls with a line of light, close to the road like a real street race
     const st = LOW ? 62 : 42; railRow([1, -1], 46, (a, b, sd, s) => { const x0 = a[0]*S, z0 = a[2]*S, x1 = b[0]*S, z1 = b[2]*S, L = Math.hypot(x1 - x0, z1 - z0), ry = Math.atan2(-(z1 - z0), x1 - x0), c = ((s/520) | 0)%2 ? 0xff2f9a : 0x24c8f2; at((x0 + x1)/2, 0, (z0 + z1)/2, ry); box(K.matte, L + 0.1, 1.9, 0.9, 0, 0.95, 0, ((s/st) | 0)%2 ? 0x8d8f9a : 0x7b7d8a); K.glow.add(unitBox, mtx(0, 2.0, 0, 0, 0, 0, L + 0.1, 0.16, 0.34), c, { gain: 2.2 });
       const m = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2])/22); for (let k = 0; k < m; k++) treeCols.push({ x: a[0] + (b[0] - a[0])*k/m, y: a[2] + (b[2] - a[2])*k/m, r: 9 }); wPlaced.push({ x: a[0], y: a[2], r: 5 }); keepOut.push({ x: a[0], y: a[2], r: 14 }); }, st);

@@ -157,7 +157,7 @@ function applyCarPhysics() {
   if (typeof Career !== "undefined") Career.phys(t);                                  // upgraded parts, only during a career event
   // Drag Slicks do their job on the drag strip: a harder launch and more top speed
   if (TRACK && TRACK.kind === "drag" && typeof Career !== "undefined" && (Career.ev || Career.quickOn()) && Career.has(me.car) && Career.s.cars[me.car].tire === "drag") {      // a real RC drag car is a road car built low, with sticky slicks and tall gears: 65 to 70 MPH, when the same car set up for corners does about 50. Tall dirt cars lift their nose and gain less
-    const low = Career.s.cars[me.car].springs === "low" ? 1 : 0.4; t.slick = 1.1; t.drive *= t.slick*(1 + 0.32*low); t.vMax *= 1 + 0.32*low; t.mu *= 1 + 0.3*low;
+    const low = (Career.s.cars[me.car].springs === "low" ? 1 : 0.4)/(t.zip || 1)**1.5; t.slick = 1.1; t.drive *= t.slick*(1 + 0.32*low); t.vMax *= 1 + 0.32*low; t.mu *= 1 + 0.3*low;
   }
   TIRE = t;
 }
@@ -209,7 +209,7 @@ function endDrift(c, reward) {
   c.dr = 0; c.drT = 0; c.charge = 0;
 }
 function arcadeStep(c, inp, dt, locked, n) {
-  const H = HELP[assist] || HELP.normal, racing = !locked, air = c.air, gas = racing ? inp.gas : 0, brk = racing ? inp.brk : 0, s = racing ? inp.s : 0;
+  const H = HELP[assist] || HELP.normal, ease = H.ease*(TIRE.zip || 1), racing = !locked, air = c.air, gas = racing ? inp.gas : 0, brk = racing ? inp.brk : 0, s = racing ? inp.s : 0;
   // steering eases in quickly, lets go faster, and flips fastest
   const cur = c.si || 0, rate = s === 0 ? 11 : s*cur < 0 ? 16 : H.turnIn;
   c.si = cur + Math.max(-rate*dt, Math.min(rate*dt, s - cur));
@@ -280,8 +280,8 @@ function arcadeStep(c, inp, dt, locked, n) {
     const deep = c.off ? sstep(TW/2, TW/2 + 170, n.dist) : 0, top = TIRE.vMax*H.top*(c.off ? 0.72 - 0.22*deep : 1)*(1 + (c.off ? 0 : 0.2*c.boost));
     let thr = c.thr, slow = 0;
     if (help && !c.off && fwd > 120 && along > 0.5) {
-      const vs = safeSpeed(sNow, aLat*H.safe, H.ease, w, c.lane, V)*(c.dr ? 1.08 : 1);
-      if (V > vs) { const k = Math.min(1, (V - vs)/30); if (thr > 0) thr *= 1 - k; slow = H.ease*k; }
+      const vs = safeSpeed(sNow, aLat*H.safe, ease, w, c.lane, V)*(c.dr ? 1.08 : 1);
+      if (V > vs) { const k = Math.min(1, (V - vs)/30); if (thr > 0) thr *= 1 - k; slow = ease*k; }
     }
     if (thr > 0) ax = thr*Math.min(TIRE.drive*1.12, grip*2000)*(1 - Math.max(0, fwd)/top);
     else if (thr < 0) ax = fwd > 15 ? thr*Math.min(TIRE.brake, grip*2000) : fwd > -TIRE.vRev ? thr*TIRE.drive*0.6 : 0;

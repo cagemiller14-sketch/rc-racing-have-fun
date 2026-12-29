@@ -98,7 +98,7 @@ const Drift = (() => {
     let ax;
     if (c.donut) { ax = (DRIFT.donutV - V)*2.6; bend = si*V/DRIFT.donutR*(V < 60 ? V/60 : 1); if (V < 60) { c.angV += 0; bend = si*1.6; } }
     else {
-      let thr = c.thr; const lim = A.safe ? safeSpeed(sNow, grip*TIRE.g*A.safe, 900, 0, 0, V) : 1e9; if (V > lim && thr > 0) thr *= 1 - Math.min(0.85, (V - lim)/60);       // eases off the gas when a bend is too tight, like in the other cars
+      let thr = c.thr; const lim = A.safe ? safeSpeed(sNow, grip*TIRE.g*A.safe, 900*(TIRE.zip || 1), 0, 0, V) : 1e9; if (V > lim && thr > 0) thr *= 1 - Math.min(0.85, (V - lim)/60);       // eases off the gas when a bend is too tight, like in the other cars
       ax = thr > 0 ? thr*Math.min(TIRE.drive*1.12, grip*2000)*(1 - V/(TIRE.vMax*A.top)) : thr*TIRE.brake*0.75;
       ax -= V*(K.rub*Math.pow(Math.abs(Math.sin(c.ang)), 0.8) + 0.22) + (gas > 0 ? 0 : 130);
     }

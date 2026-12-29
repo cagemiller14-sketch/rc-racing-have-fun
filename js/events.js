@@ -20,16 +20,16 @@ function evAutoGoal(ev) { return evRefTime(ev.ref ?? Math.min(1, ev.cap ?? 1), L
 // ---------- how fast could this car go round? ----------
 // One lap of the Easy help holding only gas (kind "you"), or of a computer driver (kind "bot"), without driving it.
 function evLap(kind, p) {
-  const L = raceLine(), dt = 1/30, surf0 = trackMu(); let s = 0, v = 350, t = 0, t0 = 0;
+  const L = raceLine(), dt = 1/30, surf0 = trackMu(), ease = HELP.easy.ease*(p.zip || 1); let s = 0, v = 350, t = 0, t0 = 0;
   while (s < LEN*1.5 && t < 400) {
     const hop = L.hop[Math.floor(((s % LEN)/L.st)) % L.n], fly = hop < 0.2 && v > 300, lane = lineAt(L.off, s), road = Math.max(0.45, 1 - lineAt(L.kc, s)*lane);
     if (!fly) {
       if (kind === "you") {
-        const grip = p.mu*(1 + (surf0 - 1)*0.7), top = p.vMax*HELP.easy.top, vs = safeSpeed(s, grip*p.g*HELP.easy.grip*HELP.easy.safe, HELP.easy.ease, 1, lane, v), k = Math.max(0, Math.min(1, (v - vs)/30));
-        v += ((1 - k)*Math.min(p.drive*1.12, grip*2000)*(1 - v/top) - HELP.easy.ease*k - v*0.3 - 30)*dt;
+        const grip = p.mu*(1 + (surf0 - 1)*0.7), top = p.vMax*HELP.easy.top, vs = safeSpeed(s, grip*p.g*HELP.easy.grip*HELP.easy.safe, ease, 1, lane, v), k = Math.max(0, Math.min(1, (v - vs)/30));
+        v += ((1 - k)*Math.min(p.drive*1.12, grip*2000)*(1 - v/top) - ease*k - v*0.3 - 30)*dt;
       } else {
         const want = Math.min(p.top, safeSpeed(s, p.grip*surf0, p.brake, 0.8, lane, Math.max(200, v)));
-        v = Math.max(20, v + Math.max(-Math.max(p.brake, 900)*1.3*dt, Math.min(p.accel*dt*(1 - v/900), want - v)));
+        v = Math.max(20, v + Math.max(-Math.max(p.brake, 900)*1.3*dt, Math.min(p.accel*dt*(1 - v/(p.ceil || 900)), want - v)));
       }
     }
     s += v*dt/road; t += dt; if (!t0 && s >= LEN*0.5) t0 = t;                      // the first half lap is only to get up to speed
@@ -42,6 +42,7 @@ const evMyLap = p => Math.min(evLap("you", p), evLap("you", slid(p)));      // y
 const evRefTime = (lv, laps, id) => evLap("you", evRefCar(lv, id))*laps + 1.6;     // 1.6 s to get going
 // make a computer driver of any level exactly this much slower (or faster) than the reference car
 function evTuneBot(lvl, lap) {
+  const z = TIRE.zip || 1; if (z > 1) lvl = { ...lvl, top: lvl.top*z, accel: lvl.accel*z, brake: lvl.brake*z, grip: lvl.grip*(1 + (z - 1)*0.5), ceil: 900*z };      // on roads the rivals are as quick as your car
   const at = k => ({ ...lvl, top: lvl.top*k, grip: lvl.grip*k*k, accel: lvl.accel*k*k, brake: lvl.brake*k*k }); let lo = 0.5, hi = 2.2;
   const slack = 1 + (lvl.mistakes || 0)*0.35;
   for (let i = 0; i < 9; i++) { const k = (lo + hi)/2; if (evLap("bot", at(k))*slack > lap) lo = k; else hi = k; }

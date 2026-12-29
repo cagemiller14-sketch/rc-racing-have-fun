@@ -79,7 +79,7 @@ me.car = lsGet("rc_car") || "sct"; if (!CARS.some(c => c.id === me.car)) me.car 
 applyCarPhysics();
 const FULL = () => ({ parts: Object.fromEntries(PARTS.map(p => [p.id, PART_MAX])), gear: 0.75, tire: "dirt", springs: "tall" });      // a full bar = the best car with the best parts
 function carStats(id) {                                                 // 0..1 compared with the other cars, from the real physics numbers
-  const P = c => ({ ...TIRE_BASE, ...c.phys }), get = { Speed: p => p.vMax, Grip: p => p.mu + p.muOff*0.35, Handling: p => (p.mu + (p.rearSteer || 0)*0.1)/(p.I*Math.sqrt(p.h)) };
+  const P = c => ({ ...TIRE_BASE, ...c.phys }), get = { Speed: p => p.vMax/(p.zip || 1), Grip: p => (p.mu + p.muOff*0.35)/(1 + ((p.zip || 1) - 1)*0.5), Handling: p => (p.mu/(1 + ((p.zip || 1) - 1)*0.5) + (p.rearSteer || 0)*0.1)/(p.I*Math.sqrt(p.h)) };
   const own = typeof Career !== "undefined" && Career.quick(id) !== "basic" && Career.mine(id), mine = P(carById(id)), out = {}, gnd = typeof Career !== "undefined" && typeof WX !== "undefined" ? Career.ground(TRACK.id, WX) : null; if (own) Career.tune(mine, { ...own, parts: Career.worn(own) }, gnd, id); else if (gnd) Career.stock(mine, id, gnd);      // with the parts that are on
   for (const k in get) { const all = CARS.map(c => get[k](P(c))), lo = Math.min(...all), hi = typeof Career === "undefined" ? Math.max(...all) : Math.max(...CARS.map(c => get[k](Career.tune(P(c), FULL(), null)))); out[k] = Math.max(0.05, Math.min(1, 0.3 + 0.7*(hi > lo ? (get[k](mine) - lo)/(hi - lo) : 0.5))); }
   return out;

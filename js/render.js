@@ -107,7 +107,7 @@ function render(dt) {
   if (!camInit) { camH = me.a; camInit = true; }
   if (camPos.lengthSq() === 0) { camH = me.a; camD = 12; }
   camH += angDiff(me.sl ? me.a - me.ang*0.88 : me.a, camH)*(1 - Math.exp(-dt*(me.donut ? 1.1 : 5.5)));       // drift cars: the camera looks where you are going, not where the nose points
-  const sp = Math.min(1, Math.hypot(me.vx, me.vy)/PH.maxF);
+  const sp0 = Math.hypot(me.vx, me.vy)/PH.maxF, sp = Math.min(1, sp0) + Math.min(1, Math.max(0, sp0 - 1.2));
   const tx = me.x*S, tz = me.y*S, ch = Math.cos(camH), sh = Math.sin(camH);
   rush += ((me.boost > 0.02 ? 1 : 0) - rush)*Math.min(1, dt*5);
   let wantFov = (W < H ? 76 : 60) + sp*7 + rush*8;
@@ -158,7 +158,7 @@ function render(dt) {
   if (off && (off.x || off.y)) camera.setViewOffset(W, H, -off.x*W, -off.y*H, W, H); else if (camera.view && camera.view.enabled) camera.clearViewOffset();
   for (const m of carMeshes.values()) if (m.lm) { const d = m.g.position.distanceTo(camera.position); m.lm.opacity = Math.max(0, Math.min(1, (d - 9)/7)); }
   autoResolution();
-  if (Post) Post(inMenu ? 0 : Math.max(0, sp - 0.55)*0.9 + rush*0.9); else renderer.render(scene, camera);
+  if (Post) Post(inMenu ? 0 : Math.min(0.55, Math.max(0, sp - 0.55)*0.9) + rush*0.9); else renderer.render(scene, camera);
   drawMinimap();
 }
 

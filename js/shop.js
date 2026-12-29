@@ -8,7 +8,7 @@ const Shop = (() => {
 
   const VIP_CARS = [
     { id: "vip_apollo",  car: "apollo",  name: "Apollo Platinum",     usd: "$9.99", cash: 25000, tag: "PLATINUM", has: ["Diamond-platinum track hypercar", "Cyan aero, shark-fin & triple exhaust"] },
-    { id: "vip_tuatara", car: "tuatara", name: "Tuatara Platinum",    usd: "$9.99", cash: 25000, tag: "FASTEST",  has: ["Pearl-platinum 300mph speed king", "Twin jet fins & crimson rims"] },
+    { id: "vip_tuatara", car: "tuatara", name: "Tuatara Platinum",    usd: "$9.99", cash: 25000, tag: "TOP SPEED",  has: ["Pearl-platinum 300mph speed king", "Twin jet fins & crimson rims"] },
     { id: "vip_daytona", car: "daytona", name: "Daytona SP3",         usd: "$8.99", cash: 25000, tag: "V12 TARGA",has: ["Open-top Rosso Corsa V12 targa", "Blue racing seats & straked rear"] },
     { id: "vip_p918",    car: "p918",    name: "918 Platinum",        usd: "$8.99", cash: 25000, tag: "SPYDER",   has: ["Open-top platinum hybrid Spyder", "Top-exit pipes & Acid-Lime aero"] },
     { id: "vip_gt3rs",   car: "gt3rs",   name: "GT3 RS",              usd: "$8.99", cash: 25000, tag: "TRACK PRO",has: ["Motorsport 911 track weapon", "Swan-neck DRS wing & crimson rims"] },
@@ -125,7 +125,7 @@ const Shop = (() => {
     <div class="sp-top"><h2>Shop</h2><strong class="sp-cash" id="spCash"></strong></div>
     <p class="hint" id="spSay" aria-live="polite"></p>
     ${FEATURED}
-    <h3 class="bd-h">VIP Exclusive Hypercars <small>Faster &amp; higher-grip &middot; Real money only</small></h3>
+    <h3 class="bd-h">VIP Exclusive Hypercars <small>Real money only</small></h3>
     <div class="bd-row vip-row">${VIP_CARS.map(vipCard).join("")}</div>
     <h3 class="bd-h">Power-Ups &amp; Cosmetics</h3>
     <div class="bd-row">${MAXCAR}${UPS}${GOLD}${NAME}</div>

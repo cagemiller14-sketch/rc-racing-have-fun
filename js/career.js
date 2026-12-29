@@ -10,7 +10,7 @@ const SHOP = {      // price, class (for leagues), how much its parts cost compa
   apollo: { price: 350000, cls: "super", k: 3.6, vip: "$9.99" }, tuatara: { price: 360000, cls: "super", k: 3.6, vip: "$9.99" }, daytona: { price: 340000, cls: "super", k: 3.6, vip: "$8.99" }, p918: { price: 330000, cls: "super", k: 3.6, vip: "$8.99" }, gt3rs: { price: 320000, cls: "super", k: 3.6, vip: "$8.99" }, spyker: { price: 310000, cls: "super", k: 3.5, vip: "$7.99" }, thunder: { price: 300000, cls: "super", k: 3.5, vip: "$6.99" },
   baja: { price: 17000, cls: "dirt", k: 1.8 }, rail: { price: 35000, cls: "dirt", k: 2 }, muscle: { price: 30000, cls: "super", k: 2.3 }, hyper: { price: 50000, cls: "super", k: 2.7 }, formula: { price: 120000, cls: "super", k: 3.1 }, volt: { price: 160000, cls: "super", k: 3.6 }, night: { price: 100000, cls: "super", k: 3.3 },
   dbug: { price: 13000, cls: "dirt", k: 1.5, crate: "street" }, mdog: { price: 14000, cls: "dirt", k: 1.6 }, tcat: { price: 22000, cls: "dirt", k: 1.8 }, dhop: { price: 18000, cls: "dirt", k: 1.7 }, gghost: { price: 100000, cls: "dirt", k: 2.9 },
-  slide: { price: 12000, cls: "drift", k: 1.5 }, roadster: { price: 26000, cls: "drift", k: 1.6 }, wagon: { price: 6000, cls: "drift", k: 1.7 }, burnout: { price: 22000, cls: "drift", k: 2 }, hauler: { price: 14000, cls: "drift", k: 1.9 }, ratrod: { price: 16000, cls: "drift", k: 2.1 }, bigrig: { price: 20000, cls: "drift", k: 2.4 }, slayer: { price: 75000, cls: "drift", k: 2.9 }, midnight: { price: 42000, cls: "drift", k: 2.3 }, viking: { price: 150000, cls: "drift", k: 3.4 }, turbo: { price: 55000, cls: "drift", k: 2.6 }, copper: { price: 34000, cls: "drift", k: 2.5 }, wedge: { price: 40000, cls: "drift", k: 2.5 },
+  slide: { price: 12000, cls: "drift", k: 1.5 }, roadster: { price: 26000, cls: "drift", k: 1.6 }, wagon: { price: 6000, cls: "drift", k: 1.7 }, burnout: { price: 22000, cls: "drift", k: 2 }, hauler: { price: 14000, cls: "drift", k: 1.9 }, ratrod: { price: 16000, cls: "drift", k: 2.1 }, bigrig: { price: 20000, cls: "drift", k: 2.4 }, slayer: { price: 75000, cls: "drift", k: 2.9 }, midnight: { price: 42000, cls: "drift", k: 2.3 }, viking: { price: 150000, cls: "super", k: 3.4 }, turbo: { price: 55000, cls: "drift", k: 2.6 }, copper: { price: 34000, cls: "drift", k: 2.5 }, wedge: { price: 40000, cls: "drift", k: 2.5 },
   fang: { price: 150000, cls: "super", k: 3.4, crate: "elite" }, phantom: { price: 200000, cls: "super", k: 3.5, crate: "legend" },      // crate: not for sale, only a prize in that crate
   rboss: { price: 60000, cls: "dirt", k: 2.8, crate: "pro" },
 };
@@ -56,9 +56,19 @@ const bestSprings = (list, rough) => (rough ? ["tall", "mid", "low"] : ["low", "
 function groundFx(id, tire, springs, gnd) {
   const home = homeSprings(id), rough = !!ROUGH[gnd], f = springs ? SPRING_FX[rough ? "rough" : "road"][springs].slice() : [1, 1, 1];
   if (springs && rough && home === "low" && springs !== "low") { f[0] *= 0.9; f[1] *= 0.88; f[2] *= 0.9; }      // a road car on tall springs can race on dirt, but it is still wide, flat and heavy at the bottom
-  if (rough && id === "phantom") { f[0] *= 0.88; f[1] *= 0.945; f[2] *= 0.93; }      // the fastest car on roads, but on dirt just another street car (the owner asked for this)
+  if (rough && id === "phantom") { f[0] *= 0.88; f[1] *= 0.945; f[2] *= 0.93; }      // one of the fastest cars on roads, but on dirt just another street car (the owner asked for this)
   if (springs && !rough && home === "tall" && springs !== "tall") f[0] *= 0.985;
   return { grip: f[0]*TIRE_TYPES[tire].on[gnd], top: f[1], pull: f[2], h: springs ? 1 + 0.1*(SPRING_H[springs] - SPRING_H[home]) : 1, scrape: rough && springs === "low" };
+}
+// Top speed on paved roads with every part, in MPH, like real RC street cars (the fast ones really do about 100). Dirt cars and cars on dirt are not changed.
+// The seven top cars drive exactly the same on roads (the owner asked for this). More speed also brings more pull, grip and brakes, so the bends can still be driven
+const TOP7 = ["phantom", "apollo", "tuatara", "layerup", "gt3rs", "jesko", "volt"];
+const FAST = { phantom: 100, tuatara: 100, apollo: 100, gt3rs: 100, jesko: 100, volt: 100, layerup: 100, daytona: 96, p918: 96, fang: 95, spyker: 94, thunder: 94, chiron: 94, formula: 92, night: 91, hyper: 82, muscle: 76,
+  viking: 94, slayer: 78, supra: 78, turbo: 76, midnight: 74, copper: 73, wedge: 73, burnout: 72, roadster: 70, hauler: 68, wagon: 68, slide: 66, ratrod: 66, bigrig: 65 };
+function zip(t, id, gnd, slides) {
+  const w = { road: 1, wet: 0.75, slush: 0.4 }[gnd]; if (!w || !FAST[id] || slides || TRACK.kind === "drift") return t;
+  const mine = carById(id).phys, like = TOP7.includes(id) ? carById("phantom").phys : mine; if (like !== mine) for (const k of ["mu", "muOff", "drive", "vMax", "I", "h"]) t[k] *= like[k]/mine[k];
+  const z = t.zip = 1 + Math.max(0, FAST[id]/(like.vMax*0.0568) - 1)*w, g = 1 + (z - 1)*0.5; t.vMax *= z; t.drive *= z; t.brake *= z; t.mu *= g; t.muOff *= g; return t;
 }
 const SETUPS = {      // one press in the garage: the tires and gearing that suit it, and the best parts you own
   drift: { name: "Drifting", tire: "drift", gear: 0.75 }, dirt: { name: "Dirt racing", tire: "dirt", gear: 0.75 }, street: { name: "Street racing", tire: "road", gear: 1 }, drag: { name: "Drag racing", tire: "drag", gear: 1 },
@@ -105,7 +115,7 @@ const Career = (() => {
   const crateSave = q => { const each = (o, max, f) => Object.fromEntries(Object.keys(CRATES).map(k => [k, clampI(plain(o)[k], 0, max, f ? f(k) : 0)])), n = each(q.n, 1e6), w = clampI(q.w, 0, 1e6, 0), b = each(q.b, 1e6);
     if (q.v !== 3) for (const k in CRATES) if (CRATES[k].was) b[k] += Math.floor(w/CRATES[k].was[q.v === 2 ? 1 : 0]) - Math.floor(w/CRATES[k].wins);      // keys took fewer wins before (`was`, in saves of version 1 and 2): the ones already earned stay
     return { w, n, b, g: each(q.g, 1, k => !q.g && n[k] ? 1 : 0), p: each(q.p, 1), sum: clampI(q.sum, 0, 9999999, 0), v: 3 }; };
-  const fresh = () => ({ v: 2, got: {}, size: SIZE_TAG, team: "Team Rush", money: START_MONEY, earned: 0, car: "sct", cars: { sct: newCar("sct") }, done: {}, cups: {}, story: {}, daily: {}, gift: {}, crate: crateSave({}), stats: { races: 0, wins: 0, jumps: 0 } });
+  const fresh = () => ({ v: 2, slk: 1, got: {}, size: SIZE_TAG, team: "Team Rush", money: START_MONEY, earned: 0, car: "sct", cars: { sct: newCar("sct") }, done: {}, cups: {}, story: {}, daily: {}, gift: {}, crate: crateSave({}), stats: { races: 0, wins: 0, jumps: 0 } });
   const plain = o => o && typeof o === "object" && !Array.isArray(o) ? o : {};
   function clean(raw) {                                  // never trust a save: wrong values turn into sensible ones
     const r = plain(raw), d = fresh(); if (r.v !== 1 && r.v !== 2) return d;
@@ -115,7 +125,7 @@ const Career = (() => {
       if (!own(SHOP, id)) continue; const q = plain(r.cars[id]), c = newCar(id);
       for (const p of PARTS) { const lv = c.parts[p.id] = clampI(plain(q.parts)[p.id], 0, PART_MAX, 0), f = plain(q.fit)[p.id]; if (Number.isInteger(f) && f >= 0 && f < lv) c.fit[p.id] = f; }
       c.gear = Number.isFinite(q.gear) ? Math.max(0, Math.min(1, q.gear)) : 0.5;
-      c.tires = Object.keys(TIRE_TYPES).filter(t => c.tires.includes(t) || Array.isArray(q.tires) && q.tires.includes(t)); c.tire = c.tires.includes(q.tire) ? q.tire : homeTire(id);
+      c.tires = Object.keys(TIRE_TYPES).filter(t => c.tires.includes(t) || Array.isArray(q.tires) && q.tires.includes(t)); c.tire = c.tires.includes(q.tire) ? q.tire : homeTire(id); if (!r.slk && (id === "viking" ? c.tire === "drift" || c.tire === "dirt" : SHOP[id].cls === "drift" && c.tire === "dirt")) c.tire = homeTire(id);      // once: drift cars from old saves still had knobby tires on, and Viking One is a super car now
       if (own(SPRINGS, q.springs)) { c.springSets = Object.keys(SPRINGS).filter(k => c.springSets.includes(k) || Array.isArray(q.springSets) && q.springSets.includes(k)); if (c.springSets.includes(q.springs)) c.springs = q.springs; }
       else {      // a save from before springs: a road car gets its road tires, and a car that already had everything has every set of springs too
         if (homeTire(id) === "road" && c.tire === "dirt") c.tire = "road";
@@ -191,14 +201,14 @@ const Career = (() => {
   function ground(trackId, wx) { const d = TRACKS.find(t => t.id === trackId) || TRACK, th = THEMES[d.theme]; const road = th.paved || d.kind === "drift"; return wx === "snow" || d.theme === "snow" ? road ? "slush" : "snow" : wx === "rain" ? road ? "wet" : "mud" : road ? "road" : d.theme === "desert" || d.theme === "beach" ? "sand" : "dirt"; }
   function drop(t, f) { t.mu *= f.grip; t.muOff *= f.grip; t.vMax *= f.top; t.drive *= f.pull; t.h *= f.h; t.scrape = f.scrape; return t; }
   // a car just as it comes, on this ground: its own tires and springs. On the ground it is made for nothing changes
-  function stock(t, id, gnd) { const f = groundFx(id, homeTire(id), homeSprings(id), gnd); f.grip /= Math.max(...Object.values(TIRE_TYPES[homeTire(id)].on)); return drop(t, f); }
+  function stock(t, id, gnd) { const f = groundFx(id, homeTire(id), homeSprings(id), gnd); f.grip /= Math.max(...Object.values(TIRE_TYPES[homeTire(id)].on)); return zip(drop(t, f), id, gnd); }
   function tune(t, c, gnd, id) {
     const p = {}; for (const q of PARTS) p[q.id] = (PART_FX[c.parts[q.id]] || 0) + (c.extra && special(q.id) ? SPECIAL_FX : 0);
     t.drive *= (1 + p.motor*0.075 + p.gears*0.02)*(1 + p.esc*0.025)*(1 + p.shell*0.012)*(1 + p.charger*0.012); t.vMax *= (1 + p.battery*0.045 + p.gears*0.012)*(1 + p.shell*0.008)*(1 + p.charger*0.005); 
     t.vMax *= 0.93 + 0.14*c.gear; t.drive *= 1.1 - 0.2*c.gear;
     const m = (1 + p.tires*0.04 + p.shocks*0.012)*(1 + p.diff*0.013); t.mu *= m; t.muOff *= m; t.slide = TIRE_TYPES[c.tire].slide || 1; t.boostMul = 1 + p.charger*0.12;
     t.h *= (1 - p.shocks*0.07)*(1 - p.shell*0.02); t.I *= (1 - p.servo*0.05)*(1 - p.diff*0.015); t.maxDelta *= 1 + p.servo*0.035; t.brake *= (1 + p.tires*0.03)*(1 + p.brakes*0.05);
-    t.stop = p.brakes; if (gnd) drop(t, groundFx(id, c.tire, c.springs, gnd)); return t;
+    t.stop = p.brakes; if (gnd) zip(drop(t, groundFx(id, c.tire, c.springs, gnd)), id, gnd, ev && ev.type === "drift"); return t;
   }
   // parts outside the career: per-car toggle stored in s.cars[id].useParts (synced in rc_career)
   const kindOf = id => Object.keys(SETUPS).find(k => setupIs(id, k)) || "mine";
