@@ -260,11 +260,11 @@ function arcadeStep(c, inp, dt, locked, n) {
   const u = clamp1(si*(1 - a) + hs*a);
 
   // ---- drift: hold drift + steer. Let go for a boost ----
-  if (racing && inp.drift && !c.dr && !(c.noDr > 0) && !air && !c.off && V > 210 && fwd > 0 && Math.abs(si) > 0.3) { c.dr = Math.sign(si); c.drT = 0; c.charge = 0; }
+  if (racing && inp.drift && !c.dr && !(c.noDr > 0) && !air && !c.off && V > 160 && fwd > 0 && Math.abs(si) > 0.18) { c.dr = Math.sign(si); c.drT = 0; c.charge = 0; }
   if (c.dr) {
     if (!inp.drift || locked) endDrift(c, true);
-    else if (V < 150 || fwd < 0) endDrift(c, false);
-    else if ((c.outT = si*c.dr < -0.35 || aid && hs*c.dr < -0.35 && si*c.dr < 0.3 ? (c.outT || 0) + dt : 0) > 0.22) { endDrift(c, true); c.noDr = 0.25; }   // steering the other way (or the road does) finishes the drift
+    else if (V < 120 || fwd < 0) endDrift(c, false);
+    else if ((c.outT = si*c.dr < -0.55 || aid && hs*c.dr < -0.45 && si*c.dr < 0.2 ? (c.outT || 0) + dt : 0) > 0.42) { endDrift(c, true); c.noDr = 0.2; }   // sustained counter-steer finishes the drift cleanly without snapping on light feathers
     else if (!air && !c.off) {
       c.drT += dt*(0.75 + 0.35*Math.max(0, si*c.dr))*(TIRE.boostMul || 1);
       const lv = c.drT > 1.75 ? 2 : c.drT > 0.75 ? 1 : 0;
@@ -291,13 +291,13 @@ function arcadeStep(c, inp, dt, locked, n) {
     if (gas <= 0 && brk <= 0) ax -= Math.sign(fwd)*Math.min(Math.abs(fwd)*5, locked ? 1500 : 260);        // letting go of the gas slows you gently
   }
   if (c.dr && !air) {
-    // the path bends by aLat/V, the nose hangs out by a set angle: always catchable
-    let turn = c.dr*(0.52 + 0.5*si*c.dr)*1.06; const m = 0.75;
+    // smooth, controllable drift arc: steering in tightens the apex, feathering/counter-steering widens cleanly
+    let turn = c.dr*(0.42 + 0.68*si*c.dr)*1.08; const m = 0.68;
     turn = turn*(1 - Math.max(m*sh, guard)) + hs*Math.max(m*sh, guard);
-    turn = Math.max(-0.5, Math.min(1.1, turn*c.dr))*c.dr;
-    let beta = Math.atan2(lat, Math.max(1, fwd)); const bT = -c.dr*(0.40 + 0.16*si*c.dr);
-    const v2 = Math.max(60, V + (ax*Math.cos(beta) - V*0.16*Math.abs(Math.sin(beta)))*dt), psi = c.a + beta + turn*yawMax*dt;
-    beta += (bT - beta)*(1 - Math.exp(-7*dt));
+    turn = Math.max(-0.35, Math.min(1.18, turn*c.dr))*c.dr;
+    let beta = Math.atan2(lat, Math.max(1, fwd)); const bT = -c.dr*(0.34 + 0.20*si*c.dr);
+    const v2 = Math.max(60, V + (ax*Math.cos(beta) - V*0.09*Math.abs(Math.sin(beta)))*dt), psi = c.a + beta + turn*yawMax*dt;
+    beta += (bT - beta)*(1 - Math.exp(-5.5*dt));
     const na = psi - beta; c.yr = angDiff(na, c.a)/dt; c.a += c.yr*dt; sideA = turn*yawMax*V;
     fwd = v2*Math.cos(beta); lat = v2*Math.sin(beta);
   } else if (!air) {
@@ -305,11 +305,11 @@ function arcadeStep(c, inp, dt, locked, n) {
     c.yr += (u*yawMax*(fwd < -8 ? -1 : 1) - c.yr)*(1 - Math.exp(-quick*dt));
     let da = c.yr*dt;
     const beta = Math.atan2(lat, Math.max(Math.abs(fwd), 40)), ex = Math.abs(beta) - 0.22;
-    if (ex > 0 && fwd > 0) da += Math.sign(beta)*ex*(c.rel > 0 ? 10 : 6)*dt;                                    // the nose swings back in line after a slide
+    if (ex > 0 && fwd > 0) da += Math.sign(beta)*ex*(c.rel > 0 ? 7.5 : 5.5)*dt;                                    // the nose glides back in line cleanly after a slide
     c.a += da; fx = Math.cos(c.a); fy = Math.sin(c.a);
     fwd = c.vx*fx + c.vy*fy; lat = -c.vx*fy + c.vy*fx;
     // sideways sliding is rubbed off and mostly turned into forward speed
-    const bite = (c.rel > 0 ? 6 : 19 - (TIRE.a - TIRE.b)*0.9)*Math.sqrt(surf)*(c.off ? 0.7 : 1);
+    const bite = (c.rel > 0 ? 7.5 : 19 - (TIRE.a - TIRE.b)*0.9)*Math.sqrt(surf)*(c.off ? 0.7 : 1);
     let d = lat*(1 - Math.exp(-bite*dt)); const cap = aLat*1.7*dt; d = Math.max(-cap, Math.min(cap, d));
     const nl = lat - d; sideA = -d/dt;
     if (Math.abs(fwd) > 30) fwd = Math.sign(fwd)*Math.sqrt(fwd*fwd + 0.94*(lat*lat - nl*nl));

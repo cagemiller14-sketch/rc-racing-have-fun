@@ -6,10 +6,10 @@
 // me.sl: sliding now. me.ang: how far the nose points away from where the car is going (radians, + = nose to the right).
 Object.assign(STILL, { sl: false, ang: 0, angV: 0, tq: 0, donut: false, donutD: 0, burn: 0, burnEnd: false, spinT: 0, spinD: 0, offS: 0, scrape: 0, turnT: 0, auto: 0, autoT: 0 });
 const DRIFT = {      // `car` = a real drift car, `any` = another car on drift tires
-  car: { angle: 1.02, hold: 0.72, quick: 7.4, side: 1.02, rub: 3.2 },
-  any: { angle: 0.78, hold: 0.72, quick: 6.2, side: 1.00, rub: 3.2 },
-  easy: { help: 0.74, top: 0.86, safe: 0.62 }, normal: { help: 0, top: 1, safe: 0.74 }, pro: { help: 0, top: 1, safe: 0 },
-  turnR: 145, donutR: 54, donutV: 168,
+  car: { angle: 0.98, hold: 0.68, quick: 6.8, side: 1.06, rub: 2.35 },
+  any: { angle: 0.76, hold: 0.68, quick: 6.0, side: 1.04, rub: 2.35 },
+  easy: { help: 0.74, top: 0.88, safe: 0.66 }, normal: { help: 0, top: 1, safe: 0.78 }, pro: { help: 0, top: 1, safe: 0 },
+  turnR: 138, donutR: 54, donutV: 168,
 };
 const SMOKES = [      // earned with medals
   { id: "white", name: "White", c: null, need: 0 }, { id: "orange", name: "Orange", c: [1.0, 0.36, 0.07], need: 1 }, { id: "blue", name: "Blue", c: [0.10, 0.36, 1.0], need: 2 },
@@ -58,7 +58,7 @@ const Drift = (() => {
     }
     if (locked) { c.sl = false; return null; }
     // the smoothed steering wheel
-    const cur = c.si || 0, rate = s === 0 ? 9 : s*cur < 0 ? 13 : easy ? 7 : 5.5; c.si = cur + Math.max(-rate*dt, Math.min(rate*dt, s - cur));
+    const cur = c.si || 0, rate = s === 0 ? 8 : s*cur < 0 ? 11 : easy ? 7 : 6.5; c.si = cur + Math.max(-rate*dt, Math.min(rate*dt, s - cur));
     c.thr += Math.max(-dt*8, Math.min(dt*10, gas - brk - c.thr)); c.bT = Math.max(0, (c.bT || 0) - dt); c.boost = 0; c.charge = 0; c.lane = null; c.wrongT = 0;
     if (V > 45) { const real_ = -Math.atan2(lat, fwd); if (Math.abs(real_ - c.ang) > 0.02) c.ang = real_; }               // a bump changed the direction
     if (Math.abs(c.ang) > 1.9) { c.sl = false; c.donut = false; return null; }
@@ -74,7 +74,7 @@ const Drift = (() => {
     else if (pro && want) {                                          // no help: the angle keeps growing until you steer against it. Too much and you spin
       tq = c.tq + (s*2.7 + c.tq*(gas > 0 ? 0.62 : 0.2))*dt; if (s*c.tq < 0 && Math.abs(c.ang) < 0.25) tq += s*2*dt; tq = Math.max(-1.6, Math.min(1.6, tq));
     } else if (want) {                                             // a short tap the other way only straightens the path; keep holding and the car swings across
-      c.flip = s*side < -0.25 ? (c.flip || 0) + dt : 0; tq = Math.abs(s) <= 0.25 ? side*K.hold : c.flip > 0 && c.flip < 0.16 ? side*K.hold*0.55 : Math.sign(s)*(K.hold + (0.97 - K.hold)*Math.min(1, Math.abs(s)));
+      c.flip = s*side < -0.25 ? (c.flip || 0) + dt : 0; tq = Math.abs(s) <= 0.25 ? side*K.hold : c.flip > 0 && c.flip < 0.22 ? side*K.hold*0.52 : Math.sign(s)*(K.hold + (0.96 - K.hold)*Math.min(1, Math.abs(s)));
     }
     else tq = gas > 0 && s*side > 0.3 && Math.abs(c.ang) > 0.3 ? side*K.hold : 0;                                             // gas + steering keeps a slide alive without the drift button
     if (want && gas <= 0 && !pro) tq *= 1.06;
@@ -88,11 +88,11 @@ const Drift = (() => {
       const ka = lineAt(L.kc, sNow + V*0.32); if (want && Math.abs(ka) > 0.0014 && Math.abs(s) < 0.25) tq = Math.sign(ka)*K.hold*1.05;
     }
     if (!pro || !want) c.tq = tq; else c.tq = tq;
-    const w = K.quick*Math.pow(210/TIRE.I, 0.35)*(c.donut ? 0.85 : 1), aim = tq*K.angle*(TIRE.slide || 1); c.angV += (w*w*(aim - c.ang) - 1.66*w*c.angV)*dt; c.angV = Math.max(-4.6, Math.min(4.6, c.angV)); c.ang += c.angV*dt;
+    const w = K.quick*Math.pow(210/TIRE.I, 0.35)*(c.donut ? 0.85 : 1), aim = tq*K.angle*(TIRE.slide || 1); c.angV += (w*w*(aim - c.ang) - 1.92*w*c.angV)*dt; c.angV = Math.max(-4.2, Math.min(4.2, c.angV)); c.ang += c.angV*dt;
     if (pro && Math.abs(c.ang) > 1.5) { c.spinT = 1; c.spinD = Math.sign(c.ang); c.sl = false; c.ang = 0; emit("spin"); flash("SPIN!", 800); return [fwd, lat]; }
 
-    // ---- the path: your steering bends it, the angle bends it a little too ----
-    const share = Math.max(-1.1, Math.min(1.1, c.ang/K.angle)); let turn = share*0.30 + si*0.72; turn = Math.max(-1.02, Math.min(1.02, turn)); turn = turn*(1 - help) + hs*help;
+    // ---- the path: your steering bends it cleanly, the angle bends it gently too ----
+    const share = Math.max(-1.1, Math.min(1.1, c.ang/K.angle)); let turn = share*0.28 + si*0.80; turn = Math.max(-1.08, Math.min(1.08, turn)); turn = turn*(1 - help) + hs*help;
     let bend = turn*full;
     // ---- speed: sliding rubs speed off, the motor pushes against it ----
     let ax;
