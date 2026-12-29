@@ -54,7 +54,7 @@ const Admin = (() => {
   const ranks = (l, name, val) => { const top = Math.max(1, ...l.map(x => +x.n || 0)); return `<ul class="adRank">${l.map(x => `<li><span>${name(x)}</span><i style="--w:${(+x.n || 0)/top}"></i><b>${val(x)}</b></li>`).join("")}</ul>`; };
   const spans = () => `<div class="adSeg" role="group" aria-label="How many days">${[7, 30].map(n => `<button type="button" data-span="${n}" aria-pressed="${n === span}">${n} days</button>`).join("")}</div>`;
   const person = m => `<tr data-id="${+m.id}"><td><button type="button" class="adWho">${esc(m.name)}</button>${m.me ? '<i class="adTag">You</i>' : tag(m.tag)}</td><td data-l="Last here">${ago(m.seen)}</td><td class="r" data-l="Game money">${money(+m.money || 0)}</td><td class="r" data-l="Cars">${num(m.cars)}</td><td class="r" data-l="Wins">${num(m.wins)}</td><td class="r" data-l="Spent">${usd(m.cents)}</td></tr>`, PEOPLE = ["Player", "Last here", ">Game money", ">Cars", ">Wins", ">Real money spent"];
-  const off = '<p class="adNote">Buying with real money is off. The shop says "Coming soon", so this stays at $0.00 until it is turned on.</p>';
+  const off = '<p class="adNote">No real-money sales yet. Completed Stripe Shop purchases appear here automatically.</p>';
 
   // ---------- pages ----------
   const draw = {
