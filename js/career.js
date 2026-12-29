@@ -60,11 +60,11 @@ function groundFx(id, tire, springs, gnd) {
   if (springs && !rough && home === "tall" && springs !== "tall") f[0] *= 0.985;
   return { grip: f[0]*TIRE_TYPES[tire].on[gnd], top: f[1], pull: f[2], h: springs ? 1 + 0.1*(SPRING_H[springs] - SPRING_H[home]) : 1, scrape: rough && springs === "low" };
 }
-// Top speed on paved roads with every part, in MPH (hypercars 60–70, next tier 55–60). Dirt cars and cars on dirt are not changed.
+// Top speed on paved roads with every part, in MPH (hypercars 65–75, next tier 50–64). Dirt cars and cars on dirt are not changed.
 // Top hypercars share crisp road handling, with Daytona SP3 and 918 Platinum included. More speed also brings more pull, grip and brakes, so the bends can still be driven
 const TOPS = ["phantom", "apollo", "tuatara", "layerup", "gt3rs", "jesko", "volt", "p918", "daytona", "spyker", "thunder"];
-const FAST = { tuatara: 70, apollo: 69, phantom: 68, jesko: 68, daytona: 67, p918: 67, gt3rs: 66, layerup: 66, volt: 65, chiron: 65, spyker: 64, thunder: 63, fang: 62, viking: 61, hyper: 60,
-  formula: 59, night: 58, slayer: 58, supra: 57, muscle: 57, turbo: 56, midnight: 56, copper: 55, wedge: 55, burnout: 54, roadster: 54, hauler: 52, wagon: 52, slide: 51, ratrod: 51, bigrig: 50 };
+const FAST = { tuatara: 75, apollo: 74, phantom: 73, jesko: 73, daytona: 72, p918: 71, gt3rs: 70, layerup: 70, volt: 69, chiron: 69, spyker: 68, thunder: 67, fang: 66, viking: 66, hyper: 65,
+  formula: 64, night: 62, slayer: 61, supra: 60, muscle: 59, turbo: 58, midnight: 57, copper: 56, wedge: 56, burnout: 55, roadster: 54, hauler: 52, wagon: 52, slide: 51, ratrod: 51, bigrig: 50 };
 function zip(t, id, gnd, slides) {
   const w = { road: 1, wet: 0.75, slush: 0.4 }[gnd]; if (!w || !FAST[id] || slides || TRACK.kind === "drift") return t;
   const mine = carById(id).phys, like = TOPS.includes(id) ? carById("phantom").phys : mine; if (like !== mine) for (const k of ["mu", "muOff", "drive", "vMax", "I", "h"]) t[k] *= like[k]/mine[k];
