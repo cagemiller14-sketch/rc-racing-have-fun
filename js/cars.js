@@ -1079,40 +1079,38 @@ const CarKit = (() => {
       tr.add(skin(k, "N", rect(-1.12, 1.12, 0.96, 1.3), 10, 3, 0.014), BLK);
       for (const z of [0.58, 0.88]) k.tail.add(cyl([-2.6, 1.14, z], [-2.52, 1.14, z], 0.11, D ? 14 : 8), { mir: true });
     },
-    gt3rs(k) {         // GT3 RS: True Porsche 911 GT3 RS — wide 911 greenhouse, smooth sculpted 911 fenders, flush glowing oval LED headlights, recessed hood NACA vents, fender gills & carbon/red DRS wing
+    gt3rs(k) {         // GT3 RS: True Porsche 911 GT3 RS — long sleek sloping 911 front nose (xF=3.04), low fastback roofline, round 911 lamps, hood NACA vents, fender gills & roof-level swan-neck DRS wing
       k.noTower = k.noGuts = true; const { D, tr, pa, A } = k, cb = D ? CB : { c: 0x0b0c0e }, RED = { c: 0xe01e2b, k: "gloss" }, ICE = { c: 0xf4f9ff, k: "lamp" };
-      const d = { xF: 2.66, xR: -2.52, mid: 0.9, tl: 0.07, tt: 0.06, r: 0.16, crease: 0.02, creaseY: 1.04, capB: 0.15,
-        w: sp([[-2.52, 1.26], [-1.5, 1.4], [-0.46, 1.22], [0.54, 1.18], [1.68, 1.33], [2.3, 1.26], [2.66, 1.12]]),
-        ys: sp([[-2.52, 1.3], [-1.5, 1.42], [-0.46, 1.32], [0.56, 1.27], [1.68, 1.37], [2.2, 1.2], [2.66, 0.94]]),
-        yc: sp([[-2.52, 1.3], [-1.4, 1.38], [0, 1.3], [1.1, 1.27], [1.68, 1.29], [2.2, 1.16], [2.66, 0.95]]),
-        b: sp([[-2.52, 0.52], [-2.18, 0.34], [0, 0.28], [2.25, 0.28], [2.76, 0.32]]),
+      const d = { xF: 3.04, xR: -2.54, mid: 0.86, tl: 0.07, tt: 0.06, r: 0.15, crease: 0.02, creaseY: 1.0, capB: 0.1,
+        w: sp([[-2.54, 1.26], [-1.5, 1.4], [-0.46, 1.22], [0.54, 1.18], [1.68, 1.33], [2.4, 1.22], [3.04, 0.98]]),
+        ys: sp([[-2.54, 1.28], [-1.5, 1.42], [-0.46, 1.28], [0.56, 1.24], [1.68, 1.32], [2.36, 1.04], [3.04, 0.58]]),
+        yc: sp([[-2.54, 1.28], [-1.4, 1.36], [0, 1.26], [1.14, 1.2], [1.74, 1.14], [2.4, 0.9], [3.04, 0.54]]),
+        b: sp([[-2.54, 0.52], [-2.18, 0.34], [0, 0.28], [2.35, 0.28], [3.04, 0.31]]),
         arches: [{ x: 1.68, y: 0.6, rx: 0.78, ry: 0.7, fl: 0.08, fw: 0.17 }, { x: -1.5, y: 0.67, rx: 0.84, ry: 0.76, fl: 0.11, fw: 0.17 }],
-        front: { rx: 0.46, ry: 0.2, rw: 0.36, rb: 0.05 }, rear: { rx: 0.14, ry: 0.06, rw: 0.1, rb: 0.04 }, q: f => sstep(0.5, 1, f), nT: [5, 8, 12] };
+        front: { rx: 0.34, ry: 0.08, rw: 0.28, rb: 0.03 }, rear: { rx: 0.14, ry: 0.06, rw: 0.1, rb: 0.04 }, q: f => sstep(0.4, 0.88, f), nT: [5, 8, 12] };
       loft(pa, tr, A, d, D);
-      // wide, iconic curved 911 fastback greenhouse (properly proportioned to the body!)
-      const P = [[1.04, 1.24], [0.22, 1.94], [-0.66, 1.94], [-2.28, 1.32]], cab = { prof: P, base: 1.22, w: sp([[-2.28, 0.94], [-1.1, 1.08], [-0.2, 1.1], [0.5, 1.06], [1.04, 0.96]]), tum: 0.22, tumC: 0.09, r: 0.14, crown: 0.06, pr: 0.28, bow: sp([[-2.28, 0], [0.2, 0], [1.04, 0.14]]) };
+      // sleek, low, stretched 911 fastback greenhouse
+      const P = [[1.16, 1.2], [0.22, 1.82], [-0.72, 1.8], [-2.4, 1.28]], cab = { prof: P, base: 1.18, w: sp([[-2.4, 0.92], [-1.1, 1.08], [-0.2, 1.1], [0.5, 1.06], [1.16, 0.96]]), tum: 0.24, tumC: 0.09, r: 0.14, crown: 0.055, pr: 0.28, bow: sp([[-2.4, 0], [0.2, 0], [1.16, 0.16]]) };
       loft(pa, tr, A, cab, D);
-      winTop(tr, cab, P[0], P[1], 0.08, 0.92, 0.95, 0.92, D); winTop(tr, cab, P[2], P[3], 0.12, 0.84, 0.88, 0.86, D); winSide(tr, cab, 1.38, 1.82, -0.82, 0.56, -0.48, 0.2, D);
-      for (const z of [-0.56, 0.56]) tr.add(cbox(0.56, 0.06, 0.025, 0.006, null, 0), { m: T(-0.22, 1.99, z), ...cb });
-      // big round lights that stand up in the fenders
-      roundLamp(k, 2.2, 1.13, 0.94, 0.23, 0.72, 0.28, { tall: 1.16 });
+      winTop(tr, cab, P[0], P[1], 0.08, 0.92, 0.95, 0.92, D); winTop(tr, cab, P[2], P[3], 0.12, 0.84, 0.88, 0.86, D); winSide(tr, cab, 1.34, 1.72, -0.88, 0.64, -0.5, 0.22, D);
+      for (const z of [-0.54, 0.54]) tr.add(cbox(0.56, 0.05, 0.025, 0.006, null, 0), { m: T(-0.26, 1.86, z), ...cb });
+      // iconic round Porsche 911 headlights cleanly seated on the long sloping fenders
+      roundLamp(k, 2.42, 0.98, 0.92, 0.21, 0.62, 0.24, { tall: 1.15 });
       // flush twin dark hood NACA radiator vents + carbon fender louvers
-      for (const z of [0.36]) { tr.add(skin(k, "y", [[2.02, z - 0.2], [1.62, z - 0.24], [1.5, z + 0.2], [1.94, z + 0.16]], 6, 5, 0.018), { ...BLK, mir: true }); tr.add(bar(k, [[1.56, 1.32, z - 0.22], [1.48, 1.34, z + 0.2]], 0.022, 4), { ...cb, mir: true }); }
-      for (let i = 0; i < 4; i++) tr.add(cbox(0.08, 0.03, 0.26, 0.006, null, 0), { m: T(1.9 - i*0.14, 1.36, 1.08), ...cb, mir: true });
-      tr.add(skin(k, "X", [[-0.56, 0.36], [0.56, 0.36], [0.5, 0.62], [-0.5, 0.62]], 10, 4, 0.02), { c: 0xffffff, uv: "mesh", k: "gloss" });
-      tr.add(skin(k, "X", [[0.66, 0.38], [1.02, 0.42], [0.98, 0.7], [0.62, 0.6]], 6, 4, 0.02), { ...BLK, mir: true });
-      tr.add(skin(k, "X", [[0.64, 0.74], [0.98, 0.8], [0.98, 0.83], [0.64, 0.77]], 6, 1, 0.03), { ...ICE, mir: true });
-      tr.add(cbox(0.54, 0.04, 2.48, 0.014, v => { v.x -= v.z*v.z*0.18; }, D ? 1 : 0), { m: T(2.66, 0.265, 0), ...cb });
+      for (const z of [0.36]) tr.add(skin(k, "y", [[2.22, z - 0.18], [1.66, z - 0.22], [1.56, z + 0.18], [2.14, z + 0.14]], 6, 5, 0.016), { ...BLK, mir: true });
+      for (let i = 0; i < 4; i++) tr.add(cbox(0.08, 0.028, 0.24, 0.006, null, 0), { m: T(1.9 - i*0.14, 1.32, 1.08), ...cb, mir: true });
+      tr.add(skin(k, "X", [[-0.58, 0.34], [0.58, 0.34], [0.52, 0.52], [-0.52, 0.52]], 10, 4, 0.02), { c: 0xffffff, uv: "mesh", k: "gloss" });
+      tr.add(skin(k, "X", [[0.66, 0.34], [0.98, 0.38], [0.94, 0.56], [0.62, 0.5]], 6, 4, 0.02), { ...BLK, mir: true });
+      tr.add(cbox(0.52, 0.04, 2.42, 0.014, v => { v.x -= v.z*v.z*0.18; }, D ? 1 : 0), { m: T(2.92, 0.265, 0), ...cb });
       tr.add(cbox(1.76, 0.045, 0.18, 0.012, null, D), { m: T(0.1, 0.265, 1.22), ...cb, mir: true });
-      tr.add(cbox(0.46, 0.44, 0.14, 0.03, v => { if (v.x < 0) v.z -= 0.08; }, D), { m: T(-0.78, 0.88, 1.22), ...BLK, mir: true });
-      mirrorOn(k, [0.62, 1.24, 1.04], [0.6, 1.44, 1.24]);
-      tr.add(skin(k, "N", rect(-1.2, 1.2, 1.02, 1.12), 14, 1, 0.018), BLK); tr.add(skin(k, "N", [[-0.86, 0.56], [0.86, 0.56], [1.0, 0.76], [-1.0, 0.76]], 10, 3, 0.018), BLK);
-      tr.add(skin(k, "N", rect(-0.3, 0.3, 0.84, 0.98), 4, 1, 0.018), { c: 0xe9edf2, k: "gloss" });
-      k.tail.add(skin(k, "N", rect(-1.17, 1.17, 1.055, 1.09), 14, 1, 0.036));
+      mirrorOn(k, [0.72, 1.22, 1.06], [0.7, 1.38, 1.24]);
+      tr.add(skin(k, "N", rect(-1.2, 1.2, 1.0, 1.1), 14, 1, 0.018), BLK); tr.add(skin(k, "N", [[-0.86, 0.56], [0.86, 0.56], [1.0, 0.76], [-1.0, 0.76]], 10, 3, 0.018), BLK);
+      tr.add(skin(k, "N", rect(-0.3, 0.3, 0.82, 0.96), 4, 1, 0.018), { c: 0xe9edf2, k: "gloss" });
+      k.tail.add(skin(k, "N", rect(-1.17, 1.17, 1.035, 1.07), 14, 1, 0.036));
       tr.add(cbox(0.56, 0.06, 1.76, 0.02, v => { if (v.x < 0) v.y += 0.22; }, D), { m: T(-2.38, 0.34, 0), ...cb });
       for (const z of [0.16]) { tr.add(cyl([-2.74, 0.54, z], [-2.4, 0.52, z], 0.08, D ? 12 : 6, 0.085, true), { ...CHR, mir: true }); tr.add(new THREE.CircleGeometry(0.068, 10).rotateY(-Math.PI/2), { m: T(-2.71, 0.54, z), c: 0x050506, mir: true }); }
-      carWing(k, { x: -2.26, y: 2.24, len: 0.64, w: 2.58, h: 0.94, post: [0.58], px: 0.24 });
-      tr.add(cbox(0.6, 0.03, 0.05, 0.008, null, 0), { m: T(-2.26, 2.28, 1.29), ...RED, mir: true });
+      carWing(k, { x: -2.26, y: 2.02, len: 0.62, w: 2.52, h: 0.72, post: [0.58], px: 0.22 });
+      tr.add(cbox(0.58, 0.03, 0.05, 0.008, null, 0), { m: T(-2.26, 2.06, 1.26), ...RED, mir: true });
     },
     // shared parts of the street cars: shell, cabin, glass, front, tail, wing. The numbers make the car
     street(k, o) {
