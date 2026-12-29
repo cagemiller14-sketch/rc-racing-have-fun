@@ -142,5 +142,47 @@ const Prize3 = (() => {
     let x = 0; c.addEventListener("pointerdown", e => { if (!R) return; R.drag = true; x = e.clientX; try { c.setPointerCapture(e.pointerId); } catch {} }); c.addEventListener("pointermove", e => { if (!R || !R.drag) return; R.yaw -= (e.clientX - x)*0.011; x = e.clientX; R.idle = 0; });
     for (const t of ["pointerup", "pointercancel"]) c.addEventListener(t, () => { if (R) { R.drag = false; R.idle = 0; } });
   }
-  return { cloth(id) { try { return cloth(id); } catch (e) { console.warn("3D prize", e); return null; } }, stage, ready, reveal, stop, hand, show: show3, hide: hide3, frame(dt) { if (R) draw(dt); }, get ok() { return !dead; }, get state() { return R && { big: R.big, cover: !!(R.c || R.k === "legend" && !R.big && R.a && !R.a.m), t: R.t }; } };
+  // ---------- transparent 3D studio snapshot for Shop cards (matches bundle-*.webp look!) ----------
+  const snaps = {}, SRGB = Uint8Array.from({ length: 256 }, (_, i) => Math.min(255, Math.round(Math.pow(i/255, 1/2.2)*255))); let S = null;
+  const snap = guard((id, look = null) => {
+    const key = id + (look ? JSON.stringify(look) : "");
+    if (snaps[key]) return snaps[key];
+    if (!S) {
+      const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 560/340, 0.3, 80);
+      const k1 = new THREE.DirectionalLight(0xfff6ea, 2.2), k2 = new THREE.DirectionalLight(0xc8e0ff, 1.1);
+      k1.position.set(5, 9, 7); k2.position.set(-6, 5, -6);
+      sc.add(new THREE.HemisphereLight(0xeef4ff, 0x48423c, 1.0), k1, k2);
+      if (!LOW) { const e = Garage.studio(); sc.environment = e.texture; }
+      const rt = new THREE.WebGLRenderTarget(560, 340, { format: THREE.RGBAFormat, type: THREE.UnsignedByteType, depthBuffer: true });
+      S = { sc, cam, rt, buf: new Uint8Array(560*340*4) };
+    }
+    const m = makeCar(colorOf(id), null, id, look, myPlate(), stockGear(id));
+    S.sc.add(m.g); m.brake = 0; poseCar(m, 0, 0, 0, 0.62, 0, 0.28, 0, false, 0, 0.016, 0); m.g.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(m.g), sz = box.getSize(V(0, 0, 0)), ctr = box.getCenter(V(0, 0, 0));
+    const cam = S.cam, tan = Math.tan(cam.fov*Math.PI/360), as = 560/340;
+    const d = Math.max((sz.x*0.52)/(tan*as) + sz.z*0.42, (sz.y*0.62)/tan + sz.z*0.52)*1.08, p = 0.22;
+    cam.position.set(ctr.x, ctr.y + Math.sin(p)*d, ctr.z + Math.cos(p)*d); cam.lookAt(ctr.x, ctr.y - sz.y*0.04, ctr.z); cam.updateProjectionMatrix();
+    const prevT = renderer.getRenderTarget(), prevC = renderer.getClearColor(new THREE.Color()), prevA = renderer.getClearAlpha(), ex = renderer.toneMappingExposure;
+    const wx = typeof WU !== "undefined" ? [WU.uWxOn.value, WU.uWxLens.value] : null;
+    if (wx) { WU.uWxOn.value = 0; WU.uWxLens.value = 1; }
+    renderer.toneMappingExposure = 1.0;
+    try {
+      renderer.setRenderTarget(S.rt); renderer.setClearColor(0x000000, 0); renderer.clear(true, true, true);
+      renderer.render(S.sc, cam);
+      renderer.readRenderTargetPixels(S.rt, 0, 0, 560, 340, S.buf);
+    } finally {
+      renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); renderer.toneMappingExposure = ex;
+      if (wx) { WU.uWxOn.value = wx[0]; WU.uWxLens.value = wx[1]; }
+      m.g.removeFromParent(); m.dispose();
+    }
+    const c = document.createElement("canvas"); c.width = 560; c.height = 340;
+    const ctx = c.getContext("2d"), img = ctx.createImageData(560, 340), src = S.buf, dst = img.data, row = 560*4;
+    for (let y = 0; y < 340; y++) {
+      const sy = (339 - y)*row, dy = y*row;
+      for (let x = 0; x < row; x += 4) { dst[dy + x] = SRGB[src[sy + x]]; dst[dy + x + 1] = SRGB[src[sy + x + 1]]; dst[dy + x + 2] = SRGB[src[sy + x + 2]]; dst[dy + x + 3] = src[sy + x + 3]; }
+    }
+    ctx.putImageData(img, 0, 0);
+    return (snaps[key] = c.toDataURL("image/png"));
+  });
+  return { cloth(id) { try { return cloth(id); } catch (e) { console.warn("3D prize", e); return null; } }, stage, ready, reveal, stop, hand, snap, show: show3, hide: hide3, frame(dt) { if (R) draw(dt); }, get ok() { return !dead; }, get state() { return R && { big: R.big, cover: !!(R.c || R.k === "legend" && !R.big && R.a && !R.a.m), t: R.t }; } };
 })();

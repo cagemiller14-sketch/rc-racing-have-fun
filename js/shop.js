@@ -51,7 +51,8 @@ const Shop = (() => {
   ];
 
   const vipCard = q => `<section class="bd vip-card" data-car="${q.car}">
-    <div class="vip-top"><span class="vip-tag">${q.tag}</span><span class="vip-ico">${typeof CAR_SVG === "function" ? CAR_SVG(q.car) : ""}</span></div>
+    <div class="vip-top"><span class="vip-tag">${q.tag}</span></div>
+    <img class="sp-snap" data-snap="${q.car}" alt="${q.name}" width="560" height="340">
     <h3>${q.name}</h3>
     <ul>${q.has.map(x => `<li>${x}</li>`).join("")}<li>+ ${money(q.cash)} game money</li></ul>
     <button type="button" class="btn hot sp-buy" data-pay="${q.id}" data-label="Buy ${q.usd}">Buy ${q.usd}</button>
@@ -60,7 +61,7 @@ const Shop = (() => {
   const pack = q => {
     const hasImg = !/^(chiron|jesko|layerup)$/.test(q.car);
     return `<section class="bd ${q.car}" data-car="${q.car}">
-      ${hasImg ? `<img src="assets/ui/bundle-${q.car}.webp" alt="" width="560" height="340" loading="lazy">` : `<div class="vip-top"><span class="vip-tag">FLAGSHIP</span><span class="vip-ico">${typeof CAR_SVG === "function" ? CAR_SVG(q.car) : ""}</span></div>`}
+      ${hasImg ? `<img src="assets/ui/bundle-${q.car}.webp" alt="" width="560" height="340" loading="lazy">` : `<div class="vip-top"><span class="vip-tag">FLAGSHIP</span></div><img class="sp-snap" data-snap="${q.car}" alt="${q.name}" width="560" height="340">`}
       <h3>${q.name}</h3>
       <ul>${[carById(q.car).name + (/^(monster|bigrig|ratrod)$/.test(q.car) ? "" : " car"), ...q.has].map(x => `<li>${x}</li>`).join("")}<li>+ ${money(q.cash || 5000)} game money</li></ul>
       <button type="button" class="btn hot sp-buy" data-pay="${q.id}" data-label="Buy ${q.usd}">Buy ${q.usd}</button>
@@ -299,12 +300,27 @@ const Shop = (() => {
     say("Redeemed " + hit.label + "!");
   }
 
+  let snapping = false;
+  function fillSnaps() {
+    if (snapping || typeof Prize3 === "undefined" || !Prize3.snap) return;
+    const todo = [...el.querySelectorAll("img[data-snap]")].filter(im => !im.dataset.done);
+    if (!todo.length) return;
+    snapping = true;
+    const next = () => {
+      const im = todo.shift();
+      if (!im) { snapping = false; return; }
+      const url = Prize3.snap(im.dataset.snap, im.dataset.snap === "safari911" ? { body: 2 } : null);
+      if (url) { im.src = url; im.dataset.done = "1"; }
+      requestAnimationFrame(next);
+    };
+    requestAnimationFrame(next);
+  }
   function open(focusCar) {
     initAudio(); hold = 0;
     $("spCar").dataset.k = ""; $("spCar").replaceChildren();
     say(typeof Live !== "undefined" && !Live.shop ? CLOSED : "Instant unlocks powered by Stripe, or earn keys by winning races.");
     draw();
-    show("shop", true); drawUps();
+    show("shop", true); drawUps(); fillSnaps();
     const sheet = el.querySelector(".sheet");
     sheet.scrollTop = 0;
     if (typeof focusCar === "string" && focusCar) {
