@@ -501,11 +501,22 @@ $("bHelpClose").onclick = () => show("help", false);
 // ---------- starting and joining ----------
 $("name").value = lsGet("rc_name") || "";
 const qp = new URLSearchParams(location.search).get("room"), inviteCode = qp && /^[A-Za-z]{4}$/.test(qp) ? qp.toUpperCase() : "";
+let autoInviteDone = false;
+function tryAutoInvite() {
+  if (!inviteCode || autoInviteDone || state !== "menu" || document.body.classList.contains("must-login")) return;
+  if (!$("name").value.trim() && typeof Account !== "undefined" && Account.name) {
+    const nm = Account.name.slice(0, 12); $("name").value = nm; lsSet("rc_name", nm); firstRun(false);
+  }
+  if (!$("name").value.trim()) return;
+  autoInviteDone = true;
+  $("joinCode").value = inviteCode;
+  goOnline(inviteCode, true);
+}
 if (inviteCode) $("joinCode").value = inviteCode;
 $("menu").classList.toggle("first", !$("name").value); $("menu").classList.toggle("invited", !!inviteCode);      // first visit: only a name and one big button
 function firstRun(on) { $("menu").classList.toggle("first", on); $("nameLbl").textContent = on ? "What is your driver name?" : "Driver name"; menuOffAt = -1e9; }
 firstRun(!$("name").value);
-if (inviteCode) $("bGoT").textContent = "Join room " + inviteCode;
+if (inviteCode) { $("bGoT").textContent = "Join room " + inviteCode; setTimeout(tryAutoInvite, 350); }
 $("bGo").onclick = () => { if (inviteCode) { $("joinCode").value = inviteCode; $("bJoin").click(); } else if (readName()) { initAudio(); solo = true; makeBots(Levels.first("bots")); hostStart(); } };
 $("bMore").onclick = () => { firstRun(false); $("name").focus(); };
 if (!isTouch && !$("name").value) $("name").focus();

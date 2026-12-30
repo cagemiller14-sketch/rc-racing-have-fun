@@ -57,7 +57,9 @@ const Account = (() => {
   // Everybody needs an account to play. Until then the log in page is open and the menu behind it does nothing. What was played before goes into the new account.
   function gate() {
     let w = !acc ? "in" : np && !found ? "pw" : ""; if (w && !(onMenu() || document.body.classList.contains("must-login"))) w = ""; if (w === gated || (w === "pw" && busy)) return; const on = !!w, was = gated; gated = w;
-    document.body.classList.toggle("must-login", on); $("menu").inert = on; $("acClose").hidden = on; $("account").querySelector("h2").textContent = w === "pw" ? "Make your new password" : on ? "Log in to play" : "Account"; if (was === "pw" && !on) show("account", false);
+    document.body.classList.toggle("must-login", on); $("menu").inert = on; $("acClose").hidden = on; $("account").querySelector("h2").textContent = w === "pw" ? "Make your new password" : on ? (typeof inviteCode === "string" && inviteCode ? "Log in to join room " + inviteCode : "Log in to play") : "Account"; if (was === "pw" && !on) show("account", false);
+    if (!on && acc && !$("name").value.trim()) { const nm = acc.name.slice(0, 12); $("name").value = nm; lsSet("rc_name", nm); if (typeof firstRun === "function") firstRun(false); }
+    if (!on && acc && typeof tryAutoInvite === "function") tryAutoInvite();
     if (on) { for (const p of PANELS) if (p !== "account") show(p, false); if (w === "in") { busy = false; found = null; np = false; } open(); }
   }
   function eye(on2) { $("acPass").type = on2 ? "text" : "password"; $("acShow").textContent = on2 ? "Hide" : "Show"; $("acShow").setAttribute("aria-label", on2 ? "Hide password" : "Show password"); }      // new players see what they type, so they only type it once
