@@ -217,6 +217,9 @@ function setLbTab(tab) {
   });
   if (lbTab === "car") renderLobbyCarPanel(); else { if (typeof Prize3 !== "undefined" && $("lbCar3")) Prize3.hide($("lbCar3")); renderTrackPickers(); renderLapPickers(); }
 }
+let popFocusFrom = null;
+function savePopFocus() { if (!popFocusFrom && document.activeElement && document.activeElement !== document.body) popFocusFrom = document.activeElement; }
+function restorePopFocus() { const el = popFocusFrom; popFocusFrom = null; if (el && el.isConnected && el.offsetParent) el.focus({ preventScroll: true }); }
 function toggleLobbyDrop(force, tab) {
   const bar = $("lobbyBar"), drop = $("lbDrop"), tog = $("lbToggle"); if (!bar || !drop) return;
   const wasOpen = bar.classList.contains("open");
@@ -224,7 +227,7 @@ function toggleLobbyDrop(force, tab) {
   bar.classList.toggle("open", open); drop.hidden = !open;
   if (tog) tog.setAttribute("aria-expanded", open ? "true" : "false");
   if (open) setLbTab(tab || lbTab);
-  else if (typeof Prize3 !== "undefined" && $("lbCar3")) Prize3.hide($("lbCar3"));
+  else { if (typeof Prize3 !== "undefined" && $("lbCar3")) Prize3.hide($("lbCar3")); if (wasOpen && tog && tog.offsetParent) tog.focus({ preventScroll: true }); }
 }
 function pickLobbyCar(id) {
   if (!CARS.some(c => c.id === id)) return;
@@ -404,7 +407,7 @@ function voteEl() {
         '<div class="pit-foot"><span id="voteStatus">Tap track, weather &amp; laps to vote!</span><small>Change Car screen opens right after voting</small></div>' +
       '</div>');
     el = $("votePop");
-    $("voteClose").onclick = () => { voteDismissed = true; el.hidden = true; };
+    $("voteClose").onclick = () => { voteDismissed = true; closeVoteUI(); };
   }
   return el;
 }
@@ -415,7 +418,7 @@ function openVoteUI() {
   updateVoteUI(true);
 }
 function closeVoteUI() {
-  const el = $("votePop"); if (el) el.hidden = true;
+  const el = $("votePop"); if (el && !el.hidden) { el.hidden = true; restorePopFocus(); }
 }
 function updateVoteUI(forceOpen = false) {
   const active = isPublic && autoPhase === "vote" && autoLeft > 0 && state !== "countdown" && state !== "menu" && !(state === "race" && !me.finished) && voteTracks.length > 0;
@@ -455,7 +458,9 @@ function updateVoteUI(forceOpen = false) {
   if (myVoteT >= 0 && myVoteW && myVoteL) st.textContent = "All voted! Waiting for other racers…";
   else if (myVoteT >= 0 || myVoteW || myVoteL) st.textContent = "Vote counted! Pick track, weather & laps (most votes wins)";
   else st.textContent = "Tap track, weather & laps to vote!";
+  const wasHidden = el.hidden;
   el.hidden = false;
+  if (wasHidden) { savePopFocus(); const f = $("voteTracks").querySelector("button") || $("voteClose"); if (f) f.focus({ preventScroll: true }); }
 }
 // ---------- between-races Phase 2: 30s track preview & bigger car picker (public rooms) ----------
 let pitTrackSeen = -1;
@@ -494,7 +499,7 @@ function pitEl() {
       '</div>');
     el = $("pitPop");
     if (typeof Prize3 !== "undefined" && $("pitCar3")) Prize3.hand($("pitCar3"));
-    const donePit = () => { pitDismissed = true; el.hidden = true; if (typeof Prize3 !== "undefined" && $("pitCar3")) Prize3.hide($("pitCar3")); if (state === "race" && me.finished) toFree(); };
+    const donePit = () => { pitDismissed = true; closePitStop(); if (state === "race" && me.finished) toFree(); };
     $("pitClose").onclick = donePit;
     $("pitDone").onclick = donePit;
     $("pitCarFilt").addEventListener("click", e => {
@@ -515,7 +520,7 @@ function openPitStop() {
 function closePitStop() {
   pitTrackSeen = -1;
   if (typeof Prize3 !== "undefined" && $("pitCar3")) Prize3.hide($("pitCar3"));
-  const el = $("pitPop"); if (el) el.hidden = true;
+  const el = $("pitPop"); if (el && !el.hidden) { el.hidden = true; restorePopFocus(); }
 }
 function updatePitStop(forceOpen = false) {
   const active = isPublic && autoPhase === "pit" && autoLeft > 0 && state !== "countdown" && state !== "menu" && !(state === "race" && !me.finished);
@@ -544,6 +549,7 @@ function updatePitStop(forceOpen = false) {
   const wasHidden = el.hidden;
   el.hidden = false;
   if (wasHidden || forceOpen) renderLobbyCarPanel();
+  if (wasHidden) { savePopFocus(); const f = $("pitClose") || $("pitDone"); if (f) f.focus({ preventScroll: true }); }
 }
 
 // ---------- settings ----------
@@ -574,9 +580,20 @@ function renderGfx() {
   for (const [v, t] of [["auto", "Auto"], ["0", "Low"], ["1", "Medium"], ["2", "High"]]) { const b = document.createElement("button"); b.type = "button"; const on = v === cur; b.className = on ? "on" : ""; b.setAttribute("aria-pressed", on); b.textContent = t; b.disabled = busy && !on; b.onclick = () => { if (!on) setQuality(v === "auto" ? v : +v); }; box.appendChild(b); }
   $("gfxHint").textContent = busy ? "You can change this from the main menu." : "Pick Low if the game feels slow. Changing this reloads the game.";
 }
-const openSettings = () => { renderSetup(); renderAssist(); renderGfx(); showVolume(); const mv = $("bMoveSave"); if (mv) mv.disabled = state !== "menu"; show("setup", true); };
+function renderCalm() {
+  const box = $("calmPick"); if (!box) return;
+  const on = typeof calmMode !== "undefined" && calmMode;
+  box.innerHTML = "";
+  for (const [v, t] of [["0", "Off"], ["1", "On"]]) {
+    const b = document.createElement("button"); b.type = "button"; const active = (v === "1") === on;
+    b.className = active ? "on" : ""; b.setAttribute("aria-pressed", String(active)); b.textContent = t;
+    b.onclick = () => { if (typeof setCalm === "function") setCalm(v === "1"); renderCalm(); const i = v === "1" ? 1 : 0; box.children[i]?.focus({ preventScroll: true }); };
+    box.appendChild(b);
+  }
+}
+const openSettings = () => { renderSetup(); renderAssist(); renderGfx(); renderCalm(); showVolume(); const mv = $("bMoveSave"); if (mv) mv.disabled = state !== "menu"; show("setup", true); };
 $("bSetup").onclick = $("bGameSet").onclick = openSettings;
-$("bSetupDone").onclick = () => show("setup", false);
+$("bSetupDone").onclick = () => { show("setup", false); if (state !== "menu" && panelFrom && panelFrom.isConnected && panelFrom.offsetParent) panelFrom.focus({ preventScroll: true }); };
 $("bSetupReset").onclick = () => { setup = { ...SETUP_DEF }; lsSet("rc_setup", JSON.stringify(setup)); applyCarPhysics(); renderSetup(); };
 $("bBoard").onclick = () => showBoard();
 $("bBoardBack").onclick = () => showBoard("laps");

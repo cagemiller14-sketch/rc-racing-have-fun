@@ -388,7 +388,7 @@ const Shop = (() => {
       if (cardEl) setTimeout(() => cardEl.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
     }
   }
-  function close() { Prize3.hide($("spCar3")); show("shop", false); if (btn.offsetParent) btn.focus({ preventScroll: true }); }
+  function close() { Prize3.hide($("spCar3")); if (typeof Prize3 !== "undefined" && Prize3.freeSnap) Prize3.freeSnap(); show("shop", false); if (btn.offsetParent) btn.focus({ preventScroll: true }); }
 
   btn.onclick = open;
   $("spBack").onclick = close;

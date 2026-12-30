@@ -126,7 +126,6 @@ function setWarn(k) {
   w.classList.toggle("show", !!k);
 }
 function uiLoop(now) {
-  requestAnimationFrame(uiLoop);
   const dt = Math.max(0, Math.min(0.05, (now - uiLast)/1000)); uiLast = now;
   if (typeof updateAudio === "function" && now - audioCalledAt > 400) audioFrame(dt);      // main.js normally calls updateAudio
   if (state === "menu") { if (warnNow) setWarn(""); return; }
@@ -140,7 +139,6 @@ function uiLoop(now) {
   warnT = back ? warnT + dt : 0; offT = racing && me.off && !me.air && vel < 160 ? offT + dt : 0;
   setWarn(warnT > 0.7 ? "wrong" : offT > 2 ? "off" : "");
 }
-requestAnimationFrame(uiLoop);
 
 // ---------- loading screen ----------
 let isReady = false;

@@ -106,7 +106,7 @@ function pollPad() {
   }
   pad.a = aBtn; pad.b = bBtn; pad.x = xBtn; pad.y = yBtn; pad.lb = lbBtn; pad.rb = rbBtn; pad.st = stBtn;
 }
-setInterval(() => { if (state === "menu" || document.querySelector(".panel.show, #votePop:not([hidden]), #pitPop:not([hidden]), #spGate:not([hidden])")) pollPad(); }, 16);
+// pollPad() is called from js/main.js frame() loop (no separate 60Hz setInterval)
 on("crash", () => { if (pad.on) padRumble(140, 0.5, 0.45); });
 on("boost", () => { if (pad.on) padRumble(70, 0.3, 0.15); });
 
@@ -477,7 +477,7 @@ function physics(c, keys, dt, locked) {
 function rescue(c, n, dt, trying) {
   const slow = Math.hypot(c.vx, c.vy) < 28 && trying && !c.air && !(c.burn > 0);
   c.stuckT = slow ? c.stuckT + dt : Math.max(0, c.stuckT - dt*2);
-  c.farT = state === "race" && n.dist > (assist === "easy" ? TW*1.7 : TW*2.3) || n.dist > 1500 ? c.farT + dt : 0;
+  c.farT = state === "race" && n.dist > (assist === "easy" ? TW*1.45 : TW*1.65) || n.dist > 1500 ? c.farT + dt : 0;
   c.flipT = !c.air && (Math.abs(c.pitch) > 1.2 || Math.abs(c.rollG) > 1.2) ? c.flipT + dt : 0;
   if (c.stuckT > 1.8 || c.farT > 1.2 || c.flipT > 2) { resetToTrack(c); if (state !== "menu") flash("BACK ON TRACK", 700); }
   else if (c.wrongT > 1.2 && state === "race") { c.wrongT = -1.5; flash("WRONG WAY!", 900); }
@@ -555,6 +555,8 @@ function collideOthers(dt = 1/60) {
 }
 function lapLogic() {
   if (state !== "race" || me.finished) return;
+  const n = nearest(me.x, me.y, me.idx);
+  if (n.dist >= TW * 1.15) return;                               // prevent infield shortcutting across parallel track sections
   const target = me.nextCp <= 3 ? Math.floor(me.nextCp*N/4) : Math.floor(N*0.88);
   if (me.nextCp <= 4) {
     const past = (me.idx - target + N + 25) % N;                 // a small short cut over the grass still counts, a big one doesn't

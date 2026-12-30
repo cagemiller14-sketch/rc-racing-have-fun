@@ -39,6 +39,25 @@ const Account = (() => {
     try { const t = mine(); if (sum(t) !== acc.sum && (onMenu() || document.visibilityState === "hidden")) { const r = await put(t); if (r.err === "newer" && onMenu()) meet(r); } } catch (e) { console.warn("account", e.message); }
     busy = false; draw();
   }
+  function syncKeepalive() {
+    if (!acc || busy || found || navigator.onLine === false) return;
+    const t = mine(); if (sum(t) === acc.sum) return;
+    if (typeof SB_URL === "string" && typeof SB_KEY === "string") {
+      const body = JSON.stringify({ p_token: acc.token, p_ver: acc.ver, p_data: t });
+      if (body.length <= 62000) {
+        const snap = acc, h = sum(t);
+        fetch(SB_URL + "/rest/v1/rpc/rc_acc_put", {
+          method: "POST", keepalive: true,
+          headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY, "Content-Type": "application/json" },
+          body,
+        }).then(r => r.ok ? r.json() : null).then(r => {
+          if (r && !r.err && Number.isInteger(r.ver) && acc && acc.token === snap.token) { acc.ver = r.ver; acc.sum = h; keep(); }
+        }).catch(() => {});
+        return;
+      }
+    }
+    sync();
+  }
   async function look() {                                                // when the game opens: did another device play on?
     if (!acc || busy || navigator.onLine === false) return; busy = true;
     try { const r = await call("rc_acc_get", { p_token: acc.token, p_ver: acc.ver }); if (r.err === "out") { acc = null; keep(); } else { np = !!r.np; if (acc && /^[A-Za-z0-9_]{3,16}$/.test(r.name) && r.name !== acc.name) { acc.name = r.name; keep(); } if (r.data != null && onMenu()) meet(r); } } catch (e) { console.warn("account", e.message); }
@@ -59,7 +78,7 @@ const Account = (() => {
     if (on) { for (const p of PANELS) if (p !== "account") show(p, false); if (w === "in") { busy = false; found = null; np = false; } open(); }
   }
   function eye(on2) { $("acPass").type = on2 ? "text" : "password"; $("acShow").textContent = on2 ? "Hide" : "Show"; $("acShow").setAttribute("aria-label", on2 ? "Hide password" : "Show password"); }      // new players see what they type, so they only type it once
-  function tab(m) { mode = m; const j = m === "new"; $("acIn").setAttribute("aria-pressed", !j); $("acNew").setAttribute("aria-pressed", j); $("acGo").textContent = j ? "Make my account" : "Log in"; $("acPass").autocomplete = j ? "new-password" : "current-password"; $("acTip").textContent = j ? "Don't use your real name, or a password you use somewhere else. Write your password down: nobody can get it back for you." : "Your money, cars and best laps come with you."; $("acDice").hidden = !j; $("acPassL").textContent = j ? "Password (8 to 64 characters)" : "Password"; eye(j); if (!j && !$("acUser").value) $("acUser").value = lsGet("rc_last") || ""; say(""); }
+  function tab(m) { mode = m; const j = m === "new"; $("acIn").setAttribute("aria-pressed", !j); $("acNew").setAttribute("aria-pressed", j); $("acGo").textContent = j ? "Make my account" : "Log in"; $("acPass").autocomplete = j ? "new-password" : "current-password"; $("acTip").textContent = j ? "Don't use your real name, or a password you use somewhere else. Write your password down: nobody can get it back for you." : "Your money, cars and best laps come with you."; $("acForgot").hidden = j; $("acDice").hidden = !j; $("acPassL").textContent = j ? "Password (8 to 64 characters)" : "Password"; eye(j); if (!j && !$("acUser").value) $("acUser").value = lsGet("rc_last") || ""; say(""); }
   function open() { if (busy) return; draw(); if (found) { step("acAsk"); say(""); show("setup", false); show("account", true); return; } if (acc && np) { step("acNp"); $("npWho").textContent = "Hi " + acc.name + "! You keep everything:"; $("npHave").innerHTML = saveSummary(saveCollect()).rows.map(([a, b]) => "<div><dt>" + a + "</dt><dd>" + esc(b) + "</dd></div>").join(""); $("npPass").value = ""; } else if (acc) step("acMe"); else { step("acForm"); tab(mode); $("acPass").value = ""; if (!document.body.classList.contains("touch")) setTimeout(() => { if (!$("acForm").hidden && $("account").classList.contains("show")) $($("acUser").value ? "acPass" : "acUser").focus(); }, 60); } say(""); $("acDel").textContent = "Delete my account"; $("acDel").dataset.sure = ""; show("setup", false); show("account", true); }
   async function go() {
     if (busy) return;
@@ -91,15 +110,16 @@ const Account = (() => {
     <form id="acForm" autocomplete="on"><div class="acTabs"><button type="button" id="acIn">I have an account</button><button type="button" id="acNew">I'm new</button></div>
       <label><span>Player name</span><div class="acPw"><input type="text" id="acUser" name="username" maxlength="16" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next"><button type="button" id="acDice">Pick for me</button></div></label>
       <label><span id="acPassL">Password</span><div class="acPw"><input type="password" id="acPass" name="password" maxlength="64" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"><button type="button" id="acShow" aria-label="Show password">Show</button></div></label>
-      <p class="hint" id="acTip"></p><button class="btn hot" id="acGo" type="submit"></button></form>
+      <p class="hint" id="acTip"></p><p class="hint" id="acForgot" hidden>Forgot your password? Accounts have no email — see <a href="terms.html#refunds" target="_blank" rel="noopener">Terms &amp; Support</a> for help.</p><button class="btn hot" id="acGo" type="submit"></button></form>
     <form id="acNp" autocomplete="on" hidden><p class="acWho" id="npWho"></p><dl id="npHave"></dl><label><span>New password (8 to 64 characters)</span><input type="text" id="npPass" name="new-password" maxlength="64" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"></label><p class="hint">Write it down. Don't use your real name, or a password you use somewhere else.</p><button class="btn hot" id="npGo" type="submit">Save and play</button></form>
-    <div id="acMe" hidden><p class="acWho">Logged in as <b id="acName"></b></p><p class="hint" id="acState"></p><p class="hint">Log in with the same name on another phone or computer to play on there.</p><div class="acts"><button class="btn hot" id="acSync" type="button">Sync now</button><button class="btn" id="acOut" type="button">Log out</button><button class="btn" id="acDel" type="button">Delete my account</button></div></div>
+    <div id="acMe" hidden><p class="acWho">Logged in as <b id="acName"></b></p><p class="hint" id="acState"></p><p class="hint">Log in with the same name on another phone or computer to play on there.</p><div class="acts"><button class="btn hot" id="acSync" type="button">Sync now</button><button class="btn" id="acDl" type="button">Download save backup</button><button class="btn" id="acOut" type="button">Log out</button><button class="btn" id="acDel" type="button">Delete my account</button></div></div>
     <div id="acAsk" hidden><p class="hint">You played on two devices. Which save do you want to keep?</p><div class="mvCmp"><div><h3>On this device</h3><dl id="acHere"></dl></div><div class="new"><h3>In your account</h3><dl id="acThere"></dl></div></div><p class="note">The other one is gone after this. You can't undo it.</p><div class="acts"><button class="btn hot" id="acUseAcc" type="button">Use my account</button><button class="btn" id="acUseHere" type="button">Use this device</button></div></div>
     <p class="err" id="acErr" role="alert"></p><div class="acts"><button class="btn" id="acClose" type="button">Close</button></div>`);
   document.querySelector(".driver").insertAdjacentHTML("beforeend", '<button type="button" id="bAccount"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c0-5 3.5-7.5 8.5-7.5s8.5 2.5 8.5 7.5z"/></svg><span></span></button>');
   $("bAccount").onclick = e => { e.preventDefault(); e.stopPropagation(); $("name").blur(); open(); }; $("acIn").onclick = () => tab("in"); $("acNew").onclick = () => tab("new"); $("acForm").onsubmit = e => { e.preventDefault(); go(); }; $("acOut").onclick = out; $("acDel").onclick = del;
   $("acShow").onclick = () => eye($("acPass").type === "password"); $("acDice").onclick = () => { $("acUser").value = madeUp(); say(""); if (!document.body.classList.contains("touch")) $("acPass").focus(); };
   $("acSync").onclick = async () => { if (!acc || busy) return; say("Syncing…", true); await look(); say(sum(mine()) === acc.sum ? "Synced!" : ""); };
+  $("acDl").onclick = () => { if (typeof saveDownload === "function" && saveDownload()) say("Save backup downloaded."); else say("Could not download backup."); };
   $("acNp").onsubmit = async e => {
     e.preventDefault(); if (!acc || busy) return; const p = $("npPass").value; if (p.length < 8 || p.length > 64 || p.toLowerCase() === acc.name.toLowerCase()) return say(TXT.pass); say("Saving…", true); busy = true;
     try { const r = await call("rc_acc_newpass", { p_token: acc.token, p_pass: p }); if (r.err === "out") { acc = null; keep(); gate(); } need(r); np = false; $("npPass").value = ""; say(""); gate(); } catch (x) { say(x.message); } finally { busy = false; }
@@ -107,7 +127,8 @@ const Account = (() => {
   $("acClose").onclick = () => show("account", false);
   $("acUseAcc").onclick = () => { if (found) try { use(found.o, found.ver); } catch (e) { say(e.message); } };
   $("acUseHere").onclick = async () => { if (!found) return; say("Saving…", true); busy = true; try { const r = await put(mine(), found.ver); if (r.err === "newer") { busy = false; return ask(read(r.data), r.ver); } found = null; step("acMe"); say(""); } catch (e) { say(e.message); } busy = false; draw(); };
-  addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") sync(); else look(); });
+  addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") syncKeepalive(); else look(); });
+  addEventListener("pagehide", syncKeepalive);
   addEventListener("storage", e => { if (e.key !== KEY) return; try { const o = JSON.parse(e.newValue); acc = plainObj(o) && /^[0-9a-f]{48}$/.test(o.token) && /^[A-Za-z0-9_]{3,16}$/.test(o.name) && Number.isInteger(o.ver) ? { name: o.name, token: o.token, ver: o.ver, sum: String(o.sum || "") } : null; } catch { acc = null; } draw(); });
   on("career", d => { if (d && d.why === "result") setTimeout(sync, 200); });
   addEventListener("online", look); setInterval(sync, 15000); setInterval(gate, 1000);

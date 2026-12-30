@@ -70,10 +70,27 @@ function saveSummary(s) {
   return { name: s.prefs.rc_name || "No name yet", rows };
 }
 
+function saveDownload() {
+  try {
+    const data = saveCollect();
+    const day = new Date().toISOString().slice(0, 10);
+    const who = (data.prefs.rc_name || "player").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 16) || "player";
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `rc-rush-save-${who}-${day}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // ---------- the panel ----------
 addPanel("moveSave", "Move my save", `<h2>Move my save</h2>
   <div id="mvPick"><p class="hint">Take your money, cars and best laps to another phone or computer.</p>
-    <section><h3>On the old device</h3><button class="btn" id="mvMake" type="button">Make a code</button>
+    <section><h3>On the old device</h3><button class="btn" id="mvMake" type="button">Make a code</button> <button class="btn" id="mvDl" type="button">Download save backup</button>
       <div id="mvOut" hidden><div class="code" id="mvCode"></div><button class="btn sm" id="mvCopy" type="button">Copy</button><p class="hint">Write it down. It works for 90 days. Anyone with this code can copy your save, so keep it to yourself.</p></div></section>
     <section><h3>On the new device</h3><div class="join"><input type="text" id="mvIn" maxlength="12" placeholder="ABCD-EFGH" aria-label="Your save code" autocomplete="off" spellcheck="false" autocapitalize="characters" enterkeyhint="go"><button class="btn" id="mvUse" type="button">Use a code</button></div></section></div>
   <div id="mvAsk" hidden><p class="hint">Which save do you want on this device?</p><div class="mvCmp"><div><h3>On this device</h3><dl id="mvHere"></dl></div><div class="new"><h3>In the code</h3><dl id="mvThere"></dl></div></div><p class="note">The save on this device will be replaced. You can't undo this.</p></div>
@@ -122,6 +139,7 @@ $("mvUse").onclick = async () => {
 $("mvIn").addEventListener("keydown", e => { if (e.key === "Enter") $("mvUse").click(); });
 $("mvYes").onclick = () => { if (mvFound) try { saveApply(mvFound); } catch (e) { mvStep(false); mvSay(e.message); } };
 $("mvNo").onclick = () => { mvStep(false); mvSay(""); };
+$("mvDl").onclick = () => { mvSay(saveDownload() ? "Save backup downloaded." : "Could not download backup."); };
 $("mvDone").onclick = () => show("moveSave", false);
 document.querySelector("#setup .acts").insertAdjacentHTML("beforebegin", '<section id="mvSec"><h3>Your progress</h3><button class="btn" id="bMoveSave" type="button">Move my save</button><p class="hint">Bring your money, cars and best laps to another device.</p></section>');
 $("bMoveSave").onclick = openMove;

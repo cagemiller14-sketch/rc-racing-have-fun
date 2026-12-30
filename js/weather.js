@@ -206,7 +206,12 @@ void main() { vec3 d = normalize(vD), c; ${WX_SKY[WX]}
 // ---------- night: lamps ----------
 const WX_CELL = 20, WX_PAD = 420;
 let wxTex = null, wxGlow = null, wxAir = null, wxStatic = 0, wxNeedCars = false;
-const wxCalm = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+let calmMode = lsGet("rc_calm") === "1";
+const calmMQ = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+function isCalm() { return calmMode || calmMQ.matches; }
+function setCalm(on) { calmMode = !!on; lsSet("rc_calm", calmMode ? "1" : "0"); document.body.classList.toggle("calm", calmMode); }
+if (calmMode) document.body.classList.add("calm");
+const wxCalm = isCalm;
 function wxLamps() {
   const kM = new Kit(), kG = new Kit(), warm = [], cool = [], glow = [], cones = [], stad = !!THEMES[TRACK.theme].stands, w = WORLD.w, h = WORLD.h;
   const free = (x, y, r) => !treeCols.some(o => Math.abs(o.x - x) < o.r + r && Math.abs(o.y - y) < o.r + r) && !keepOut.some(o => (o.x - x)**2 + (o.y - y)**2 < Math.min(o.r, 62)**2);

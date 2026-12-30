@@ -2406,8 +2406,17 @@ const CarKit = (() => {
       dispose() { if (dead) return; dead = true; scene.remove(g); scene.remove(blob); blob.material.dispose(); if (glowPool) glowPool.material.dispose(); if (glowTubeMat) glowTubeMat.dispose(); if (glowTubeGeo) glowTubeGeo.dispose(); liv.dispose(); paint.dispose(); if (eMat) { eTex.dispose(); eMat.dispose(); } if (pMat) { pTex.dispose(); pMat.dispose(); pGeo.dispose(); } tailMat.dispose(); if (lt) { lt.dispose(); lm.dispose(); } for (const m of [wmA, wmB, tread, arms, shocks, rods]) if (m) m.dispose(); } };
   }
   // the paint of one side as a picture, W by H. x, y: where the point under the front wheel goes, k: pixels per unit
+  const sideCache = new Map();
   function sidePaint(id, color, look, W, H, x, y, k) {
-    look = cleanLook(look); return memo("side" + id + color + JSON.stringify(look), () => { const t = document.createElement("canvas"); t.width = W; t.height = H; drawLivery(t.getContext("2d"), W, H, id, color, 1, look, "", { x: x - carById(id).wx[0]*k, y, k }); return t.toDataURL(); });
+    look = cleanLook(look);
+    const key = id + "|" + color + "|" + JSON.stringify(look) + "|" + W + "x" + H;
+    if (sideCache.has(key)) { const v = sideCache.get(key); sideCache.delete(key); sideCache.set(key, v); return v; }
+    const t = document.createElement("canvas"); t.width = W; t.height = H;
+    drawLivery(t.getContext("2d"), W, H, id, color, 1, look, "", { x: x - carById(id).wx[0]*k, y, k });
+    const url = t.toDataURL();
+    sideCache.set(key, url);
+    if (sideCache.size > 60) sideCache.delete(sideCache.keys().next().value);
+    return url;
   }
   return { sidePaint, make, model, kitFor, PAINTS, wheelGeo, treadGeo, partMat, cache, cleanLook };
 })();

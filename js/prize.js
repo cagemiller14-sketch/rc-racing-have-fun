@@ -3,7 +3,7 @@
 // It has its own small scene. The game's renderer draws it in a corner of the big canvas just before the world is drawn over it, and the picture is copied to the page.
 const Prize3 = (() => {
   const V = (x, y, z) => new THREE.Vector3(x, y, z), HP = Math.PI/2, INK = 0x0b0e14, cl = (v, a, b) => Math.max(a, Math.min(b, v)), st = t => t*t*(3 - 2*t);
-  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches, CLOTH = 0x4a1c78, TRIM = 0xd9a441, GLOW = "160,70,255";
+  const calm = () => (typeof isCalm === "function" ? isCalm() : matchMedia("(prefers-reduced-motion: reduce)").matches), CLOTH = 0x4a1c78, TRIM = 0xd9a441, GLOW = "160,70,255";
   const colorOf = id => (typeof CRATE_COLOR !== "undefined" && CRATE_COLOR[id]) || "#e3121f";
   let R = null, dead = false, skip = false;
 
@@ -154,9 +154,10 @@ const Prize3 = (() => {
       const k1 = new THREE.DirectionalLight(0xfff6ea, 2.2), k2 = new THREE.DirectionalLight(0xc8e0ff, 1.1);
       k1.position.set(5, 9, 7); k2.position.set(-6, 5, -6);
       sc.add(new THREE.HemisphereLight(0xeef4ff, 0x48423c, 1.0), k1, k2);
-      if (!LOW) { const e = Garage.studio(); sc.environment = e.texture; }
+      let env = null;
+      if (!LOW) { env = Garage.studio(); sc.environment = env.texture; }
       const rt = new THREE.WebGLRenderTarget(560, 340, { format: THREE.RGBAFormat, type: THREE.UnsignedByteType, depthBuffer: true });
-      S = { sc, cam, rt, buf: new Uint8Array(560*340*4) };
+      S = { sc, cam, rt, env, buf: new Uint8Array(560*340*4) };
     }
     const m = makeCar(colorOf(id), null, id, look, myPlate(), stockGear(id));
     S.sc.add(m.g); m.brake = 0; poseCar(m, 0, 0, 0, 0.62, 0, 0.28, 0, false, 0, 0.016, 0); m.g.updateMatrixWorld(true);
@@ -187,5 +188,10 @@ const Prize3 = (() => {
     return (snaps[key] = c.toDataURL("image/png"));
     } catch (e) { console.warn("3D snap", id, e); return ""; }
   }
-  return { cloth(id) { try { return cloth(id); } catch (e) { console.warn("3D prize", e); return null; } }, stage, ready, reveal, stop, hand, snap, show: show3, hide: hide3, frame(dt) { if (R) draw(dt); }, get ok() { return !dead; }, get state() { return R && { big: R.big, cover: !!(R.c || R.k === "legend" && !R.big && R.a && !R.a.m), t: R.t }; } };
+  function freeSnap() {
+    if (!S) return;
+    S.rt.dispose(); if (S.env) S.env.dispose(); S.sc.clear(); S = null;
+  }
+  if (typeof on === "function") on("go", freeSnap);
+  return { cloth(id) { try { return cloth(id); } catch (e) { console.warn("3D prize", e); return null; } }, stage, ready, reveal, stop, hand, snap, freeSnap, show: show3, hide: hide3, frame(dt) { if (R) draw(dt); }, get ok() { return !dead; }, get state() { return R && { big: R.big, cover: !!(R.c || R.k === "legend" && !R.big && R.a && !R.a.m), t: R.t }; } };
 })();
