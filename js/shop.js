@@ -14,6 +14,7 @@ const Shop = (() => {
     { id: "vip_gt3rs",   car: "gt3rs",   name: "GT3 RS",              usd: "$8.99", cash: 25000, tag: "TRACK PRO",has: ["Motorsport 911 track weapon", "Swan-neck DRS wing & crimson rims"] },
     { id: "vip_spyker",  car: "spyker",  name: "Spyker Platinum",     usd: "$7.99", cash: 20000, tag: "AVIATION", has: ["Champagne-titanium aviation exotic", "Amber jet turbines & aeroblade rims"] },
     { id: "vip_thunder", car: "thunder", name: "Thunder McCallister", usd: "$6.99", cash: 20000, tag: "#95 LEGEND",has: ["Crimson #95 lightning stock-car", "Cars 1 visor, ducktail & top grip"] },
+    { id: "vip_viper",   car: "viper",   name: "Viper V10 Drift Bundle", usd: "$8.99", cash: 30000, tag: "VIP BUNDLE", has: ["V10 Formula Drift coupe + Metallic", "+ 3 instant part upgrades & side pipes"] },
   ];
 
   const VIP_DIRT = [
