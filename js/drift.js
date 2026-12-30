@@ -294,7 +294,7 @@ const Drift = (() => {
     else { txt = g.total >= g.goals[0] ? "Goal done!" : "Goal " + short(g.goals[0]); put("drBar", "m", g.total >= g.goals[0] ? 3 : 0, (el, v) => el.dataset.m = v); }
     if (g.ev.mode === "run" || !g.rivals.length) put("drRiv", "rv", "no", el => el.style.display = "none"); put("drGoal", "gt", txt, T0);
   }
-  const D = { auto: true }; let was = performance.now(); (function loop(now) { requestAnimationFrame(loop); const dt = Math.min(0.05, Math.max(0, (now - was)/1000)); was = now; if (D.auto && G_) { tick(dt); draw(dt); } })(was);
+  const D = { auto: true }; // ticked from js/main.js frame() loop so Drift pauses cleanly and shares the single rAF loop
 
   // ---------- smoke colours ----------
   let smokeId = "white"; try { smokeId = localStorage.getItem("rc_smoke") || "white"; } catch {}

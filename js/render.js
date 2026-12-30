@@ -67,8 +67,7 @@ function myGear() {
 // a computer driver in a road car on a dirt track has it set up for dirt
 const botGear = o => o.bot && typeof homeSprings === "function" && SHOP[o.car || "sct"] && homeSprings(o.car || "sct") === "low" && !THEMES[TRACK.theme].paved ? { tire: "dirt", tireLv: 0, springs: "tall" } : o.gear || stockGear(o.car || "sct");
 let camD = 12, menuT = 0, rush = 0;
-const reduceMotionMQ = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
-const isReducedMotion = () => reduceMotionMQ.matches;
+const isReducedMotion = () => typeof isCalm === "function" ? isCalm() : (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
 function render(dt) {
   U.time.value += dt;
   if (typeof Garage !== "undefined" && Garage.on) {

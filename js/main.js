@@ -32,18 +32,25 @@ if (/[?&]debug/.test(location.search) && /^(localhost|127\.0\.0\.1)$/.test(locat
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.max(0, Math.min(0.05, (now - last)/1000)); last = now;
+  const gap = now - last, dt = Math.max(0, Math.min(0.05, gap/1000)); last = now;
   const panelOpen = !!document.querySelector(".panel.show");
-  const popOpen = !!($("votePop") && !$("votePop").hidden || $("pitPop") && !$("pitPop").hidden);
+  const popOpen = !!($("votePop") && !$("votePop").hidden || $("pitPop") && !$("pitPop").hidden || $("spGate") && !$("spGate").hidden);
+  if (state === "menu" || panelOpen || popOpen) pollPad();
   const paused = solo && panelOpen && (state === "race" || state === "countdown") && !me.finished;
   if (paused) {
-    const ms = dt * 1000;
+    const ms = Math.max(0, gap);
     if (state === "countdown") goAt += ms;
     else { raceStart += ms; lapStart += ms; hudLapStart += ms; }
     if (typeof EV !== "undefined") EV.last = now;
+    uiLoop(now);
     updateAudio(dt);
     render(dt);
     return;
+  }
+  // Tab-hide / lag clock compensation for solo Practice & Bot races (Career.ev is handled by eventTick)
+  if (solo && !(typeof Career !== "undefined" && Career.ev) && gap > 50 && (state === "race" || state === "countdown") && !me.finished) {
+    const d = gap - 50;
+    if (state === "countdown") goAt += d; else { raceStart += d; lapStart += d; hudLapStart += d; }
   }
   if (typeof eventTick === "function") eventTick(dt, now);          // career race types, js/events.js
   if (state === "countdown") {
@@ -67,6 +74,8 @@ function frame(now) {
   smoothOthers(dt, now);
   if (playing) netTick(now); Watch.tick(dt, now);
   if (state === "race" || state === "countdown") hud();
+  if (typeof Drift !== "undefined" && Drift.auto && Drift.score) { Drift.tick(dt); Drift.draw(dt); }
+  uiLoop(now);
   updateAudio(dt);
   render(dt);
 }

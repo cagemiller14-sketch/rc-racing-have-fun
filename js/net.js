@@ -215,12 +215,34 @@ async function joinRoom(code, pub, watch) {      // watch: only look, take no se
     send("auto", { phase: "vote", s: autoLeft, tracks: voteTracks, vT: voteCountsT, vW: voteCountsW, vL: voteCountsL });
     if (typeof updateVoteUI === "function") updateVoteUI();
   });
+  let reconnTries = 0;
+  clearTimeout(roomReconnTimer); roomReconnTimer = 0;
+  const scheduleReconn = () => {
+    if (ch !== channel || !(joinedAt || Watch.on) || roomReconnTimer) return;
+    if (reconnTries >= 4) { if (typeof flash === "function") flash("CONNECTION LOST — TRY REJOINING", 2600); return; }
+    const delay = Math.min(16000, 1500 * Math.pow(2, reconnTries++));
+    roomReconnTimer = setTimeout(() => {
+      roomReconnTimer = 0;
+      if (ch !== channel || !(joinedAt || Watch.on) || online()) return;
+      try { if (sb && sb.realtime && typeof sb.realtime.connect === "function") sb.realtime.connect(); } catch {}
+      if (!online()) scheduleReconn();
+    }, delay);
+  };
   await new Promise((resolve, reject) => {
     const to = setTimeout(() => reject(new Error("Couldn't connect. Try again.")), 10000);
     ch.subscribe(status => {
-      if (status === "SUBSCRIBED") { clearTimeout(to); if (joinedAt || Watch.on) { for (const s of seen.values()) s.at = performance.now(); hello(true); } resolve(); }     // joinedAt set = we reconnected
-      else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") { clearTimeout(to); reject(new Error("Couldn't connect. Try again.")); }
-      else if (status === "CLOSED" && ch !== channel) { clearTimeout(to); reject(new Error("")); }          // left while connecting
+      if (status === "SUBSCRIBED") {
+        clearTimeout(to); clearTimeout(roomReconnTimer); roomReconnTimer = 0; reconnTries = 0;
+        if (joinedAt || Watch.on) { for (const s of seen.values()) s.at = performance.now(); hello(true); }
+        resolve();
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+        clearTimeout(to);
+        if (!joinedAt && !Watch.on) reject(new Error("Couldn't connect. Try again."));
+        else scheduleReconn();
+      } else if (status === "CLOSED") {
+        if (ch !== channel) { clearTimeout(to); reject(new Error("")); }
+        else if (joinedAt || Watch.on) scheduleReconn();
+      }
       if (ch === channel && joinedAt) updateLobby();
     });
   });
@@ -242,7 +264,7 @@ async function joinRoom(code, pub, watch) {      // watch: only look, take no se
 }
 // Who is in the room: every game says "I'm here" every 2 seconds. (Supabase's own player list
 // forgets people after a few updates while they are still connected, so we don't use it.)
-const seen = new Map(); let lastAsk = 0, memberSig = "";
+const seen = new Map(); let lastAsk = 0, memberSig = "", roomReconnTimer = 0;
 function hello(ask) { if (ask) lastAsk = performance.now(); send("hb", { ...myMeta(), ask: !!ask }); }
 function refreshMembers() {
   if (!channel || solo) return;
@@ -278,6 +300,7 @@ function followHostTrack() {
 }
 function leaveRoom() {
   Watch.left();
+  clearTimeout(roomReconnTimer); roomReconnTimer = 0;
   if (readyReq && isHost() && channel && joinedAt) send("rcancel", { pid: readyReq.pid });
   if (channel) { if (joinedAt) send("bye", {}); const c = channel; channel = null; sb.removeChannel(c); }
   seen.clear(); memberSig = "";

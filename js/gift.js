@@ -24,7 +24,7 @@ const Gift = (() => {
   // the case: 16 rendered pictures of it opening, 4 in a row (assets/ui/case.webp)
   const FR = 16, FW = 640, FH = 580;
   function pic(n) { at = n; if (!strip) { strip = new Image(); strip.onload = () => pic(at); strip.src = "assets/ui/case.webp"; } if (!strip.complete || !strip.naturalWidth) return; cx.clearRect(0, 0, 440, 500); cx.drawImage(strip, n % 4*FW + 110, (n >> 2)*FH + 30, 440, 500, 0, 0, 440, 500); }
-  function swingOpen() { cancelAnimationFrame(swing); if (matchMedia("(prefers-reduced-motion: reduce)").matches) return pic(FR - 1); const t0 = performance.now(), go = now => { const n = Math.min(FR - 1, Math.max(0, (now - t0)/50 | 0)); if (n !== at) pic(n); if (n < FR - 1) swing = requestAnimationFrame(go); }; swing = requestAnimationFrame(go); }
+  function swingOpen() { cancelAnimationFrame(swing); if (typeof isCalm === "function" ? isCalm() : matchMedia("(prefers-reduced-motion: reduce)").matches) return pic(FR - 1); const t0 = performance.now(), go = now => { const n = Math.min(FR - 1, Math.max(0, (now - t0)/50 | 0)); if (n !== at) pic(n); if (n < FR - 1) swing = requestAnimationFrame(go); }; swing = requestAnimationFrame(go); }
   function info(today = todayKey()) {      // n: the day you are on now (or opened today)
     const q = Career.s.gift, n = Math.max(0, Math.min(7, Math.round(q.n) || 0)), ago = Daily.dayNo(today) - Daily.dayNo(q.last);
     const clockBack = Number.isFinite(q.ts) && nowMs() < q.ts;

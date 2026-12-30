@@ -456,7 +456,7 @@ function paintSigns(g) {
   cell("wood", 1536, 768, 512, 256, (w, h) => { for (let y = 0; y < 4; y++) { bg(1, 1, "#000", "#000"); g.fillStyle = ["#8a6238", "#7b5530", "#946b3f", "#80592f"][y]; g.fillRect(0, y*64, w, 62); g.fillStyle = "#3a2614"; g.fillRect(0, y*64 + 61, w, 4); for (let k = 0; k < 40; k++) { g.fillStyle = "rgba(50,30,12,.25)"; g.fillRect((k*97)%w, y*64 + (k*31)%60, 60 + (k*13)%90, 1.5); } } const n = TRACK.name.toUpperCase(); txt(n, w/2, 88, 62, "#fff3d8", 0, "center", 470); txt("RC RACEWAY", w/2, 172, 50, "#ffd27a", 0); });
 }
 function signsTex() {
-  if (!signTexC) { signTexC = canvasTex(2048, 1024, paintSigns); signTexC.anisotropy = 8; if (document.fonts) document.fonts.load("40px 'Russo One'").catch(() => {}).then(() => { paintSigns(signTexC.image.getContext("2d")); signTexC.needsUpdate = true; }); }
+  if (!signTexC) { signTexC = canvasTex(2048, 1024, paintSigns); signTexC.userData.shared = true; signTexC.anisotropy = 8; if (document.fonts) document.fonts.load("40px 'Russo One'").catch(() => {}).then(() => { paintSigns(signTexC.image.getContext("2d")); signTexC.needsUpdate = true; }); }
   else { paintSigns(signTexC.image.getContext("2d")); signTexC.needsUpdate = true; }
   return signTexC;
 }
@@ -878,7 +878,6 @@ function woodTex() { return canvasTex(256, 128, (g, w, h) => { g.fillStyle = "#c
 // ---------- build ----------
 let wSpin = [];
 function buildWorld(def) {
-  world.traverse(o => { if (o.isInstancedMesh) o.dispose(); });
   disposeWorld();
   rnd = 7 + trackNo(def)*101;
   TRACK = def; computeTrack(def); treeCols = []; keepOut = []; wPlaced = []; wSpin = []; peopleJobs = []; tyreJobs = []; barrierJobs = []; baleJobs = []; lampMesh = null; lampOff = 0; clearPlace();

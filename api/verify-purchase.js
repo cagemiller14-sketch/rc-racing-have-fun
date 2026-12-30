@@ -6,7 +6,9 @@ module.exports = async function handler(req, res) {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) return res.status(503).json({ error: "Stripe is not configured." });
 
-  const sessionId = String((req.query && req.query.session_id) || (req.body && req.body.session_id) || "").trim();
+  let bodyObj = req.body;
+  if (typeof bodyObj === "string") { try { bodyObj = JSON.parse(bodyObj || "{}"); } catch { bodyObj = {}; } }
+  const sessionId = String((req.query && req.query.session_id) || (bodyObj && bodyObj.session_id) || "").trim();
   if (!/^cs_(live|test)_[A-Za-z0-9_]+$/.test(sessionId)) {
     return res.status(400).json({ error: "Invalid session ID." });
   }
@@ -16,7 +18,7 @@ module.exports = async function handler(req, res) {
       headers: { Authorization: `Bearer ${key}` },
       signal: AbortSignal.timeout(8000),
     });
-    const session = await r.json();
+    const session = await r.json().catch(() => ({}));
     if (!r.ok) return res.status(502).json({ error: (session.error && session.error.message) || "Could not verify session." });
     if (session.payment_status !== "paid") {
       return res.status(402).json({ error: "Payment not completed yet.", status: session.payment_status, expired: session.status === "expired" });

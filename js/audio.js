@@ -2,7 +2,6 @@
 // Sound: everything is synthesised with Web Audio, nothing to download.
 let AC = null, muted = lsGet("rc_muted") === "1", volume = Math.max(0, Math.min(1, parseFloat(lsGet("rc_vol") ?? "0.8")));
 if (!isFinite(volume)) volume = 0.8;
-let engOsc = null, engOsc2 = null, engGain = null, gearOsc = null, gearGain = null, gravelGain = null;     // old names, kept so older main.js code finds nothing to drive
 let SND = null;                                        // the running sound graph
 
 const masterLevel = () => muted || document.hidden ? 0 : volume*volume*1.1;

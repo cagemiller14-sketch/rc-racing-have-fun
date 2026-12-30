@@ -486,7 +486,7 @@ const Story = (() => {
   function endTalk() { if (!lines) return; const f = after; lines = after = null; say.classList.remove("show"); for (const p of [home, map]) p.inert = false; if (talkBack && talkBack.offsetParent) talkBack.focus({ preventScroll: true }); if (f) f(); }
   say.addEventListener("click", step);
   addEventListener("keydown", e => { if (lines && !e.repeat && (e.key === "Enter" || e.key === " ") && !say.contains(document.activeElement)) { e.preventDefault(); step(); } });      // when the button could not take the focus yet
-  addEventListener("keydown", e => { if (e.key !== "Escape" || e.defaultPrevented) return; if (!pop.hidden) popShut(); else if (lines) endTalk(); else if ($("setup").classList.contains("show")) return; else if (view) { if (document.activeElement && document.activeElement.id === "teamName") document.activeElement.blur(); else back(); } });
+  addEventListener("keydown", e => { if (e.key !== "Escape" || e.defaultPrevented) return; if (!pop.hidden) popShut(); else if (lines) endTalk(); else if (PANELS.some(p => p !== "career" && p !== "story" && $(p)?.classList.contains("show"))) return; else if (view) { if (document.activeElement && document.activeElement.id === "teamName") document.activeElement.blur(); else back(); } });
 
   // ---------- main menu button ----------
   const btn = $("bCareer");
