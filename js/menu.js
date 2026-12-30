@@ -325,7 +325,7 @@ if ($("lbCarFilt")) $("lbCarFilt").addEventListener("click", e => {
 });
 if ($("lbToggle")) $("lbToggle").onclick = () => toggleLobbyDrop();
 if ($("lbCarBtn")) $("lbCarBtn").onclick = () => {
-  if (isPublic && autoLeft > 0) openPitStop();
+  if (isPublic && autoPhase === "pit" && autoLeft > 0) openPitStop();
   else toggleLobbyDrop(undefined, "car");
 };
 if ($("lbInvite")) $("lbInvite").onclick = () => { toggleLobbyDrop(false); if ($("bInvite")) $("bInvite").click(); };
@@ -380,13 +380,75 @@ function publicText() {
   const n = members.length, seats = n + " of " + PUBLIC_MAX + " players";
   if (!online()) return "Reconnecting…";
   if (n < 2) return "Nobody else is racing online yet. Drive around!";
+  if (autoPhase === "vote" && autoLeft >= 0) return seats + " · Vote next track & weather (" + autoLeft + "s)";
   if (autoLeft >= 0) {
     const tr = TRACKS[nextTrack];
     return tr ? seats + " · Next: " + tr.name + " (" + trackKind(tr) + ") in " + autoLeft + "s" : seats + ". Next race in " + autoLeft + "s";
   }
   return seats + ". Race on, you are in the next one";
 }
-// ---------- between-races 30s track preview & car picker (public rooms) ----------
+// ---------- between-races Phase 1: Track & Weather Vote (public rooms) ----------
+function voteEl() {
+  let el = $("votePop");
+  if (!el) {
+    document.body.insertAdjacentHTML("beforeend",
+      '<div id="votePop" role="dialog" aria-label="Vote for next track and weather" hidden>' +
+        '<div class="pit-head">' +
+          '<div><span class="pit-eyebrow">NEXT RACE VOTE · PICK TRACK &amp; WEATHER</span><b>Vote for Next Race</b></div>' +
+          '<div class="pit-head-r"><span id="voteTimer" class="pit-timer">15s</span><button id="voteClose" class="btn sm" type="button">Back to track</button></div>' +
+        '</div>' +
+        '<div class="lb-sec"><span class="lb-lbl">1. Vote Track</span><div class="vote-tracks" id="voteTracks"></div></div>' +
+        '<div class="lb-sec"><span class="lb-lbl">2. Vote Weather</span><div class="vote-wx" id="voteWx"></div></div>' +
+        '<div class="pit-foot"><span id="voteStatus">Tap a track and weather to vote!</span><small>Change Car screen opens right after voting</small></div>' +
+      '</div>');
+    el = $("votePop");
+    $("voteClose").onclick = () => { voteDismissed = true; el.hidden = true; };
+  }
+  return el;
+}
+function openVoteUI() {
+  voteDismissed = false;
+  show("results", false);
+  if (state === "race" && me.finished) toFree();
+  updateVoteUI(true);
+}
+function closeVoteUI() {
+  const el = $("votePop"); if (el) el.hidden = true;
+}
+function updateVoteUI(forceOpen = false) {
+  const active = isPublic && autoPhase === "vote" && autoLeft > 0 && state !== "countdown" && state !== "menu" && !(state === "race" && !me.finished) && voteTracks.length > 0;
+  if (!active) { closeVoteUI(); return; }
+  const resOpen = $("results") && $("results").classList.contains("show");
+  if (!forceOpen && (voteDismissed || (resOpen && autoLeft > 12))) return;
+  if (resOpen) show("results", false);
+  const el = voteEl();
+  const tm = $("voteTimer"); tm.textContent = autoLeft + "s"; tm.classList.toggle("urg", autoLeft <= 4);
+  const tBox = $("voteTracks"); tBox.innerHTML = "";
+  for (const idx of voteTracks) {
+    const tr = TRACKS[idx]; if (!tr) continue;
+    const cnt = voteCountsT[idx] || 0;
+    const b = document.createElement("button"); b.type = "button"; b.className = "vote-card" + (myVoteT === idx ? " on" : "");
+    b.innerHTML = '<div class="vote-svg">' + trackSvg(tr) + '</div><b>' + esc(tr.name) + '</b><em>' + esc(trackKind(tr)) + '</em><span class="vote-cnt">' + cnt + (cnt === 1 ? " vote" : " votes") + '</span>';
+    b.onclick = () => castVote(idx, myVoteW);
+    tBox.appendChild(b);
+  }
+  const wBox = $("voteWx"); wBox.innerHTML = "";
+  const WX_META = [["clear", "☀️ Clear"], ["rain", "🌧️ Rain"], ["snow", "❄️ Snow"], ["night", "🌙 Night"]];
+  for (const [wk, label] of WX_META) {
+    const cnt = voteCountsW[wk] || 0;
+    const b = document.createElement("button"); b.type = "button"; b.className = "vote-wbtn" + (myVoteW === wk ? " on" : "");
+    b.innerHTML = '<span>' + label + '</span><em>' + cnt + '</em>';
+    b.onclick = () => castVote(myVoteT, wk);
+    wBox.appendChild(b);
+  }
+  const st = $("voteStatus");
+  if (myVoteT >= 0 && myVoteW) st.textContent = "Voted! Waiting for other racers…";
+  else if (myVoteT >= 0) st.textContent = "Track picked! Now vote for weather (optional)";
+  else if (myVoteW) st.textContent = "Weather picked! Now vote for a track";
+  else st.textContent = "Tap a track and weather to vote!";
+  el.hidden = false;
+}
+// ---------- between-races Phase 2: 30s track preview & bigger car picker (public rooms) ----------
 let pitTrackSeen = -1;
 function pitEl() {
   let el = $("pitPop");
@@ -394,8 +456,8 @@ function pitEl() {
     document.body.insertAdjacentHTML("beforeend",
       '<div id="pitPop" role="dialog" aria-label="Pick car for next race" hidden>' +
         '<div class="pit-head">' +
-          '<div><span class="pit-eyebrow">BETWEEN RACES · PICK YOUR CAR</span><b id="pitTitle">Next Race</b></div>' +
-          '<div class="pit-head-r"><span id="pitTimer" class="pit-timer">30s</span><button id="pitClose" class="btn sm" type="button">Drive while waiting</button></div>' +
+          '<div><span class="pit-eyebrow">BETWEEN RACES · CHANGE CAR &amp; SETUP</span><b id="pitTitle">Next Race Pit Stop</b></div>' +
+          '<div class="pit-head-r"><span id="pitTimer" class="pit-timer">30s</span><button id="pitClose" class="btn sm hot" type="button">Done · Back to Track</button></div>' +
         '</div>' +
         '<div class="pit-top">' +
           '<div class="pit-track" id="pitTrackCard">' +
@@ -419,11 +481,13 @@ function pitEl() {
             '<div class="lb-sec"><span class="lb-lbl">Springs</span><div class="lapPick" id="pitSpringPick"></div></div>' +
           '</div>' +
         '</div>' +
-        '<div class="pit-foot"><span>Locked in: <b id="pitPicked"></b></span><small>Race starts automatically when timer hits 0</small></div>' +
+        '<div class="pit-foot"><span>Locked in: <b id="pitPicked"></b></span><button id="pitDone" class="btn sm hot" type="button">Done · Back to Race Track</button></div>' +
       '</div>');
     el = $("pitPop");
     if (typeof Prize3 !== "undefined" && $("pitCar3")) Prize3.hand($("pitCar3"));
-    $("pitClose").onclick = () => { pitDismissed = true; el.hidden = true; if (typeof Prize3 !== "undefined" && $("pitCar3")) Prize3.hide($("pitCar3")); };
+    const donePit = () => { pitDismissed = true; el.hidden = true; if (typeof Prize3 !== "undefined" && $("pitCar3")) Prize3.hide($("pitCar3")); if (state === "race" && me.finished) toFree(); };
+    $("pitClose").onclick = donePit;
+    $("pitDone").onclick = donePit;
     $("pitCarFilt").addEventListener("click", e => {
       const b = e.target.closest(".lb-fp"); if (!b) return;
       lbCarCat = b.dataset.cf || "all";
@@ -445,10 +509,10 @@ function closePitStop() {
   const el = $("pitPop"); if (el) el.hidden = true;
 }
 function updatePitStop(forceOpen = false) {
-  const active = isPublic && autoLeft > 0 && state !== "countdown" && state !== "menu" && !(state === "race" && !me.finished);
+  const active = isPublic && autoPhase === "pit" && autoLeft > 0 && state !== "countdown" && state !== "menu" && !(state === "race" && !me.finished);
   if (!active) { closePitStop(); return; }
   const resOpen = $("results") && $("results").classList.contains("show");
-  if (!forceOpen && (pitDismissed || (resOpen && autoLeft > 26))) return;
+  if (!forceOpen && pitDismissed) return;
   if (resOpen) show("results", false);
   const el = pitEl(), tkIdx = TRACKS[nextTrack] ? nextTrack : curTrack, tr = TRACKS[tkIdx] || TRACK;
   const cat = trackCat(tr), rec = cat === "street" || cat === "drag" ? "road" : cat;

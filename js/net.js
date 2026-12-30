@@ -45,8 +45,41 @@ const newCode = () => {
 function isHost() { if (solo) return true; return members.length ? members[0].id === myId : true; }
 function send(event, payload) { if (!solo && online()) channel.send({ type: "broadcast", event, payload: { id: myId, ...payload } }); }
 
-const PUBLIC_MAX = 5;
-let isPublic = false, raceId = "", raceBegan = 0, firstFin = 0, autoLeft = -1, nextTrack = -1, nextWx = "", pitDismissed = false, typedCode = false;
+const PUBLIC_MAX = 5, VOTE_WX = ["clear", "rain", "snow", "night"];
+let isPublic = false, raceId = "", raceBegan = 0, firstFin = 0, autoLeft = -1, autoPhase = "", nextTrack = -1, nextWx = "", voteTracks = [], voteMap = new Map(), voteCountsT = {}, voteCountsW = {}, myVoteT = -1, myVoteW = "", voteDismissed = false, pitDismissed = false, typedCode = false;
+function pickVoteTracks() {
+  const byCat = { dirt: [], street: [], drift: [], drag: [] };
+  TRACKS.forEach((t, i) => { if (i !== curTrack) { const c = t.kind === "drag" ? "drag" : t.kind === "drift" ? "drift" : THEMES[t.theme].paved ? "street" : "dirt"; byCat[c].push(i); } });
+  const pick1 = a => a.length ? a[(Math.random()*a.length) | 0] : -1, out = [];
+  for (const c of ["dirt", "street", "drift"]) { const x = pick1(byCat[c]); if (x >= 0 && !out.includes(x)) out.push(x); }
+  const pool = TRACKS.map((_, i) => i).filter(i => i !== curTrack && !out.includes(i));
+  while (out.length < 3 && pool.length) out.push(pool.splice((Math.random()*pool.length) | 0, 1)[0]);
+  return out;
+}
+function tallyVotes() {
+  const ct = {}, cw = {};
+  for (const i of voteTracks) ct[i] = 0;
+  for (const w of VOTE_WX) cw[w] = 0;
+  for (const [id, v] of voteMap) {
+    if (!members.some(m => m.id === id)) continue;
+    if (voteTracks.includes(v.track)) ct[v.track] = (ct[v.track] || 0) + 1;
+    if (VOTE_WX.includes(v.wx)) cw[v.wx] = (cw[v.wx] || 0) + 1;
+  }
+  voteCountsT = ct; voteCountsW = cw;
+}
+function castVote(tk, wx) {
+  if (!isPublic || autoPhase !== "vote") return;
+  if (Number.isInteger(tk) && voteTracks.includes(tk)) myVoteT = tk;
+  if (wx && VOTE_WX.includes(wx)) myVoteW = wx;
+  if (isHost()) {
+    voteMap.set(myId, { track: myVoteT, wx: myVoteW });
+    tallyVotes();
+    send("auto", { phase: "vote", s: autoLeft, tracks: voteTracks, vT: voteCountsT, vW: voteCountsW });
+  } else {
+    send("vcast", { track: myVoteT, wx: myVoteW });
+  }
+  if (typeof updateVoteUI === "function") updateVoteUI();
+}
 const online = () => !!channel && channel.state === "joined";
 const roomMax = () => isPublic ? PUBLIC_MAX : MAX_PLAYERS;
 // 0 = just driving around, 1 = in a race, 2 = finished the race
@@ -97,7 +130,7 @@ async function joinRoom(code, pub) {
   if (!window.supabase) throw new Error("Couldn't load the online part. Check your internet and refresh.");
   getSb();
   seen.clear(); memberSig = "";
-  roomCode = code; isPublic = !!pub; joinedAt = 0; members = []; others.clear(); me.finished = false; botLevel = null; autoLeft = -1; nextTrack = -1; nextWx = ""; pitDismissed = false; raceId = ""; firstFin = 0;
+  roomCode = code; isPublic = !!pub; joinedAt = 0; members = []; others.clear(); me.finished = false; botLevel = null; autoLeft = -1; autoPhase = ""; nextTrack = -1; nextWx = ""; voteTracks = []; voteMap.clear(); voteCountsT = {}; voteCountsW = {}; myVoteT = -1; myVoteW = ""; voteDismissed = false; pitDismissed = false; raceId = ""; firstFin = 0;
   const ch = channel = sb.channel((pub ? "rcrush2-pub-" : "rcrush2-") + code, { config: { broadcast: { self: false } } });
   const on = (event, fn) => ch.on("broadcast", { event }, ({ payload }) => { if (ch === channel && payload && payload.id !== myId) fn(payload); });
   on("hb", p => {
@@ -157,7 +190,17 @@ async function joinRoom(code, pub) {
     if (Array.isArray(p.dropped) && p.dropped.includes(myId)) flash("SKIPPED RACE — DIDN'T SAY YES IN TIME", 2600);
   });
   on("fin", p => { const o = others.get(p.id); if (o && p.r === raceId) markFinished(o, p.time); });
-  on("auto", p => { if (isPublic && members[0] && p.id === members[0].id) setAuto(num(p.s, -1), Number.isInteger(p.track) ? p.track : -1, p.wx || ""); });
+  on("auto", p => { if (isPublic && members[0] && p.id === members[0].id) setAuto(num(p.s, -1), p); });
+  on("vcast", p => {
+    if (!isPublic || !isHost() || autoPhase !== "vote") return;
+    const prev = voteMap.get(p.id) || { track: -1, wx: "" };
+    const tk = Number.isInteger(p.track) && voteTracks.includes(p.track) ? p.track : prev.track;
+    const wx = typeof p.wx === "string" && VOTE_WX.includes(p.wx) ? p.wx : prev.wx;
+    voteMap.set(p.id, { track: tk, wx });
+    tallyVotes();
+    send("auto", { phase: "vote", s: autoLeft, tracks: voteTracks, vT: voteCountsT, vW: voteCountsW });
+    if (typeof updateVoteUI === "function") updateVoteUI();
+  });
   await new Promise((resolve, reject) => {
     const to = setTimeout(() => reject(new Error("Couldn't connect. Try again.")), 10000);
     ch.subscribe(status => {
@@ -213,7 +256,8 @@ function leaveRoom() {
   if (channel) { if (joinedAt) send("bye", {}); const c = channel; channel = null; sb.removeChannel(c); }
   seen.clear(); memberSig = "";
   clearReady();
-  others.clear(); members = []; raceIds = []; raceId = ""; joinedAt = 0; me.finished = false; autoLeft = -1; nextTrack = -1; nextWx = ""; pitDismissed = false; firstFin = 0; roomLaps = 0;
+  others.clear(); members = []; raceIds = []; raceId = ""; joinedAt = 0; me.finished = false; autoLeft = -1; autoPhase = ""; nextTrack = -1; nextWx = ""; voteTracks = []; voteMap.clear(); voteCountsT = {}; voteCountsW = {}; myVoteT = -1; myVoteW = ""; voteDismissed = false; pitDismissed = false; firstFin = 0; roomLaps = 0;
+  if (typeof closeVoteUI === "function") closeVoteUI();
   if (typeof closePitStop === "function") closePitStop();
 }
 
@@ -271,18 +315,30 @@ async function goPublic() {
   catch (e) { leaveRoom(); closeLobby(); isPublic = false; $("menuErr").textContent = e.message || "Couldn't connect. Try again."; }
   finally { matching = false; lockMenu(false); }
 }
-function setAuto(s, tk = -1, wx = "") {
-  const wasOff = autoLeft < 0;
+function setAuto(s, p = null) {
+  const prevPhase = autoPhase;
   autoLeft = s;
-  if (s >= 0) {
-    if (TRACKS[tk]) nextTrack = tk;
-    if (wx) nextWx = wxClean(wx);
-    if (wasOff) pitDismissed = false;
+  if (s >= 0 && p) {
+    autoPhase = p.phase === "vote" ? "vote" : "pit";
+    if (autoPhase === "vote") {
+      if (Array.isArray(p.tracks) && p.tracks.length) {
+        const same = voteTracks.length === p.tracks.length && voteTracks.every((v, i) => v === p.tracks[i]);
+        if (!same || prevPhase !== "vote") { voteTracks = p.tracks.slice(0, 3); myVoteT = -1; myVoteW = ""; voteDismissed = false; }
+      }
+      if (p.vT && typeof p.vT === "object") voteCountsT = p.vT;
+      if (p.vW && typeof p.vW === "object") voteCountsW = p.vW;
+      if (prevPhase !== "vote" && typeof closePitStop === "function") closePitStop();
+    } else {
+      if (Number.isInteger(p.track) && TRACKS[p.track]) nextTrack = p.track;
+      if (p.wx) nextWx = wxClean(p.wx);
+      if (prevPhase !== "pit") { pitDismissed = false; if (typeof closeVoteUI === "function") closeVoteUI(); }
+    }
   } else {
-    nextTrack = -1; nextWx = ""; pitDismissed = false;
+    autoPhase = ""; nextTrack = -1; nextWx = ""; voteTracks = []; voteCountsT = {}; voteCountsW = {}; myVoteT = -1; myVoteW = ""; voteDismissed = false; pitDismissed = false;
   }
-  if (s === 5 && state === "race" && !me.finished) flash("NEXT RACE IN 5", 1200);
+  if (autoPhase === "pit" && s === 5 && state === "race" && !me.finished) flash("NEXT RACE IN 5", 1200);
   updateLobby(); if ($("results").classList.contains("show")) $("rHint").textContent = publicText();
+  if (typeof updateVoteUI === "function") updateVoteUI();
   if (typeof updatePitStop === "function") updatePitStop();
 }
 async function publicTick() {
@@ -307,21 +363,46 @@ async function publicTick() {
   const busy = myPhase() === 1 || [...others.values()].some(o => o.ph === 1 && now - o.t < 5000);
   if (!busy) raceSeen = 0; else if (!raceSeen) raceSeen = now;
   const waitForRace = busy && !(firstFin && now - firstFin > 45000) && now - raceSeen < 300000;
-  if (members.length < 2 || waitForRace) { autoAt = 0; if (autoLeft !== -1) { setAuto(-1, -1, ""); send("auto", { s: -1 }); } return; }
+  if (members.length < 2 || waitForRace) { autoAt = 0; if (autoLeft !== -1 || autoPhase) { setAuto(-1, null); send("auto", { s: -1 }); } return; }
   if (!autoAt) {
-    autoAt = now + 30000;      // 30-second intermission so players see the next track and pick their car
-    nextTrack = raceId ? (curTrack + 1) % TRACKS.length : curTrack;
-    nextWx = raceId ? wxRandom() : WX;
+    // Phase 1: 15-second Track & Weather Vote
+    autoPhase = "vote"; autoAt = now + 15000;
+    voteTracks = pickVoteTracks(); voteMap.clear(); myVoteT = -1; myVoteW = ""; voteDismissed = false; tallyVotes();
+  }
+  if (autoPhase === "vote") {
+    const left = Math.ceil((autoAt - now)/1000);
+    const allVoted = members.length >= 2 && members.every(m => { const v = voteMap.get(m.id); return v && voteTracks.includes(v.track) && VOTE_WX.includes(v.wx); });
+    if (left <= 0 || allVoted) {
+      tallyVotes();
+      // Pick winning track & weather (tie-break randomly among top)
+      let bestT = -1, topT = [];
+      for (const i of voteTracks) { const c = voteCountsT[i] || 0; if (c > bestT) { bestT = c; topT = [i]; } else if (c === bestT) topT.push(i); }
+      nextTrack = topT.length ? topT[(Math.random()*topT.length) | 0] : ((curTrack + 1) % TRACKS.length);
+      let bestW = -1, topW = [];
+      for (const w of VOTE_WX) { const c = voteCountsW[w] || 0; if (c > bestW) { bestW = c; topW = [w]; } else if (c === bestW) topW.push(w); }
+      nextWx = bestW > 0 && topW.length ? topW[(Math.random()*topW.length) | 0] : "clear";
+      // Phase 2: 30-second Change Car & Setup Pit Stop
+      autoPhase = "pit"; autoAt = now + 30000; pitDismissed = false;
+      const p = { phase: "pit", s: 30, track: nextTrack, wx: nextWx };
+      setAuto(30, p); send("auto", p);
+    } else {
+      const p = { phase: "vote", s: left, tracks: voteTracks, vT: voteCountsT, vW: voteCountsW };
+      setAuto(left, p); send("auto", p);
+    }
+    return;
   }
   const left = Math.ceil((autoAt - now)/1000);
   if (left <= 0) {
-    autoAt = 0; raceSeen = 0;
-    const tk = TRACKS[nextTrack] ? nextTrack : (raceId ? (curTrack + 1) % TRACKS.length : curTrack);
-    const wx = nextWx || (raceId ? wxRandom() : WX);
+    autoAt = 0; raceSeen = 0; autoPhase = "";
+    const tk = TRACKS[nextTrack] ? nextTrack : ((curTrack + 1) % TRACKS.length);
+    const wx = nextWx || "clear";
     nextTrack = -1; nextWx = "";
-    if (tk !== curTrack || wx !== WX) wxTrack(tk, wx);          // switch to the announced next track & weather
+    if (tk !== curTrack || wx !== WX) wxTrack(tk, wx);          // switch to the voted track & weather
     hello(false); hostStart();
-  } else { setAuto(left, nextTrack, nextWx); send("auto", { s: left, track: nextTrack, wx: nextWx }); }
+  } else {
+    const p = { phase: "pit", s: left, track: nextTrack, wx: nextWx };
+    setAuto(left, p); send("auto", p);
+  }
 }
 setInterval(publicTick, 1000);
 setInterval(() => { if (channel && !solo && joinedAt) { hello(false); refreshMembers(); if (!online()) updateLobby(); } }, 2000);
