@@ -234,7 +234,13 @@ function refreshMembers() {
   members = list;
   const sig = list.map(m => [m.id, m.name, m.color, m.car, m.track, m.wx, m.laps || 0].join()).join("|"); if (sig === memberSig) return; memberSig = sig;
   const ids = new Set(list.map(m => m.id));
-  for (const id of [...others.keys()]) if (!ids.has(id)) others.delete(id);
+  for (const id of [...others.keys()]) {
+    if (!ids.has(id)) {
+      const o = others.get(id);
+      if (raceId && o && o.fin) { o.dx = o.x = null; o.ph = 2; }      // finished racer left: hide car on track, keep their win & time!
+      else others.delete(id);
+    }
+  }
   for (const m of list) if (m.id !== myId && !others.has(m.id)) others.set(m.id, { name: m.name, color: m.color, car: cleanCar(m.car) });
   followHostTrack();
   updateLobby();

@@ -175,6 +175,7 @@ function setPlayingUI(on) { show("bRestart", on && practicing()); show("hud", on
 function startCountdown(ids, rid) {
   clearTimeout(finalLapTimer); clearTimeout(tipsTimer); clearTimeout(turnTimer); clearTimeout(resultsTimer);
   raceId = rid || ""; raceBegan = performance.now(); firstFin = 0; autoLeft = -1; autoPhase = ""; nextTrack = -1; nextWx = ""; voteDismissed = false; pitDismissed = false; lastOnlinePay = null;
+  if (!solo) for (const id of [...others.keys()]) if (!members.some(m => m.id === id) && !others.get(id).bot) others.delete(id);
   if (typeof closeVoteUI === "function") closeVoteUI();
   if (typeof closePitStop === "function") closePitStop();
   if (typeof Prize3 !== "undefined" && $("lbCar3")) Prize3.hide($("lbCar3"));
@@ -199,6 +200,7 @@ function finishRace() {
     paidRaceId = raceId;
     const amt = ONLINE_PAY[Math.min(Math.max(0, pos - 1), ONLINE_PAY.length - 1)] || 300;
     Career.earn(amt);
+    if (typeof Account !== "undefined" && Account.sync) Account.sync();
     lastOnlinePay = { raceId, place: pos, amt };
     flash("FINISH! +" + money(amt), 1800);
   } else {
@@ -212,7 +214,7 @@ function showResults() {
   if (!me.finished || state !== "race") return;      // already driving around, or left
   if (typeof Career !== "undefined" && Career.ev) { if (typeof eventDone === "function") eventDone(); else Career.finish(); return; }
   const r = racers(), pos = r.findIndex(p => p.id === myId), alone = solo && !botLevel;
-  const sig = r.map(p => p.id + p.name + p.time + p.fin).join() + isHost() + isPublic, open = $("results").classList.contains("show");
+  const sig = r.map(p => p.id + p.name + p.time + p.fin).join() + isHost() + isPublic + autoPhase, open = $("results").classList.contains("show");
   if (sig !== resultsSig || !open) {
     resultsSig = sig;
     $("rTitle").textContent = alone ? "Finished!" : pos === 0 ? "You win!" : (pos + 1) + ordinal(pos + 1).toLowerCase() + " place"; $("rTitle").className = pos === 0 && !alone ? "win" : "";
