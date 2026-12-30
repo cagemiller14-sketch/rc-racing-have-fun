@@ -368,7 +368,7 @@ function updateLobby() {
   if ($("lCarName")) $("lCarName").textContent = carById(me.car).name;
   $("lbText").textContent = solo ? "Free drive · " + laps + (laps === 1 ? " lap" : " laps") : isPublic ? publicText() : channel && !online() ? "Reconnecting…" : "Room " + roomCode + " · " + members.length + (members.length === 1 ? " player" : " players") + " · " + laps + (laps === 1 ? " lap" : " laps") + (host ? "" : " · Waiting");
   $("lbTrack").innerHTML = trackSvg(TRACK) + "Race Setup"; $("lbTrack").disabled = false; $("lbTrack").title = "Change track, laps, weather & invite friends";
-  if ($("lbCarBtn")) { $("lbCarBtn").textContent = isPublic && autoPhase === "vote" && autoLeft > 0 ? "Vote Track & Weather (" + autoLeft + "s)" : isPublic && autoPhase === "pit" && autoLeft > 0 ? "Change Car (" + autoLeft + "s)" : "Change Car (" + carById(me.car).name + ")"; $("lbCarBtn").style.display = ""; }
+  if ($("lbCarBtn")) { $("lbCarBtn").textContent = "Change Car (" + carById(me.car).name + ")"; $("lbCarBtn").style.display = isPublic ? "none" : ""; }
   $("lbStart").style.display = host && !isPublic ? "" : "none"; $("lbTrack").style.display = isPublic ? "none" : "";
   if ($("lbInvite")) $("lbInvite").style.display = !solo && !isPublic ? "" : "none";
   if ($("lbInvRow")) $("lbInvRow").style.display = !solo && !isPublic ? "" : "none";

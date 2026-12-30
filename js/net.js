@@ -126,7 +126,7 @@ const num = (v, d = 0) => Number.isFinite(v) ? v : d;
 function markFinished(o, time) {
   const minT = TRACK && TRACK.kind === "drag" ? 1 : 3;
   if (o.fin || !Number.isFinite(time) || time < minT) return;
-  o.fin = true; o.time = time; firstFin = firstFin || performance.now(); showResults();
+  o.fin = true; o.finOrder = ++finSeq; o.time = time; firstFin = firstFin || performance.now(); showResults();
 }
 async function joinRoom(code, pub) {
   if (typeof Career !== "undefined") Career.stop();

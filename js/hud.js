@@ -74,10 +74,11 @@ function lightsOn(n) {                                                 // 3, 2, 
 }
 
 // ---------- HUD ----------
+let finSeq = 0;
 function racers() {
-  const list = [{ id: myId, name: me.name, color: me.color, fin: me.finished, time: me.time, score: progressScore(me.laps, me.idx, me.nextCp) }];
-  for (const [id, o] of others) if (raceIds.includes(id)) list.push({ id, name: o.name, color: o.color, fin: !!o.fin, time: o.time, score: o.prog ?? -1e9 });
-  list.sort((a, b) => (a.fin && b.fin) ? a.time - b.time : a.fin ? -1 : b.fin ? 1 : b.score - a.score);
+  const list = [{ id: myId, name: me.name, color: me.color, fin: me.finished, fo: me.finOrder || 0, time: me.time, score: progressScore(me.laps, me.idx, me.nextCp) }];
+  for (const [id, o] of others) if (raceIds.includes(id)) list.push({ id, name: o.name, color: o.color, fin: !!o.fin, fo: o.finOrder || 0, time: o.time, score: o.prog ?? -1e9 });
+  list.sort((a, b) => (a.fin && b.fin) ? ((a.fo || 999) - (b.fo || 999) || a.time - b.time) : a.fin ? -1 : b.fin ? 1 : b.score - a.score);
   return list;
 }
 let hudAt = 0, towerAt = 0, hudPos = 0, hudLaps = 0, hudLapStart = 0, hudBest = 0, myLaps = [];
@@ -174,13 +175,13 @@ function setPlayingUI(on) { show("bRestart", on && practicing()); show("hud", on
 
 function startCountdown(ids, rid) {
   clearTimeout(finalLapTimer); clearTimeout(tipsTimer); clearTimeout(turnTimer); clearTimeout(resultsTimer);
-  raceId = rid || ""; raceBegan = performance.now(); firstFin = 0; autoLeft = -1; autoPhase = ""; nextTrack = -1; nextWx = ""; voteDismissed = false; pitDismissed = false; lastOnlinePay = null;
+  raceId = rid || ""; raceBegan = performance.now(); firstFin = 0; finSeq = 0; me.finOrder = 0; autoLeft = -1; autoPhase = ""; nextTrack = -1; nextWx = ""; voteDismissed = false; pitDismissed = false; lastOnlinePay = null;
   if (!solo) for (const id of [...others.keys()]) if (!members.some(m => m.id === id) && !others.get(id).bot) others.delete(id);
   if (typeof closeVoteUI === "function") closeVoteUI();
   if (typeof closePitStop === "function") closePitStop();
   if (typeof Prize3 !== "undefined" && $("lbCar3")) Prize3.hide($("lbCar3"));
   raceIds = ids.slice(); const slot = Math.max(0, raceIds.indexOf(myId));
-  for (const id of raceIds) { const o = others.get(id); if (o) { o.fin = false; o.time = 0; o.prog = -1e9; } }
+  for (const id of raceIds) { const o = others.get(id); if (o) { o.fin = false; o.finOrder = 0; o.time = 0; o.prog = -1e9; } }
   raceIds.forEach((id, k) => { const o = others.get(id); if (o && o.bot) initBot(o, k); }); Levels.tune();
   placeCar(slot); camH = me.a; camPos.set(0, 0, 0);
   for (const p of PANELS) show(p, false); show("menu", false); show("lobbyBar", false); $("lobbyBar").classList.remove("open"); if ($("lbDrop")) $("lbDrop").hidden = true; if ($("lbToggle")) $("lbToggle").setAttribute("aria-expanded", "false");
@@ -193,7 +194,7 @@ const ONLINE_PAY = [1500, 1000, 700, 450, 300];
 let paidRaceId = "", lastOnlinePay = null;
 function finishRace() {
   if (me.finished) return;
-  me.finished = true; me.time = (performance.now() - raceStart)/1000; firstFin = firstFin || performance.now();
+  me.finished = true; me.finOrder = ++finSeq; me.time = (performance.now() - raceStart)/1000; firstFin = firstFin || performance.now();
   const pos = racers().findIndex(p => p.id === myId) + 1;
   emit("finish", { pos, of: raceIds.length });
   if (!solo && !(typeof Career !== "undefined" && Career.ev) && raceIds.length >= 2 && raceId && paidRaceId !== raceId && typeof Career !== "undefined") {
@@ -226,7 +227,7 @@ function showResults() {
         rp.hidden = false;
       } else { rp.hidden = true; rp.innerHTML = ""; }
     }
-    $("rTable").innerHTML = r.map((p, i) => `<tr class="${i === 0 && !alone ? "first " : ""}${p.id === myId ? "me" : ""}"><td class="p">${i + 1}</td><td class="n"><i style="background:${esc(p.color)}"></i>${esc(p.name)}</td><td class="t">${p.fin ? fmt(p.time) : "Racing"}</td><td class="g">${p.fin && i > 0 && r[0].fin ? "+" + (p.time - r[0].time).toFixed(1) : ""}</td></tr>`).join("");
+    $("rTable").innerHTML = r.map((p, i) => `<tr class="${i === 0 && !alone ? "first " : ""}${p.id === myId ? "me" : ""}"><td class="p">${i + 1}</td><td class="n"><i style="background:${esc(p.color)}"></i>${esc(p.name)}</td><td class="t">${p.fin ? fmt(p.time) : "Racing"}</td><td class="g">${p.fin && i > 0 && r[0].fin && p.time > r[0].time ? "+" + (p.time - r[0].time).toFixed(1) : ""}</td></tr>`).join("");
     const bl = Math.min(...myLaps); $("rLaps").innerHTML = myLaps.map((t, i) => `<span class="${t === bl ? "best" : ""}">Lap ${i + 1}<b>${fmt(t)}</b></span>`).join("") + (best ? `<span>Your record<b>${fmt(best)}</b></span>` : "");
     const btns = $("rBtns"); btns.innerHTML = "";
     const add = (cls, txt, fn) => { const b = document.createElement("button"); b.className = "btn " + cls; b.textContent = txt; b.onclick = fn; btns.appendChild(b); };
