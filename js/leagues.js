@@ -52,7 +52,7 @@ const Leagues = (() => {
 
   function begin(car, i) {
     const c = CUPS[i], d = data(car), r = seededRandom(car + c.id), drift = SHOP[car].cls === "drift";
-    const pool = seededShuffle(TRACKS.filter(t => t.kind !== "drag" && (t.kind === "drift") === drift), r), names = seededShuffle(LEAGUE_DRIVERS, r).filter(n => n !== me.name), mine = Career.mine(car).color, cols = [...BOT_COLORS, "#1f8fa8", "#f2f2f2", "#e8381f"].filter(x => colorGap(x, mine) > 90);
+    const pool = seededShuffle(TRACKS.filter(t => t.kind !== "drag" && t.kind !== "crawl" && (t.kind === "drift") === drift), r), names = seededShuffle(LEAGUE_DRIVERS, r).filter(n => n !== me.name), mine = Career.mine(car).color, cols = [...BOT_COLORS, "#1f8fa8", "#f2f2f2", "#e8381f"].filter(x => colorGap(x, mine) > 90);
     const rounds = Array.from({ length: c.races }, (_, n) => { const t = pool[(n + i) % pool.length]; let wx = c.wx[n]; if (typeof setWeather !== "function") wx = "clear"; if (t.theme === "snow" && wx === "rain") wx = "snow"; if (wx === "snow" && /desert|beach|airfield|coast/.test(t.theme)) wx = "night"; return { track: t.id, wx }; });
     d.run = { cup: c.id, n: 0, rounds, rivals: names.slice(0, 5).map((name, j) => ({ name, color: cols[j] })), pts: [0, 0, 0, 0, 0, 0], gain: null, over: null }; Career.save();
   }
@@ -155,7 +155,7 @@ const Daily = (() => {
   }
   // the same date gives the same event to everybody, with the first truck and its stock parts
   function eventFor(day) {
-    const r = seededRandom("rc-daily-" + day), types = ["race", "clock", "knock", "jump", "duel"], no = dayNo(day), type = types[((no % 5) + 5) % 5], pool = TRACKS.filter(t => t.kind !== "drift" && t.kind !== "drag"), t = pool[r()*pool.length | 0], names = seededShuffle(LEAGUE_DRIVERS, r);
+    const r = seededRandom("rc-daily-" + day), types = ["race", "clock", "knock", "jump", "duel"], no = dayNo(day), type = types[((no % 5) + 5) % 5], pool = TRACKS.filter(t => !t.kind), t = pool[r()*pool.length | 0], names = seededShuffle(LEAGUE_DRIVERS, r);
     let wx = typeof setWeather === "function" ? ["clear", "clear", "rain", "night"][r()*4 | 0] : "clear"; if (t.theme === "snow" && wx === "rain") wx = "snow";
     const ratio = { race: [1.03, 1.07, 1.11, 1.16], duel: [1.03], knock: [1.04, 1.08, 1.12, 1.17] }[type] || [], cars = seededShuffle(CARS.map(c => c.id).filter(id => (SHOP[id] || {}).cls === "dirt" && !SHOP[id].crate), r);
     return { id: "daily_" + day, name: "Daily challenge", type, track: t.id, wx, laps: type === "knock" ? 4 : type === "clock" ? 2 : 3, car: "sct", cap: 0, ref: 0, prize: 70, rivals: ratio.map((q, i) => ({ name: names[i], color: BOT_COLORS[i], car: cars[i % cars.length], skill: 0.8, ratio: q })),

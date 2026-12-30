@@ -37,10 +37,10 @@ const Friends = (() => {
     if (!v) { el.hidden = true; el.dataset.id = ""; return; }
     if (el.dataset.id === v.id + v.room) return; el.dataset.id = v.id + v.room; el.dataset.f = v.id; el.dataset.room = v.room; $("frPopT").textContent = boardName(v.name) + " wants to race you!"; el.hidden = false; bell(784, 0.05, 0.4, 0.1);
   }
-  async function answer(join) {
+  async function answer(join, watch) {
     const el = $("frPop"), id = el.dataset.f, room = el.dataset.room; said.add(id + room); el.hidden = true; call("rc_fr_do", { p_id: id, p_do: "seen" }).catch(() => {});
     if (!join) return pop();
-    initAudio(); openGarage.shut(); Story.shut(); Crates.close(); Prize3.stop(); if (state !== "menu" || channel) leaveAll(); for (const p of PANELS) show(p, false); show("menu", true); goOnline(room, true);
+    initAudio(); openGarage.shut(); Story.shut(); Crates.close(); Prize3.stop(); if (state !== "menu" || channel) leaveAll(); for (const p of PANELS) show(p, false); show("menu", true); watch ? Watch.go(room, false) : goOnline(room, true);
   }
   async function press(b) {
     const k = b.dataset.do, id = b.dataset.id; if (k === "remove" && sure !== id) { sure = id; say("Press again to remove them."); draw(); setTimeout(() => { if (sure === id) { sure = ""; draw(); } }, 4000); return; }
@@ -76,8 +76,8 @@ const Friends = (() => {
     <h3>Your friends</h3><ul class="frs" id="frList"></ul><p class="hint" id="frSent"></p>
     <div class="acts"><button class="btn hot" id="frDone" type="button">Done</button></div>`);
   addPanel("frInvite", "Invite friends", `<h2>Invite friends</h2><p class="hint">Pick who you want in your room. They see it wherever they are in the game.</p><p class="err" id="fiErr" role="status"></p><ul class="frs" id="fiList"></ul><div class="acts"><button class="btn hot" id="fiBack" type="button">Back to the room</button></div>`);
-  document.body.insertAdjacentHTML("beforeend", '<div id="frPop" role="alert" hidden><b id="frPopT"></b><div><button class="btn sm hot" id="frJoin" type="button">Yes, join</button><button class="btn sm" id="frNo" type="button">Not now</button></div></div>');
-  $("bFriends").onclick = open; $("frDone").onclick = () => show("friends", false); $("bInvite").onclick = invite; $("fiBack").onclick = back; $("frJoin").onclick = () => answer(true); $("frNo").onclick = () => answer(false);
+  document.body.insertAdjacentHTML("beforeend", '<div id="frPop" role="alert" hidden><b id="frPopT"></b><div><button class="btn sm hot" id="frJoin" type="button">Yes, join</button><button class="btn sm" id="frWatch" type="button">Just watch</button><button class="btn sm" id="frNo" type="button">Not now</button></div></div>');
+  $("bFriends").onclick = open; $("frDone").onclick = () => show("friends", false); $("bInvite").onclick = invite; $("fiBack").onclick = back; $("frJoin").onclick = () => answer(true); $("frWatch").onclick = () => answer(true, true); $("frNo").onclick = () => answer(false);
   addEventListener("keydown", e => { if (e.key !== "Escape") return; if (up("frInvite")) { e.stopImmediatePropagation(); back(); } else if (up("friends")) { e.stopImmediatePropagation(); show("friends", false); } }, true);
   $("frForm").onsubmit = e => { e.preventDefault(); if (!$("frAdd").disabled) add(); };
   for (const id of ["friends", "frInvite"]) $(id).addEventListener("click", e => { const b = e.target.closest("button[data-do]"); if (b && !b.disabled) press(b); });

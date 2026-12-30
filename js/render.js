@@ -85,7 +85,9 @@ function render(dt) {
   myMesh.k = 110 + 130*(1 - setup.susp);
   myMesh.accLat = me.air ? 0 : (me.ay || 0); myMesh.accLong = me.air ? 0 : (me.ax || 0);
   myMesh.rollG = -(me.rollG || 0); myMesh.brake = (me.thr || 0) < -0.1 && me.speed > 20 ? 1 : 0;
+  myMesh.live = true; myMesh.phys = Crawl.on && state !== "menu" || Crawl.on && me.cw ? me.cw : null;
   poseCar(myMesh, me.x, me.y, me.z, me.a, me.pitch, me.steer, me.speed || 0, me.air || me.crash > 0, me.gh, dt, me.tumble);
+  if (myMesh.g.visible === Watch.on) myMesh.g.visible = myMesh.blob.visible = !Watch.on;      // whoever watches has no car on the track
   poseGhost(dt);
   for (const [id, o] of others) {
     let m = carMeshes.get(id);
@@ -95,15 +97,16 @@ function render(dt) {
     if (!m || m.gearKey !== gearKeyOf(bg) || m.color !== o.color || m.name !== o.name || m.car !== (o.car || "sct") || m.lookKey !== lk || m.plate !== (o.plate || "") || m.rnum !== (o.rnum || "")) { if (m) m.dispose(); m = makeCar(o.color, o.name, o.car, o.look, o.plate, bg, o.rnum || ""); m.lookKey = lk; m.color = o.color; m.name = o.name; m.car = o.car || "sct"; carMeshes.set(id, m); }
     const n = nearest(o.dx, o.dy, o.idx ?? -1); o.idx = n.i;
     const gh = groundAt(o.dx, o.dy, n.i, n.d);
-    const z = Math.max(gh, o.dz || 0), air = z > gh + 0.12;
+    const z = Crawl.on ? gh : Math.max(gh, o.dz || 0), air = z > gh + 0.12;
     const spd = (o.vx||0)*Math.cos(o.da) + (o.vy||0)*Math.sin(o.da);
     const sNow = sOf(o.dx, o.dy, n.i), slope = n.d <= TW/2 ? (trackH(sNow + 6) - trackH(sNow - 6))/(12*S) : 0;
     o.pitchV = (o.pitchV || 0) + ((air ? (o.dp || 0) : Math.atan(slope*Math.cos(angDiff(o.da, T[n.i].a)))) - (o.pitchV || 0))*Math.min(1, dt*8);
+    m.live = true; m.flip = Crawl.on && Math.abs(o.k || 0) > 0.9 ? o.k : 0;
     poseCar(m, o.dx, o.dy, z, o.da, o.pitchV, o.steer || 0, spd, air, gh, dt, o.k || 0);
     if (!air) { carDust(o.dx, o.dy, gh, o.da, o.vx||0, o.vy||0, 0, n.d <= TW/2, false); trackMarks(o, o.dx, o.dy, o.da, gh, n.d <= TW/2); }
   }
   for (const [id, m] of carMeshes) if (!others.has(id)) { m.dispose(); carMeshes.delete(id); }
-  if (state !== "menu" && !me.air) { carDust(me.x, me.y, me.gh, me.a, me.vx, me.vy, me.lat, !me.off, me.drifting); if (Math.hypot(me.vx, me.vy) > 30 || me.burn > 0) trackMarks(me, me.x, me.y, me.a, me.gh, !me.off); }
+  if (state !== "menu" && !me.air && !Watch.on) { carDust(me.x, me.y, me.gh, me.a, me.vx, me.vy, me.lat, !me.off, me.drifting); if (Math.hypot(me.vx, me.vy) > 30 || me.burn > 0) trackMarks(me, me.x, me.y, me.a, me.gh, !me.off); }
   updateDust(dt);
   // cameras: chase, driver's stand (like a real RC driver watching from the rostrum), bumper
   if (!camInit) { camH = me.a; camInit = true; }
@@ -114,14 +117,15 @@ function render(dt) {
   rush += ((me.boost > 0.02 ? 1 : 0) - rush)*Math.min(1, dt*5);
   let wantFov = (W < H ? 76 : 60) + sp*7 + rush*8;
   const inMenu = state === "menu"; menuT += dt;
-  if (inMenu) {                                 // showroom: slowly circles your car, placed in the free part of the menu. drag to turn it, scroll or pinch to get closer
+  if (Watch.on && !inMenu) { wantFov = Watch.look(dt); camPos.set(0, 0, 0); }
+  else if (inMenu) {                                 // showroom: slowly circles your car, placed in the free part of the menu. drag to turn it, scroll or pinch to get closer
     showroom.idle += dt; if (!orbit.drag && !showroom.drag && showroom.idle > 6) { showroom.t += dt; const k = Math.exp(-dt*0.7); showroom.up *= k; showroom.zoom = 1 + (showroom.zoom - 1)*k; }
     const a = me.a + 0.75 + Math.sin(showroom.t*0.13)*0.75 + showroom.yaw, win = showRect(), d = (win ? 11 : W < H ? 16 : 13)*showroom.zoom, e = Math.max(0.03, Math.min(1.35, 0.19 + Math.sin(showroom.t*0.17)*0.05 + showroom.up)), f = Math.cos(e);
     camera.position.set(tx + Math.cos(a)*d*f, me.z + 0.9 + Math.sin(e)*d, tz + Math.sin(a)*d*f);
     camLook.set(tx, me.z + 0.9, tz); camera.lookAt(camLook); wantFov = 42; camPos.set(0, 0, 0);
     if (win) { wantFov = 2*Math.atan(Math.max(7.4/(win.width*0.86), 5.1/(win.height*0.8))*H/2/11)*180/Math.PI; if (Math.abs(camera.fov - wantFov) > 0.05) { camera.fov = wantFov; camera.updateProjectionMatrix(); } }      // a small window: a wider picture, not a camera further away, so nothing gets in front of the car
   } else if (camMode === 1) {
-    const st = standPos();
+    const st = Crawl.on ? Crawl.spotCam(me.x, me.y) : standPos();      // on the rocks you walk along beside the course
     camera.position.set(st.x, st.y, st.z);
     camLook.set(tx, me.z + 0.8, tz); camera.lookAt(camLook);
     const d = camera.position.distanceTo(camLook);
@@ -138,20 +142,20 @@ function render(dt) {
     // free camera: drag to swing around the car, scroll / pinch to zoom
     if (!orbit.drag && Math.abs(orbit.yaw) > 0.001 && orbit.idle > 2.5) orbit.yaw *= Math.exp(-dt*1.5);   // slowly swings back behind you
     orbit.idle += dt;
-    camD += (11.5 + sp*3.2 - rush*1.2 - camD)*Math.min(1, dt*3);
+    camD += ((Crawl.on ? 10.5 : 11.5) + sp*3.2 - rush*1.2 - camD)*Math.min(1, dt*3);
     const dist = camD*orbit.zoom, ang = camH + orbit.yaw;
     const ca = Math.cos(ang), sa = Math.sin(ang), flat = Math.cos(orbit.pitch), up = Math.sin(orbit.pitch);
     const wantY = (me.air ? Math.max(me.gh, me.z*0.6) : me.z) + 1.2 + dist*up + sp*0.8;
     camY = camPos.lengthSq() === 0 ? wantY : camY + (wantY - camY)*Math.min(1, dt*(me.air ? 2.5 : 6));
     camPos.set(tx - ca*dist*flat, camY, tz - sa*dist*flat);
-    const land = terrainH(camPos.x/S, camPos.z/S) + 1.3; if (camPos.y < land) camPos.y = land;      // never under a hill
+    const land = (Crawl.on ? Crawl.height(camPos.x/S, camPos.z/S) : terrainH(camPos.x/S, camPos.z/S)) + 1.3; if (camPos.y < land) camPos.y = land;      // never under a hill
     camera.position.copy(camPos);
     const lookAhead = 5*Math.max(0, Math.cos(orbit.yaw));
     camLook.set(tx + ch*lookAhead, me.z + 1.4, tz + sh*lookAhead);
     camera.lookAt(camLook);
   }
   if (shake > 0) { if (!isReducedMotion()) { camera.position.x += (Math.random()-.5)*shake; camera.position.y += (Math.random()-.5)*shake; } shake = Math.max(0, shake - dt*1.8); }
-  if (Math.abs(camera.fov - wantFov) > 0.05) { camera.fov += (wantFov - camera.fov)*Math.min(1, dt*(camMode === 1 ? 6 : 3)); camera.updateProjectionMatrix(); }
+  if (Math.abs(camera.fov - wantFov) > 0.05) { camera.fov += (wantFov - camera.fov)*Math.min(1, dt*(Watch.on ? 9 : camMode === 1 ? 6 : 3)); camera.updateProjectionMatrix(); }
   // the sun's shadow box follows the player
   sunL.target.position.set(tx, 0, tz); sunL.position.copy(SUN_DIR).multiplyScalar(140).add(sunL.target.position);
   if (sky) sky.position.copy(camera.position);
@@ -191,7 +195,7 @@ function poseGhost(dt) {
   const g = (j, o) => ghost[j*5 + o];
   const x = g(i,0) + (g(i+1,0) - g(i,0))*f, y = g(i,1) + (g(i+1,1) - g(i,1))*f, z = (g(i,2) + (g(i+1,2) - g(i,2))*f)/10;
   const a = g(i,3)/100 + angDiff(g(i+1,3)/100, g(i,3)/100)*f, p = (g(i,4) + (g(i+1,4) - g(i,4))*f)/100;
-  poseCar(ghostMesh, x, y, z, a, p, 0, 400, false, z, dt, 0);
+  ghostMesh.live = true; poseCar(ghostMesh, x, y, z, a, p, 0, 400, false, z, dt, 0);
 }
 // ---------- camera modes ----------
 let camMode = 0;
@@ -228,7 +232,7 @@ const showroom = { yaw: 0, up: 0, zoom: 1, t: 0, idle: 99, drag: false,         
   const off = e => { if (sw && e.pointerId === sw.id) { sw = null; showroom.drag = false; } }; addEventListener("pointerup", off); addEventListener("pointercancel", off);
 })();
 const CAM_NAMES = ["CHASE CAM", "DRIVER STAND", "BUMPER CAM"];
-function cycleCam() { camMode = (camMode + 1) % 3; if (state !== "menu") flash(CAM_NAMES[camMode], 700); }
+function cycleCam() { if (Watch.on) return Watch.next(); camMode = (camMode + 1) % 3; if (state !== "menu") flash(CAM_NAMES[camMode], 700); }
 function standPos() {
   // a raised driver stand beside the start straight, like at a real RC track
   const t = T[(N - 30) % N], d = TW/2 + 120;

@@ -34,6 +34,7 @@ const LOOK = {
   dragpark: { a: 0xc8d684, b: 0xe6d890, dirt: 0x8f9096, r1: 0x8a7b62, r2: 0x77684f, r3: 0x9a8a6c, wear: [97, 108], gs: 15, ds: 17, haze: 0.0010, max: 0.88, pipe: [0xd9d6cc, 0xd8261c, 0xf4f1e8] },
   neon:    { a: 0x9a98a8, b: 0x86849a, dirt: 0x9c9cae, r1: 0x77736c, r2: 0x8d8880, r3: 0x5b5752, wear: [97, 106], gs: 22, ds: 17, haze: 0.0010, max: 0.78, pipe: [0x3a3c46, 0xff2f9a, 0x24c8f2] },
   coast:   { a: 0xffeccb, b: 0xf6d9a6, dirt: 0xe4e2de, r1: 0xa88a62, r2: 0xd6bd92, r3: 0x7c6244, wear: [97, 106], gs: 17, ds: 17, haze: 0.0010, max: 0.84, pipe: [0xe4dfd2, 0x14a3b4, 0xf6f3ea] },
+  crag:    { a: 0xcfc4ac, b: 0xa79d80, dirt: 0xd8cbb8, r1: 0x8f867a, r2: 0xb3a898, r3: 0x8a6a4e, wear: [112, 190], gs: 13, ds: 9, haze: 0.0012, max: 0.86, pipe: [0xcfcdc6, 0xd8261c, 0xf4f1e8] },
   city:    { a: 0xa9a59c, b: 0xc0b29c, dirt: 0xf0c8a0, r1: 0x77736c, r2: 0x8d8880, r3: 0x5b5752, wear: [112, 205], gs: 13, ds: 13, haze: 0.0011, max: 0.80, pipe: [0xf2b41a, 0x17181b, 0xf2b41a] },
 };
 const WGLSL = `
@@ -140,6 +141,10 @@ const MAT_TERRAIN = { fDecl: `vec3 gTn; float gWet;`, color: `
     { float moss = smoothstep(.50, .66, n1.b*.6 + n2.r*.4); g = mix(g*1.05, vec3(.075, .105, .022)*(.5 + texture2D(uN, p*.11).g), moss*.6);
       vec4 w1 = texture2D(uN, p*.019), w2 = texture2D(uN, p*.0047 + .3); vec3 fc = mix(vec3(.040, .072, .020), mix(vec3(.30, .085, .014), vec3(.34, .19, .025), smoothstep(.45, .6, w1.b)), smoothstep(.44, .56, w2.g + (w1.r - .5)*.5)); fc *= .45 + 1.25*texture2D(uN, p*.062).g; g = mix(g, fc, smoothstep(55., 110., out_)*.95); }
   #endif
+  #ifdef K_CRAG
+    { float moss = smoothstep(.50, .66, n1.b*.6 + n2.r*.4); g = mix(g, vec3(.12, .13, .055)*(.5 + texture2D(uN, p*.11).g), moss*.45);      // pine woods on the mountains, bare granite where it is steep
+      vec4 w1 = texture2D(uN, p*.019), w2 = texture2D(uN, p*.0047 + .3); vec3 fc = mix(vec3(.030, .055, .022), vec3(.055, .085, .030), smoothstep(.40, .62, w1.b)); fc *= .45 + 1.25*texture2D(uN, p*.062).g; g = mix(g, fc, smoothstep(25., 80., out_)*smoothstep(.34, .50, w2.g + (w1.r - .5)*.5)*.95); }
+  #endif
   #ifdef K_AIRFIELD
     { g *= 1.25; float dry = smoothstep(.45, .62, n1.b*.6 + n2.g*.4); g = mix(g, vec3(.30, .235, .095)*(.6 + .8*texture2D(uN, p*.12).r), dry*.62);
       float ap = smoothstep(3., 1., p.x + (n2.g - .5)*1.5)*smoothstep(-96., -94., p.x)*smoothstep(-40., -38., p.y)*smoothstep(uBox.y + 40., uBox.y + 38., p.y); vec2 sf = fract(p/13.); float jo = smoothstep(.03, .010, min(min(sf.x, 1. - sf.x), min(sf.y, 1. - sf.y)));
@@ -162,6 +167,8 @@ const MAT_TERRAIN = { fDecl: `vec3 gTn; float gWet;`, color: `
     float rk = smoothstep(.17, .30, slope + (n2.g - .5)*.1)*smoothstep(1.5, 6., vWP.y);
   #elif defined(K_SNOW)
     float rk = smoothstep(.16, .30, slope + (n2.g - .5)*.22 + (n1.b - .5)*.1)*smoothstep(4., 16., vWP.y);
+  #elif defined(K_CRAG)
+    float rk = smoothstep(.14, .30, slope + (n2.g - .5)*.22 + (n1.b - .5)*.12);
   #else
     float rk = smoothstep(.22, .36, slope + (n2.g - .5)*.1)*.6*smoothstep(20., 45., out_);
   #endif
@@ -483,7 +490,7 @@ function buildLand() {
   const X = axis(w), Z = axis(h), nx = X.length, nz = Z.length, pos = new Float32Array(nx*nz*3), idx = new Uint32Array((nx-1)*(nz-1)*6); let q = 0;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const x = X[i], z = Z[j], k = (j*nx + i)*3, d = trackDist(x/S, z/S), inside = x > -9 && z > -9 && x < w + 9 && z < h + 9;
-    pos[k] = x; pos[k+1] = terrainH(x/S, z/S) - (inside ? 0.6*(1 - sstep(60, 106, d)) : 0); pos[k+2] = z;
+    pos[k] = x; pos[k+1] = terrainH(x/S, z/S) - (inside ? 0.6*(1 - sstep(60, 106, d)) : 0) - (Crawl.on && x > -7 && z > -7 && x < w + 7 && z < h + 7 ? 14 : 0); pos[k+2] = z;
     if (i && j) { const a = (j-1)*nx + i - 1; idx.set([a, a + nx, a + 1, a + 1, a + nx, a + nx + 1], q); q += 6; }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals();
@@ -883,18 +890,18 @@ function buildWorld(def) {
   sunL.color.set(th.sun[0]); sunL.intensity = th.sun[1]; SUN_DIR.set(...th.sunDir).normalize();
   renderer.toneMappingExposure = th.exposure;
   // shared uniforms for this track; free the photo textures of the last one
-  const T2 = n => "assets/tex/" + n + "_diff.webp", N2 = n => "assets/tex/" + n + "_nor.webp", want = new Set([T2(ph.ground) + "c", N2(ph.ground) + "n", T2(ph.track) + "c", N2(ph.track) + "n", T2("rock") + "c", "assets/sky/" + ph.sky + ".webpc"]);
+  const T2 = n => "assets/tex/" + n + "_diff.webp", N2 = n => "assets/tex/" + n + "_nor.webp", gnm = ph.groundN || ph.ground, want = new Set([T2(ph.ground) + "c", N2(gnm) + "n", T2(ph.track) + "c", N2(ph.track) + "n", T2("rock") + "c", "assets/sky/" + ph.sky + ".webpc"]);
   for (const [k, p] of photoCache) if (/^assets\/(tex|sky)\//.test(k) && !want.has(k)) { photoCache.delete(k); p.then(t => t && t.dispose()); }
   const set = (u, f, c, fb) => { WU[u].value = fb; const w = world; loadPhoto(f, c).then(t => { if (t && world === w) WU[u].value = t; }); };
-  set("uG", T2(ph.ground), true, WT_GREY); set("uD", T2(ph.track), true, WT_GREY); set("uR", T2("rock"), true, WT_GREY); if (!LOW) { set("uGn", N2(ph.ground), false, WT_FLATN); set("uDn", N2(ph.track), false, WT_FLATN); }
+  set("uG", T2(ph.ground), true, WT_GREY); set("uD", T2(ph.track), true, WT_GREY); set("uR", T2("rock"), true, WT_GREY); if (!LOW) { set("uGn", N2(gnm), false, WT_FLATN); set("uDn", N2(ph.track), false, WT_FLATN); }
   WU.uDist.value = DG.tex; WU.uDG.value.set(DG.pad, DG.w*DG.cell, DG.h*DG.cell, DG.cell/2); WU.uBox.value.set(WORLD.w*S, WORLD.h*S); WU.uLen.value = LEN;
   WU.uTA.value.set(lk.a); WU.uTB.value.set(lk.b); WU.uDT.value.set(lk.dirt); WU.uR1.value.set(lk.r1); WU.uR2.value.set(lk.r2); WU.uR3.value.set(lk.r3); WU.uWear.value.set(...lk.wear); WU.uScale.value.set(lk.gs, lk.ds); WU.uHazeK.value = lk.haze; WU.uHazeMax.value = lk.max; WU.uP1.value.set(lk.pipe[0]); WU.uP2.value.set(lk.pipe[1]); WU.uP3.value.set(lk.pipe[2]);
   buildSky(def, th);
   K = { matte: new Kit(), wood: new Kit(), metal: new Kit(), sign: new Kit(), cloth: new Kit(), glow: new Kit(), glass: new Kit(), rock: new Kit(), cont: new Kit(), blink: new Kit() };
-  const st = signsTex(); buildSurface(buildLand()); findCorners();
-  buildGantry(); buildDriverStand();
+  const st = signsTex(); if (Crawl.on) { buildLand(); Crawl.build(); } else buildSurface(buildLand()); findCorners();
+  buildGantry(); if (!Crawl.on) buildDriverStand();
   if (PLACES[def.theme]) { PLACES[def.theme].props(); rnd = 4242 + trackNo(def); } else if (def.theme === "farm") buildFarmProps(); else if (def.theme === "desert") buildDesertProps(); else if (def.theme === "snow") buildSnowProps(); else buildStadium();
-  buildSigns(); buildChevrons(); buildTrackside(); buildMarshals(); buildFlags(); buildPeopleAndPits(); buildFence();
+  if (!Crawl.on) { buildSigns(); buildChevrons(); buildTrackside(); buildMarshals(); buildFlags(); } buildPeopleAndPits(); buildFence();
   // merge the kits
   K.matte.mesh(wMat("matte", { vertexColors: true, roughness: 0.82, metalness: 0 }, { color: GRIME }));
   K.wood.mesh(wMat("wood", { vertexColors: true, map: woodTex(), roughness: 0.86, metalness: 0, side: THREE.DoubleSide }, { color: GRIME }));

@@ -127,6 +127,7 @@ const STILL = { vx:0, vy:0, vz:0, steer:0, si:0, thr:0, ax:0, ay:0, yr:0, speed:
 function placeCar(slot) {
   const g = gridSpot(slot);
   Object.assign(me, STILL, { x:g.x, y:g.y, z:0, a:g.a, idx:g.i, goodI:g.i, nextCp:1, laps:0, finished:false, time:0, gh:0, lastGh:0 });
+  me.cw = null; if (Crawl.on) Crawl.settle(me);
   ghostRec = []; ghostRecT = 0;
 }
 
@@ -431,6 +432,7 @@ function physics(c, keys, dt, locked) {
   const inp = readInput(keys), pro = assist === "pro", dk = typeof Drift !== "undefined" && Drift.on(c), hb = dk && Drift.input(inp), gas = !locked && inp.gas > 0, brk = !locked && inp.brk > 0;
   const n = nearest(c.x, c.y, c.idx); c.idx = n.i;
   c.off = n.d > TW/2 - 6 || n.dist > TW; if (!c.off && !c.air) c.goodI = n.i;
+  if (Crawl.on && carById(c.car || me.car).crawl) { Crawl.step(c, inp, dt, locked, n); return; }      // rock crawlers on the rocks: springs, axles and grip of every wheel (js/crawl.js)
   const [fwd, lat] = dk && Drift.step(c, inp, dt, locked, n, hb) || (pro ? simStep(c, inp, dt, locked) : arcadeStep(c, inp, dt, locked, n));          // drift cars have their own slide (js/drift.js), everything else is unchanged
   const fx = Math.cos(c.a), fy = Math.sin(c.a);
   c.vx = fwd*fx - lat*fy; c.vy = fwd*fy + lat*fx;
@@ -532,10 +534,10 @@ function landed(c, impact, angErr) {
   else if (clean && c.airT > 0.35) { if (racing) flash(c.airT > 0.8 ? "BIG AIR – CLEAN!" : "CLEAN LANDING", 700); }
   else if (impact > 16 && assist === "pro") { c.vx *= 0.9; c.vy *= 0.9; }
 }
-function resetToTrack(c) {
+function resetToTrack(c) { if (Watch.on) return;
   const g = c.goodI >= 0 && c.goodI < N ? c.goodI : nearest(c.x, c.y, -1).i, i = (g - 3 + N) % N, t = T[i], h = trackH(Ls[i]);
   Object.assign(c, STILL, { x: t.x, y: t.y, a: t.a, z: h, gh: h, lastGh: h, idx: i });
-  c.mx = null; if (c === me) emit("reset");
+  c.mx = null; if (Crawl.on && carById(me.car).crawl) Crawl.reset(c); if (c === me) emit("reset");
 }
 function collideOthers(dt = 1/60) {
   const pro = assist === "pro", step = Math.min(1, dt * 60);

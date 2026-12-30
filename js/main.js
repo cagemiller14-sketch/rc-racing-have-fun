@@ -26,7 +26,7 @@ applyCarPhysics();
 best = recordOf(); ghost = ghostData();
 renderTrackPickers();
 $("bCam").onclick = cycleCam;
-$("tReset").addEventListener("pointerdown", e => { e.preventDefault(); if (state !== "menu" && state !== "countdown") resetToTrack(me); });
+$("tReset").addEventListener("pointerdown", e => { e.preventDefault(); if (state !== "menu" && state !== "countdown" && !Watch.on) resetToTrack(me); });
 placeCar(0);
 if (/[?&]debug/.test(location.search) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__rc = { me, key, setTrack, get FEAT() { return FEAT; }, get T() { return T; }, get N() { return N; }, get track() { return TRACK.id; }, others, get LEN() { return LEN; } };
 let last = performance.now();
@@ -51,19 +51,21 @@ function frame(now) {
     if (left !== lastCount && left > 0 && left <= 3) { lastCount = left; flash(String(left), 700); emit("count", left); beep(440); }
     if (now >= goAt) { state = "race"; raceStart = lapStart = goAt; flash("GO!", 700); emit("go"); beep(880, .35); }
   }
-  Career.quickTick();
+  Career.quickTick(); Crawl.tick();
   const playing = state !== "menu";
   const tag = document.activeElement && document.activeElement.tagName;
   const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
   const locked = state === "countdown" || state === "menu" || typing || panelOpen || popOpen;
   const nSub = Math.max(4, Math.min(16, Math.ceil(dt/0.0021)));
-  for (let i = 0; i < nSub; i++) physics(me, key, dt/nSub, locked);
-  recordGhost(dt);
-  if (others.size) collideOthers(dt);
-  lapLogic();
+  if (!Watch.on) {
+    for (let i = 0; i < nSub; i++) physics(me, key, dt/nSub, locked);
+    recordGhost(dt);
+    if (others.size) collideOthers(dt);
+    lapLogic();
+  }
   updateBots(dt);
   smoothOthers(dt, now);
-  if (playing) netTick(now);
+  if (playing) netTick(now); Watch.tick(dt, now);
   if (state === "race" || state === "countdown") hud();
   updateAudio(dt);
   render(dt);

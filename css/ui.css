@@ -381,3 +381,11 @@ body.touch #topbtns #bRestart { width:auto; padding:0 11px; font-size:16px; } bo
 .dot, .res .n i, .sw { box-shadow:inset 0 0 0 1px rgba(255,255,255,.32); }
 .sw.on { box-shadow:inset 0 0 0 4px var(--ink), inset 0 0 0 5px rgba(255,255,255,.32); }
 @media (max-height:500px) and (orientation:landscape) { .spec .stats { min-width:140px; } }
+
+/* watching a race (js/watch.js) */
+.join #bJoin { border-radius:0; padding:0 9px; } .join #bWatch { border-left:1px solid #0006; padding:0 8px; } .join input { min-width:52px; }
+#watchBar { position:fixed; z-index:30; left:50%; bottom:calc(14px + var(--sb, 0px)); transform:translateX(-50%); display:flex; align-items:center; gap:16px; max-width:calc(100vw - 24px); padding:9px 12px; background:var(--ink); border-left:4px solid var(--hot); border-radius:4px; pointer-events:auto; } #watchBar[hidden] { display:none; }
+#watchBar b { display:block; font-size:18px; line-height:1.15; white-space:nowrap; } #watchBar small { font-size:14px; opacity:.8; } #watchBar ol { display:flex; gap:4px 14px; flex-wrap:wrap; margin:0; padding:0; list-style:none; font-size:16px; } #watchBar li { display:flex; align-items:center; gap:6px; white-space:nowrap; } #watchBar li i { width:10px; height:10px; border-radius:50%; } .wbB { display:flex; gap:6px; } .wbB .btn { white-space:nowrap; }
+body.watching :is(#speedo,#lobbyBar,#tReset,#tB,#hud,#bRestart) { display:none !important; } .players li.wt { opacity:.75; } .players li.wt .dot { background:#8b9097; }
+@media (max-width:900px) { #watchBar { top:calc(58px + var(--st, 0px)); bottom:auto; gap:8px; padding:6px 8px; } #watchBar ol { display:none; } #watchBar b { font-size:15px; } #watchBar small { font-size:12px; } .wbB .btn { padding:0 9px; font-size:14px; min-height:38px; } }
+@media (max-width:620px) { #watchBar { flex-wrap:wrap; justify-content:center; } }

@@ -42,7 +42,7 @@ const CARS = [
   { id: "copper", tier: 3, kind: "drift", name: "Copper", emoji: "💪", desc: "Heavy muscle car with side pipes", wrF: 0.64, wrR: 0.7, twF: 0.5, twR: 0.76, trF: "slick", trR: "slick", lp: 1, wx: [1.86, -1.6], wz: [1.14, 1.08], shockH: 0.38, visSteer: 0.7, drop: 0.1, labelY: 3.4, phys: { mu: 0.98, muOff: 0.6, drive: 1840, vMax: 815, I: 200, h: 3.7 } },
   { id: "wedge", tier: 3, kind: "drift", name: "Retro Wedge", emoji: "📐", desc: "Razor-sharp 80s wedge supercar", wrF: 0.54, wrR: 0.62, twF: 0.46, twR: 0.72, trF: "slick", trR: "slick", lp: 1, wx: [1.7, -1.52], wz: [1.14, 1.12], shockH: 0.22, shockZ: 0.42, visSteer: 0.72, drop: 0.11, labelY: 3.2, phys: { mu: 1.0, muOff: 0.58, drive: 1830, vMax: 840, I: 182, h: 3.1 } },
   { id: "fang", tier: 3, name: "Nitro Fang", emoji: "", desc: "Fire-breathing drag racer. Only in the Elite Crate", wrF: 0.46, wrR: 0.94, twF: 0.34, twR: 1.02, trF: "road", trR: "slick", wx: [2.35, -1.62], wz: [1.0, 1.1], shockH: 0.2, shockZ: 0.42, visSteer: 0.7, drop: 0.06, labelY: 3.4, phys: { mu: 1.105, muOff: 0.54, drive: 1945, vMax: 882, I: 208, h: 3.4 } },
-  { id: "rboss", tier: 2, name: "Rock Boss", emoji: "", desc: "Rock crawler that climbs over anything. Only in the Pro Crate", wrF: 0.92, wrR: 0.92, twF: 0.78, twR: 0.78, wx: [1.8, -1.7], wz: [1.22, 1.22], shockH: 0.38, visSteer: 0.7, drop: 0, labelY: 4.2, phys: { mu: 1.1, muOff: 0.95, drive: 1760, vMax: 800, I: 205, h: 4.4 } },
+  { id: "rboss", tier: 2, name: "Rock Boss", emoji: "", desc: "Rock crawler that climbs over anything. Only in the Pro Crate", wrF: 0.92, wrR: 0.92, twF: 0.78, twR: 0.78, wx: [1.8, -1.7], wz: [1.22, 1.22], shockH: 0.38, visSteer: 0.7, drop: 0, labelY: 4.6, crawl: { top: 86, belly: 0.86, lift: 0.34 }, phys: { mu: 1.1, muOff: 0.95, drive: 1760, vMax: 800, I: 205, h: 4.4 } },
   { id: "phantom", tier: 2, name: "Phantom X", emoji: "", desc: "One of the fastest cars on roads, slow on dirt. Only in the Legend Crate", wrF: 0.6, wrR: 0.68, twF: 0.54, twR: 0.8, trF: "road", trR: "road", lp: 1, wx: [1.8, -1.6], wz: [1.16, 1.12], shockH: 0.12, shockZ: 0.74, slots: { servo: [1.1, 0.44, 0], brakes: [0.85, 0.48, 0.22] }, visSteer: 0.6, drop: 0.13, labelY: 3.2, phys: { mu: 1.135, muOff: 0.57, drive: 1955, vMax: 888, I: 184, h: 3.1 } },
   { id: "dbug", tier: 2, name: "Dust Bug", emoji: "", desc: "Little and nimble, engine out the back. Only in the Street Crate", wrF: 0.66, wrR: 0.88, twF: 0.44, twR: 0.8, trF: "dirt", trR: "dirt", wx: [1.72, -1.4], wz: [1.16, 1.2], shockH: 0.42, visSteer: 0.6, drop: 0, labelY: 4.2, phys: { mu: 1.06, muOff: 0.86, drive: 1600, vMax: 790, I: 182, h: 4.1 } },
   { id: "tcat", tier: 2, name: "Trail Cat", emoji: "", desc: "Long springs that soak up jumps", wrF: 0.8, wrR: 0.84, twF: 0.6, twR: 0.66, trF: "dirt", trR: "dirt", wx: [1.75, -1.65], wz: [1.26, 1.26], shockH: 0.42, visSteer: 0.6, drop: 0, labelY: 4.2, phys: { mu: 1.07, muOff: 0.9, drive: 1660, vMax: 800, I: 185, h: 4.5 } },
@@ -55,7 +55,7 @@ const CARS = [
   { id: "safari911", buy: 1, name: "Safari 119 Turbo", emoji: "🏁", desc: "VIP lifted heritage Safari rally coupe with quad hood pods & roof spare", fixedColor: true, wrF: 0.86, wrR: 0.88, twF: 0.60, twR: 0.64, trF: "dirt", trR: "dirt", wx: [1.68, -1.54], wz: [1.26, 1.28], shockH: 0.42, visSteer: 0.62, drop: 0, labelY: 4.1, phys: { mu: 1.135, muOff: 0.94, drive: 1865, vMax: 850, I: 176, h: 3.8 } },
   { id: "g63", buy: 1, name: "K63 6×6 Raid", emoji: "🚙", desc: "VIP 6-wheel armored matte-black & bronze desert monster with bull bar & LED rack", fixedColor: true, wrF: 0.88, wrR: 0.88, twF: 0.62, twR: 0.62, trF: "dirt", trR: "dirt", wx: [1.92, -1.48], six: -3.34, wz: [1.34, 1.34], shockH: 0.50, visSteer: 0.56, drop: 0, labelY: 4.5, phys: { mu: 1.13, muOff: 0.98, drive: 1890, vMax: 855, I: 196, h: 4.5 } },
   { id: "broncor", buy: 1, name: "Bronto R Desert", emoji: "🏜️", desc: "VIP widebody desert race SUV with halo LEDs, roof bar & rear spare rack", fixedColor: true, wrF: 0.90, wrR: 0.92, twF: 0.64, twR: 0.66, trF: "dirt", trR: "dirt", wx: [1.74, -1.62], wz: [1.34, 1.36], shockH: 0.54, visSteer: 0.60, drop: 0, labelY: 4.3, phys: { mu: 1.14, muOff: 0.97, drive: 1880, vMax: 855, I: 182, h: 4.2 } },
-  { id: "rubicon", buy: 1, name: "Rubble V8 Trail", emoji: "🐊", desc: "VIP lifted open-top toxic-lime V8 4×4 crawler with slotted grille, winch bumper, roll cage & upright spare", fixedColor: true, wrF: 0.94, wrR: 0.94, twF: 0.66, twR: 0.66, trF: "dirt", trR: "dirt", wx: [1.76, -1.78], wz: [1.36, 1.36], shockH: 0.56, visSteer: 0.62, drop: 0, labelY: 4.3, phys: { mu: 1.14, muOff: 0.99, drive: 1885, vMax: 852, I: 184, h: 4.3 } },
+  { id: "rubicon", buy: 1, name: "Rubble V8 Trail", emoji: "🐊", desc: "VIP lifted open-top toxic-lime V8 4×4 crawler with slotted grille, winch bumper, roll cage & upright spare", fixedColor: true, wrF: 0.94, wrR: 0.94, twF: 0.66, twR: 0.66, trF: "dirt", trR: "dirt", wx: [1.76, -1.78], wz: [1.36, 1.36], shockH: 0.56, visSteer: 0.66, drop: 0, labelY: 4.7, crawl: { top: 94, belly: 0.88, lift: 0.34, top0: 0.92 }, phys: { mu: 1.14, muOff: 0.99, drive: 1885, vMax: 852, I: 184, h: 4.3 } },
   { id: "viper", buy: 1, name: "Anaconda V10 Drift", emoji: "🐍", desc: "VIP satin-crimson & carbon V10 pro-drift supercar with side-exit pipes & towering wing", fixedColor: true, kind: "drift", wrF: 0.58, wrR: 0.65, twF: 0.52, twR: 0.76, trF: "slick", trR: "slick", lp: 1, wx: [1.92, -1.56], wz: [1.14, 1.16], shockH: 0.18, shockZ: 0.62, visSteer: 0.74, drop: 0.12, labelY: 3.2, phys: { mu: 1.03, muOff: 0.58, drive: 1960, vMax: 875, I: 178, h: 3.1 } },
   { id: "hellcat", buy: 1, name: "Wildcat Widebody Drift", emoji: "😈", desc: "VIP toxic-purple & satin-black supercharged widebody drift monster with blower & quad halos", fixedColor: true, kind: "drift", wrF: 0.62, wrR: 0.68, twF: 0.52, twR: 0.78, trF: "slick", trR: "slick", lp: 1, wx: [1.82, -1.56], wz: [1.16, 1.16], shockH: 0.24, shockZ: 0.56, visSteer: 0.74, drop: 0.12, labelY: 3.4, phys: { mu: 1.02, muOff: 0.58, drive: 1975, vMax: 872, I: 186, h: 3.3 } },
 ];
@@ -386,6 +386,14 @@ const CarKit = (() => {
     S0.add(cyl([0, -0.5, 0], [0, 0.02, 0], 0.028*b, 6), { c: 0xe6eaee, k: "chrome" }); S0.add(cyl([0, -0.44, 0], [0, -0.38, 0], 0.125*b, 12), { c: 0x1b1c1f });
     const tn = 6, sg = D === 2 ? 9 : 6, p = []; for (let i = 0; i <= tn*sg; i++) { const a = i/sg*Math.PI*2; p.push(V(Math.cos(a)*0.118*b, lerp(-0.37, 0.27, i/(tn*sg)), Math.sin(a)*0.118*b)); }
     S0.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), tn*sg, 0.021*b, D === 2 ? 4 : 3), { c: spc, k: "gloss" }); return S0.geo(); }
+  // solid axle of a rock crawler: tube, gearbox in the middle, knuckles at the ends. It turns as one piece, so when one wheel climbs the other one drops
+  function axleGeo(s, D) { const S0 = new Soup(), h = s.wz[0] - s.twF*0.40, sg = D ? 12 : 6, m = 0x24262a;
+    S0.add(cyl([0, 0, -h], [0, 0, h], 0.125, sg), { c: m, k: "satin" });
+    S0.add(new THREE.SphereGeometry(0.30, sg, D ? 9 : 5), { m: T(0, 0, 0.16), c: m, k: "satin" });
+    if (D) { S0.add(cyl([-0.31, 0, 0.16], [-0.20, 0, 0.16], 0.20, 12), { c: ANO[s.id], k: "ano" }); S0.add(cyl([0.17, 0, 0.16], [0.36, 0, 0.16], 0.10, 8), { c: 0x9aa1a8, k: "steel" });
+      for (const q of [-1, 1]) { S0.add(cbox(0.30, 0.46, 0.17, 0.05), { m: T(0, 0, q*(h - 0.04)), c: ANO[s.id], k: "ano" }); S0.add(cbox(0.42, 0.12, 0.20, 0.03), { m: T(0, 0.17, q*(h - 0.36)), c: 0x8f979f, k: "alu" }); S0.add(cyl([0, 0.24, q*(h - 0.04)], [0, 0.29, q*(h - 0.04)], 0.055, 6), { c: 0xcfd4d9, k: "steel" }); }
+      if (D === 2) for (let i = 0; i < 6; i++) { const a = i/6*6.283; S0.add(cyl([-0.33, Math.cos(a)*0.15, 0.16 + Math.sin(a)*0.15], [-0.30, Math.cos(a)*0.15, 0.16 + Math.sin(a)*0.15], 0.024, 6), { c: 0xdfe3e8, k: "steel" }); } }
+    return S0.geo(); }
   function rodGeo() { const S0 = new Soup(); S0.add(cyl([0, -0.5, 0], [0, 0.5, 0], 0.03, 6), { c: 0xcdd3d9, k: "steel" }); for (const y of [-0.45, 0.45]) S0.add(cyl([0, y - 0.05, 0], [0, y + 0.05, 0], 0.055, 6), { c: 0x1b1c1f }); return S0.geo(); }
 
   // ---------- the first six cars ----------
@@ -2372,7 +2380,7 @@ const CarKit = (() => {
     const nW = s.six != null ? 6 : 4;
     const wmA = im(wg(true), same ? nW : 2), wmB = same ? wmA : im(wg(false), nW - 2);
     const tread = gear && (gTire !== "dirt" || gLv > 0) ? im(treadGeo(gTire, gLv), nW, false) : null;
-    const arms = im(ag(), nW, D > 0), shocks = im(kg(), nW, D === 2), rods = D ? im(memo("rod", rodGeo), D === 2 ? (nW === 6 ? 14 : 10) : nW, false) : null;
+    const arms = im(ag(), nW, D > 0), shocks = im(kg(), nW, D === 2), axles = s.crawl ? im(memo("axle" + s.id + D, () => axleGeo(s, D)), 2, D > 0) : null, rods = D ? im(memo("rod", rodGeo), D === 2 ? (nW === 6 ? 14 : 10) : nW, false) : null;
     const wbOff = look.kit === 19 ? 0.18 : 0;
     const wList = [[0, 1, 1], [0, -1, 1], [1, 1, 0], [1, -1, 0]]; if (s.six != null) wList.push([2, 1, 0], [2, -1, 0]);
     const wheels = wList.map(([e, sg, front], i) => ({ front, sg, x: e === 2 ? s.six : s.wx[e], z: (s.wz[e === 2 ? 1 : e] + wbOff)*sg, wr: front ? s.wrF : s.wrR, tw: front ? s.twF : s.twR, mesh: front ? wmA : wmB, i: same ? i : (front ? i : i - 2) }));
@@ -2402,8 +2410,8 @@ const CarKit = (() => {
     let far = false; const lod = d => { const f = d > (far ? 0.9 : 1)*(Q === 2 ? 48 : 24); if (f === far || D === 0 || label == null) return; far = f; const e = f ? 0 : D, k = model(s, e, look); M1.geometry = k.paint; M2.geometry = k.trim; M3.geometry = k.tail; wmA.geometry = wg(true, e); if (!same) wmB.geometry = wg(false, e); arms.geometry = ag(e); shocks.geometry = kg(e); if (rods) rods.visible = !f; };
     if (label != null && D > 0) { model(s, 0, look); wg(true, 0); wg(false, 0); ag(0); kg(0); }
     return { plate, rnum: customNum, gearKey, lift: gear && gear.springs ? springLift(s.id, gear.springs) : 0, tread, g, lod, lm, body, blob, glowPool, glowTubeMat, glowKind: look.glow, wheels, cy: md.cy, rearSteer: s.rearSteer || 0, shockH: s.shockH ?? 0.95, spin: 0, sus: 0, susV: 0, pitchA: 0, roll: 0, lastZ: null, lastVz: 0, lastAir: false, lastSpeed: 0,
-      spec: s, arms, shocks, rods, ant, tailMat, blobL: [len + 2.9, s.wz[0]*2 + 1.6], ax: 0, az: 0, avx: 0, avz: 0, brk: 0, rough: 0,
-      dispose() { if (dead) return; dead = true; scene.remove(g); scene.remove(blob); blob.material.dispose(); if (glowPool) glowPool.material.dispose(); if (glowTubeMat) glowTubeMat.dispose(); if (glowTubeGeo) glowTubeGeo.dispose(); liv.dispose(); paint.dispose(); if (eMat) { eTex.dispose(); eMat.dispose(); } if (pMat) { pTex.dispose(); pMat.dispose(); pGeo.dispose(); } tailMat.dispose(); if (lt) { lt.dispose(); lm.dispose(); } for (const m of [wmA, wmB, tread, arms, shocks, rods]) if (m) m.dispose(); } };
+      spec: s, arms, shocks, rods, axles, ant, tailMat, blobL: [len + 2.9, s.wz[0]*2 + 1.6], ax: 0, az: 0, avx: 0, avz: 0, brk: 0, rough: 0,
+      dispose() { if (dead) return; dead = true; scene.remove(g); scene.remove(blob); blob.material.dispose(); if (glowPool) glowPool.material.dispose(); if (glowTubeMat) glowTubeMat.dispose(); if (glowTubeGeo) glowTubeGeo.dispose(); liv.dispose(); paint.dispose(); if (eMat) { eTex.dispose(); eMat.dispose(); } if (pMat) { pTex.dispose(); pMat.dispose(); pGeo.dispose(); } tailMat.dispose(); if (lt) { lt.dispose(); lm.dispose(); } for (const m of [wmA, wmB, tread, arms, shocks, rods, axles]) if (m) m.dispose(); } };
   }
   // the paint of one side as a picture, W by H. x, y: where the point under the front wheel goes, k: pixels per unit
   function sidePaint(id, color, look, W, H, x, y, k) {
@@ -2436,10 +2444,11 @@ function poseCar(m, x, y, z, a, pitch, steer, speed, air, gh, dt, tumble) {
   m.g.position.set(x*S, z + Math.abs(Math.sin(tb))*1.1, y*S);
   m.lod(camera.position.distanceTo(m.g.position));
   m.g.rotation.set(tb + (m.rollG || 0), -a, pitch + Math.sin(tb*0.5)*0.3);
+  const rig = s.crawl && !tb ? Crawl.rig(m, x, y, z, a, pitch, air, dt) : null; if (rig) { m.g.position.y = rig.z; m.g.rotation.set(-rig.q, -a, rig.p); if (Crawl.on) { m.sus = m.susV = 0; } }
   // a full shell may only sink until it would touch the tyres
   let by = m.sus < 0 ? m.sus*0.62 : m.sus, ro = m.roll + Math.sin(t*23 + x*0.1)*0.006*buzz, pa = m.pitchA + Math.sin(t*31 + y*0.1)*0.004*buzz;
   if (s.drop) { ro = Math.max(-0.075, Math.min(0.075, ro)); pa = Math.max(-0.05, Math.min(0.05, pa)); by = Math.max(by, -s.drop + Math.abs(ro)*s.wz[0]*0.9 + Math.abs(pa)*s.wx[0]*0.8); }
-  m.body.position.y = by + (m.lift || 0) + Math.sin(t*35 + x)*0.012*buzz;
+  m.body.position.y = by + (m.lift || 0) + (s.crawl ? s.crawl.lift : 0) + Math.sin(t*35 + x)*0.012*buzz;
   m.body.rotation.set(ro, 0, pa); m.body.updateMatrix();
   // antenna: a light spring that lags behind the car
   m.avx += (-m.ax*150 - m.avx*5 - accL*0.02 + (Math.random() - .5)*60*buzz)*dt; m.avz += (-m.az*150 - m.avz*5 + (m.accLat || 0)*0.02 + (Math.random() - .5)*60*buzz)*dt;
@@ -2451,7 +2460,7 @@ function poseCar(m, x, y, z, a, pitch, steer, speed, air, gh, dt, tumble) {
   const wrM = m.wheels[2].wr; m.spin = (m.spin - (air ? speed*0.6 : speed)*S/wrM*dt) % (Math.PI*2000);
   const vis = s.visSteer || 0.48; let ri = 0;
   const stretch = (im, i, from, to, w) => { P.s.copy(from).sub(to); const l = P.s.length() || 1e-3; P.q.setFromUnitVectors(P.up, P.s.divideScalar(l)); P.c.copy(from).add(to).multiplyScalar(0.5); im.setMatrixAt(i, P.m.compose(P.c, P.q, P.s.set(w, l, w))); };
-  m.wheels.forEach((w, i) => {
+  if (rig) crawlerLegs(m, rig, steer, stretch, vis, wrM); else m.wheels.forEach((w, i) => {
     const wr = w.wr, st = w.front ? -steer*vis : steer*vis*(m.rearSteer || 0), spin = m.spin*wrM/wr;
     P.q.setFromAxisAngle(P.up, st + (w.sg < 0 ? Math.PI : 0)); P.q2.setFromAxisAngle(P.z, spin*w.sg); P.q.multiply(P.q2);
     w.mesh.setMatrixAt(w.i, P.m.compose(P.a.set(w.x, wr, w.z), P.q, P.s.set(1, 1, 1))); w.st = st;
@@ -2464,11 +2473,30 @@ function poseCar(m, x, y, z, a, pitch, steer, speed, air, gh, dt, tumble) {
       if (m.rods.count > 4) { const uY = s.lp ? wr*1.05 : wrM*1.3, hY = s.lp ? wr*1.04 : wr*1.28; P.a.set(w.x - dir*0.12, uY, w.sg*0.24).applyMatrix4(m.body.matrix); P.b.set(w.x - dir*0.06, hY, w.sg*(hub - 0.02)); stretch(m.rods, ri++, P.a, P.b, 0.8);
         if (w.front) { P.a.set(w.x - 0.3 - steer*0, wr*0.98, w.sg*0.2 + steer*0.1).applyMatrix4(m.body.matrix); P.b.set(w.x - 0.24*Math.cos(st), wr*1.02, w.sg*hub + Math.sin(st)*0.24); stretch(m.rods, ri++, P.a, P.b, 0.8); } } }
   });
-  for (const q of [m.wheels[0].mesh, m.wheels[2].mesh, m.tread, m.arms, m.shocks, m.rods]) if (q) q.instanceMatrix.needsUpdate = true;
+  for (const q of [m.wheels[0].mesh, m.wheels[2].mesh, m.tread, m.arms, m.shocks, m.rods, m.axles]) if (q) q.instanceMatrix.needsUpdate = true;
   // soft contact shadow on the ground, fades with height
   const hgt = Math.max(0, z - gh), k = 1 + hgt*0.12;
   m.blob.position.set(x*S, gh + 0.1, y*S); m.blob.rotation.set(-Math.PI/2, 0, -a);
   m.blob.material.opacity = Math.max(0, 0.9 - hgt*0.25); m.blob.scale.set(m.blobL[0]*k, m.blobL[1]*k, 1);
   if (m.glowPool) { m.glowPool.material.opacity = Math.max(0, 0.88 - hgt*0.32); if (m.glowKind === 9) { const h0 = (t*0.22) % 1; m.glowPool.material.color.setHSL(h0, 1, 0.56); if (m.glowTubeMat) m.glowTubeMat.color.setHSL(h0, 1, 0.58); } }
+}
+// a rock crawler: every axle is one stiff piece that goes up and down and twists. The body hangs on four long springs, links keep the axles in place
+function crawlerLegs(m, R, steer, stretch, vis, wrM) {
+  const P = poseTmp, s = m.spec; let ri = 0; const cl = s.crawl;
+  for (let e = 0; e < 2; e++) if (m.axles) { const w = m.wheels[e*2]; P.q.setFromAxisAngle(P.x || (P.x = new THREE.Vector3(1, 0, 0)), -R.ax[e].f); if (e) P.q.multiply(P.q2.setFromAxisAngle(P.up, Math.PI)); m.axles.setMatrixAt(e, P.m.compose(P.a.set(w.x, w.wr + R.ax[e].u, 0), P.q, P.s.set(1, 1, 1))); }
+  m.wheels.forEach((w, i) => {
+    const A = R.ax[w.front ? 0 : 1], wr = w.wr, sf = Math.sin(A.f), cf = Math.cos(A.f), st = w.front ? -steer*vis : 0, cy = wr + A.u, on = (x, up, z, v) => v.set(w.x + x, cy + z*sf + up*cf, z*cf - up*sf), dir = w.front ? -1 : 1;      // on: a place on the axle
+    P.q.setFromAxisAngle(P.x || (P.x = new THREE.Vector3(1, 0, 0)), -A.f); P.q.multiply(P.q2.setFromAxisAngle(P.up, st + (w.sg < 0 ? Math.PI : 0))); P.q.multiply(P.q2.setFromAxisAngle(P.z, m.spin*wrM/wr*w.sg));
+    on(0, 0, w.z, P.a); w.mesh.setMatrixAt(w.i, P.m.compose(P.a, P.q, P.s.set(1, 1, 1))); w.st = st; w.py = P.a.y;
+    if (m.tread) m.tread.setMatrixAt(i, P.m.compose(P.a, P.q, P.s.set(wr, wr, w.tw)));
+    const hub = Math.abs(w.z) - w.tw*0.5;
+    // lower link: from the axle to the middle of the chassis
+    P.a.set(w.x*0.14, m.cy - 0.02, w.sg*0.34).applyMatrix4(m.body.matrix); on(dir*0.12, -0.05, w.sg*(hub - 0.12), P.b); stretch(m.arms, i, P.a, P.b, 0.62);
+    // long coil-over: stands on the axle, leans to the middle
+    P.a.set(w.x + dir*0.34, s.wrR + (cl.top0 || 1.12), w.sg*(s.shockZ ?? hub - 0.26)).applyMatrix4(m.body.matrix); on(dir*0.16, 0.12, w.sg*(hub - 0.08), P.b); stretch(m.shocks, i, P.a, P.b, 0.92);
+    if (m.rods) { P.a.set(w.x*0.24, m.cy + 0.34, w.sg*0.30).applyMatrix4(m.body.matrix); on(dir*0.05, 0.28, w.sg*0.16, P.b); stretch(m.rods, ri++, P.a, P.b, 1.25);
+      if (m.rods.count > 4) { if (w.sg > 0) { P.a.set(w.x*0.08, m.cy + 0.10, 0.16).applyMatrix4(m.body.matrix); on(dir*0.34, 0, w.front ? 0.16 : -0.16, P.b); stretch(m.rods, ri++, P.a, P.b, 2.1); } else { P.a.set(w.x + dir*0.24, m.cy + 0.30, 0.34).applyMatrix4(m.body.matrix); on(dir*0.18, 0.12, -hub*0.72, P.b); stretch(m.rods, ri++, P.a, P.b, 1.1); }
+        if (w.front) { on(0.30, 0.02, w.sg*(hub - 0.05) + Math.sin(st)*0.1, P.a); on(0.30, 0.02, Math.sin(st)*0.1, P.b); stretch(m.rods, ri++, P.a, P.b, 1.1); } } }
+  });
 }
 function cl1(v) { return Math.max(-1, Math.min(1, v)); }

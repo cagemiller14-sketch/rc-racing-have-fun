@@ -115,7 +115,7 @@ $("mParts").onclick = e => {
 // the first cars are free for everyone; the cooler ones (tier 2 and 3, or buy: 1) show up here once they are bought in the career
 const carOpen = c => !(c.tier > 1 || c.buy) || (typeof Career !== "undefined" && Career.has(c.id));
 function renderCarPicker() {
-  if (typeof Career !== "undefined" && !Career.ev && !carOpen(carById(me.car))) { me.car = "sct"; applyCarPhysics(); recolorMine(); }
+  if (typeof Career !== "undefined" && !Career.ev && !Crawl.loan && !carOpen(carById(me.car))) { me.car = "sct"; applyCarPhysics(); recolorMine(); }
   if (typeof Career !== "undefined" && !Career.ev && Career.has(me.car)) {
     const m = Career.mine(me.car), nextLook = { ...m.look };
     if (JSON.stringify(me.look || null) !== JSON.stringify(nextLook) || me.color !== m.color) { me.look = nextLook; me.color = m.color; recolorMine(); }      // a car you own always wears its garage colors
@@ -180,9 +180,9 @@ COLORS.forEach((c, i) => {
   sw.appendChild(d);
 });
 renderCarPicker();
-const trackKind = t => t.kind === "drag" ? "Drag race" : t.kind === "drift" ? "Drift" : t.theme === "snow" ? "Snow race" : THEMES[t.theme].paved ? "Street race" : "Dirt race";      // what it says under each track name
+const trackKind = t => t.kind === "crawl" ? "Rock crawl" : t.kind === "drag" ? "Drag race" : t.kind === "drift" ? "Drift" : t.theme === "snow" ? "Snow race" : THEMES[t.theme].paved ? "Street race" : "Dirt race";      // what it says under each track name
 const LAP_OPTS = [1, 2, 3, 5, 7, 10];
-function activeLaps() { return !isPublic && roomLaps > 0 ? roomLaps : TRACK.kind === "drag" ? 1 : THEMES[TRACK.theme].paved && !TRACK.kind ? 5 : 3; }
+function activeLaps() { return Crawl.on ? (!isPublic && roomLaps > 0 ? Math.min(roomLaps, 3) : 1) : !isPublic && roomLaps > 0 ? roomLaps : TRACK.kind === "drag" || Crawl.on ? 1 : THEMES[TRACK.theme].paved && !TRACK.kind ? 5 : 3; }
 function pickLaps(n) {
   if (channel && !solo && (!isHost() || isPublic)) return;
   roomLaps = LAP_OPTS.includes(n) ? n : 3;
@@ -206,7 +206,7 @@ function renderLapPickers() {
   if ($("lbLapNote")) $("lbLapNote").textContent = canPick ? "Laps" : "Laps (the host picks)";
 }
 let lbTab = "room", lbTrackCat = "all", lbCarCat = "all";
-const trackCat = t => t.kind === "drag" ? "drag" : t.kind === "drift" ? "drift" : THEMES[t.theme].paved ? "street" : "dirt";
+const trackCat = t => t.kind === "crawl" ? "crawl" : t.kind === "drag" ? "drag" : t.kind === "drift" ? "drift" : THEMES[t.theme].paved ? "street" : "dirt";
 function setLbTab(tab) {
   lbTab = isPublic || tab === "car" ? "car" : "room";
   if ($("lbPaneRoom")) $("lbPaneRoom").hidden = lbTab !== "room";
@@ -364,9 +364,9 @@ function renderTrackPickers() {
 function updateLobby() {
   const host = isHost(), laps = activeLaps();
   $("lCode").textContent = roomCode; if ($("lbCode")) $("lbCode").textContent = roomCode; renderTrackPickers(); renderLapPickers();
-  $("lPlayers").innerHTML = members.map((m, i) => `<li class="${m.id === myId ? "me" : ""}"><span class="dot" style="background:${esc(m.color)}"></span>${esc(m.name)}<span class="pcar">${esc(carById(m.car || "sct").name)}</span>${i === 0 ? '<span class="tag">Host</span>' : ""}</li>`).join("");
+  $("lPlayers").innerHTML = members.map((m, i) => `<li class="${m.id === myId ? "me" : ""}"><span class="dot" style="background:${esc(m.color)}"></span>${esc(m.name)}<span class="pcar">${esc(carById(m.car || "sct").name)}</span>${i === 0 ? '<span class="tag">Host</span>' : ""}</li>`).join("") + Watch.names().map(n => `<li class="wt"><span class="dot"></span>${esc(n)}<span class="pcar">Watching</span></li>`).join("");
   if ($("lCarName")) $("lCarName").textContent = carById(me.car).name;
-  $("lbText").textContent = solo ? "Free drive · " + laps + (laps === 1 ? " lap" : " laps") : isPublic ? publicText() : channel && !online() ? "Reconnecting…" : "Room " + roomCode + " · " + members.length + (members.length === 1 ? " player" : " players") + " · " + laps + (laps === 1 ? " lap" : " laps") + (host ? "" : " · Waiting");
+  $("lbText").textContent = solo ? "Free drive · " + laps + (laps === 1 ? " lap" : " laps") : isPublic ? publicText() : channel && !online() ? "Reconnecting…" : "Room " + roomCode + " · " + members.length + (members.length === 1 ? " player" : " players") + (Watch.count() ? " · " + Watch.count() + " watching" : "") + " · " + laps + (laps === 1 ? " lap" : " laps") + (host ? "" : " · Waiting");
   $("lbTrack").innerHTML = trackSvg(TRACK) + "Race Setup"; $("lbTrack").disabled = false; $("lbTrack").title = "Change track, laps, weather & invite friends";
   if ($("lbCarBtn")) { $("lbCarBtn").textContent = "Change Car (" + carById(me.car).name + ")"; $("lbCarBtn").style.display = isPublic ? "none" : ""; }
   $("lbStart").style.display = host && !isPublic ? "" : "none"; $("lbTrack").style.display = isPublic ? "none" : "";
@@ -524,9 +524,9 @@ function updatePitStop(forceOpen = false) {
   if (!forceOpen && pitDismissed) return;
   if (resOpen) show("results", false);
   const el = pitEl(), tkIdx = TRACKS[nextTrack] ? nextTrack : curTrack, tr = TRACKS[tkIdx] || TRACK;
-  const cat = trackCat(tr), rec = cat === "street" || cat === "drag" ? "super" : cat;
+  const cat = trackCat(tr), rec = cat === "crawl" ? "dirt" : cat === "street" || cat === "drag" ? "super" : cat;
   const wxN = { clear: "Clear", rain: "Rain", snow: "Snow", night: "Night" }[nextWx || WX] || "Clear";
-  const tip = cat === "dirt" ? "Dirt track — pick a Dirt car or Dirt tires!" : cat === "drift" ? "Drift track — pick a Drift car!" : cat === "drag" ? "Drag strip — pick your fastest straight-line car!" : "Paved street — pick a Road car or Hypercar!";
+  const tip = cat === "crawl" ? "Rock crawl — only for Rock Boss and Rubble V8 Trail. Don't have one? You borrow a Rock Boss!" : cat === "dirt" ? "Dirt track — pick a Dirt car or Dirt tires!" : cat === "drift" ? "Drift track — pick a Drift car!" : cat === "drag" ? "Drag strip — pick your fastest straight-line car!" : "Paved street — pick a Road car or Hypercar!";
   if (pitTrackSeen !== tkIdx) {
     pitTrackSeen = tkIdx;
     lbCarCat = rec;
@@ -535,7 +535,7 @@ function updatePitStop(forceOpen = false) {
     $("pitTrackName").textContent = tr.name;
     $("pitTrackKind").textContent = trackKind(tr);
     $("pitTrackWx").textContent = wxN;
-    const lps = tr.kind === "drag" ? 1 : (nextLaps > 0 ? nextLaps : (THEMES[tr.theme].paved && !tr.kind ? 5 : 3));
+    const lps = tr.kind === "drag" ? 1 : (nextLaps > 0 ? nextLaps : tr.kind === "crawl" ? 1 : (THEMES[tr.theme].paved && !tr.kind ? 5 : 3));
     if ($("pitTrackLaps")) $("pitTrackLaps").textContent = lps + (lps === 1 ? " Lap" : " Laps");
     $("pitTrackTip").textContent = tip;
   }
@@ -613,7 +613,7 @@ function readName() {
   if (!n) { $("menuErr").textContent = "Type your name first."; $("name").focus(); return null; }
   lsSet("rc_name", n); me.name = n; $("menuErr").textContent = ""; return n;
 }
-function lockMenu(on) { for (const id of ["bGo", "bPublic", "bCreate", "bJoin", "bSolo", "bBots", "bDrag", "bCareer", "bAccount", "bFriends", "name", "joinCode"]) { const el = $(id); if (el) el.disabled = on; } $("menuErr").classList.toggle("busy", on); }
+function lockMenu(on) { for (const id of ["bGo", "bPublic", "bCreate", "bJoin", "bWatch", "bSolo", "bBots", "bDrag", "bCareer", "bAccount", "bFriends", "name", "joinCode"]) { const el = $(id); if (el) el.disabled = on; } $("menuErr").classList.toggle("busy", on); }
 async function goOnline(code, typed) {
   if (!readName()) return;
   lockMenu(true); $("menuErr").textContent = "Connecting…";

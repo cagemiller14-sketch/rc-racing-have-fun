@@ -42,14 +42,14 @@ const newCode = () => {
   }
   return "RACE";
 };
-function isHost() { if (solo) return true; return members.length ? members[0].id === myId : true; }
+function isHost() { if (solo) return true; if (Watch.on) return false; return members.length ? members[0].id === myId : true; }
 function send(event, payload) { if (!solo && online()) channel.send({ type: "broadcast", event, payload: { id: myId, ...payload } }); }
 
 const PUBLIC_MAX = 5, VOTE_WX = ["clear", "rain", "snow", "night"], VOTE_LAPS = [2, 3, 5, 7];
 let isPublic = false, raceId = "", raceBegan = 0, firstFin = 0, autoLeft = -1, autoPhase = "", nextTrack = -1, nextWx = "", nextLaps = 0, voteTracks = [], voteMap = new Map(), voteCountsT = {}, voteCountsW = {}, voteCountsL = {}, myVoteT = -1, myVoteW = "", myVoteL = 0, voteDismissed = false, pitDismissed = false, typedCode = false;
 function pickVoteTracks() {
-  const byCat = { dirt: [], street: [], drift: [], drag: [] };
-  TRACKS.forEach((t, i) => { if (i !== curTrack) { const c = t.kind === "drag" ? "drag" : t.kind === "drift" ? "drift" : THEMES[t.theme].paved ? "street" : "dirt"; byCat[c].push(i); } });
+  const byCat = { dirt: [], street: [], drift: [], drag: [], crawl: [] };
+  TRACKS.forEach((t, i) => { if (i !== curTrack) { const c = t.kind === "crawl" ? "crawl" : t.kind === "drag" ? "drag" : t.kind === "drift" ? "drift" : THEMES[t.theme].paved ? "street" : "dirt"; byCat[c].push(i); } });
   const pick1 = a => a.length ? a[(Math.random()*a.length) | 0] : -1, out = [];
   for (const c of ["dirt", "street", "drift"]) { const x = pick1(byCat[c]); if (x >= 0 && !out.includes(x)) out.push(x); }
   const pool = TRACKS.map((_, i) => i).filter(i => i !== curTrack && !out.includes(i));
@@ -136,7 +136,7 @@ function markFinished(o, time) {
   if (o.fin || !Number.isFinite(time) || time < minT || time > 3600) return;
   o.fin = true; o.finOrder = ++finSeq; o.time = time; firstFin = firstFin || performance.now(); showResults();
 }
-async function joinRoom(code, pub) {
+async function joinRoom(code, pub, watch) {      // watch: only look, take no seat (js/watch.js)
   if (typeof Career !== "undefined") Career.stop();
   if (!window.supabase) throw new Error("Couldn't load the online part. Check your internet and refresh.");
   getSb();
@@ -148,10 +148,12 @@ async function joinRoom(code, pub) {
     if (p.joinedAt > 0 && (seen.has(p.id) || seen.size < MAX_PLAYERS*2)) { seen.set(p.id, { id: p.id, name: cleanName(p.name), color: cleanColor(p.color), car: cleanCar(p.car), joinedAt: p.joinedAt, track: p.track, wx: wxClean(p.wx), laps: Number.isInteger(p.laps) && p.laps >= 0 && p.laps <= 10 ? p.laps : 0, at: performance.now() }); refreshMembers(); }
     if (p.ask && joinedAt) hello(false);
   });
+  on("wt", p => Watch.hear(p)); on("wbye", p => Watch.bye(p.id));
   on("bye", p => { seen.delete(p.id); refreshMembers(); });
   on("st", p => {
     const o = others.get(p.id), s = seen.get(p.id); if (s) s.at = performance.now();
-    if (!o) { if (joinedAt && performance.now() - lastAsk > 1000) hello(true); return; }     // we missed them checking in: ask again
+    if (Watch.on && p.ph && typeof p.r === "string" && p.r && p.r !== raceId) Watch.started({ r: p.r.slice(0, 12) });
+    if (!o) { if ((joinedAt || Watch.on) && performance.now() - lastAsk > 1000) hello(true); return; }     // we missed them checking in: ask again
     if (![p.x, p.y, p.a].every(Number.isFinite)) return;
     Object.assign(o, { name: cleanName(p.n), color: cleanColor(p.c), car: cleanCar(p.cr), plate: p.pl ? cleanPlate(p.pl) : "", rnum: p.rn ? cleanNum(p.rn) : "", ph: p.ph || 0, t: performance.now(), look: null, gear: null }); const wear = p.w === o.wearRaw ? o.wear : readWear(p.w); o.wearRaw = p.w; o.wear = wear; if (wear) o.gear = wear.gear;
     const c1 = Math.max(0, Math.min(COLORS.length, p.c1 | 0)), c2 = Math.max(0, Math.min(COLORS.length, p.c2 | 0));
@@ -167,7 +169,7 @@ async function joinRoom(code, pub) {
     clearReady();
     if (TRACKS[p.track]) wxTrack(p.track, p.wx);
     if (Number.isInteger(p.laps) && p.laps >= 0 && p.laps <= 10) roomLaps = p.laps;
-    if (p.ids.includes(myId)) startCountdown(p.ids, p.r);
+    if (Watch.on) Watch.started(p); else if (p.ids.includes(myId)) startCountdown(p.ids, p.r);
   });
   on("propose", p => {
     if (isPublic || !Array.isArray(p.ids) || !members[0] || p.id !== members[0].id || !p.pid) return;
@@ -216,7 +218,7 @@ async function joinRoom(code, pub) {
   await new Promise((resolve, reject) => {
     const to = setTimeout(() => reject(new Error("Couldn't connect. Try again.")), 10000);
     ch.subscribe(status => {
-      if (status === "SUBSCRIBED") { clearTimeout(to); if (joinedAt) { for (const s of seen.values()) s.at = performance.now(); hello(true); } resolve(); }     // joinedAt set = we reconnected
+      if (status === "SUBSCRIBED") { clearTimeout(to); if (joinedAt || Watch.on) { for (const s of seen.values()) s.at = performance.now(); hello(true); } resolve(); }     // joinedAt set = we reconnected
       else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") { clearTimeout(to); reject(new Error("Couldn't connect. Try again.")); }
       else if (status === "CLOSED" && ch !== channel) { clearTimeout(to); reject(new Error("")); }          // left while connecting
       if (ch === channel && joinedAt) updateLobby();
@@ -226,6 +228,11 @@ async function joinRoom(code, pub) {
   hello(true);
   await new Promise(r => setTimeout(r, 1000));
   if (ch !== channel) throw new Error("");
+  if (watch) {
+    if (!members.length) { await new Promise(r => setTimeout(r, 1600)); if (ch !== channel) throw new Error(""); }
+    if (!members.length) throw new Error("Nobody is in that room. Check the code.");
+    if (Watch.count() >= Watch.MAX) throw new Error("Too many people are watching that room."); Watch.begin(); return;
+  }
   if (members.length >= roomMax()) throw new Error("That room is full.");
   joinedAt = Math.max(Date.now(), ...members.map(m => m.joinedAt + 1));
   hello(true); refreshMembers();
@@ -270,6 +277,7 @@ function followHostTrack() {
   wxTrack(host.track, host.wx); placeCar(Math.max(0, members.findIndex(m => m.id === myId)) % MAX_PLAYERS); camPos.set(0, 0, 0);
 }
 function leaveRoom() {
+  Watch.left();
   if (readyReq && isHost() && channel && joinedAt) send("rcancel", { pid: readyReq.pid });
   if (channel) { if (joinedAt) send("bye", {}); const c = channel; channel = null; sb.removeChannel(c); }
   seen.clear(); memberSig = "";
@@ -334,6 +342,7 @@ async function goPublic() {
   finally { matching = false; lockMenu(false); }
 }
 function setAuto(s, p = null) {
+  if (Watch.on) return;      // watchers don't vote and have no pit stop
   const prevPhase = autoPhase;
   autoLeft = s;
   if (s >= 0 && p) {
@@ -365,7 +374,7 @@ function setAuto(s, p = null) {
   if (typeof updatePitStop === "function") updatePitStop();
 }
 async function publicTick() {
-  if (!isPublic || !channel || matching || state === "menu") return;
+  if (!isPublic || !channel || matching || state === "menu" || Watch.on) return;
   const now = performance.now();
   if (members.length > 1 && now - lastInput > 240000) { leaveAll(); $("menuErr").textContent = "You left the room because you were away."; return; }
   if (!online()) { updateLobby(); return; }
@@ -442,7 +451,7 @@ async function publicTick() {
   }
 }
 setInterval(publicTick, 1000);
-setInterval(() => { if (channel && !solo && joinedAt) { hello(false); refreshMembers(); if (!online()) updateLobby(); } }, 2000);
+setInterval(() => { if (channel && !solo && Watch.on) refreshMembers(); if (channel && !solo && joinedAt) { hello(false); refreshMembers(); if (!online()) updateLobby(); } }, 2000);
 addEventListener("pagehide", () => { if (joinedAt) send("bye", {}); });
 addEventListener("pageshow", e => { if (e.persisted && joinedAt) hello(true); });
 function myMeta() { return { id: myId, name: me.name, color: me.color, car: me.car, joinedAt, track: curTrack, wx: WX, laps: isPublic ? 0 : roomLaps }; }
@@ -506,7 +515,7 @@ function startReadyClock() {
 function drawReady() {
   const el = readyEl();
   if (!readyReq) { el.hidden = true; return; }
-  const tr = TRACKS[readyReq.track] || TRACK, lps = readyReq.laps > 0 ? readyReq.laps : (tr.kind === "drag" ? 1 : THEMES[tr.theme].paved && !tr.kind ? 5 : 3);
+  const tr = TRACKS[readyReq.track] || TRACK, lps = readyReq.laps > 0 ? readyReq.laps : (tr.kind === "drag" || tr.kind === "crawl" ? 1 : THEMES[tr.theme].paved && !tr.kind ? 5 : 3);
   const wxN = { clear: "Clear", rain: "Rain", snow: "Snow", night: "Night" }[readyReq.wx || WX] || "Clear";
   const left = Math.max(0, Math.ceil((readyReq.endsAt - Date.now())/1000));
   $("rpSub").textContent = tr.name + " · " + lps + (lps === 1 ? " lap" : " laps") + " · " + wxN + " · " + left + "s left";
@@ -557,10 +566,10 @@ $("lbStart").onclick = hostStart;
 
 let lastSend = 0, lastSent = "";
 function netTick(now) {
-  if (!channel || solo || members.length < 2) return;
+  if (!channel || solo || Watch.on || members.length + Watch.count() < 2) return;
   const gap = now - lastSend;
   if (gap < (members.length <= 3 ? 66 : members.length <= 5 ? 100 : 140)) return;      // slower in big rooms so the server keeps up
-  const lk = me.look || {}, p = { n: me.name, c: me.color, c2: lk.trim || undefined, c1: lk.main || undefined, cr: me.car, tk: curTrack, r: raceId, ph: myPhase(), ft: me.finished ? me.time : 0, x: Math.round(me.x), y: Math.round(me.y), z: +me.z.toFixed(2), vz: +me.vz.toFixed(1), p: +me.pitch.toFixed(2), a: +me.a.toFixed(3), vx: Math.round(me.vx), vy: Math.round(me.vy), s: +me.steer.toFixed(2), k: +(me.tumble || 0).toFixed(2), l: me.laps, pr: progressScore(me.laps, me.idx, me.nextCp) };
+  const lk = me.look || {}, p = { n: me.name, c: me.color, c2: lk.trim || undefined, c1: lk.main || undefined, cr: me.car, tk: curTrack, r: raceId, ph: myPhase(), ft: me.finished ? me.time : 0, x: Math.round(me.x), y: Math.round(me.y), z: +me.z.toFixed(2), vz: +me.vz.toFixed(1), p: +me.pitch.toFixed(2), a: +me.a.toFixed(3), vx: Math.round(me.vx), vy: Math.round(me.vy), s: +me.steer.toFixed(2), k: +(me.cw && me.cw.over > 0 ? me.cw.q : me.tumble || 0).toFixed(2), l: me.laps, pr: progressScore(me.laps, me.idx, me.nextCp) };
   p.w = wearText(); const pl = myPlate(); if (pl) p.pl = pl; const rn = myNum(); if (rn) p.rn = rn;
   const js = JSON.stringify(p);
   if (js === lastSent && gap < 1000) return;                                            // parked: once a second is enough

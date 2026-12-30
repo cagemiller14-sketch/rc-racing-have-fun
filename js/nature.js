@@ -227,39 +227,41 @@ const natFew = (list, q1, q0) => { const k = Q === 2 ? 1 : Q === 1 ? q1 : q0; re
 
 // ---------- rocks ----------
 const natRockGeo = new Map();
-function natRockLoad(set) {
-  if (!natRockGeo.has(set)) natRockGeo.set(set, fetch(NAT_DIR + "r_" + set + ".bin").then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => NAT_ROCKS[set].map(k => {
-    const [off, nv, ni] = k.lod[Q === 2 ? 0 : 1], g = new THREE.BufferGeometry(), p = new Int16Array(b, off, nv*3), pos = new Float32Array(nv*3);
+function natRockLoad(set, lod = Q === 2 ? 0 : 1) {      // lod: 0 all the detail, 1 a lighter model
+  const key = set + lod;
+  if (!natRockGeo.has(key)) natRockGeo.set(key, fetch(NAT_DIR + "r_" + set + ".bin").then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => NAT_ROCKS[set].map(k => {
+    const [off, nv, ni] = k.lod[lod], g = new THREE.BufferGeometry(), p = new Int16Array(b, off, nv*3), pos = new Float32Array(nv*3);
     for (let i = 0; i < pos.length; i++) pos[i] = p[i]/20000;
     const n = new Int8Array(b, off + nv*10 + ni*2, nv*3), nor = new Float32Array(nv*3); for (let i = 0; i < nor.length; i++) nor[i] = n[i]/127;
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.BufferAttribute(new Uint16Array(b, off + nv*6, nv*2), 2, true));
     g.setAttribute("normal", new THREE.BufferAttribute(nor, 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, off + nv*10, ni), 1));
     g.userData.shared = true;
     return g;
-  })).catch(() => { natRockGeo.delete(set); return null; }));
-  return natRockGeo.get(set);
+  })).catch(() => { natRockGeo.delete(key); return null; }));
+  return natRockGeo.get(key);
 }
 // list: {x, y, k (model 0-3), s (width in units), yaw, sink}
-function natRocks(set, list, tint, snowy) {
+function natRocks(set, list, tint, snowy, o = {}) {      // o.small: only the light model and no shadow. o.swap: a list to put the groups in, their owner picks the model by distance
   const c = natTex("r_" + set, true, true), n = LOW ? null : natTex("r_" + set + "_n", false, true), gen = natGen;
   c.tex.userData.shared = true; if (n) n.tex.userData.shared = true;
-  for (const r of list) if (r.s > 1.8) treeCols.push({ x: r.x, y: r.y, r: r.s*0.4/S });
-  natBlobs(list.filter(r => r.s > 1.8).map(r => ({ x: r.x, y: r.y, w: r.s*1.7 })));
+  for (const r of list) if (r.s > 1.8 && r.solid !== false) treeCols.push({ x: r.x, y: r.y, r: r.s*0.4/S });
+  natBlobs(list.filter(r => r.s > 1.8 && r.yy == null).map(r => ({ x: r.x, y: r.y, w: r.s*1.7 })));
   const mat = LOW ? new THREE.MeshLambertMaterial({ map: c.tex, color: tint }) : new THREE.MeshStandardMaterial({ map: c.tex, normalMap: n.tex, color: tint, roughness: 0.92, metalness: 0, envMapIntensity: 0.7 });
   snowy = snowy || WX === "snow"; if (WX === "rain" || WX === "night") { mat.onBeforeCompile = s => wxNat(s, "rock"); mat.customProgramCacheKey = () => "natRock" + WX; }
   if (snowy) {
     mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n{ float up = inverseTransformDirection(normal, viewMatrix).y; float sn = smoothstep(0.32, 0.62, up + (diffuseColor.g - 0.15)*0.8); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.87, 0.94), sn); }"); wxNat(s, "rock"); };
     mat.customProgramCacheKey = () => "natRockSnow" + (WX === "clear" ? "" : WX);
   }
-  Promise.all([natRockLoad(set), c.p, n ? n.p : true]).then(([geos, cok, nok]) => {
+  Promise.all([natRockLoad(set, o.small ? 1 : undefined), c.p, n ? n.p : true, o.swap ? natRockLoad(set, 1) : null]).then(([geos, cok, nok, lows]) => {
     if (!geos || !cok || !nok || gen !== natGen) { mat.dispose(); return; }
     let used = false;
-    geos.forEach((g, k) => {
-      const L = list.filter(r => r.k === k); if (!L.length) return;
+    const tiles = new Map(); for (const r of list) { const t = list.length > 150 ? (r.x/500 | 0) + "," + (r.y/500 | 0) : ""; if (!tiles.has(t)) tiles.set(t, []); tiles.get(t).push(r); }      // many rocks: one group per part of the map, so rocks behind you cost nothing
+    for (const part of tiles.values()) geos.forEach((g, k) => {
+      const L = part.filter(r => r.k === k); if (!L.length) return;
       used = true;
-      const m = new THREE.InstancedMesh(g, mat, L.length); m.castShadow = true; m.receiveShadow = true;
-      L.forEach((r, i) => { setInst(m, i, r.x*S, terrainH(r.x, r.y) - r.s*NAT_ROCKS[set][k].h*(r.sink ?? 0.24), r.y*S, r.yaw, r.s, r.s*(0.85 + (i*0.37 % 1)*0.35), r.s); m.setColorAt(i, col.setScalar(0.85 + (i*0.618 % 1)*0.3)); });
-      m.computeBoundingSphere(); m.name = "nat_rock"; natAdd(m);
+      const m = new THREE.InstancedMesh(g, mat, L.length); m.castShadow = !o.small; m.receiveShadow = true;
+      L.forEach((r, i) => { setInst(m, i, r.x*S, r.yy ?? terrainH(r.x, r.y) - r.s*NAT_ROCKS[set][k].h*(r.sink ?? 0.24), r.y*S, r.yaw, r.s, r.sy ?? r.s*(0.85 + (i*0.37 % 1)*0.35), r.s); m.setColorAt(i, col.setScalar(0.85 + (i*0.618 % 1)*0.3)); });
+      m.computeBoundingSphere(); m.name = "nat_rock"; natAdd(m); if (o.swap && lows) o.swap.push({ m, hi: g, lo: lows[k] });
     });
     if (!used) mat.dispose();
   });
@@ -370,7 +372,7 @@ function scatter(count, minDist, spread) {      // even random points clear of t
 }
 // groves near the track + undergrowth + a forest on the hills outside. Returns the points already taken.
 function buildTrees(o) {
-  const taken = [], blobs = [];
+  const taken = o.taken || [], blobs = [];
   const near = natPlant(o.mix, natGroves({ n: o.n, gap: o.gap, near: o.near || 160, size: o.size || 520, seed: o.seed, lo: o.lo, hi: o.hi }, taken), { blobs, warm: o.warm });
   const far = o.nFar ? natPlant(o.farMix || o.mix, natFew(natGroves({ n: o.nFar, gap: o.gapFar || 110, far: o.far, from: 6, size: 900, seed: o.seed + 9, lo: 0.36, hi: 0.52 }, taken), 0.75, 0.5), { far: true, scale: 1.25, warm: o.warm }) : {};
   const low = o.nBush ? natPlant(o.bushMix, natFew(natGroves({ n: o.nBush, gap: 46, near: 125, size: o.bushSize || 420, seed: o.bushSeed ?? o.seed, lo: 0.4, hi: 0.6, corner: 200 }, taken), 0.8, 0.5), { blobs, warm: o.warm }) : {};

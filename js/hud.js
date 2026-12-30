@@ -185,7 +185,7 @@ function startCountdown(ids, rid) {
   raceIds.forEach((id, k) => { const o = others.get(id); if (o && o.bot) initBot(o, k); }); Levels.tune();
   placeCar(slot); camH = me.a; camPos.set(0, 0, 0);
   for (const p of PANELS) show(p, false); show("menu", false); show("lobbyBar", false); $("lobbyBar").classList.remove("open"); if ($("lbDrop")) $("lbDrop").hidden = true; if ($("lbToggle")) $("lbToggle").setAttribute("aria-expanded", "false");
-  if (!Career.ev) LAPS = TRACK.kind === "drag" ? 1 : roomLaps > 0 ? roomLaps : THEMES[TRACK.theme].paved && !TRACK.kind ? 5 : 3;      // voted/host lap pick, or track default
+  if (!Career.ev) LAPS = TRACK.kind === "drag" ? 1 : Crawl.on ? (roomLaps > 0 ? Math.min(roomLaps, 3) : 1) : roomLaps > 0 ? roomLaps : THEMES[TRACK.theme].paved && !TRACK.kind ? 5 : 3;      // voted/host lap pick, or track default
   state = "countdown"; goAt = performance.now() + 3200; lastCount = -1; setPlayingUI(true); resetHud(); resultsSig = "";
   if (!isTouch) { const n = +(lsGet("rc_tips") || 0); if (n < 6) { lsSet("rc_tips", n + 1); $("tips").classList.add("show"); tipsTimer = setTimeout(() => $("tips").classList.remove("show"), 7000); } }
   else if (H > W) { $("turn").classList.add("show"); turnTimer = setTimeout(() => $("turn").classList.remove("show"), 3600); }

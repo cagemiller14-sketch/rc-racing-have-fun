@@ -21,7 +21,7 @@ function makeBots(level) {
   for (const id of [...others.keys()]) if (others.get(id).bot) others.delete(id);
   botLevel = level;
   const road = THEMES[TRACK.theme].paved, drift = TRACK.kind === "drift";
-  const pool = CARS.filter(c => drift ? c.kind === "drift" : !c.tier && c.id !== "monster" && (homeSprings(c.id) === "low") === !!road).map(c => c.id), cars = pool.length ? pool : ["sct"];      // dirt cars on dirt, road cars on roads, drift cars on drift tracks
+  const pool = CARS.filter(c => drift ? c.kind === "drift" : !c.tier && c.id !== "monster" && (homeSprings(c.id) === "low") === !!road).map(c => c.id), cars = Crawl.on ? ["rubicon", "rboss"] : pool.length ? pool : ["sct"];      // dirt cars on dirt, road cars on roads, drift cars on drift tracks
   BOT_NAMES[level].forEach((name, k) => {
     const color = BOT_COLORS.filter(c => c !== me.color)[k];
     others.set("bot" + k, { bot: true, lvl: BOT_LEVELS[level], pace: [1.0, 0.965, 0.93][k], name, color, car: cars[(k*2 + level.length) % cars.length], x: null });
@@ -50,13 +50,14 @@ function updateBots(dt) {
   const racing = state === "race", line = raceLine(), myS = me.laps*LEN + (me.nextCp === 1 && me.idx > N*0.75 ? Ls[me.idx] - LEN : Ls[me.idx] || 0);
   for (const o of others.values()) {
     if (!o.bot || o.s == null) continue;
-    const L = o.lvl;
+    const L = Crawl.on ? { ...o.lvl, top: Crawl.BOT_TOP[botLevel] || 74, grip: 900, accel: 90, brake: 400, wobble: 8, ceil: 9999, band: 0.12 } : o.lvl;
     if (racing || state === "free") {
       o.wt += dt; if (o.hold > 0) o.hold -= dt;                                          // everyone reacts to GO a little differently
       // easy and medium bots stay in the fight: a little slower when far ahead of you, a little faster when far behind
       const gap = (o.s - myS)/900, band = racing && !me.finished ? 1 - L.band*Math.max(-0.5, Math.min(1, gap)) : 1, pace = o.pace*band*(typeof Drift !== "undefined" ? Drift.pace() : 1);
       const lane0 = o.lane, kc = lineAt(line.kc, o.s), road = Math.max(0.45, Math.min(1.7, 1 - kc*o.lane));       // the inside of a bend is shorter
       let want = Math.min(L.top*pace*(o.fin ? 0.6 : 1), safeSpeed(o.s, L.grip*pace*pace*trackMu(), L.brake, 0.8, o.lane, Math.max(200, o.v)));
+      if (Crawl.on) want = Math.min(want, L.top*pace*(o.fin ? 0.6 : 1)*Crawl.botSpeed(o));
       if (o.slow > 0) { o.slow -= dt; want *= 0.6; }
       else if (L.mistakes && Math.random() < L.mistakes*dt) o.slow = 0.5 + Math.random()*0.7;   // easy bots make mistakes
       if (!Number.isFinite(o.s) || !Number.isFinite(o.v) || !Number.isFinite(o.lane)) { o.s = Number.isFinite(o.s) ? o.s : 0; o.v = 150; o.lane = 0; o.lv = 0; }
@@ -74,7 +75,7 @@ function updateBots(dt) {
       }
       const lim = TW/2 - 28;
       o.laneWant = o.keep != null ? o.keep : Math.max(-lim, Math.min(lim, lineAt(line.off, o.s + o.v*0.3) + o.own*(L.wobble/22) + Math.sin(o.wt*1.3)*L.wobble + dodge));
-      const moving = Math.min(1, o.v/250), acc = ((o.laneWant - o.lane)*14 - (o.lv || 0)*7)*moving;                       // a soft spring, so lane changes look steered
+      const moving = Math.min(1, o.v/(Crawl.on ? 50 : 250)), acc = ((o.laneWant - o.lane)*14 - (o.lv || 0)*7)*moving;                       // a soft spring, so lane changes look steered
       o.lv = Math.max(-0.35*o.v - 40, Math.min(0.35*o.v + 40, (o.lv || 0) + acc*dt)); if (o.v < 20) o.lv *= Math.exp(-8*dt);
       o.lane = Math.max(-TW*0.45, Math.min(TW*0.45, o.lane + o.lv*dt));
       o.slide = Math.atan2((o.lane - lane0)/dt, Math.max(80, o.v));
@@ -94,10 +95,10 @@ function updateBots(dt) {
     o.vx = (x - o.dx)/Math.max(dt, 1e-3); o.vy = (y - o.dy)/Math.max(dt, 1e-3);
     o.dx = x; o.dy = y; o.idx = p.i;
     // same jumps as you: the ground throws the bot into the air
-    const gh = trackH(((o.s % LEN) + LEN) % LEN); o.gh = gh;
+    const gh = Crawl.on ? Crawl.wheelH(x, y) : trackH(((o.s % LEN) + LEN) % LEN); o.gh = gh;
     const gv = Math.max(-30, Math.min(30, (gh - o.lastGh)/Math.max(dt, 1e-3))); o.lastGh = gh;
     o.vz -= G*dt; o.dz += o.vz*dt;
-    if (o.dz <= gh) { o.dz = gh; o.vz = Math.max(gv, -2); o.dp += (0 - o.dp)*Math.min(1, dt*10); }
+    if (Crawl.on) { o.dz = gh; o.vz = 0; o.dp = 0; } else if (o.dz <= gh) { o.dz = gh; o.vz = Math.max(gv, -2); o.dp += (0 - o.dp)*Math.min(1, dt*10); }
     else o.dp += (Math.atan2(o.vz, Math.max(8, o.v*S))*0.6 - o.dp)*Math.min(1, dt*3);
     o.prog = Math.floor(o.s/LEN)*N + o.idx;
   }

@@ -116,6 +116,7 @@
             <button type="button" class="lb-fp" data-tf="street">Street</button>
             <button type="button" class="lb-fp" data-tf="drift">Drift</button>
             <button type="button" class="lb-fp" data-tf="drag">Drag</button>
+            <button type="button" class="lb-fp" data-tf="crawl">Crawl</button>
           </div>
         </div>
         <div class="trow lb-trow" id="lbTrackPick"></div>
@@ -187,7 +188,7 @@
       <button class="mode" id="bDrag"><svg class="ic" aria-hidden="true"><use href="#i-drag"/></svg><span><b>Drag Strip</b><small>66, 132 and 330 feet</small></span></button>
       <div class="friends"><span class="lbl">Race your friends</span><button type="button" id="bFriends">Friends</button>
         <button class="btn" id="bCreate">Make a room</button>
-        <div class="join"><input type="text" id="joinCode" maxlength="4" placeholder="CODE" aria-label="Room code" autocomplete="off" spellcheck="false" autocapitalize="characters" enterkeyhint="go"><button class="btn" id="bJoin">Join</button></div>
+        <div class="join"><input type="text" id="joinCode" maxlength="4" placeholder="CODE" aria-label="Room code" autocomplete="off" spellcheck="false" autocapitalize="characters" enterkeyhint="go"><button class="btn" id="bJoin">Join</button><button class="btn" id="bWatch" title="Look at a race. Type a room code, or leave it empty to watch anybody">Watch</button></div>
       </div>
       <button type="button" class="mode giftbtn" id="bGift"><img src="assets/ui/case-s.webp" alt="" width="46" height="36"><span><b>Daily reward</b><small id="gfBtnT"></small></span></button>
       <button type="button" class="mode giftbtn" id="bCrates"><img src="assets/ui/crate-s.webp" alt="" width="46" height="36"><span><b>Crates</b><small id="cbBtnT"></small></span></button>
@@ -285,7 +286,7 @@
     <div class="wxPick"></div>
     <span class="lbl" id="lLapNote">Laps</span>
     <div class="lapPick" id="lLapPick"></div>
-    <div class="acts"><button class="btn hot" id="bLobbyStart">Start race</button><button class="btn" id="bDrive">Drive while you wait</button><button class="btn quiet" id="bLobbyLeave">Leave room</button></div>
+    <div class="acts"><button class="btn hot" id="bLobbyStart">Start race</button><button class="btn" id="bDrive">Drive while you wait</button><button class="btn" id="bJustWatch">Just watch</button><button class="btn quiet" id="bLobbyLeave">Leave room</button></div>
   </div>
 </div>
 <div class="overlay panel" id="botMenu" role="dialog" aria-modal="true" aria-label="Race bots">
@@ -368,6 +369,8 @@
 <script src="js/people.js?v=252"></script>
 <script src="js/nature.js?v=252"></script>
 <script src="js/places.js?v=252"></script>
+<script src="js/crawl.js?v=252"></script>
+<script src="js/watch.js?v=252"></script>
 <script src="js/fx.js?v=252"></script>
 <script src="js/cars.js?v=252"></script>
 <script src="js/hud.js?v=252"></script>

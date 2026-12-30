@@ -15,6 +15,7 @@ const FxKit = (() => {
     neon: { dust: [0.72, 0.72, 0.80], clod: [0.10, 0.10, 0.11], mark: [0.010, 0.010, 0.012, 0.62], off: [0.03, 0.03, 0.035, 0.4], grass: [0.20, 0.20, 0.23], mote: [0.75, 0.7, 1.0, 0.35], sz: 0.07 },
     coast: { dust: [0.86, 0.84, 0.80], clod: [0.42, 0.30, 0.17], mark: [0.014, 0.014, 0.014, 0.6], off: [0.36, 0.28, 0.16, 0.4], grass: [0.30, 0.34, 0.14], mote: [1.0, 0.95, 0.8, 0.35], sz: 0.07 },
     dragpark: { dust: [0.85, 0.85, 0.85], clod: [0.16, 0.14, 0.08], mark: [0.014, 0.014, 0.014, 0.6], off: [0.13, 0.11, 0.05, 0.4], grass: [0.24, 0.27, 0.10], mote: [1.0, 0.98, 0.85, 0.4], sz: 0.07 },
+    crag: { dust: [0.62, 0.56, 0.47], clod: [0.24, 0.21, 0.17], mark: [0.05, 0.045, 0.04, 0.4], off: [0.10, 0.09, 0.07, 0.3], grass: [0.30, 0.27, 0.18], mote: [1.0, 0.95, 0.8, 0.45], sz: 0.075 },
     city: { dust: [0.50, 0.42, 0.34], clod: [0.16, 0.10, 0.055], mark: [0.07, 0.042, 0.026, 0.6], off: [0.09, 0.08, 0.07, 0.42], grass: [0.24, 0.22, 0.19], mote: [1.0, 0.86, 0.6, 0.6], sz: 0.075 },
   };
   const ROAD = { dust: [0.52, 0.50, 0.47], clod: [0.12, 0.12, 0.12], mark: [0.02, 0.02, 0.022, 0.8], off: [0.09, 0.07, 0.04, 0.4], grass: [0.12, 0.15, 0.05], mote: [1.0, 0.95, 0.85, 0.35], sz: 0.07 };
@@ -124,7 +125,7 @@ void main() {
     return k;
   }
   function carDust(x, y, h, a, vx, vy, lat, onDirt, drifting) {
-    const sp = Math.hypot(vx, vy), mine = isMe(x, y), road = onDirt && paved(), thr = mine ? Math.max(0, me.thr || 0) : sp > 120 ? 0.55 : 0; if (sp < 25 && thr < 0.4 && !(mine && me.burn > 0)) return;
+    const sp = Math.hypot(vx, vy), mine = isMe(x, y), road = onDirt && paved(), thr = mine ? (Crawl.on ? (me.cw ? Math.max(0, me.cw.slip - 0.25)*0.5 : 0) : Math.max(0, me.thr || 0)) : sp > 120 ? 0.55 : 0; if (sp < 25 && thr < 0.4 && !(mine && me.burn > 0)) return;
     const c = specAt(x, y), slide = Math.min(1, Math.abs(lat || 0)/200) + (drifting ? 0.5 : 0), run = sstep(60, 480, sp), launch = thr*sstep(320, 20, sp), big = c.wrR > 1 ? 1.45 : 1;
     const snowy = TRACK.theme === "snow" || WX === "snow", soft = onDirt ? 1 : snowy ? 1 : TRACK.theme === "farm" ? 0.12 : 0.55;
     if (!mine && !LOW && camera.position.distanceToSquared(tmp.set(x*S, h, y*S)) > 9e4) return;

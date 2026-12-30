@@ -98,6 +98,10 @@ const TRACKS = [
   { id: "canyondrift", name: "Canyon Touge", emoji: "⛰️", kind: "drift",
     ctrl: [[440,1640],[440,1120],[540,640],[880,420],[1260,600],[1440,980],[1780,1080],[2060,780],[2240,420],[2680,380],[3040,660],[2960,1100],[2540,1280],[2160,1420],[2360,1740],[2800,1940],[2560,2240],[1980,2140],[1520,1860],[1120,2040],[680,2060]],
     feat: [], theme: "touge" },
+  // rock crawling: slow, one lap, only for rock crawlers (js/crawl.js)
+  { id: "boulder", name: "Boulder Ridge", emoji: "🪨", kind: "crawl",
+    ctrl: [[440,1100],[440,760],[560,470],[860,380],[1180,470],[1330,720],[1560,900],[1860,800],[2080,980],[2040,1290],[1740,1400],[1420,1300],[1150,1120],[880,1180],[760,1420],[540,1420]],
+    feat: [], theme: "crag" },
 ];
 // every track is this much longer than the points above (and TW below made the road wider). Lap times only count on one size: change SIZE_TAG when this changes
 const BIGGER = 1.2, SIZE_TAG = "_c";
@@ -135,6 +139,8 @@ const THEMES = {
     sky: ["#0b1330","#16264e","#3a3f5e","#5a4b4c","#3a3a44"], skyGain: 1.0, fog: 0x33355e, fogFar: 850, hemi: [0xa8a4f0, 0x5c4c70, 1.6], sun: [0xdfe2ff, 1.7], sunDir: [0.50, 0.84, -0.42], exposure: 1.12, lamps: true, paved: true, mu: 1.0 },
   coast: { ground: "#d9c195", dirt: "#5a5a5e",
     sky: ["#2c6fc0","#79b2e4","#e2e3d6","#f3e6c8","#d9c195"], fog: 0xdfe3dc, fogFar: 1050, hemi: [0xbfdcff, 0xb79a6a, 1.0], sun: [0xffe6bc, 4.2], sunDir: [0.72, 0.60, -0.42], exposure: 1.0, sea: -0.7, paved: true, mu: 1.0 },
+  crag: { ground: "#8d8574", dirt: "#8a7c68",
+    sky: ["#3f78bc","#8db8de","#e4e6e2","#f0e6d2","#a08a62"], fog: 0xd9dcd8, fogFar: 1100, hemi: [0xc4dafa, 0x9a8468, 1.0], sun: [0xffe4bc, 4.3], sunDir: [-0.60, 0.44, 0.30], exposure: 1.0, mu: 1.0 },
 };
 
 const PHOTO = {      // assets/tex/<name>_diff.webp + _nor.webp, assets/sky/<theme>.webp (top 54% of the sphere, sun already turned to match sunDir)
@@ -148,6 +154,7 @@ const PHOTO = {      // assets/tex/<name>_diff.webp + _nor.webp, assets/sky/<the
   touge:    { track: "aerial_asphalt_01", ground: "forest_floor", sky: "touge" },
   airfield: { track: "dirty_concrete",    ground: "grass", sky: "airfield" },
   dragpark: { track: "aerial_asphalt_01", ground: "grass", sky: "airfield" },
+  crag:     { track: "gravel_concrete_02", ground: "dirt_floor", groundN: "rock", sky: "touge" },
   neon:     { track: "aerial_asphalt_01", ground: "dirty_concrete", sky: "city" },
   coast:    { track: "aerial_asphalt_01", ground: "aerial_beach_01", sky: "beach" },
 };
@@ -214,8 +221,8 @@ function computeTrack(def) {
     const a = T[i], b = T[(i+1)%N];
     for (let k = 0; k < SUB; k++) { const f = k/SUB; TS.push({ x: a.x + (b.x-a.x)*f, y: a.y + (b.y-a.y)*f, a: a.a + angDiff(b.a, a.a)*f, s: Ls[i] + (Ls[i+1]-Ls[i])*f }); }
   }
+  buildDistGrid(); Crawl.bake(def);
   TS.forEach(t => t.h = trackH(t.s));
-  buildDistGrid();
 }
 
 function nearest(x, y, hint) {
@@ -261,6 +268,7 @@ function featH(type, d) { return type === "ramp" ? rampH(d) : type === "table" ?
 function whoopH(d) { if (d < 0 || d > WHOOP_LEN) return 0; const s = Math.sin(Math.PI*d/72); return 0.55*s*s; }
 const FEAT_LEN = { ramp: RAMP_LEN, table: TABLE_LEN, double: DBL_LEN, whoops: WHOOP_LEN };
 function trackH(s) {
+  if (Crawl.on) return Crawl.centre(s);
   let h = 0;
   for (const f of FEAT) {
     let d = s - f.s0; if (d < -LEN/2) d += LEN; if (d > LEN/2) d -= LEN;
@@ -268,7 +276,7 @@ function trackH(s) {
   }
   return h;
 }
-function groundAt(x, y, idx, lat) { return lat <= TW/2 ? trackH(sOf(x, y, idx)) : terrainH(x, y); }
+function groundAt(x, y, idx, lat) { if (Crawl.on) return Crawl.height(x, y); return lat <= TW/2 ? trackH(sOf(x, y, idx)) : terrainH(x, y); }
 let rnd = 7; const rand = () => (rnd = (rnd*16807) % 2147483647) / 2147483647;
 
 // ---------- distance to the track + terrain shape ----------
@@ -304,10 +312,11 @@ const sstep = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a)/(b - a))); retu
 const LAND = { farm: { hill: 3.0, far: 62, kind: "roll" }, desert: { hill: 2.6, far: 92, kind: "mesa" }, snow: { hill: 3.2, far: 185, kind: "alp" }, stadium: { hill: 0.7, far: 30, kind: "roll" },
   beach: { hill: 1.5, far: 58, kind: "shore" }, city: { hill: 0.5, far: 0, kind: "flat" },
   docks: { hill: 0, far: 0, kind: "quay" }, touge: { hill: 5, far: 120, kind: "alp" }, airfield: { hill: 0.5, far: 20, kind: "roll" }, dragpark: { hill: 0.3, far: 20, kind: "roll" },
-  neon: { hill: 0, far: 0, kind: "flat" }, coast: { hill: 0.9, far: 46, kind: "shore" } };
+  crag: { hill: 0, far: 175, kind: "alp" }, neon: { hill: 0, far: 0, kind: "flat" }, coast: { hill: 0.9, far: 46, kind: "shore" } };
 // sea side of the beach: which y (world px) the sand starts to dip at, for every x. A bay on the left, a rocky headland on the right
 const shoreAt = x => 184 - 10*Math.sin(x/310) + 900*sstep(-150, -3200, x) - 2600*sstep(WORLD.w + 250, WORLD.w + 2600, x);
 function terrainH(x, y) {
+  if (Crawl.on && Crawl.inside(x, y)) return Crawl.ground(x, y);
   const L = LAND[TRACK.theme], d = trackDist(x, y), seed = trackNo(TRACK)*31.7;
   let h = d < TW/2 + 90 ? 0 : sstep(TW/2 + 90, TW/2 + 480, d)*L.hill*sstep(0.28, 0.72, fbm(x/520 + seed, y/520, 3));
   const ox = Math.max(0, -x, x - WORLD.w), oy = Math.max(0, -y, y - WORLD.h);
@@ -323,6 +332,7 @@ function terrainH(x, y) {
     else if (L.kind === "flat") { if (L.far) h += L.far*sstep(300, 700, o)*fbm(X/200 + seed, Y/200, 4); }
     else if (o > 60) { const n = 1 - Math.abs(fbm(X/230 + seed, Y/230, 5)*2 - 1); h += L.far*(sstep(60, 300, o)*0.13*fbm(X/90, Y/90, 3) + sstep(170, 560, o)*(0.10 + 1.15*n*n*n)); }
   }
+  if (Crawl.on) h += Crawl.ground(Math.max(0, Math.min(WORLD.w, x)), Math.max(0, Math.min(WORLD.h, y)))*(1 - sstep(12, 70, Math.hypot(ox, oy)*S));
   if (L.kind === "quay") h -= 9*sstep(-95, -150, y);      // the harbour basin starts behind the quay wall
   if (L.kind === "shore") { const a = shoreAt(x) - y; if (a > -300) h *= sstep(20, -300, a); if (a > 0) h -= 1.55*sstep(0, 190, a) + 9*sstep(230, 1500, a); }
   return h;

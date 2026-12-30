@@ -105,8 +105,8 @@ function cheer(p) { if (AC && SND && !muted && !document.hidden && TRACK.theme =
 // ---------- every frame ----------
 // Called by main.js once a frame. hud.js calls audioFrame itself if main.js does not.
 function updateAudio(dt) { audioCalledAt = performance.now(); audioFrame(dt); }
-const SURF = { farm: [560, 1500, 1], desert: [900, 2300, 0.75], snow: [1300, 3000, 0.45], stadium: [430, 1300, 0.9], beach: [980, 2500, 0.6], city: [500, 1500, 1], docks: [620, 1900, 0.35], touge: [640, 2000, 0.35], airfield: [540, 1700, 0.5], dragpark: [640, 2000, 0.3], neon: [620, 1950, 0.32], coast: [600, 1900, 0.35] };      // rolling sound: main tone, grit tone, grit amount
-const AMB = { farm: [520, 0.05], desert: [330, 0.13], snow: [620, 0.1], stadium: [300, 0.03], beach: [430, 0.15], city: [120, 0.12], docks: [260, 0.11], touge: [560, 0.09], airfield: [380, 0.13], dragpark: [420, 0.09], neon: [130, 0.12], coast: [430, 0.14] };
+const SURF = { farm: [560, 1500, 1], desert: [900, 2300, 0.75], snow: [1300, 3000, 0.45], stadium: [430, 1300, 0.9], beach: [980, 2500, 0.6], city: [500, 1500, 1], docks: [620, 1900, 0.35], touge: [640, 2000, 0.35], airfield: [540, 1700, 0.5], dragpark: [640, 2000, 0.3], neon: [620, 1950, 0.32], coast: [600, 1900, 0.35], crag: [520, 1700, 0.8] };      // rolling sound: main tone, grit tone, grit amount
+const AMB = { farm: [520, 0.05], desert: [330, 0.13], snow: [620, 0.1], stadium: [300, 0.03], beach: [430, 0.15], city: [120, 0.12], docks: [260, 0.11], touge: [560, 0.09], airfield: [380, 0.13], dragpark: [420, 0.09], neon: [130, 0.12], coast: [430, 0.14], crag: [540, 0.1] };
 function driveMotor(m, rpm, load, vol, k = 0.05) {
   rpm = Math.max(0, rpm || 0);
   const f = 62 + Math.pow(rpm, 0.85)*360;
@@ -118,12 +118,12 @@ let audioAcc = 0;
 function audioFrame(dt) {
   audioAcc += dt; if (!AC || !SND || audioAcc < 0.03) return;            // 30 times a second is plenty
   const h = audioAcc, s = SND; audioAcc = 0;
-  const live = state !== "menu", top = PH.maxF*(TIRE.zip || 1), v = Math.hypot(me.vx || 0, me.vy || 0), sp = Math.min(1.15, v/top), gas = live && state !== "countdown" ? Math.max(0, me.thr || 0) : live && key.up ? 0.45 : 0, onG = !me.air && !(me.crash > 0);
+  const live = state !== "menu", top = Crawl.on ? 105 : PH.maxF*(TIRE.zip || 1), v = Math.hypot(me.vx || 0, me.vy || 0), sp = Math.min(1.15, v/top), gas = live && state !== "countdown" ? Math.max(0, me.thr || 0) : live && key.up ? 0.45 : 0, onG = !me.air && !(me.crash > 0);
   const slip = Math.min(1, Math.abs(me.slipR || 0)/0.5), bst = me.boost || 0;
   // the motor revs up in the air and when the wheels spin, and runs down slowly when you let go
   const want = me.air ? (gas > 0 ? 1.1 : sp*0.75) : Math.max(sp, gas*0.16) + slip*gas*0.12 + bst*0.1;
   s.rpm += (want - s.rpm)*Math.min(1, h*(want > s.rpm ? 9 : 5)); s.load += (gas - s.load)*Math.min(1, h*10);
-  driveMotor(s.me, s.rpm, s.load, live ? 0.05 + Math.min(1, s.rpm)*0.075 + s.load*0.045 : 0);
+  driveMotor(s.me, s.rpm, s.load, Watch.on ? 0 : live ? 0.05 + Math.min(1, s.rpm)*0.075 + s.load*0.045 : 0);
   // the closest rival
   let near = null, nd = 700;
   if (live) for (const o of others.values()) if (o.dx != null) { const d = Math.hypot(o.dx - me.x, o.dy - me.y); if (d < nd) { nd = d; near = o; } }
