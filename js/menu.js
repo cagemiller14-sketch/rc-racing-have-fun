@@ -208,10 +208,13 @@ function renderLapPickers() {
 let lbTab = "room", lbTrackCat = "all", lbCarCat = "all";
 const trackCat = t => t.kind === "drag" ? "drag" : t.kind === "drift" ? "drift" : THEMES[t.theme].paved ? "street" : "dirt";
 function setLbTab(tab) {
-  lbTab = tab === "car" ? "car" : "room";
+  lbTab = isPublic || tab === "car" ? "car" : "room";
   if ($("lbPaneRoom")) $("lbPaneRoom").hidden = lbTab !== "room";
   if ($("lbPaneCar")) $("lbPaneCar").hidden = lbTab !== "car";
-  document.querySelectorAll(".lb-tab").forEach(b => { const on = b.dataset.lbtab === lbTab; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
+  document.querySelectorAll(".lb-tab").forEach(b => {
+    b.hidden = isPublic && b.dataset.lbtab === "room";
+    const on = b.dataset.lbtab === lbTab; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false");
+  });
   if (lbTab === "car") renderLobbyCarPanel(); else { renderTrackPickers(); renderLapPickers(); }
 }
 function toggleLobbyDrop(force, tab) {
@@ -284,6 +287,10 @@ function renderCarTiresInto(sBox, tBox, spBox, cBox) {
 function renderLobbyCarPanel() {
   renderCarTiresInto($("lbSetupPick"), $("lbTirePick"), $("lbSpringPick"), $("lbCarPick"));
   renderCarTiresInto($("lSetupPick"), $("lTirePick"), $("lSpringPick"), $("lCarPick"));
+  if ($("pitPop") && !$("pitPop").hidden) {
+    renderCarTiresInto($("pitSetupPick"), $("pitTirePick"), $("pitSpringPick"), $("pitCarPick"));
+    if ($("pitPicked")) $("pitPicked").textContent = carById(me.car).name;
+  }
   if ($("lCarName")) $("lCarName").textContent = carById(me.car).name;
 }
 if ($("lCarToggle")) $("lCarToggle").onclick = () => {
@@ -311,7 +318,10 @@ if ($("lbCarFilt")) $("lbCarFilt").addEventListener("click", e => {
   renderLobbyCarPanel();
 });
 if ($("lbToggle")) $("lbToggle").onclick = () => toggleLobbyDrop();
-if ($("lbCarBtn")) $("lbCarBtn").onclick = () => toggleLobbyDrop(undefined, "car");
+if ($("lbCarBtn")) $("lbCarBtn").onclick = () => {
+  if (isPublic && autoLeft > 0) openPitStop();
+  else toggleLobbyDrop(undefined, "car");
+};
 if ($("lbInvite")) $("lbInvite").onclick = () => { toggleLobbyDrop(false); if ($("bInvite")) $("bInvite").click(); };
 if ($("lbDropInvite")) $("lbDropInvite").onclick = () => { toggleLobbyDrop(false); if ($("bInvite")) $("bInvite").click(); };
 if ($("lbDropCopy")) $("lbDropCopy").onclick = async () => {
@@ -351,12 +361,12 @@ function updateLobby() {
   if ($("lCarName")) $("lCarName").textContent = carById(me.car).name;
   $("lbText").textContent = solo ? "Free drive · " + laps + (laps === 1 ? " lap" : " laps") : isPublic ? publicText() : channel && !online() ? "Reconnecting…" : "Room " + roomCode + " · " + members.length + (members.length === 1 ? " player" : " players") + " · " + laps + (laps === 1 ? " lap" : " laps") + (host ? "" : " · Waiting");
   $("lbTrack").innerHTML = trackSvg(TRACK) + "Race Setup"; $("lbTrack").disabled = false; $("lbTrack").title = "Change track, laps, weather & invite friends";
-  if ($("lbCarBtn")) { $("lbCarBtn").textContent = "Change Car (" + carById(me.car).name + ")"; $("lbCarBtn").style.display = isPublic ? "none" : ""; }
+  if ($("lbCarBtn")) { $("lbCarBtn").textContent = "Change Car (" + carById(me.car).name + ")"; $("lbCarBtn").style.display = ""; }
   $("lbStart").style.display = host && !isPublic ? "" : "none"; $("lbTrack").style.display = isPublic ? "none" : "";
   if ($("lbInvite")) $("lbInvite").style.display = !solo && !isPublic ? "" : "none";
   if ($("lbInvRow")) $("lbInvRow").style.display = !solo && !isPublic ? "" : "none";
   if ($("lbToggle")) $("lbToggle").style.pointerEvents = isPublic ? "none" : "";
-  if (isPublic) toggleLobbyDrop(false);
+  if (isPublic && lbTab === "room") setLbTab("car");
   $("bLobbyStart").style.display = host ? "" : "none"; $("bLobbyStart").textContent = members.length > 1 ? "Start race" : "Start alone"; $("bLobbyStart").classList.toggle("hot", members.length > 1); $("bDrive").classList.toggle("hot", members.length < 2);
   $("lNote").textContent = typedCode && members.length === 1 ? "Nobody else is in this room yet. If your friend is waiting, check the code." : "";
 }
@@ -364,8 +374,90 @@ function publicText() {
   const n = members.length, seats = n + " of " + PUBLIC_MAX + " players";
   if (!online()) return "Reconnecting…";
   if (n < 2) return "Nobody else is racing online yet. Drive around!";
-  if (autoLeft >= 0) return seats + ". Next race in " + autoLeft + " s";
+  if (autoLeft >= 0) {
+    const tr = TRACKS[nextTrack];
+    return tr ? seats + " · Next: " + tr.name + " (" + trackKind(tr) + ") in " + autoLeft + "s" : seats + ". Next race in " + autoLeft + "s";
+  }
   return seats + ". Race on, you are in the next one";
+}
+// ---------- between-races 30s track preview & car picker (public rooms) ----------
+let pitTrackSeen = -1;
+function pitEl() {
+  let el = $("pitPop");
+  if (!el) {
+    document.body.insertAdjacentHTML("beforeend",
+      '<div id="pitPop" role="dialog" aria-label="Pick car for next race" hidden>' +
+        '<div class="pit-head">' +
+          '<div><span class="pit-eyebrow">BETWEEN RACES · PICK YOUR CAR</span><b id="pitTitle">Next Race</b></div>' +
+          '<div class="pit-head-r"><span id="pitTimer" class="pit-timer">30s</span><button id="pitClose" class="btn sm" type="button">Drive while waiting</button></div>' +
+        '</div>' +
+        '<div class="pit-track" id="pitTrackCard">' +
+          '<div class="pit-svg" id="pitTrackSvg"></div>' +
+          '<div class="pit-tinfo"><b id="pitTrackName">Track</b><div class="pit-tags"><span id="pitTrackKind"></span><span id="pitTrackWx"></span></div><small id="pitTrackTip"></small></div>' +
+        '</div>' +
+        '<div class="pit-body">' +
+          '<div class="lb-sec"><div class="lb-sec-h"><span class="lb-lbl">Your cars</span>' +
+            '<div class="lb-filt" id="pitCarFilt">' +
+              '<button type="button" class="lb-fp on" data-cf="all">All</button>' +
+              '<button type="button" class="lb-fp" data-cf="dirt">Dirt</button>' +
+              '<button type="button" class="lb-fp" data-cf="road">Road</button>' +
+              '<button type="button" class="lb-fp" data-cf="drift">Drift</button>' +
+            '</div>' +
+          '</div><div class="lb-cars pit-cars" id="pitCarPick"></div></div>' +
+          '<div class="pit-tune">' +
+            '<div class="lb-sec"><span class="lb-lbl">Quick setup</span><div class="lapPick" id="pitSetupPick"></div></div>' +
+            '<div class="lb-sec"><span class="lb-lbl">Tires</span><div class="lapPick" id="pitTirePick"></div></div>' +
+            '<div class="lb-sec"><span class="lb-lbl">Springs</span><div class="lapPick" id="pitSpringPick"></div></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="pit-foot"><span>Locked in: <b id="pitPicked"></b></span><small>Race starts automatically when timer hits 0</small></div>' +
+      '</div>');
+    el = $("pitPop");
+    $("pitClose").onclick = () => { pitDismissed = true; el.hidden = true; };
+    $("pitCarFilt").addEventListener("click", e => {
+      const b = e.target.closest(".lb-fp"); if (!b) return;
+      lbCarCat = b.dataset.cf || "all";
+      document.querySelectorAll("#lbCarFilt .lb-fp, #lCarFilt .lb-fp, #pitCarFilt .lb-fp").forEach(x => x.classList.toggle("on", x.dataset.cf === lbCarCat));
+      renderLobbyCarPanel();
+    });
+  }
+  return el;
+}
+function openPitStop() {
+  pitDismissed = false;
+  show("results", false);
+  if (state === "race" && me.finished) toFree();
+  updatePitStop(true);
+}
+function closePitStop() {
+  pitTrackSeen = -1;
+  const el = $("pitPop"); if (el) el.hidden = true;
+}
+function updatePitStop(forceOpen = false) {
+  const active = isPublic && autoLeft > 0 && state !== "countdown" && state !== "menu" && !(state === "race" && !me.finished);
+  if (!active) { closePitStop(); return; }
+  const resOpen = $("results") && $("results").classList.contains("show");
+  if (!forceOpen && (pitDismissed || (resOpen && autoLeft > 26))) return;
+  if (resOpen) show("results", false);
+  const el = pitEl(), tkIdx = TRACKS[nextTrack] ? nextTrack : curTrack, tr = TRACKS[tkIdx] || TRACK;
+  const cat = trackCat(tr), rec = cat === "street" || cat === "drag" ? "road" : cat;
+  const wxN = { clear: "Clear", rain: "Rain", snow: "Snow", night: "Night" }[nextWx || WX] || "Clear";
+  const tip = cat === "dirt" ? "Dirt track — pick a Dirt car or Dirt tires!" : cat === "drift" ? "Drift track — pick a Drift car!" : cat === "drag" ? "Drag strip — pick your fastest straight-line car!" : "Paved street — pick a Road car or Hypercar!";
+  if (pitTrackSeen !== tkIdx) {
+    pitTrackSeen = tkIdx;
+    lbCarCat = rec;
+    document.querySelectorAll("#lbCarFilt .lb-fp, #lCarFilt .lb-fp, #pitCarFilt .lb-fp").forEach(x => x.classList.toggle("on", x.dataset.cf === lbCarCat));
+    $("pitTrackSvg").innerHTML = trackSvg(tr);
+    $("pitTrackName").textContent = tr.name;
+    $("pitTrackKind").textContent = trackKind(tr);
+    $("pitTrackWx").textContent = wxN;
+    $("pitTrackTip").textContent = tip;
+  }
+  const tm = $("pitTimer"); tm.textContent = autoLeft + "s"; tm.classList.toggle("urg", autoLeft <= 5);
+  $("pitPicked").textContent = carById(me.car).name;
+  const wasHidden = el.hidden;
+  el.hidden = false;
+  if (wasHidden || forceOpen) renderLobbyCarPanel();
 }
 
 // ---------- settings ----------

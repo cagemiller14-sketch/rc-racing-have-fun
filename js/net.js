@@ -46,7 +46,7 @@ function isHost() { if (solo) return true; return members.length ? members[0].id
 function send(event, payload) { if (!solo && online()) channel.send({ type: "broadcast", event, payload: { id: myId, ...payload } }); }
 
 const PUBLIC_MAX = 5;
-let isPublic = false, raceId = "", raceBegan = 0, firstFin = 0, autoLeft = -1, typedCode = false;
+let isPublic = false, raceId = "", raceBegan = 0, firstFin = 0, autoLeft = -1, nextTrack = -1, nextWx = "", pitDismissed = false, typedCode = false;
 const online = () => !!channel && channel.state === "joined";
 const roomMax = () => isPublic ? PUBLIC_MAX : MAX_PLAYERS;
 // 0 = just driving around, 1 = in a race, 2 = finished the race
@@ -97,7 +97,7 @@ async function joinRoom(code, pub) {
   if (!window.supabase) throw new Error("Couldn't load the online part. Check your internet and refresh.");
   getSb();
   seen.clear(); memberSig = "";
-  roomCode = code; isPublic = !!pub; joinedAt = 0; members = []; others.clear(); me.finished = false; botLevel = null; autoLeft = -1; raceId = ""; firstFin = 0;
+  roomCode = code; isPublic = !!pub; joinedAt = 0; members = []; others.clear(); me.finished = false; botLevel = null; autoLeft = -1; nextTrack = -1; nextWx = ""; pitDismissed = false; raceId = ""; firstFin = 0;
   const ch = channel = sb.channel((pub ? "rcrush2-pub-" : "rcrush2-") + code, { config: { broadcast: { self: false } } });
   const on = (event, fn) => ch.on("broadcast", { event }, ({ payload }) => { if (ch === channel && payload && payload.id !== myId) fn(payload); });
   on("hb", p => {
@@ -157,7 +157,7 @@ async function joinRoom(code, pub) {
     if (Array.isArray(p.dropped) && p.dropped.includes(myId)) flash("SKIPPED RACE — DIDN'T SAY YES IN TIME", 2600);
   });
   on("fin", p => { const o = others.get(p.id); if (o && p.r === raceId) markFinished(o, p.time); });
-  on("auto", p => { if (isPublic && members[0] && p.id === members[0].id) setAuto(num(p.s, -1)); });
+  on("auto", p => { if (isPublic && members[0] && p.id === members[0].id) setAuto(num(p.s, -1), Number.isInteger(p.track) ? p.track : -1, p.wx || ""); });
   await new Promise((resolve, reject) => {
     const to = setTimeout(() => reject(new Error("Couldn't connect. Try again.")), 10000);
     ch.subscribe(status => {
@@ -213,7 +213,8 @@ function leaveRoom() {
   if (channel) { if (joinedAt) send("bye", {}); const c = channel; channel = null; sb.removeChannel(c); }
   seen.clear(); memberSig = "";
   clearReady();
-  others.clear(); members = []; raceIds = []; raceId = ""; joinedAt = 0; me.finished = false; autoLeft = -1; firstFin = 0; roomLaps = 0;
+  others.clear(); members = []; raceIds = []; raceId = ""; joinedAt = 0; me.finished = false; autoLeft = -1; nextTrack = -1; nextWx = ""; pitDismissed = false; firstFin = 0; roomLaps = 0;
+  if (typeof closePitStop === "function") closePitStop();
 }
 
 // ---------- random online rooms (up to 5 people) ----------
@@ -270,10 +271,19 @@ async function goPublic() {
   catch (e) { leaveRoom(); closeLobby(); isPublic = false; $("menuErr").textContent = e.message || "Couldn't connect. Try again."; }
   finally { matching = false; lockMenu(false); }
 }
-function setAuto(s) {
+function setAuto(s, tk = -1, wx = "") {
+  const wasOff = autoLeft < 0;
   autoLeft = s;
+  if (s >= 0) {
+    if (TRACKS[tk]) nextTrack = tk;
+    if (wx) nextWx = wxClean(wx);
+    if (wasOff) pitDismissed = false;
+  } else {
+    nextTrack = -1; nextWx = ""; pitDismissed = false;
+  }
   if (s === 5 && state === "race" && !me.finished) flash("NEXT RACE IN 5", 1200);
   updateLobby(); if ($("results").classList.contains("show")) $("rHint").textContent = publicText();
+  if (typeof updatePitStop === "function") updatePitStop();
 }
 async function publicTick() {
   if (!isPublic || !channel || matching || state === "menu") return;
@@ -297,15 +307,21 @@ async function publicTick() {
   const busy = myPhase() === 1 || [...others.values()].some(o => o.ph === 1 && now - o.t < 5000);
   if (!busy) raceSeen = 0; else if (!raceSeen) raceSeen = now;
   const waitForRace = busy && !(firstFin && now - firstFin > 45000) && now - raceSeen < 300000;
-  if (members.length < 2 || waitForRace) { autoAt = 0; if (autoLeft !== -1) { setAuto(-1); send("auto", { s: -1 }); } return; }
-  if (!autoAt) autoAt = now + 15000;
-  if (members.length >= PUBLIC_MAX) autoAt = Math.min(autoAt, now + 6000);
+  if (members.length < 2 || waitForRace) { autoAt = 0; if (autoLeft !== -1) { setAuto(-1, -1, ""); send("auto", { s: -1 }); } return; }
+  if (!autoAt) {
+    autoAt = now + 30000;      // 30-second intermission so players see the next track and pick their car
+    nextTrack = raceId ? (curTrack + 1) % TRACKS.length : curTrack;
+    nextWx = raceId ? wxRandom() : WX;
+  }
   const left = Math.ceil((autoAt - now)/1000);
   if (left <= 0) {
     autoAt = 0; raceSeen = 0;
-    if (raceId) wxTrack((curTrack + 1) % TRACKS.length, wxRandom());          // a new track every race, sometimes with weather
+    const tk = TRACKS[nextTrack] ? nextTrack : (raceId ? (curTrack + 1) % TRACKS.length : curTrack);
+    const wx = nextWx || (raceId ? wxRandom() : WX);
+    nextTrack = -1; nextWx = "";
+    if (tk !== curTrack || wx !== WX) wxTrack(tk, wx);          // switch to the announced next track & weather
     hello(false); hostStart();
-  } else { setAuto(left); send("auto", { s: left }); }
+  } else { setAuto(left, nextTrack, nextWx); send("auto", { s: left, track: nextTrack, wx: nextWx }); }
 }
 setInterval(publicTick, 1000);
 setInterval(() => { if (channel && !solo && joinedAt) { hello(false); refreshMembers(); if (!online()) updateLobby(); } }, 2000);
@@ -316,8 +332,11 @@ let readyReq = null, readyTimer = 0;
 function readyEl() {
   let el = $("readyPop");
   if (!el) {
-    document.body.insertAdjacentHTML("beforeend", '<div id="readyPop" role="alertdialog" aria-label="Start race check" hidden><b id="rpTitle"></b><small id="rpSub"></small><div id="rpBtns"><button class="btn sm hot" id="rpYes" type="button">Yes, start</button><button class="btn sm" id="rpNo" type="button">Not yet</button></div></div>');
+    document.body.insertAdjacentHTML("beforeend", '<div id="readyPop" role="alertdialog" aria-label="Start race check" hidden><b id="rpTitle"></b><small id="rpSub"></small><div id="rpBtns"><button class="btn sm hot" id="rpYes" type="button">Yes, start</button><button class="btn sm" id="rpCar" type="button">Change car</button><button class="btn sm" id="rpNo" type="button">Not yet</button></div></div>');
     el = $("readyPop");
+    $("rpCar").onclick = () => {
+      if (typeof toggleLobbyDrop === "function") toggleLobbyDrop(true, "car");
+    };
     $("rpYes").onclick = () => {
       if (!readyReq || isHost()) return;
       readyReq.answered = true;

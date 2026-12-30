@@ -174,7 +174,8 @@ function setPlayingUI(on) { show("bRestart", on && practicing()); show("hud", on
 
 function startCountdown(ids, rid) {
   clearTimeout(finalLapTimer); clearTimeout(tipsTimer); clearTimeout(turnTimer); clearTimeout(resultsTimer);
-  raceId = rid || ""; raceBegan = performance.now(); firstFin = 0; autoLeft = -1;
+  raceId = rid || ""; raceBegan = performance.now(); firstFin = 0; autoLeft = -1; nextTrack = -1; nextWx = ""; pitDismissed = false;
+  if (typeof closePitStop === "function") closePitStop();
   raceIds = ids.slice(); const slot = Math.max(0, raceIds.indexOf(myId));
   for (const id of raceIds) { const o = others.get(id); if (o) { o.fin = false; o.time = 0; o.prog = -1e9; } }
   raceIds.forEach((id, k) => { const o = others.get(id); if (o && o.bot) initBot(o, k); }); Levels.tune();
@@ -207,6 +208,7 @@ function showResults() {
     const btns = $("rBtns"); btns.innerHTML = "";
     const add = (cls, txt, fn) => { const b = document.createElement("button"); b.className = "btn " + cls; b.textContent = txt; b.onclick = fn; btns.appendChild(b); };
     if (solo || (isHost() && !isPublic)) add("hot", "Race again", () => hostStart());
+    if (isPublic) add("hot", "Pick car for next race", () => { show("results", false); toFree(); if (typeof openPitStop === "function") openPitStop(); });
     if (!solo && !isPublic) add("", "Track · Laps · Car", () => { show("results", false); toFree(); if (typeof toggleLobbyDrop === "function") toggleLobbyDrop(true, "room"); });
     add("", "Drive around", () => { show("results", false); toFree(); });
     add(solo || isPublic ? "" : "quiet", "Main menu", () => leaveAll());
