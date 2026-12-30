@@ -10,7 +10,7 @@ const CATALOG = {
   name_change:{ name: "Name Change", cents: 199, grant: { nameChange: 1 } },
 
   // VIP Exclusive Hypercars, Drift & Dirt Beasts (real-money only, faster & higher-grip)
-  vip_all:     { name: "All-12 VIP Hypercar, Drift & Dirt Pack", cents: 2999, grant: { cars: ["apollo", "tuatara", "daytona", "p918", "gt3rs", "spyker", "thunder", "viper", "safari911", "g63", "broncor", "rubicon"], selectCar: "apollo", goldPaint: 1, cash: 150000 } },
+  vip_all:     { name: "All-13 VIP Hypercar, Drift & Dirt Pack", cents: 2999, grant: { cars: ["apollo", "tuatara", "daytona", "p918", "gt3rs", "spyker", "thunder", "viper", "hellcat", "safari911", "g63", "broncor", "rubicon"], selectCar: "apollo", goldPaint: 1, cash: 150000 } },
   vip_apollo:  { name: "Apollo Platinum (VIP)", cents: 999, grant: { cars: ["apollo"], selectCar: "apollo", cash: 25000 } },
   vip_tuatara: { name: "Tuatara Platinum (VIP)", cents: 999, grant: { cars: ["tuatara"], selectCar: "tuatara", cash: 25000 } },
   vip_daytona: { name: "Daytona SP3 (VIP)", cents: 899, grant: { cars: ["daytona"], selectCar: "daytona", cash: 25000 } },
@@ -19,6 +19,7 @@ const CATALOG = {
   vip_spyker:  { name: "Spyker Platinum (VIP)", cents: 799, grant: { cars: ["spyker"], selectCar: "spyker", cash: 20000 } },
   vip_thunder: { name: "Thunder McCallister #95 (VIP)", cents: 699, grant: { cars: ["thunder"], selectCar: "thunder", cash: 20000 } },
   vip_viper:   { name: "Viper V10 Drift Bundle (VIP)", cents: 899, grant: { cars: ["viper"], selectCar: "viper", body: 2, ups: 3, cash: 30000 } },
+  vip_hellcat: { name: "Hellcat Widebody Drift (VIP)", cents: 899, grant: { cars: ["hellcat"], selectCar: "hellcat", cash: 25000 } },
 
   // VIP Exclusive Dirt Beasts
   vip_safari911:{ name: "Safari 911 Turbo Rally Bundle (VIP)", cents: 899, grant: { cars: ["safari911"], selectCar: "safari911", body: 2, ups: 3, cash: 30000 } },

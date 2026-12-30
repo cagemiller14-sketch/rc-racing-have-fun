@@ -15,6 +15,7 @@ const Shop = (() => {
     { id: "vip_spyker",  car: "spyker",  name: "Spyker Platinum",     usd: "$7.99", cash: 20000, tag: "AVIATION", has: ["Champagne-titanium aviation exotic", "Amber jet turbines & aeroblade rims"] },
     { id: "vip_thunder", car: "thunder", name: "Thunder McCallister", usd: "$6.99", cash: 20000, tag: "#95 LEGEND",has: ["Crimson #95 lightning stock-car", "Cars 1 visor, ducktail & top grip"] },
     { id: "vip_viper",   car: "viper",   name: "Viper V10 Drift Bundle", usd: "$8.99", cash: 30000, tag: "VIP BUNDLE", has: ["V10 Formula Drift coupe + Metallic", "+ 3 instant part upgrades & side pipes"] },
+    { id: "vip_hellcat", car: "hellcat", name: "Hellcat Widebody Drift", usd: "$8.99", cash: 25000, tag: "BLOWN V8",   has: ["Toxic-purple supercharged drift beast", "Hood blower, quad halos & glow rims"] },
   ];
 
   const VIP_DIRT = [
