@@ -87,13 +87,26 @@ function saveDownload() {
   }
 }
 
+async function saveReadFile(file) {
+  if (!file) throw new Error("No backup file picked.");
+  if (file.size > SAVE_MAX * 2) throw new Error("That backup file is too big.");
+  const text = await file.text();
+  let o = null;
+  if (typeof text === "string" && text.length <= SAVE_MAX * 2) {
+    try { o = JSON.parse(text); } catch {}
+  }
+  saveCheck(o);
+  return o;
+}
+
 // ---------- the panel ----------
 addPanel("moveSave", "Move my save", `<h2>Move my save</h2>
   <div id="mvPick"><p class="hint">Take your money, cars and best laps to another phone or computer.</p>
     <section><h3>On the old device</h3><button class="btn" id="mvMake" type="button">Make a code</button> <button class="btn" id="mvDl" type="button">Download save backup</button>
       <div id="mvOut" hidden><div class="code" id="mvCode"></div><button class="btn sm" id="mvCopy" type="button">Copy</button><p class="hint">Write it down. It works for 90 days. Anyone with this code can copy your save, so keep it to yourself.</p></div></section>
-    <section><h3>On the new device</h3><div class="join"><input type="text" id="mvIn" maxlength="12" placeholder="ABCD-EFGH" aria-label="Your save code" autocomplete="off" spellcheck="false" autocapitalize="characters" enterkeyhint="go"><button class="btn" id="mvUse" type="button">Use a code</button></div></section></div>
-  <div id="mvAsk" hidden><p class="hint">Which save do you want on this device?</p><div class="mvCmp"><div><h3>On this device</h3><dl id="mvHere"></dl></div><div class="new"><h3>In the code</h3><dl id="mvThere"></dl></div></div><p class="note">The save on this device will be replaced. You can't undo this.</p></div>
+    <section><h3>On the new device</h3><div class="join"><input type="text" id="mvIn" maxlength="12" placeholder="ABCD-EFGH" aria-label="Your save code" autocomplete="off" spellcheck="false" autocapitalize="characters" enterkeyhint="go"><button class="btn" id="mvUse" type="button">Use a code</button></div>
+      <div style="margin-top:8px"><button class="btn" id="mvUp" type="button">Restore from backup</button><input type="file" id="mvFile" accept=".json,application/json" hidden></div></section></div>
+  <div id="mvAsk" hidden><p class="hint">Which save do you want on this device?</p><div class="mvCmp"><div><h3>On this device</h3><dl id="mvHere"></dl></div><div class="new"><h3 id="mvThereH">In the code</h3><dl id="mvThere"></dl></div></div><p class="note">The save on this device will be replaced. You can't undo this.</p></div>
   <p class="err" id="mvErr" role="alert"></p>
   <div class="acts" id="mvActs1"><button class="btn hot" id="mvDone" type="button">Done</button></div>
   <div class="acts" id="mvActs2" hidden><button class="btn hot" id="mvYes" type="button">Use the save in the code</button><button class="btn" id="mvNo" type="button">Keep what is here</button></div>`);
@@ -132,14 +145,27 @@ $("mvUse").onclick = async () => {
     saveCheck(o); mvSay("");
     if (!$("moveSave").classList.contains("show")) return;
     if (state !== "menu") { mvSay("Go to the main menu to load a save."); return; }
-    for (const [id, s] of [["mvHere", saveSummary(saveCollect())], ["mvThere", saveSummary(o)]]) $(id).innerHTML = [["Driver", s.name], ...s.rows].map(([a, b]) => "<div><dt>" + a + "</dt><dd>" + esc(b) + "</dd></div>").join("");
-    mvStep(true); mvFound = o; $("mvNo").focus({ preventScroll: true });
+    saveRestorePrompt(o, false);
   } catch (e) { mvSay(e.message); }
 };
+function saveRestorePrompt(o, fromBackup) {
+  saveCheck(o);
+  if (state !== "menu") throw new Error("Go to the main menu to restore a save.");
+  show("account", false); show("setup", false); show("moveSave", true);
+  $("mvThereH").textContent = fromBackup ? "In the backup" : "In the code";
+  $("mvYes").textContent = fromBackup ? "Restore this backup" : "Use the save in the code";
+  for (const [id, s] of [["mvHere", saveSummary(saveCollect())], ["mvThere", saveSummary(o)]]) $(id).innerHTML = [["Driver", s.name], ...s.rows].map(([a, b]) => "<div><dt>" + a + "</dt><dd>" + esc(b) + "</dd></div>").join("");
+  mvSay(""); mvStep(true); mvFound = o; $("mvNo").focus({ preventScroll: true });
+}
 $("mvIn").addEventListener("keydown", e => { if (e.key === "Enter") $("mvUse").click(); });
 $("mvYes").onclick = () => { if (mvFound) try { saveApply(mvFound); } catch (e) { mvStep(false); mvSay(e.message); } };
 $("mvNo").onclick = () => { mvStep(false); mvSay(""); };
 $("mvDl").onclick = () => { mvSay(saveDownload() ? "Save backup downloaded." : "Could not download backup."); };
+$("mvUp").onclick = () => { $("mvFile").value = ""; $("mvFile").click(); };
+$("mvFile").onchange = async e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  try { saveRestorePrompt(await saveReadFile(f), true); } catch (err) { mvSay(err.message || "Could not read that backup file."); }
+};
 $("mvDone").onclick = () => show("moveSave", false);
 document.querySelector("#setup .acts").insertAdjacentHTML("beforebegin", '<section id="mvSec"><h3>Your progress</h3><button class="btn" id="bMoveSave" type="button">Move my save</button><p class="hint">Bring your money, cars and best laps to another device.</p></section>');
 $("bMoveSave").onclick = openMove;

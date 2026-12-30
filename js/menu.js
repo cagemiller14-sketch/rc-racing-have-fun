@@ -567,7 +567,7 @@ function renderSetup() {
     box.appendChild(row);
   }
 }
-const ASSISTS = [["easy", "Easy", "Helps you steer and brake"], ["normal", "Normal", "You steer. Guides you back if you go off"], ["pro", "Pro", "Real RC simulation"]];
+const ASSISTS = [["easy", "Easy", "Helps you steer and brake"], ["normal", "Normal", "You steer. Gentle corner speed help and guides you back if you go off"], ["pro", "Pro", "Real RC simulation"]];
 function getAssist() { return typeof assist === "string" ? assist : lsGet("rc_assist") || (isTouch ? "easy" : "normal"); }
 function renderAssist() {
   for (const box of document.querySelectorAll(".assistPick")) {

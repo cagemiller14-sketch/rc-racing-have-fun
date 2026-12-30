@@ -145,7 +145,7 @@ const Career = (() => {
     }
     crateWheels(d);
     d.car = own(d.cars, r.car) ? r.car : "sct";
-    for (const k of ["cups", "story", "daily", "gift"]) d[k] = plain(r[k]); d.gift.sum = clampI(d.gift.sum, 0, 9999999, 0);
+    for (const k of ["cups", "story", "daily", "gift"]) d[k] = { ...plain(r[k]) }; d.gift.sum = clampI(d.gift.sum, 0, 9999999, 0); if (Number.isFinite(+d.gift.ts) && +d.gift.ts > 0) d.gift.ts = Math.round(+d.gift.ts); else delete d.gift.ts;
     const rawDone = plain(r.done);
     for (const id of Object.keys(rawDone)) {
       const v = plain(rawDone[id]);
@@ -166,8 +166,13 @@ const Career = (() => {
   let rev = 0;
   let s, moved = null; { const now = lsGet(KEY), old = now == null ? lsGet(OLD_KEY) : null; let o = null; try { o = JSON.parse(now ?? old ?? "null"); } catch {} try { s = clean(o); } catch { s = fresh(); }
     if (o && o.v === 1 && lsSet(KEY, JSON.stringify(s))) moved = { from: now ?? old, to: lsGet(KEY) }; }      // saves from before the new chapters. js/account.js wants to know that nothing was played since
-  let quiet = false;      // openCrates saves once at the end, not once for every crate
-  function save() { if (quiet) return; rev++; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} emit("career", { why: "save" }); }
+  let quiet = false, saveWarned = false;      // openCrates saves once at the end, not once for every crate
+  function save() {
+    if (quiet) return; rev++;
+    try { localStorage.setItem(KEY, JSON.stringify(s)); }
+    catch { if (!saveWarned) { saveWarned = true; if (typeof flash === "function") flash("STORAGE FULL — SAVE MAY NOT KEEP LOCALLY", 3000); } }
+    emit("career", { why: "save" });
+  }
   const exists = id => CARS.some(c => c.id === id), has = id => own(s.cars, id), mine = id => s.cars[id || s.car];
 
   // ---------- money ----------

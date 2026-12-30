@@ -236,10 +236,27 @@ const Shop = (() => {
     say("You bought a " + CRATES[k].key + "! Now you have " + n0(Career.crateKeys(k)) + ".");
   }
 
+  function alreadyOwned(itemId, carId) {
+    const st = Career.s.story || {};
+    if (itemId === "starter") return !!st.starter_pack;
+    if (itemId === "vip_pass") return !!st.vip_pass;
+    if (itemId === "gold_paint") return !!(st.vip_pass || st.gold_paint);
+    if (itemId === "vip_all") return ALL_VIP.every(v => Career.has(v.car));
+    const vCar = ALL_VIP.find(v => v.id === itemId);
+    if (vCar) return Career.has(vCar.car);
+    const bCar = BUNDLES.find(b => b.id === itemId);
+    if (bCar) return Career.has(bCar.car);
+    if ((itemId === "up_5" || itemId === "max_car") && carId && Career.s.cars[carId]) {
+      return PARTS.every(p => Career.s.cars[carId].parts[p.id] >= PART_MAX);
+    }
+    return false;
+  }
+
   let pendingPay = null;
   function askParentGate(itemId, carId, btnEl) {
     if (busyPay) return;
     if (typeof Live !== "undefined" && !Live.shop) return say(CLOSED);
+    if (alreadyOwned(itemId, carId)) { draw(); return say("You already own this item!"); }
     const account = (typeof Account !== "undefined" && Account.name) || "";
     if (!account) {
       say("Log in to your account first so your purchase is saved safely.");
@@ -263,6 +280,7 @@ const Shop = (() => {
   async function startStripeCheckout(itemId, carId, btnEl) {
     if (busyPay) return;
     if (typeof Live !== "undefined" && !Live.shop) return say(CLOSED);
+    if (alreadyOwned(itemId, carId)) { draw(); return say("You already own this item!"); }
     const account = (typeof Account !== "undefined" && Account.name) || "";
     if (!account) {
       say("Log in to your account first so your purchase is saved safely.");
