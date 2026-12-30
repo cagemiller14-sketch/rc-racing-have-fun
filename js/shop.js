@@ -7,28 +7,28 @@ const Shop = (() => {
   const card = k => `<section class="sp ${k}" data-k="${k}"><img src="assets/ui/key-${k}.webp" alt="" width="144" height="120"><div class="sp-t"><h3>${CRATES[k].key}</h3><p></p></div><button type="button" class="btn" data-b="${k}"></button></section>`;
 
   const VIP_CARS = [
-    { id: "vip_apollo",  car: "apollo",  name: "Apollo Platinum",     usd: "$9.99", cash: 25000, tag: "PLATINUM", has: ["Diamond-platinum track hypercar", "Cyan aero, shark-fin & triple exhaust"] },
-    { id: "vip_tuatara", car: "tuatara", name: "Tuatara Platinum",    usd: "$9.99", cash: 25000, tag: "TOP SPEED",  has: ["Pearl-platinum 300mph speed king", "Twin jet fins & crimson rims"] },
-    { id: "vip_daytona", car: "daytona", name: "Daytona SP3",         usd: "$8.99", cash: 25000, tag: "V12 TARGA",has: ["Open-top Rosso Corsa V12 targa", "Blue racing seats & straked rear"] },
-    { id: "vip_p918",    car: "p918",    name: "918 Platinum",        usd: "$8.99", cash: 25000, tag: "SPYDER",   has: ["Open-top platinum hybrid Spyder", "Top-exit pipes & Acid-Lime aero"] },
-    { id: "vip_gt3rs",   car: "gt3rs",   name: "GT3 RS",              usd: "$8.99", cash: 25000, tag: "TRACK PRO",has: ["Motorsport 911 track weapon", "Swan-neck DRS wing & crimson rims"] },
-    { id: "vip_spyker",  car: "spyker",  name: "Spyker Platinum",     usd: "$7.99", cash: 20000, tag: "AVIATION", has: ["Champagne-titanium aviation exotic", "Amber jet turbines & aeroblade rims"] },
-    { id: "vip_thunder", car: "thunder", name: "Thunder McCallister", usd: "$6.99", cash: 20000, tag: "#95 LEGEND",has: ["Crimson #95 lightning stock-car", "Cars 1 visor, ducktail & top grip"] },
-    { id: "vip_viper",   car: "viper",   name: "Viper V10 Drift Bundle", usd: "$8.99", cash: 30000, tag: "VIP BUNDLE", has: ["V10 Formula Drift coupe + Metallic", "+ 3 instant part upgrades & side pipes"] },
-    { id: "vip_hellcat", car: "hellcat", name: "Hellcat Widebody Drift", usd: "$8.99", cash: 25000, tag: "BLOWN V8",   has: ["Toxic-purple supercharged drift beast", "Hood blower, quad halos & glow rims"] },
+    { id: "vip_apollo",  car: "apollo",  name: "Apogee Platinum",     usd: "$9.99", cash: 25000, tag: "PLATINUM", has: ["Diamond-platinum track hypercar", "Cyan aero, shark-fin & triple exhaust"] },
+    { id: "vip_tuatara", car: "tuatara", name: "Tarantula Platinum",    usd: "$9.99", cash: 25000, tag: "TOP SPEED",  has: ["Pearl-platinum 300mph speed king", "Twin jet fins & crimson rims"] },
+    { id: "vip_daytona", car: "daytona", name: "Daystar V12",         usd: "$8.99", cash: 25000, tag: "V12 TARGA",has: ["Open-top Racing-red V12 targa", "Blue racing seats & straked rear"] },
+    { id: "vip_p918",    car: "p918",    name: "819 Platinum",        usd: "$8.99", cash: 25000, tag: "OPEN TOP",   has: ["Open-top platinum hybrid roadster", "Top-exit pipes & Acid-Lime aero"] },
+    { id: "vip_gt3rs",   car: "gt3rs",   name: "RT3 Sport",              usd: "$8.99", cash: 25000, tag: "TRACK PRO",has: ["Motorsport track weapon", "Swan-neck DRS wing & crimson rims"] },
+    { id: "vip_spyker",  car: "spyker",  name: "Striker Platinum",     usd: "$7.99", cash: 20000, tag: "AVIATION", has: ["Champagne-titanium aviation exotic", "Amber jet turbines & aeroblade rims"] },
+    { id: "vip_thunder", car: "thunder", name: "Thunder McCallister", usd: "$6.99", cash: 20000, tag: "#95 LEGEND",has: ["Crimson #95 lightning stock-car", "Big smile, ducktail & top grip"] },
+    { id: "vip_viper",   car: "viper",   name: "Anaconda V10 Drift Bundle", usd: "$8.99", cash: 30000, tag: "VIP BUNDLE", has: ["V10 pro-drift coupe + Metallic", "+ 3 instant part upgrades & side pipes"] },
+    { id: "vip_hellcat", car: "hellcat", name: "Wildcat Widebody Drift", usd: "$8.99", cash: 25000, tag: "BLOWN V8",   has: ["Toxic-purple supercharged drift beast", "Hood blower, quad halos & glow rims"] },
   ];
 
   const VIP_DIRT = [
-    { id: "vip_g63",       car: "g63",       name: "G63 6×6 Raid",           usd: "$9.99", cash: 25000, tag: "6×6 BEAST",  has: ["True 6-wheel armored desert SUV", "Bull bar, snorkel, roof LED rack & 6×6 grip"] },
-    { id: "vip_rubicon",   car: "rubicon",   name: "Rubicon 392 Trail",      usd: "$8.99", cash: 25000, tag: "OPEN-TOP V8",has: ["Toxic-lime open-top V8 4×4 crawler", "7-slot grille, winch bumper, cage & spare"] },
-    { id: "vip_broncor",   car: "broncor",   name: "Bronco R Desert",        usd: "$8.99", cash: 25000, tag: "BAJA 1000",  has: ["Widebody Baja desert race SUV", "Glowing halo LEDs, roof bar & upright spare"] },
-    { id: "vip_safari911", car: "safari911", name: "Safari 911 Rally Bundle", usd: "$8.99", cash: 30000, tag: "VIP BUNDLE", has: ["Lifted Safari 911 + Metallic finish", "+ 3 instant part upgrades & roof spare"] },
+    { id: "vip_g63",       car: "g63",       name: "K63 6×6 Raid",           usd: "$9.99", cash: 25000, tag: "6×6 BEAST",  has: ["True 6-wheel armored desert SUV", "Bull bar, snorkel, roof LED rack & 6×6 grip"] },
+    { id: "vip_rubicon",   car: "rubicon",   name: "Rubble V8 Trail",      usd: "$8.99", cash: 25000, tag: "OPEN-TOP V8",has: ["Toxic-lime open-top V8 4×4 crawler", "Slotted grille, winch bumper, cage & spare"] },
+    { id: "vip_broncor",   car: "broncor",   name: "Bronto R Desert",        usd: "$8.99", cash: 25000, tag: "DESERT RACE",  has: ["Widebody desert race SUV", "Glowing halo LEDs, roof bar & upright spare"] },
+    { id: "vip_safari911", car: "safari911", name: "Safari 119 Rally Bundle", usd: "$8.99", cash: 30000, tag: "VIP BUNDLE", has: ["Lifted Safari 119 + Metallic finish", "+ 3 instant part upgrades & roof spare"] },
   ];
 
   const BUNDLES = [
-    { id: "bd_chiron",  car: "chiron",  name: "LayerUp Chiron Bundle", usd: "$6.99", cash: 25000, has: ["W16 hypercar in obsidian & cyan", "Exclusive LayerUp livery"] },
-    { id: "bd_jesko",   car: "jesko",   name: "LayerUp Jesko Bundle",  usd: "$6.99", cash: 25000, has: ["Teardrop hypercar & coral aero", "Exclusive LayerUp livery"] },
-    { id: "bd_layerup", car: "layerup", name: "LayerUp F1 Bundle",     usd: "$6.99", cash: 25000, has: ["Open-wheel F1 track rocket", "Exclusive LayerUp livery"] },
+    { id: "bd_chiron",  car: "chiron",  name: "LayerUp Charon Bundle", usd: "$6.99", cash: 25000, has: ["16-cylinder hypercar in obsidian & cyan", "Exclusive LayerUp livery"] },
+    { id: "bd_jesko",   car: "jesko",   name: "LayerUp Jexo Bundle",  usd: "$6.99", cash: 25000, has: ["Teardrop hypercar & coral aero", "Exclusive LayerUp livery"] },
+    { id: "bd_layerup", car: "layerup", name: "LayerUp Race Car Bundle",     usd: "$6.99", cash: 25000, has: ["Open-wheel track rocket", "Exclusive LayerUp livery"] },
     { id: "bd_fang",    car: "fang",    name: "Nitro Fang Bundle",     usd: "$4.99", cash: 10000, has: ["Purple Blade wheels", "Purple Venom paint"] },
     { id: "bd_gghost",  car: "gghost",  name: "Gravel Ghost Bundle",   usd: "$4.99", cash: 10000, has: ["Gold wheels", "Metallic finish"] },
     { id: "bd_turbo",   car: "turbo",   name: "Drift Bundle",          usd: "$2.99", cash: 5000,  has: ["Gold wheels and a big wing", "Carbon finish, lightning stripes"] },
