@@ -56,7 +56,7 @@ const CARS = [
   { id: "g63", buy: 1, name: "G63 6×6 Raid", emoji: "🚙", desc: "VIP 6-wheel armored matte-black & bronze desert monster with bull bar & LED rack", fixedColor: true, wrF: 0.88, wrR: 0.88, twF: 0.62, twR: 0.62, trF: "dirt", trR: "dirt", wx: [1.92, -1.48], six: -3.34, wz: [1.34, 1.34], shockH: 0.50, visSteer: 0.56, drop: 0, labelY: 4.5, phys: { mu: 1.13, muOff: 0.98, drive: 1890, vMax: 855, I: 196, h: 4.5 } },
   { id: "broncor", buy: 1, name: "Bronco R Desert", emoji: "🏜️", desc: "VIP Baja 1000 widebody desert race SUV with halo LEDs, roof bar & rear spare rack", fixedColor: true, wrF: 0.90, wrR: 0.92, twF: 0.64, twR: 0.66, trF: "dirt", trR: "dirt", wx: [1.74, -1.62], wz: [1.34, 1.36], shockH: 0.54, visSteer: 0.60, drop: 0, labelY: 4.3, phys: { mu: 1.14, muOff: 0.97, drive: 1880, vMax: 855, I: 182, h: 4.2 } },
   { id: "rubicon", buy: 1, name: "Rubicon 392 Trail", emoji: "🐊", desc: "VIP lifted open-top toxic-lime V8 4×4 crawler with 7-slot grille, winch bumper, roll cage & upright spare", fixedColor: true, wrF: 0.94, wrR: 0.94, twF: 0.66, twR: 0.66, trF: "dirt", trR: "dirt", wx: [1.76, -1.78], wz: [1.36, 1.36], shockH: 0.56, visSteer: 0.62, drop: 0, labelY: 4.3, phys: { mu: 1.14, muOff: 0.99, drive: 1885, vMax: 852, I: 184, h: 4.3 } },
-  { id: "viper", buy: 1, name: "Viper V10 Drift", emoji: "🐍", desc: "VIP satin-crimson & carbon V10 Formula Drift supercar with side-exit pipes & towering wing", fixedColor: true, kind: "drift", wrF: 0.58, wrR: 0.65, twF: 0.52, twR: 0.76, trF: "slick", trR: "slick", lp: 1, wx: [1.82, -1.52], wz: [1.14, 1.14], shockH: 0.18, shockZ: 0.62, visSteer: 0.74, drop: 0.12, labelY: 3.2, phys: { mu: 1.03, muOff: 0.58, drive: 1960, vMax: 875, I: 178, h: 3.1 } },
+  { id: "viper", buy: 1, name: "Viper V10 Drift", emoji: "🐍", desc: "VIP satin-crimson & carbon V10 Formula Drift supercar with side-exit pipes & towering wing", fixedColor: true, kind: "drift", wrF: 0.58, wrR: 0.65, twF: 0.52, twR: 0.76, trF: "slick", trR: "slick", lp: 1, wx: [1.92, -1.56], wz: [1.14, 1.16], shockH: 0.18, shockZ: 0.62, visSteer: 0.74, drop: 0.12, labelY: 3.2, phys: { mu: 1.03, muOff: 0.58, drive: 1960, vMax: 875, I: 178, h: 3.1 } },
   { id: "hellcat", buy: 1, name: "Hellcat Widebody Drift", emoji: "😈", desc: "VIP toxic-purple & satin-black supercharged widebody drift monster with blower & quad halos", fixedColor: true, kind: "drift", wrF: 0.62, wrR: 0.68, twF: 0.52, twR: 0.78, trF: "slick", trR: "slick", lp: 1, wx: [1.82, -1.56], wz: [1.16, 1.16], shockH: 0.24, shockZ: 0.56, visSteer: 0.74, drop: 0.12, labelY: 3.4, phys: { mu: 1.02, muOff: 0.58, drive: 1975, vMax: 872, I: 186, h: 3.3 } },
 ];
 const NO_WING = { rubicon: 1, g63: 1, broncor: 1, ridge: 1, rboss: 1, mdog: 1, monster: 1, bigrig: 1, hauler: 1, wagon: 1, baja: 1, sct: 1, tcat: 1, dhop: 1, dbug: 1, ratrod: 1 };
@@ -1554,32 +1554,36 @@ const CarKit = (() => {
       k.tail.add(cbox(0.12, 0.3, 0.2, 0.025, null, D), { m: T(-2.7, 1.66, 1.04), mir: true });
       if (k.look.wing) carWing(k, null);
     },
-    viper(k) {         // Viper V10 Drift: Ultra-wide satin-crimson & carbon American V10 Formula Drift supercar — long vented V10 hood, rear-set cockpit, twin side-exit chrome exhausts, carbon dive planes & towering rear GT drift wing!
-      const { D, tr, pa, A } = k, cb = D ? CB : { c: 0x121418 }, dk = { c: 0x14161a, k: "satin" }, LM = { c: 0xf2f8ff, k: "lamp" };
-      BUILD.street(k, { d: { xF: 3.06, xR: -2.56, mid: 0.78, r: 0.14, crease: 0.03, creaseY: 1.08, capB: 0.08, tl: 0.06, tt: 0.05, front: { rx: 0.4, ry: 0.1, rw: 0.32, rb: 0.02 }, rear: { rx: 0.16, ry: 0.06, rw: 0.14, rb: 0.04 }, q: f => sstep(0.36, 0.74, f), arches: [{ x: 1.82, y: 0.6, rx: 0.78, ry: 0.7, fl: 0.12, fw: 0.18 }, { x: -1.52, y: 0.68, rx: 0.86, ry: 0.76, fl: 0.15, fw: 0.2 }] },
-        w: [[-2.56, 1.24], [-1.52, 1.4], [-0.35, 1.22], [0.65, 1.2], [1.82, 1.36], [2.56, 1.2], [3.06, 0.98]], ys: [[-2.56, 1.26], [-1.52, 1.38], [-0.4, 1.2], [0.65, 1.22], [1.82, 1.26], [2.5, 1.02], [3.06, 0.64]], yc: [[-2.56, 1.24], [-1.4, 1.28], [0.5, 1.22], [1.8, 1.12], [2.55, 0.94], [3.06, 0.6]], b: [[-2.56, 0.5], [-0.4, 0.28], [0.8, 0.28], [3.06, 0.32]], fl: [0.12, 0.15], wide: 1.34, bow: 0.24, sk: 1.26, tw: 0.42,
-        P: [[0.52, 1.24], [-0.14, 1.86], [-1.06, 1.84], [-2.12, 1.26]], cw: [[-2.12, 0.84], [-1.06, 0.98], [-0.14, 0.98], [0.52, 0.92]], c: { base: 1.22, tum: 0.26, r: 0.1, pr: 0.18, crown: 0.05 }, win: [[1.36, 1.74, -1.06, 0.26, -0.84, -0.04]], pipes: [], plY: 0.72 });
-      // iconic wide Viper front grille mouth + sharp swept white LED headlights + dual carbon dive planes (canards)
-      tr.add(skin(k, "X", rect(-0.74, 0.74, 0.34, 0.68), 8, 2, 0.014), BLK); tr.add(skin(k, "X", rect(-0.68, 0.68, 0.38, 0.64), 6, 2, 0.022), { c: 0xffffff, uv: "mesh", k: "gloss" });
-      for (const z of [0.88]) {
-        tr.add(cbox(0.42, 0.08, 0.28, 0.02, null, D), { m: T(2.58, 0.9, z, 0, -0.34, -0.26), ...dk, mir: true });
-        tr.add(cbox(0.36, 0.045, 0.2, 0.01, null, 0), { m: T(2.61, 0.92, z, 0, -0.34, -0.26), ...LM, mir: true });
+    viper(k) {         // Viper V10 Drift: Authentic Gen-V Dodge Viper ACR Formula Drift silhouette — massive long sculpted clamshell hood, compact far-rearward double-bubble cockpit, wide crosshair grille, 6-vent Stryker hood, deep front fender side gills, twin chrome side-exit exhausts, upturned rear ducktail & towering ACR carbon wing!
+      const { D, tr, pa, A } = k, cb = D ? CB : { c: 0x121418 }, dk = { c: 0x14161a, k: "satin" }, LM = { c: 0xf4f9ff, k: "lamp" };
+      BUILD.street(k, { d: { xF: 3.22, xR: -2.56, mid: 0.76, r: 0.15, crease: 0.035, creaseY: 1.06, capB: 0.08, tl: 0.06, tt: 0.05, front: { rx: 0.44, ry: 0.1, rw: 0.34, rb: 0.02 }, rear: { rx: 0.16, ry: 0.06, rw: 0.14, rb: 0.04 }, q: f => sstep(0.35, 0.72, f), arches: [{ x: 1.92, y: 0.6, rx: 0.8, ry: 0.7, fl: 0.14, fw: 0.18 }, { x: -1.56, y: 0.68, rx: 0.88, ry: 0.76, fl: 0.18, fw: 0.22 }] },
+        w: [[-2.56, 1.24], [-1.56, 1.44], [-0.45, 1.2], [0.65, 1.18], [1.92, 1.38], [2.7, 1.22], [3.22, 0.96]], ys: [[-2.56, 1.32], [-2.26, 1.26], [-1.56, 1.38], [-0.4, 1.18], [0.65, 1.2], [1.92, 1.26], [2.68, 1.0], [3.22, 0.58]], yc: [[-2.56, 1.3], [-2.2, 1.24], [-1.4, 1.26], [0.5, 1.2], [1.9, 1.1], [2.7, 0.92], [3.22, 0.54]], b: [[-2.56, 0.5], [-0.4, 0.27], [0.9, 0.27], [3.22, 0.3]], fl: [0.14, 0.18], wide: 1.36, bow: 0.26, sk: 1.26, tw: 0.42,
+        P: [[0.24, 1.22], [-0.36, 1.84], [-1.18, 1.82], [-2.26, 1.28]], cw: [[-2.26, 0.82], [-1.18, 0.96], [-0.36, 0.96], [0.24, 0.9]], c: { base: 1.2, tum: 0.28, r: 0.11, pr: 0.18, crown: 0.055 }, win: [[1.34, 1.72, -1.16, 0.0, -0.92, -0.26]], pipes: [], plY: 0.7 });
+      // iconic Gen-V Viper wide low crosshair grille + aggressive front ACR carbon splitter & twin dive planes (canards)
+      tr.add(skin(k, "X", rect(-0.82, 0.82, 0.32, 0.64), 10, 2, 0.014), BLK); tr.add(skin(k, "X", rect(-0.76, 0.76, 0.36, 0.6), 6, 2, 0.022), { c: 0xffffff, uv: "mesh", k: "gloss" });
+      tr.add(cbox(0.04, 0.3, 0.07, 0.01, null, 0), { m: T(3.22, 0.48, 0), ...cb }); tr.add(cbox(0.04, 0.055, 1.54, 0.01, null, 0), { m: T(3.22, 0.48, 0), ...cb });
+      for (const y of [0.42, 0.58]) tr.add(cbox(0.36, 0.025, 0.2, 0.008, null, 0), { m: T(2.98, y, 1.2, 0.12, -0.3, -0.18), ...cb, mir: true });
+      // sharp swept-back Viper teardrop LED headlights with glowing white outer DRL eyebrows!
+      for (const z of [0.92]) {
+        tr.add(cbox(0.56, 0.075, 0.28, 0.02, null, D), { m: T(2.68, 0.88, z, 0.08, -0.32, -0.3), ...dk, mir: true });
+        tr.add(cbox(0.5, 0.04, 0.16, 0.01, null, 0), { m: T(2.71, 0.9, z + 0.03, 0.08, -0.32, -0.3), ...LM, mir: true });
       }
-      for (const y of [0.46, 0.62]) tr.add(cbox(0.34, 0.025, 0.18, 0.008, null, 0), { m: T(2.86, y, 1.18, 0.12, -0.28, -0.18), ...cb, mir: true });
-      // huge V10 carbon hood intake scoop + dual hood heat-extractor louver vents + front fender top louvers!
-      tr.add(cbox(0.68, 0.09, 0.42, 0.03, null, D), { m: T(2.14, 1.12, 0, 0, 0, -0.16), ...cb });
-      for (const z of [0.48]) tr.add(cbox(0.76, 0.04, 0.24, 0.01, null, 0), { m: T(1.42, 1.18, z, 0, 0, -0.06), ...dk, mir: true });
-      for (let i = 0; i < 4; i++) tr.add(cbox(0.08, 0.03, 0.22, 0.005, null, 0), { m: T(1.66 + i*0.12, 1.27, 1.14), ...dk, mir: true });
-      // signature Viper twin chrome side-exit exhaust pipes tucked into carbon rocker housings!
-      tr.add(cbox(0.72, 0.2, 0.16, 0.03, null, D), { m: T(-0.28, 0.36, 1.24), ...cb, mir: true });
+      // authentic Gen-V Viper 6-vent clamshell hood: center ram-air scoop + twin big side heat extractors + rear cowl vents + ACR front fender louvers!
+      tr.add(cbox(0.62, 0.09, 0.38, 0.03, null, D), { m: T(2.2, 1.1, 0, 0, 0, -0.16), ...cb });
+      for (const z of [0.54]) tr.add(cbox(0.74, 0.045, 0.26, 0.01, null, 0), { m: T(1.62, 1.16, z, 0, 0, -0.08), ...dk, mir: true });
+      for (const z of [0.44]) tr.add(cbox(0.46, 0.035, 0.2, 0.01, null, 0), { m: T(0.84, 1.2, z, 0, 0, -0.03), ...dk, mir: true });
+      for (let i = 0; i < 4; i++) tr.add(cbox(0.08, 0.03, 0.22, 0.005, null, 0), { m: T(1.76 + i*0.12, 1.27, 1.16), ...dk, mir: true });
+      // signature Viper deep side fender heat-extractor gills behind front wheels + twin chrome side-exit exhaust pipes along rockers!
+      tr.add(cbox(0.54, 0.44, 0.12, 0.03, null, D), { m: T(0.86, 0.84, 1.18, 0, 0.18, 0), ...dk, mir: true });
+      tr.add(cbox(0.82, 0.2, 0.16, 0.03, null, D), { m: T(-0.28, 0.35, 1.24), ...cb, mir: true });
       for (const x of [-0.14, -0.36]) {
-        tr.add(cyl([x, 0.36, 1.24], [x - 0.08, 0.36, 1.4], 0.068, D ? 12 : 6), { ...CHR, mir: true });
-        tr.add(new THREE.CircleGeometry(0.056, 10).rotateY(Math.PI/2), { m: T(x - 0.08, 0.36, 1.405), c: 0x050506, mir: true });
+        tr.add(cyl([x, 0.35, 1.24], [x - 0.08, 0.35, 1.42], 0.068, D ? 12 : 6), { ...CHR, mir: true });
+        tr.add(new THREE.CircleGeometry(0.056, 10).rotateY(Math.PI/2), { m: T(x - 0.08, 0.35, 1.425), c: 0x050506, mir: true });
       }
-      // towering ACR-style carbon GT drift wing + sleek twin LED taillights!
-      carWing(k, { x: -2.38, y: 1.98, len: 0.56, w: 2.38, h: 0.68, post: [0.68], px: 0.16 });
-      tr.add(skin(k, "N", rect(-1.02, 1.02, 0.88, 1.14), 10, 2, 0.014), BLK);
-      for (const z of [0.66]) k.tail.add(skin(k, "N", rect(z - 0.28, z + 0.28, 0.94, 1.08), 4, 1, 0.028), { mir: true });
+      // towering ACR extreme carbon GT rear wing + iconic curved Viper rear LED taillight slits!
+      carWing(k, { x: -2.4, y: 2.02, len: 0.58, w: 2.44, h: 0.72, post: [0.7], px: 0.16 });
+      tr.add(skin(k, "N", rect(-1.06, 1.06, 0.88, 1.18), 10, 2, 0.014), BLK);
+      for (const z of [0.68]) k.tail.add(skin(k, "N", rect(z - 0.3, z + 0.3, 0.96, 1.1), 4, 1, 0.028), { mir: true });
     },
     hellcat(k) {       // Hellcat Widebody Drift: Toxic-purple & satin-black supercharged widebody Challenger drift monster — riveted widebody flares, quad glowing round halo LED headlights, giant chrome blower through the hood, front splitter with struts & tall carbon GT drift wing!
       const { D, tr, pa, A } = k, dk = { c: 0x14161a, k: "satin" }, gc = glowOf(k.look, 0x9b2cff), GL = { c: gc, k: "lamp" }, LM = { c: 0xf4f8ff, k: "lamp" };
@@ -1825,7 +1829,7 @@ const CarKit = (() => {
     g63: { sw: 1, x0: -4.4, x1: 3.6, zm: 1.7, y0: 0.24, y1: 3.2, yref: 2.0, zE: 1.26, style: "xg63", num: [0.15, 1.6, 0.44], roof: [-0.08, 0], hood: [1.95, 0, ""], tail: [-3.7, 0], sides: [], doors: [-0.7, 0.85, 0.5], arches: [[1.92, 1.02, 1.02, 0.94], [-1.48, 1.02, 0.98, 0.94], [-3.34, 1.02, 0.98, 0.94]] },
     broncor: { sw: 1, x0: -3.6, x1: 3.6, zm: 1.72, y0: 0.24, y1: 3.1, yref: 1.9, zE: 1.28, style: "xbroncor", num: [0.08, 1.58, 0.44], roof: [-0.2, 0], hood: [1.85, 0, ""], tail: [-2.4, 0], sides: [], doors: [-0.6, 0.8, 0.5], arches: [[1.74, 1.04, 1.14, 1.06], [-1.62, 1.06, 1.14, 1.08]] },
     rubicon: { sw: 1, x0: -3.4, x1: 3.4, zm: 1.66, y0: 0.24, y1: 2.9, yref: 1.8, zE: 1.2, style: "xrubicon", num: [0.06, 1.54, 0.42], roof: [0.6, 0], hood: [1.8, 0, ""], tail: [-2.4, 0], sides: [], doors: [-0.5, 0.75, 0.5], arches: [[1.76, 1.04, 1.08, 1.02], [-1.78, 1.04, 1.08, 1.02]] },
-    viper: { sw: 1, x0: -3.8, x1: 3.8, zm: 1.68, y0: 0.24, y1: 1.95, yref: 1.2, zE: 1.26, style: "xviper", num: [0.08, 0.78, 0.42], roof: [-0.55, 0], hood: [1.9, 0, ""], tail: [-2.35, 0], sides: [], doors: [-0.55, 0.65, 0.42], arches: [[1.82, 0.6, 0.78, 0.7], [-1.52, 0.68, 0.86, 0.76]] },
+    viper: { sw: 1, x0: -3.8, x1: 3.9, zm: 1.7, y0: 0.24, y1: 1.95, yref: 1.2, zE: 1.28, style: "xviper", num: [0.06, 0.78, 0.42], roof: [-0.75, 0], hood: [1.95, 0, ""], tail: [-2.35, 0], sides: [], doors: [-0.65, 0.55, 0.42], arches: [[1.92, 0.6, 0.8, 0.7], [-1.56, 0.68, 0.88, 0.76]] },
     hellcat: { sw: 1, x0: -3.8, x1: 3.8, zm: 1.68, y0: 0.24, y1: 2.2, yref: 1.38, zE: 1.26, style: "xhellcat", num: [0.06, 0.96, 0.44], roof: [-0.42, 0], hood: [2.1, 0, ""], tail: [-2.4, 0], sides: [], doors: [-0.5, 0.7, 0.46], arches: [[1.82, 0.64, 0.82, 0.74], [-1.56, 0.7, 0.88, 0.8]] },
     wedge: { sw: 1, x0: -3.8, x1: 3.8, zm: 1.62, y0: 0.24, y1: 1.88, yref: 1.24, zE: 1.22, style: "retro", num: [0.12, 0.76, 0.44], roof: [-0.15, 0.48], hood: [2.15, 0.14, "WEDGE"], tail: [-2.3, 0], sides: [[-1.6, 1.0, 0.09, "VOLTIK"]], doors: [-0.36, 0.72, 0.4], arches: [[1.7, 0.54, 0.74, 0.65], [-1.52, 0.62, 0.82, 0.72]] },
   };
@@ -2089,7 +2093,7 @@ const CarKit = (() => {
       else if (s === "xg63") { c.fillStyle = main || "#181a1f"; c.fillRect(-9, -9, 18, 18); const bz = trim || "#b88944", dk = "#0e1014"; if (top) { for (const q of [-1, 1]) poly([[2.95, q*0.36], [1.1, q*0.38], [1.1, q*0.44], [2.95, q*0.42]], bz); } else { poly([[9, -1.24], [-9, -1.24], [-9, 0], [9, 0]], dk); poly([[0.9, -1.32], [-0.4, -1.32], [-0.8, -1.48], [0.5, -1.48]], bz); poly([[-0.6, -1.72], [-4.1, -1.72], [-4.1, -1.84], [-1.0, -1.84]], bz); } }
       else if (s === "xbroncor") { c.fillStyle = main || "#f4f6fa"; c.fillRect(-9, -9, 18, 18); const rd = trim || "#d81e28", dk = "#15171c"; if (top) { poly([[2.9, -0.42], [1.0, -0.52], [1.0, 0.52], [2.9, 0.42]], dk); for (const q of [-1, 1]) poly([[2.9, q*0.42], [1.0, q*0.52], [1.0, q*0.64], [2.9, q*0.54]], rd); poly([[-0.9, -0.78], [-2.8, -0.78], [-2.8, 0.78], [-0.9, 0.78]], dk); } else { poly([[9, -1.34], [-9, -1.34], [-9, 0], [9, 0]], dk); poly([[2.9, -1.34], [0.8, -1.34], [-0.4, -2.1], [0.4, -2.1], [1.6, -1.34]], rd); poly([[-0.6, -1.34], [-2.8, -1.34], [-2.8, -1.78], [-1.3, -1.78]], rd); } }
       else if (s === "xrubicon") { c.fillStyle = main || "#66db22"; c.fillRect(-9, -9, 18, 18); const dk = trim || "#15171b"; if (!top) { poly([[9, -1.12], [-9, -1.12], [-9, 0], [9, 0]], dk); } }
-      else if (s === "xviper") { c.fillStyle = main || "#c4161e"; c.fillRect(-9, -9, 18, 18); const dk = trim || "#16181d", wh = "#f4f6fa"; if (top) { poly([[3.2, -0.34], [-2.6, -0.3], [-2.6, 0.3], [3.2, 0.34]], dk); for (const q of [-1, 1]) poly([[3.2, q*0.34], [-2.6, q*0.3], [-2.6, q*0.38], [3.2, q*0.43]], wh); } else { poly([[9, -0.44], [-9, -0.44], [-9, 0], [9, 0]], dk); poly([[0.9, -0.56], [-1.0, -0.56], [-1.25, -0.66], [0.65, -0.66]], wh); poly([[0.45, -0.78], [-0.9, -0.78], [-1.1, -1.04], [0.25, -1.04]], wh); poly([[0.25, -0.84], [-0.75, -0.84], [-0.9, -0.98], [0.1, -0.98]], main || "#c4161e"); } }
+      else if (s === "xviper") { c.fillStyle = main || "#c4161e"; c.fillRect(-9, -9, 18, 18); const dk = trim || "#16181d", wh = "#f4f6fa"; if (top) { for (const q of [-1, 1]) { poly([[3.3, q*0.07], [-2.6, q*0.06], [-2.6, q*0.36], [3.3, q*0.4]], dk); poly([[3.3, q*0.4], [-2.6, q*0.36], [-2.6, q*0.43], [3.3, q*0.48]], wh); } } else { poly([[9, -0.44], [-9, -0.44], [-9, 0], [9, 0]], dk); poly([[0.8, -0.56], [-1.05, -0.56], [-1.3, -0.66], [0.55, -0.66]], wh); poly([[0.35, -0.78], [-0.95, -0.78], [-1.15, -1.04], [0.15, -1.04]], wh); poly([[0.15, -0.84], [-0.8, -0.84], [-0.95, -0.98], [0.0, -0.98]], main || "#c4161e"); } }
       else if (s === "xhellcat") { c.fillStyle = main || "#7b1fe8"; c.fillRect(-9, -9, 18, 18); const dk = trim || "#16181d"; if (top) { poly([[2.9, -0.92], [0.85, -0.96], [0.85, 0.96], [2.9, 0.92]], dk); poly([[0.3, -0.98], [-1.2, -0.98], [-1.2, 0.98], [0.3, 0.98]], dk); } else { poly([[9, -0.44], [-9, -0.44], [-9, 0], [9, 0]], dk); } }
       else if (s === "patina") { for (let i = 0; i < 90; i++) { const a = rnd(i*3), b = rnd(i*3 + 1), r = 0.03 + rnd(i*3 + 2)**3*0.24; c.fillStyle = ["rgba(120,62,30,.75)", "rgba(74,44,28,.7)", "rgba(20,20,24,.45)"][i % 3]; c.beginPath(); c.ellipse(lerp(A.x0, A.x1, a), top ? (b - 0.5)*2*A.zm : -lerp(A.y0, A.y1, b*b), r*1.4, r, a*6, 0, 7); c.fill(); } if (trim) { if (top) for (const q of [-1, 1]) poly([[-9, q*0.1], [9, q*0.1], [9, q*0.26], [-9, q*0.26]], trim); else poly([[-9, -1.12], [9, -1.12], [9, -1.3], [-9, -1.3]], trim); } else if (top) band(top, -0.72, -0.44, -0.4, 0.2, sec); else { poly([[-9, -1.2], [-0.02, -1.2], [-0.02, -1.28], [-9, -1.28]], sec); poly([[-9, -1.16], [-0.02, -1.16], [-0.02, -1.185], [-9, -1.185]], acc); } }
       if (!s) {} else if (s === "slash") { band(top, -2.3, -1.5, -0.55, 0.55, dark); band(top, -1.5, -1.3, -0.55, 0.55, sec); band(top, -1.16, -1.08, -0.55, 0.55, sec); band(top, -0.98, -0.95, -0.55, 0.55, sec); band(top, 1.95, 2.1, -0.55, 0.55, sec); band(top, 2.1, 9, -0.55, 0.55, deep); }
