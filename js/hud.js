@@ -174,8 +174,9 @@ function setPlayingUI(on) { show("bRestart", on && practicing()); show("hud", on
 
 function startCountdown(ids, rid) {
   clearTimeout(finalLapTimer); clearTimeout(tipsTimer); clearTimeout(turnTimer); clearTimeout(resultsTimer);
-  raceId = rid || ""; raceBegan = performance.now(); firstFin = 0; autoLeft = -1; nextTrack = -1; nextWx = ""; pitDismissed = false;
+  raceId = rid || ""; raceBegan = performance.now(); firstFin = 0; autoLeft = -1; nextTrack = -1; nextWx = ""; pitDismissed = false; lastOnlinePay = null;
   if (typeof closePitStop === "function") closePitStop();
+  if (typeof Prize3 !== "undefined" && $("lbCar3")) Prize3.hide($("lbCar3"));
   raceIds = ids.slice(); const slot = Math.max(0, raceIds.indexOf(myId));
   for (const id of raceIds) { const o = others.get(id); if (o) { o.fin = false; o.time = 0; o.prog = -1e9; } }
   raceIds.forEach((id, k) => { const o = others.get(id); if (o && o.bot) initBot(o, k); }); Levels.tune();
@@ -186,11 +187,22 @@ function startCountdown(ids, rid) {
   if (!isTouch) { const n = +(lsGet("rc_tips") || 0); if (n < 6) { lsSet("rc_tips", n + 1); $("tips").classList.add("show"); tipsTimer = setTimeout(() => $("tips").classList.remove("show"), 7000); } }
   else if (H > W) { $("turn").classList.add("show"); turnTimer = setTimeout(() => $("turn").classList.remove("show"), 3600); }
 }
+const ONLINE_PAY = [1500, 1000, 700, 450, 300];
+let paidRaceId = "", lastOnlinePay = null;
 function finishRace() {
   if (me.finished) return;
   me.finished = true; me.time = (performance.now() - raceStart)/1000; firstFin = firstFin || performance.now();
-  emit("finish", { pos: racers().findIndex(p => p.id === myId) + 1, of: raceIds.length });
-  flash("FINISH!", 1300);
+  const pos = racers().findIndex(p => p.id === myId) + 1;
+  emit("finish", { pos, of: raceIds.length });
+  if (!solo && !(typeof Career !== "undefined" && Career.ev) && raceIds.length >= 2 && raceId && paidRaceId !== raceId && typeof Career !== "undefined") {
+    paidRaceId = raceId;
+    const amt = ONLINE_PAY[Math.min(Math.max(0, pos - 1), ONLINE_PAY.length - 1)] || 300;
+    Career.earn(amt);
+    lastOnlinePay = { raceId, place: pos, amt };
+    flash("FINISH! +" + money(amt), 1800);
+  } else {
+    flash("FINISH!", 1300);
+  }
   send("fin", { time: me.time, r: raceId });
   clearTimeout(resultsTimer); resultsTimer = setTimeout(showResults, 1200);
 }
@@ -203,6 +215,14 @@ function showResults() {
   if (sig !== resultsSig || !open) {
     resultsSig = sig;
     $("rTitle").textContent = alone ? "Finished!" : pos === 0 ? "You win!" : (pos + 1) + ordinal(pos + 1).toLowerCase() + " place"; $("rTitle").className = pos === 0 && !alone ? "win" : "";
+    const rp = $("rPay");
+    if (rp) {
+      if (lastOnlinePay && lastOnlinePay.raceId === raceId) {
+        const pl = lastOnlinePay.place;
+        rp.innerHTML = `<span>${pl === 1 ? "🏆 1st Place" : pl + ordinal(pl).toLowerCase() + " Place"} Online Prize</span><b>+${money(lastOnlinePay.amt)}</b>`;
+        rp.hidden = false;
+      } else { rp.hidden = true; rp.innerHTML = ""; }
+    }
     $("rTable").innerHTML = r.map((p, i) => `<tr class="${i === 0 && !alone ? "first " : ""}${p.id === myId ? "me" : ""}"><td class="p">${i + 1}</td><td class="n"><i style="background:${esc(p.color)}"></i>${esc(p.name)}</td><td class="t">${p.fin ? fmt(p.time) : "Racing"}</td><td class="g">${p.fin && i > 0 && r[0].fin ? "+" + (p.time - r[0].time).toFixed(1) : ""}</td></tr>`).join("");
     const bl = Math.min(...myLaps); $("rLaps").innerHTML = myLaps.map((t, i) => `<span class="${t === bl ? "best" : ""}">Lap ${i + 1}<b>${fmt(t)}</b></span>`).join("") + (best ? `<span>Your record<b>${fmt(best)}</b></span>` : "");
     const btns = $("rBtns"); btns.innerHTML = "";

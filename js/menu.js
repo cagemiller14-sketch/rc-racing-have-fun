@@ -215,7 +215,7 @@ function setLbTab(tab) {
     b.hidden = isPublic && b.dataset.lbtab === "room";
     const on = b.dataset.lbtab === lbTab; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false");
   });
-  if (lbTab === "car") renderLobbyCarPanel(); else { renderTrackPickers(); renderLapPickers(); }
+  if (lbTab === "car") renderLobbyCarPanel(); else { if (typeof Prize3 !== "undefined" && $("lbCar3")) Prize3.hide($("lbCar3")); renderTrackPickers(); renderLapPickers(); }
 }
 function toggleLobbyDrop(force, tab) {
   const bar = $("lobbyBar"), drop = $("lbDrop"), tog = $("lbToggle"); if (!bar || !drop) return;
@@ -224,6 +224,7 @@ function toggleLobbyDrop(force, tab) {
   bar.classList.toggle("open", open); drop.hidden = !open;
   if (tog) tog.setAttribute("aria-expanded", open ? "true" : "false");
   if (open) setLbTab(tab || lbTab);
+  else if (typeof Prize3 !== "undefined" && $("lbCar3")) Prize3.hide($("lbCar3"));
 }
 function pickLobbyCar(id) {
   if (!CARS.some(c => c.id === id)) return;
@@ -287,12 +288,17 @@ function renderCarTiresInto(sBox, tBox, spBox, cBox) {
 function renderLobbyCarPanel() {
   renderCarTiresInto($("lbSetupPick"), $("lbTirePick"), $("lbSpringPick"), $("lbCarPick"));
   renderCarTiresInto($("lSetupPick"), $("lTirePick"), $("lSpringPick"), $("lCarPick"));
-  if ($("pitPop") && !$("pitPop").hidden) {
+  const pitOpen = $("pitPop") && !$("pitPop").hidden;
+  if (pitOpen) {
     renderCarTiresInto($("pitSetupPick"), $("pitTirePick"), $("pitSpringPick"), $("pitCarPick"));
     if ($("pitPicked")) $("pitPicked").textContent = carById(me.car).name;
+    if (typeof Prize3 !== "undefined" && $("pitCar3")) Prize3.show($("pitCar3"), me.car);
+  } else if ($("lobbyBar") && $("lobbyBar").classList.contains("open") && lbTab === "car" && typeof Prize3 !== "undefined" && $("lbCar3")) {
+    Prize3.show($("lbCar3"), me.car);
   }
   if ($("lCarName")) $("lCarName").textContent = carById(me.car).name;
 }
+if ($("lbCar3")) addEventListener("load", () => { if (typeof Prize3 !== "undefined" && $("lbCar3")) Prize3.hand($("lbCar3")); });
 if ($("lCarToggle")) $("lCarToggle").onclick = () => {
   const box = $("lCarBox"), btn = $("lCarToggle"); if (!box) return;
   const open = box.hidden; box.hidden = !open; btn.classList.toggle("open", open); btn.setAttribute("aria-expanded", open ? "true" : "false");
@@ -391,9 +397,12 @@ function pitEl() {
           '<div><span class="pit-eyebrow">BETWEEN RACES · PICK YOUR CAR</span><b id="pitTitle">Next Race</b></div>' +
           '<div class="pit-head-r"><span id="pitTimer" class="pit-timer">30s</span><button id="pitClose" class="btn sm" type="button">Drive while waiting</button></div>' +
         '</div>' +
-        '<div class="pit-track" id="pitTrackCard">' +
-          '<div class="pit-svg" id="pitTrackSvg"></div>' +
-          '<div class="pit-tinfo"><b id="pitTrackName">Track</b><div class="pit-tags"><span id="pitTrackKind"></span><span id="pitTrackWx"></span></div><small id="pitTrackTip"></small></div>' +
+        '<div class="pit-top">' +
+          '<div class="pit-track" id="pitTrackCard">' +
+            '<div class="pit-svg" id="pitTrackSvg"></div>' +
+            '<div class="pit-tinfo"><b id="pitTrackName">Track</b><div class="pit-tags"><span id="pitTrackKind"></span><span id="pitTrackWx"></span></div><small id="pitTrackTip"></small></div>' +
+          '</div>' +
+          '<div class="pit-stage"><canvas id="pitCar3" class="pit-car3"></canvas><span class="lb-car3-tip">Drag to spin 3D car</span></div>' +
         '</div>' +
         '<div class="pit-body">' +
           '<div class="lb-sec"><div class="lb-sec-h"><span class="lb-lbl">Your cars</span>' +
@@ -413,7 +422,8 @@ function pitEl() {
         '<div class="pit-foot"><span>Locked in: <b id="pitPicked"></b></span><small>Race starts automatically when timer hits 0</small></div>' +
       '</div>');
     el = $("pitPop");
-    $("pitClose").onclick = () => { pitDismissed = true; el.hidden = true; };
+    if (typeof Prize3 !== "undefined" && $("pitCar3")) Prize3.hand($("pitCar3"));
+    $("pitClose").onclick = () => { pitDismissed = true; el.hidden = true; if (typeof Prize3 !== "undefined" && $("pitCar3")) Prize3.hide($("pitCar3")); };
     $("pitCarFilt").addEventListener("click", e => {
       const b = e.target.closest(".lb-fp"); if (!b) return;
       lbCarCat = b.dataset.cf || "all";
@@ -431,6 +441,7 @@ function openPitStop() {
 }
 function closePitStop() {
   pitTrackSeen = -1;
+  if (typeof Prize3 !== "undefined" && $("pitCar3")) Prize3.hide($("pitCar3"));
   const el = $("pitPop"); if (el) el.hidden = true;
 }
 function updatePitStop(forceOpen = false) {

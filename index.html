@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:ital,wght@1,800;1,900&family=Sofia+Sans+Semi+Condensed:wght@500..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/ui.css?v=243">
+<link rel="stylesheet" href="css/ui.css?v=245">
 <link rel="stylesheet" href="css/phone.css?v=206">
 <link rel="stylesheet" href="css/account.css?v=206">
 <link rel="stylesheet" href="css/leagues.css?v=206">
@@ -110,6 +110,7 @@
       </div>
     </div>
     <div class="lb-pane" id="lbPaneCar" hidden>
+      <div class="lb-car3-wrap"><canvas id="lbCar3" class="lb-car3"></canvas><span class="lb-car3-tip">Drag to spin 3D car</span></div>
       <div class="lb-sec">
         <span class="lb-lbl">Quick setup</span>
         <div class="lapPick" id="lbSetupPick"></div>
@@ -331,6 +332,7 @@
 <div class="overlay panel" id="results" role="dialog" aria-label="Results">
   <div class="sheet">
     <h2 id="rTitle">Finished!</h2>
+    <div id="rPay" class="r-pay" hidden></div>
     <table class="res" id="rTable"></table>
     <div id="rLaps"></div>
     <p class="hint" id="rHint"></p>
@@ -350,14 +352,14 @@
 <script src="js/places.js?v=206"></script>
 <script src="js/fx.js?v=206"></script>
 <script src="js/cars.js?v=242"></script>
-<script src="js/hud.js?v=243"></script>
+<script src="js/hud.js?v=245"></script>
 <script src="js/drive.js?v=206"></script>
 <script src="js/audio.js?v=206"></script>
 <script src="js/weather.js?v=206"></script>
 <script src="js/render.js?v=207"></script>
 <script src="js/net.js?v=243"></script>
 <script src="js/bots.js?v=206"></script>
-<script src="js/menu.js?v=244"></script>
+<script src="js/menu.js?v=245"></script>
 <script src="js/career.js?v=239"></script>
 <script src="js/phone.js?v=206"></script>
 <script src="js/save.js?v=207"></script>
