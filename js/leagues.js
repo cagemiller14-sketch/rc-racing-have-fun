@@ -150,7 +150,7 @@ const Daily = (() => {
   const dayNo = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ""); return m ? Math.round(Date.UTC(+m[1], m[2] - 1, +m[3])/864e5) : NaN; };
   const reward = n => 130 + 70*Math.min(7, Math.max(1, n));
   function info(today = key()) {      // streak: days in a row up to now. next: what the streak becomes if you win today
-    const q = Career.s.daily, n = Number.isFinite(q.streak) ? Math.max(0, Math.min(7, Math.round(q.streak))) : 0, ago = dayNo(today) - dayNo(q.last), done = ago === 0;
+    const q = Career.s.daily, n = Number.isFinite(q.streak) ? Math.max(0, Math.min(7, Math.round(q.streak))) : 0, ago = dayNo(today) - dayNo(q.last), back = Number.isFinite(ago) && ago < 0, done = ago === 0 || back;
     return { today, done, streak: done || ago === 1 ? n : 0, next: done ? n : ago === 1 ? Math.min(7, n + 1) : 1 };
   }
   // the same date gives the same event to everybody, with the first truck and its stock parts

@@ -67,6 +67,8 @@ function myGear() {
 // a computer driver in a road car on a dirt track has it set up for dirt
 const botGear = o => o.bot && typeof homeSprings === "function" && SHOP[o.car || "sct"] && homeSprings(o.car || "sct") === "low" && !THEMES[TRACK.theme].paved ? { tire: "dirt", tireLv: 0, springs: "tall" } : o.gear || stockGear(o.car || "sct");
 let camD = 12, menuT = 0, rush = 0;
+const reduceMotionMQ = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+const isReducedMotion = () => reduceMotionMQ.matches;
 function render(dt) {
   U.time.value += dt;
   if (typeof Garage !== "undefined" && Garage.on) {
@@ -148,7 +150,7 @@ function render(dt) {
     camLook.set(tx + ch*lookAhead, me.z + 1.4, tz + sh*lookAhead);
     camera.lookAt(camLook);
   }
-  if (shake > 0) { camera.position.x += (Math.random()-.5)*shake; camera.position.y += (Math.random()-.5)*shake; shake = Math.max(0, shake - dt*1.8); }
+  if (shake > 0) { if (!isReducedMotion()) { camera.position.x += (Math.random()-.5)*shake; camera.position.y += (Math.random()-.5)*shake; } shake = Math.max(0, shake - dt*1.8); }
   if (Math.abs(camera.fov - wantFov) > 0.05) { camera.fov += (wantFov - camera.fov)*Math.min(1, dt*(camMode === 1 ? 6 : 3)); camera.updateProjectionMatrix(); }
   // the sun's shadow box follows the player
   sunL.target.position.set(tx, 0, tz); sunL.position.copy(SUN_DIR).multiplyScalar(140).add(sunL.target.position);
@@ -158,7 +160,7 @@ function render(dt) {
   if (off && (off.x || off.y)) camera.setViewOffset(W, H, -off.x*W, -off.y*H, W, H); else if (camera.view && camera.view.enabled) camera.clearViewOffset();
   for (const m of carMeshes.values()) if (m.lm) { const d = m.g.position.distanceTo(camera.position); m.lm.opacity = Math.max(0, Math.min(1, (d - 9)/7)); }
   autoResolution();
-  if (Post) Post(inMenu ? 0 : Math.min(0.55, Math.max(0, sp - 0.55)*0.9) + rush*0.9); else renderer.render(scene, camera);
+  if (Post) Post(inMenu || isReducedMotion() ? 0 : Math.min(0.55, Math.max(0, sp - 0.55)*0.9) + rush*0.9); else renderer.render(scene, camera);
   drawMinimap();
 }
 
@@ -175,8 +177,10 @@ function poseGhost(dt) {
   const showIt = ghost && wxCounts() && state === "race" && !me.finished;
   if (!showIt) { if (ghostMesh) ghostMesh.g.visible = ghostMesh.blob.visible = false; ghostPlayT = 0; ghostLap0 = 0; return; }
   if (lapStart !== ghostLap0) { ghostLap0 = lapStart; ghostPlayT = 0; } else ghostPlayT += dt;
+  if (ghostMesh && ghostMesh.car !== me.car) { ghostMesh.dispose(); ghostMesh = null; }
   if (!ghostMesh) {
     ghostMesh = makeCar("#9fd8ff", null, me.car, me.look);
+    ghostMesh.car = me.car;
     const ghostMat = new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.3, depthWrite: false });
     ghostMesh.g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.material = ghostMat; } });
     const oldDispose = ghostMesh.dispose; ghostMesh.dispose = () => { ghostMat.dispose(); oldDispose(); };
@@ -215,6 +219,8 @@ const showroom = { yaw: 0, up: 0, zoom: 1, t: 0, idle: 99, drag: false,         
   cv.addEventListener("wheel", e => { e.preventDefault(); if (state === "menu") return showroom.scale(Math.exp(e.deltaY*0.0012)); orbit.zoom = Math.max(0.45, Math.min(2.6, orbit.zoom*Math.exp(e.deltaY*0.0012))); orbit.idle = 0; }, { passive: false });
   cv.addEventListener("dblclick", resetOrbit);
   cv.style.touchAction = "none";
+  cv.addEventListener("webglcontextlost", e => { e.preventDefault(); });
+  cv.addEventListener("webglcontextrestored", () => { if (typeof resize === "function") resize(); });
   // upright phones: the menu lies over the picture, so sideways swipes on its empty part turn the car and up/down still scrolls
   const mn = $("menu"); let sw = null;
   mn.addEventListener("pointerdown", e => { if (e.target === mn && !sw) { sw = { id: e.pointerId, x: e.clientX }; showroom.drag = true; showroom.idle = 0; } });

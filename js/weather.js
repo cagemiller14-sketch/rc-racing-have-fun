@@ -206,6 +206,7 @@ void main() { vec3 d = normalize(vD), c; ${WX_SKY[WX]}
 // ---------- night: lamps ----------
 const WX_CELL = 20, WX_PAD = 420;
 let wxTex = null, wxGlow = null, wxAir = null, wxStatic = 0, wxNeedCars = false;
+const wxCalm = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 function wxLamps() {
   const kM = new Kit(), kG = new Kit(), warm = [], cool = [], glow = [], cones = [], stad = !!THEMES[TRACK.theme].stands, w = WORLD.w, h = WORLD.h;
   const free = (x, y, r) => !treeCols.some(o => Math.abs(o.x - x) < o.r + r && Math.abs(o.y - y) < o.r + r) && !keepOut.some(o => (o.x - x)**2 + (o.y - y)**2 < Math.min(o.r, 62)**2);
@@ -225,14 +226,16 @@ function wxLamps() {
   if (!stad) {                                                                       // a few tall floodlights around the track
     const spots = []; for (let x = -60; x <= w + 60; x += 70) for (let y = -60; y <= h + 60; y += 70) { const d = trackDist(x, y); if (d > 200 && d < 460 && free(x, y, 42) && !natInCorner(x, y, 260)) spots.push([x, y, d]); }
     const used = [], max = 9; while (used.length < max) { let b = null, bs = 760; for (const s of spots) { const d = Math.min(1e4, ...used.map(u => Math.hypot(u[0] - s[0], u[1] - s[1]))) - Math.abs(s[2] - 260)*0.8; if (used.length ? d > bs : d > -1e9 && s[2] < 300) { bs = d; b = s; if (!used.length) break; } } if (!b) break; used.push(b); }
+    const lampCyl = new THREE.CylinderGeometry(1.2, 1.2, 0.35, LOW ? 8 : 12);
     for (const [x, y] of used) { const q = T[nearest(x, y).i], X = x*S, Z = y*S, H = 36, ry = Math.atan2(q.x - x, q.y - y); at(X, gy(X, Z), Z, ry);
       truss(kM, [0, 0, 0], [0, H, 0], 1.7, 0.2, 0x8d959e, LOW ? 6 : 3.4); box(kM, 3.6, 1.2, 3.6, 0, 0.4, 0, 0x3a3f47); box(kM, 10.4, 6.6, 0.6, 0, H + 2, 1.1, 0x1d2026, 0, 0.34);
-      for (let a = 0; a < 3; a++) for (let b = 0; b < 2; b++) kG.add(new THREE.CylinderGeometry(1.2, 1.2, 0.35, LOW ? 8 : 12), new THREE.Matrix4().makeTranslation(0, H + 2, 1.1).multiply(new THREE.Matrix4().makeRotationX(0.34)).multiply(mtx((a - 1)*3.2, (b - 0.5)*3.0, 0.4, 0, Math.PI/2)), 0xeaf3ff, { gain: 8 });
+      for (let a = 0; a < 3; a++) for (let b = 0; b < 2; b++) kG.add(lampCyl, new THREE.Matrix4().makeTranslation(0, H + 2, 1.1).multiply(new THREE.Matrix4().makeRotationX(0.34)).multiply(mtx((a - 1)*3.2, (b - 0.5)*3.0, 0.4, 0, Math.PI/2)), 0xeaf3ff, { gain: 8 });
       const L = _v.set(0, H + 2, 2).applyMatrix4(frameM); glow.push([L.x, L.y, L.z, 15, 0.62, 0.78, 1.0, 0]); cool.push([x + (q.x - x)*0.9, y + (q.y - y)*0.9, 470, 0.52, 1, x, y, H/S]); treeCols.push({ x, y, r: 20 }); }
+    lampCyl.dispose();
   } else {                                                                           // the stadium is lit like a big match: huge floodlights, camera flashes, searchlights
     for (const [x, y] of [[w*0.1, h*0.1], [w*0.9, h*0.1], [w*0.5, h*0.05], [w*0.9, h*0.9], [w*0.1, h*0.9]]) cool.push([w/2 + (x - w/2)*0.55, h/2 + (y - h/2)*0.55, 900, 0.36, 1, x, y, 620]);
     for (const [x, y, r, a] of [[w + 260, h/2, 620, 0.75], [-260, h/2, 620, 0.7], [w/2, h + 260, 700, 0.75]]) cool.push([x, y, r, a, 1, w/2, h/2, 500]);
-    const F = [[w*S/2, h*S + 9, w*S + 30, 0, 1], [w*S + 9, h*S/2, h*S, 1, 1], [-9, h*S/2, h*S, 1, -1]]; for (let k = 0; k < (LOW ? 40 : 110); k++) { const f = F[k%3], a = (hash2(k, 5) - 0.5)*f[2], r = hash2(k, 9)*32, y = 8 + r*0.55; glow.push([f[3] ? f[0] + f[4]*r : f[0] + a, y, f[3] ? f[1] + a : f[1] + r, 2.6, 0.9, 0.95, 1, 1 + hash2(k, 11)*0.99]); }
+    const F = [[w*S/2, h*S + 9, w*S + 30, 0, 1], [w*S + 9, h*S/2, h*S, 1, 1], [-9, h*S/2, h*S, 1, -1]]; if (!wxCalm()) for (let k = 0; k < (LOW ? 40 : 110); k++) { const f = F[k%3], a = (hash2(k, 5) - 0.5)*f[2], r = hash2(k, 9)*32, y = 8 + r*0.55; glow.push([f[3] ? f[0] + f[4]*r : f[0] + a, y, f[3] ? f[1] + a : f[1] + r, 2.6, 0.9, 0.95, 1, 1 + hash2(k, 11)*0.99]); }
     if (!LOW) for (const [x, z, p] of [[-34, -30, 0], [w*S + 34, -30, 1.7], [w*S*0.3, -52, 3.1], [w*S*0.92, -52, 4.4]]) cones.push([x, 0, z, 1, 11, 260, p, 1.7]);
   }
   kM.mesh(wMat("metal", { vertexColors: true, roughness: 0.42, metalness: 0.6 }, { color: GRIME }), false, false); kG.mesh(wMat("glow", { vertexColors: true }, { basic: true }), false, false);
@@ -248,7 +251,7 @@ function wxLamps() {
   return glow;
 }
 function wxCones(list) {                                                             // light you can see in the air under the lamps, and the searchlights
-  const c = new THREE.CylinderGeometry(1, 1, 1, 20, 1, true), g = new THREE.InstancedBufferGeometry(); g.setIndex(c.index); g.setAttribute("position", c.attributes.position);
+  const c = new THREE.CylinderGeometry(1, 1, 1, 20, 1, true), g = new THREE.InstancedBufferGeometry(); g.setIndex(c.index.clone()); g.setAttribute("position", c.attributes.position.clone()); c.dispose();
   const a = new Float32Array(list.length*4), b = new Float32Array(list.length*4); list.forEach((l, i) => { a.set(l.slice(0, 4), i*4); b.set(l.slice(4), i*4); }); g.setAttribute("iA", new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute("iB", new THREE.InstancedBufferAttribute(b, 4)); g.instanceCount = list.length;
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { t: U.time },
     vertexShader: `attribute vec4 iA, iB; uniform float t; varying float vH, vK, vS; varying vec3 vN2, vV;
@@ -354,7 +357,7 @@ function wxFrame(dt) {
   if (wxAir) { const a = wxAir, u = a.u, h = Math.max(dt, 0.001); wxP.copy(camera.position).sub(a.last).divideScalar(h); if (!a.ok || wxP.length() > 140) wxP.set(0, 0, 0); a.ok = true; a.last.copy(camera.position); a.cv.lerp(wxP, Math.min(1, dt*8));
     u.off.value.addScaledVector(a.v, dt); for (const c of ["x", "y", "z"]) u.off.value[c] %= u.box.value[c]; u.cam.value.copy(camera.position); camera.getWorldDirection(u.fwd.value); u.fwd.value.y *= 0.4; u.rel.value.copy(a.v).addScaledVector(a.cv, WX === "rain" ? -0.55 : -0.8);
     u.px.value = 2/(renderer.domElement.height*camera.projectionMatrix.elements[5]); u.asp.value = camera.aspect; u.lens.value = state === "menu" || camMode === 1 ? 0 : 1; }
-  if (WX === "rain") { wxFlash.value *= Math.exp(-dt*5); if ((wxThunder -= dt) < 0) { wxThunder = STORM ? 5 + Math.random()*6 : 14 + Math.random()*22; wxFlash.value = STORM ? 0.5 : 0.28; wxRumble(); } }
+  if (WX === "rain") { wxFlash.value *= Math.exp(-dt*5); if ((wxThunder -= dt) < 0) { wxThunder = STORM ? 5 + Math.random()*6 : 14 + Math.random()*22; wxFlash.value = wxCalm() ? 0 : (STORM ? 0.5 : 0.28); wxRumble(); } }
   wxSound(dt);
 }
 

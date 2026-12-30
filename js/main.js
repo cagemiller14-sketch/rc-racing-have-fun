@@ -28,11 +28,23 @@ renderTrackPickers();
 $("bCam").onclick = cycleCam;
 $("tReset").addEventListener("pointerdown", e => { e.preventDefault(); if (state !== "menu" && state !== "countdown") resetToTrack(me); });
 placeCar(0);
-if (/[?&]debug/.test(location.search)) window.__rc = { me, key, setTrack, get FEAT() { return FEAT; }, get T() { return T; }, get N() { return N; }, get track() { return TRACK.id; }, others, get LEN() { return LEN; } };
+if (/[?&]debug/.test(location.search) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__rc = { me, key, setTrack, get FEAT() { return FEAT; }, get T() { return T; }, get N() { return N; }, get track() { return TRACK.id; }, others, get LEN() { return LEN; } };
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.max(0, Math.min(0.05, (now - last)/1000)); last = now;
+  const panelOpen = !!document.querySelector(".panel.show");
+  const popOpen = !!($("votePop") && !$("votePop").hidden || $("pitPop") && !$("pitPop").hidden);
+  const paused = solo && panelOpen && (state === "race" || state === "countdown") && !me.finished;
+  if (paused) {
+    const ms = dt * 1000;
+    if (state === "countdown") goAt += ms;
+    else { raceStart += ms; lapStart += ms; hudLapStart += ms; }
+    if (typeof EV !== "undefined") EV.last = now;
+    updateAudio(dt);
+    render(dt);
+    return;
+  }
   if (typeof eventTick === "function") eventTick(dt, now);          // career race types, js/events.js
   if (state === "countdown") {
     const left = Math.ceil((goAt - now)/1000);
@@ -43,7 +55,7 @@ function frame(now) {
   const playing = state !== "menu";
   const tag = document.activeElement && document.activeElement.tagName;
   const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
-  const locked = state === "countdown" || state === "menu" || typing || !!document.querySelector(".panel.show");
+  const locked = state === "countdown" || state === "menu" || typing || panelOpen || popOpen;
   const nSub = Math.max(4, Math.min(16, Math.ceil(dt/0.0021)));
   for (let i = 0; i < nSub; i++) physics(me, key, dt/nSub, locked);
   recordGhost(dt);

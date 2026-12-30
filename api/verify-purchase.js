@@ -1,6 +1,7 @@
 const { CATALOG } = require("./_catalog"), { recordSale, charge } = require("./_sales");
 
 module.exports = async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
   if (req.method !== "GET" && req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) return res.status(503).json({ error: "Stripe is not configured." });
@@ -13,6 +14,7 @@ module.exports = async function handler(req, res) {
   try {
     const r = await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}?expand[]=payment_intent.latest_charge`, {
       headers: { Authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(8000),
     });
     const session = await r.json();
     if (!r.ok) return res.status(502).json({ error: (session.error && session.error.message) || "Could not verify session." });
@@ -22,10 +24,14 @@ module.exports = async function handler(req, res) {
 
     const meta = session.metadata || {};
     if (meta.app !== "rc-rush") return res.status(400).json({ error: "Not a game order." });
-    if (charge(session).refunded) return res.status(400).json({ error: "This order was refunded." });
+    const ch = charge(session);
+    if (ch.refunded) return res.status(400).json({ error: "This order was refunded." });
+    if (ch.disputed) return res.status(400).json({ error: "This order is disputed." });
     const itemId = String(meta.itemId || "");
-    const item = CATALOG[itemId];
+    const item = Object.prototype.hasOwnProperty.call(CATALOG, itemId) ? CATALOG[itemId] : null;
     if (!item) return res.status(400).json({ error: "Unknown purchased item." });
+    if (session.currency && session.currency.toLowerCase() !== "usd") return res.status(400).json({ error: "Invalid payment currency." });
+    if (typeof session.amount_total === "number" && session.amount_total < item.cents) return res.status(400).json({ error: "Payment amount mismatch." });
 
     const account = meta.account || "Player";
     const carId = meta.carId || "";
@@ -44,6 +50,7 @@ module.exports = async function handler(req, res) {
 
     return res.status(200).json({ ok: true, account, itemId, itemName: item.name, cents: session.amount_total || item.cents, grant });
   } catch (e) {
-    return res.status(500).json({ error: "Verification error: " + (e.message || "unknown") });
+    console.error("verify-purchase error:", e && e.message);
+    return res.status(500).json({ error: "Could not verify payment right now. Try again in a moment." });
   }
 };

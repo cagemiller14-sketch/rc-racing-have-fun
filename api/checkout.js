@@ -2,6 +2,7 @@ const { CATALOG } = require("./_catalog");
 const DB = "https://oajikunohrbmotvmhvml.supabase.co", PUBLIC = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9hamlrdW5vaHJibW90dm1odm1sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3NDcwNTMsImV4cCI6MjExMTMyMzA1M30.HdQz_CNfo9a-ji5BcXRjSNzQOxTejdLLU_AVN4x_KQA";
 
 module.exports = async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) return res.status(503).json({ error: "Stripe checkout is not configured yet." });
@@ -12,16 +13,21 @@ module.exports = async function handler(req, res) {
     if (!news || news.shop === false) return res.status(503).json({ error: news ? "Buying with real money is closed right now. Try again later." : "The shop is not answering. You did not pay anything. Try again in a minute." });
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
     const itemId = String(body.itemId || "");
-    const item = CATALOG[itemId];
+    const item = Object.prototype.hasOwnProperty.call(CATALOG, itemId) ? CATALOG[itemId] : null;
     if (!item) return res.status(400).json({ error: "Unknown shop item." });
+    if (item.disabled) return res.status(400).json({ error: "This item is not available yet." });
 
-    const account = String(body.account || "Player").trim().slice(0, 40) || "Player";
+    const account = String(body.account || "").trim();
+    if (!/^[A-Za-z0-9_]{3,16}$/.test(account)) {
+      return res.status(400).json({ error: "Log in to your RC Rush account before buying." });
+    }
     const carId = String(body.carId || "").replace(/[^a-z0-9_]/gi, "").slice(0, 24);
     if (item.needsCar && !carId) return res.status(400).json({ error: "Pick a car first before buying this item." });
-    const rawHost = String(req.headers["x-forwarded-host"] || req.headers.host || "").toLowerCase().split(":")[0];
+    const rawHeaderHost = String(req.headers["x-forwarded-host"] || req.headers.host || "").trim().toLowerCase();
+    const rawHost = rawHeaderHost.split(":")[0];
     const ALLOWED_HOSTS = new Set(["rcrush.app", "www.rcrush.app", "rc-racing-have-fun.vercel.app"]);
-    const isLocal = rawHost === "localhost" || rawHost === "127.0.0.1";
-    const host = ALLOWED_HOSTS.has(rawHost) || isLocal ? String(req.headers["x-forwarded-host"] || req.headers.host) : "rcrush.app";
+    const isLocal = /^(localhost|127\.0\.0\.1)(:\d{2,5})?$/.test(rawHeaderHost);
+    const host = ALLOWED_HOSTS.has(rawHost) ? rawHost : isLocal ? rawHeaderHost : "rcrush.app";
     const proto = isLocal ? (req.headers["x-forwarded-proto"] === "https" ? "https" : "http") : "https";
     const origin = `${proto}://${host}`;
 
@@ -39,14 +45,22 @@ module.exports = async function handler(req, res) {
     params.set("metadata[itemName]", item.name);
     params.set("metadata[account]", account);
     if (carId) params.set("metadata[carId]", carId);
+    params.set("payment_intent_data[metadata][app]", "rc-rush");
+    params.set("payment_intent_data[metadata][itemId]", itemId);
+    params.set("payment_intent_data[metadata][account]", account);
+
+    const idemKey = String(body.idempotencyKey || "").trim();
+    const stripeHeaders = {
+      Authorization: `Bearer ${key}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    };
+    if (/^[A-Za-z0-9_-]{8,64}$/.test(idemKey)) stripeHeaders["Idempotency-Key"] = `rcrush_${idemKey}`;
 
     const r = await fetch("https://api.stripe.com/v1/checkout/sessions", {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${key}`,
-        "Content-Type": "application/x-www-form-urlencoded",
-      },
+      headers: stripeHeaders,
       body: params.toString(),
+      signal: AbortSignal.timeout(8000),
     });
     const data = await r.json();
     if (!r.ok || !data.url) {
@@ -54,6 +68,7 @@ module.exports = async function handler(req, res) {
     }
     return res.status(200).json({ url: data.url, id: data.id });
   } catch (e) {
-    return res.status(500).json({ error: "Checkout error: " + (e.message || "unknown") });
+    console.error("checkout error:", e && e.message);
+    return res.status(500).json({ error: "Checkout is temporarily unavailable. You were not charged." });
   }
 };

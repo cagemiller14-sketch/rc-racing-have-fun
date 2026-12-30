@@ -52,7 +52,7 @@ if (window.visualViewport) window.visualViewport.addEventListener("resize", () =
 
 // ---------- what is on the screen ----------
 const steerNow = () => phSet.steer === "tilt" && !tilt.seen ? "buttons" : phSet.steer;      // no tilt sensor or not allowed: the buttons stay
-$("touch").insertAdjacentHTML("beforeend", '<div id="tW" class="tb" aria-label="Steering wheel"><i></i><b></b></div><div id="tT" aria-label="Tilt meter. Tap to center"><i></i><b></b><span>Tap to center</span></div>');
+$("touch").insertAdjacentHTML("beforeend", '<div id="tW" class="tb" role="button" aria-label="Steering wheel"><i></i><b></b></div><div id="tT" role="button" aria-label="Tilt meter. Tap to center"><i></i><b></b><span>Tap to center</span></div>');
 function applyPhone() {
   const c = $("touch").classList, s = steerNow(); for (const k of ["buttons", "tilt", "wheel"]) c.toggle("st-" + k, k === s);
   c.toggle("auto", phSet.auto); document.body.classList.toggle("bigbtn", phSet.big);
@@ -107,6 +107,7 @@ function goFull() {                                                     // Andro
 document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && myFull) { myFull = false; if (state !== "menu") noFull = true; } });      // the player left full screen: don't force it again
 addEventListener("pointerup", () => { if (state !== "menu") goFull(); });       // a race that a friend started: full screen comes with the first tap
 function phoneTick() {
+  if (document.hidden) return;
   const open = PANELS.some(p => $(p).classList.contains("show")), racing = state === "countdown" || state === "race" && !me.finished;
   const turn = isTouch && racing && !open && !turnSkip && H > W && W <= 760;
   if (turn !== $("turn").classList.contains("on")) { $("turn").classList.toggle("on", turn); if (turn) $("turnNote").textContent = solo ? "Your race starts when you turn it." : "The race keeps going, so be quick!"; }
@@ -154,9 +155,9 @@ if (/[?&]touch=1/.test(location.search)) { document.body.classList.add("touch");
 
 // ---------- get the app ----------
 function addPanel(id, label, html) {                                    // a panel like the others: closes with Esc and when a race starts
-  document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="${id}" role="dialog" aria-label="${label}"><div class="sheet">${html}</div></div>`);
+  document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="${id}" role="dialog" aria-modal="true" aria-label="${label}"><div class="sheet">${html}</div></div>`);
   PANELS.push(id);
-  $(id).addEventListener("keydown", e => { if (e.key === "Escape") show(id, false); else if (e.target.closest("button,input")) e.stopPropagation(); });
+  $(id).addEventListener("keydown", e => { if (e.key === "Escape") { if (id === "account" && document.body.classList.contains("must-login")) return; show(id, false); } else if (e.target.closest("button,input")) e.stopPropagation(); });
 }
 const SHARE = '<path d="M12 15V3.5M8 7l4-4 4 4M8.5 10.5H5.5v10h13v-10h-3"/>', PHONE = '<rect x="2" y="2" width="92" height="66" rx="9" class="f"/>';
 addPanel("getApp", "Get the app", `<h2>Get the app</h2><p class="hint">Put RC Rush on your home screen. It opens full screen, like a real app.</p>

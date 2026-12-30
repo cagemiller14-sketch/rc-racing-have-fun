@@ -20,7 +20,8 @@ let botLevel = null;
 function makeBots(level) {
   for (const id of [...others.keys()]) if (others.get(id).bot) others.delete(id);
   botLevel = level;
-  const road = THEMES[TRACK.theme].paved, cars = CARS.filter(c => !c.tier && c.id !== "monster" && (homeSprings(c.id) === "low") === !!road).map(c => c.id);      // dirt cars on dirt, road cars on roads
+  const road = THEMES[TRACK.theme].paved, drift = TRACK.kind === "drift";
+  const pool = CARS.filter(c => drift ? c.kind === "drift" : !c.tier && c.id !== "monster" && (homeSprings(c.id) === "low") === !!road).map(c => c.id), cars = pool.length ? pool : ["sct"];      // dirt cars on dirt, road cars on roads, drift cars on drift tracks
   BOT_NAMES[level].forEach((name, k) => {
     const color = BOT_COLORS.filter(c => c !== me.color)[k];
     others.set("bot" + k, { bot: true, lvl: BOT_LEVELS[level], pace: [1.0, 0.965, 0.93][k], name, color, car: cars[(k*2 + level.length) % cars.length], x: null });
@@ -58,8 +59,9 @@ function updateBots(dt) {
       let want = Math.min(L.top*pace*(o.fin ? 0.6 : 1), safeSpeed(o.s, L.grip*pace*pace*trackMu(), L.brake, 0.8, o.lane, Math.max(200, o.v)));
       if (o.slow > 0) { o.slow -= dt; want *= 0.6; }
       else if (L.mistakes && Math.random() < L.mistakes*dt) o.slow = 0.5 + Math.random()*0.7;   // easy bots make mistakes
-      const air = o.dz > o.gh + 0.08;
-      if (!air && o.hold <= 0) o.v += Math.max(-Math.max(L.brake, 900)*1.3*dt, Math.min(L.accel*dt*(1 - o.v/(L.ceil || 900)), want - o.v));
+      if (!Number.isFinite(o.s) || !Number.isFinite(o.v) || !Number.isFinite(o.lane)) { o.s = Number.isFinite(o.s) ? o.s : 0; o.v = 150; o.lane = 0; o.lv = 0; }
+      const air = o.dz > o.gh + 0.08, ceil = Math.max(L.ceil || 900, L.top * 1.15);
+      if (!air && o.hold <= 0) o.v += Math.max(-Math.max(L.brake, 900)*1.3*dt, Math.min(L.accel*dt*Math.max(0.08, 1 - o.v/ceil), want - o.v));
       o.v = Math.max(0, o.v);
       // its own favourite line, and room for other cars
       if (Math.random() < dt*0.3) o.own = (Math.random() - 0.5)*50;
@@ -79,7 +81,7 @@ function updateBots(dt) {
       const prevS = o.s; o.s += o.v*dt/road;
       if (racing && !o.fin && Math.floor(o.s/LEN) > Math.floor(prevS/LEN)) {
         o.laps = Math.max(0, Math.floor(o.s/LEN));
-        if (Math.floor(o.s/LEN) >= LAPS) { o.fin = true; o.time = (performance.now() - raceStart)/1000; if (me.finished) showResults(); }
+        if (Math.floor(o.s/LEN) >= LAPS) { o.fin = true; o.finOrder = ++finSeq; o.time = (performance.now() - raceStart)/1000; if (me.finished) showResults(); }
       }
     }
     const p = trackAt(o.s), nx = -Math.sin(p.a), ny = Math.cos(p.a);

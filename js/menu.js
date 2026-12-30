@@ -307,7 +307,7 @@ if ($("lCarToggle")) $("lCarToggle").onclick = () => {
 if ($("lCarFilt")) $("lCarFilt").addEventListener("click", e => {
   const b = e.target.closest(".lb-fp"); if (!b) return;
   lbCarCat = b.dataset.cf || "all";
-  document.querySelectorAll("#lbCarFilt .lb-fp, #lCarFilt .lb-fp").forEach(x => x.classList.toggle("on", x.dataset.cf === lbCarCat));
+  document.querySelectorAll("#lbCarFilt .lb-fp, #lCarFilt .lb-fp, #pitCarFilt .lb-fp").forEach(x => x.classList.toggle("on", x.dataset.cf === lbCarCat));
   renderLobbyCarPanel();
 });
 document.querySelectorAll(".lb-tab").forEach(b => { b.onclick = () => setLbTab(b.dataset.lbtab); });
@@ -320,7 +320,7 @@ if ($("lbTrackFilt")) $("lbTrackFilt").addEventListener("click", e => {
 if ($("lbCarFilt")) $("lbCarFilt").addEventListener("click", e => {
   const b = e.target.closest(".lb-fp"); if (!b) return;
   lbCarCat = b.dataset.cf || "all";
-  $("lbCarFilt").querySelectorAll(".lb-fp").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll("#lbCarFilt .lb-fp, #lCarFilt .lb-fp, #pitCarFilt .lb-fp").forEach(x => x.classList.toggle("on", x.dataset.cf === lbCarCat));
   renderLobbyCarPanel();
 });
 if ($("lbToggle")) $("lbToggle").onclick = () => toggleLobbyDrop();
@@ -393,7 +393,7 @@ function voteEl() {
   let el = $("votePop");
   if (!el) {
     document.body.insertAdjacentHTML("beforeend",
-      '<div id="votePop" role="dialog" aria-label="Vote for next track and weather" hidden>' +
+      '<div id="votePop" role="dialog" aria-modal="true" aria-label="Vote for next track and weather" hidden>' +
         '<div class="pit-head">' +
           '<div><span class="pit-eyebrow">NEXT RACE VOTE · MOST VOTES WINS</span><b>Vote Track, Weather &amp; Laps</b></div>' +
           '<div class="pit-head-r"><span id="voteTimer" class="pit-timer">15s</span><button id="voteClose" class="btn sm" type="button">Back to track</button></div>' +
@@ -463,7 +463,7 @@ function pitEl() {
   let el = $("pitPop");
   if (!el) {
     document.body.insertAdjacentHTML("beforeend",
-      '<div id="pitPop" role="dialog" aria-label="Pick car for next race" hidden>' +
+      '<div id="pitPop" role="dialog" aria-modal="true" aria-label="Pick car for next race" hidden>' +
         '<div class="pit-head">' +
           '<div><span class="pit-eyebrow">BETWEEN RACES · CHANGE CAR &amp; SETUP</span><b id="pitTitle">Next Race Pit Stop</b></div>' +
           '<div class="pit-head-r"><span id="pitTimer" class="pit-timer">30s</span><button id="pitClose" class="btn sm hot" type="button">Done · Back to Track</button></div>' +
@@ -480,7 +480,7 @@ function pitEl() {
             '<div class="lb-filt" id="pitCarFilt">' +
               '<button type="button" class="lb-fp on" data-cf="all">All</button>' +
               '<button type="button" class="lb-fp" data-cf="dirt">Dirt</button>' +
-              '<button type="button" class="lb-fp" data-cf="road">Road</button>' +
+              '<button type="button" class="lb-fp" data-cf="super">Super</button>' +
               '<button type="button" class="lb-fp" data-cf="drift">Drift</button>' +
             '</div>' +
           '</div><div class="lb-cars pit-cars" id="pitCarPick"></div></div>' +
@@ -524,7 +524,7 @@ function updatePitStop(forceOpen = false) {
   if (!forceOpen && pitDismissed) return;
   if (resOpen) show("results", false);
   const el = pitEl(), tkIdx = TRACKS[nextTrack] ? nextTrack : curTrack, tr = TRACKS[tkIdx] || TRACK;
-  const cat = trackCat(tr), rec = cat === "street" || cat === "drag" ? "road" : cat;
+  const cat = trackCat(tr), rec = cat === "street" || cat === "drag" ? "super" : cat;
   const wxN = { clear: "Clear", rain: "Rain", snow: "Snow", night: "Night" }[nextWx || WX] || "Clear";
   const tip = cat === "dirt" ? "Dirt track — pick a Dirt car or Dirt tires!" : cat === "drift" ? "Drift track — pick a Drift car!" : cat === "drag" ? "Drag strip — pick your fastest straight-line car!" : "Paved street — pick a Road car or Hypercar!";
   if (pitTrackSeen !== tkIdx) {
@@ -654,8 +654,22 @@ function leaveAll() {
 }
 $("bLeave").onclick = $("bLobbyLeave").onclick = leaveAll;
 $("bRestart").onclick = () => { if (practicing()) hostStart(); };
-// Esc closes a panel. Space and arrows on a focused button belong to the button, not to the car.
-addEventListener("keydown", e => { if (e.key === "Escape") for (const p of ["botMenu", "setup", "board", "help", "moveSave", "account", "getApp"]) { if ($(p)) show(p, false); } });
+// Esc closes a panel, popup, or lobby dropdown. Space and arrows on a focused button belong to the button, not to the car.
+addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if ($("carPanel")?.classList.contains("show") && typeof Prize3 !== "undefined") Prize3.hide($("cpShow"));
+  for (const p of ["carPanel", "trackPanel", "wxPanel", "botMenu", "setup", "board", "help", "moveSave", "account", "getApp", "report"]) { if (p === "account" && document.body.classList.contains("must-login")) continue; if ($(p)) show(p, false); }
+  if ($("lobbyBar")?.classList.contains("open")) toggleLobbyDrop(false);
+  if ($("votePop") && !$("votePop").hidden) { voteDismissed = true; closeVoteUI(); }
+  if ($("pitPop") && !$("pitPop").hidden) { pitDismissed = true; closePitStop(); }
+});
+for (const id of ["carPanel", "trackPanel", "wxPanel", "botMenu", "setup", "board", "help"]) {
+  $(id)?.addEventListener("click", e => {
+    if (e.target !== $(id)) return;
+    if (id === "carPanel" && typeof Prize3 !== "undefined") Prize3.hide($("cpShow"));
+    show(id, false);
+  });
+}
 for (const id of ["menu", ...PANELS]) $(id).addEventListener("keydown", e => { if (e.key !== "Escape" && e.target.closest("button,input")) e.stopPropagation(); });
 $("topbtns").addEventListener("click", e => { const b = e.target.closest("button"); if (b && e.detail) b.blur(); });
 $("lobbyBar").addEventListener("click", e => { const b = e.target.closest("button"); if (b && e.detail) b.blur(); });
@@ -666,8 +680,9 @@ function menuCarOffset() {
   const now = performance.now(); if (now - menuOffAt < 500) return menuOff; menuOffAt = now;
   if (!$("menu").classList.contains("show") && !PANELS.some(p => $(p).classList.contains("show"))) { menuOff.x = menuOff.y = 0; return menuOff; }
   const R = q => document.querySelector(q).getBoundingClientRect(), portrait = getComputedStyle(document.querySelector(".col")).display === "contents";
-  const panel = PANELS.find(p => $(p).classList.contains("show")), inMenu = $("menu").classList.contains("show");
-  let x0 = panel ? R("#" + panel + " .sheet").right : portrait ? 0 : R(".col").right, y0 = inMenu ? (portrait ? R(".brand").bottom : 0) : 0, y1 = inMenu ? (portrait ? Math.min(R(".showdock").top, R(".modes").top) : R(".showdock").top) : H;
+  const panel = PANELS.find(p => $(p)?.classList.contains("show")), inMenu = $("menu").classList.contains("show");
+  const shEl = panel ? document.querySelector("#" + panel + " .sheet") : null;
+  let x0 = shEl ? shEl.getBoundingClientRect().right : portrait ? 0 : R(".col").right, y0 = inMenu ? (portrait ? R(".brand").bottom : 0) : 0, y1 = inMenu ? (portrait ? Math.min(R(".showdock").top, R(".modes").top) : R(".showdock").top) : H;
   if (x0 > W*0.8) x0 = 0;
   menuOff.x = (x0 + W)/2/W - 0.5; menuOff.y = Math.max(-0.4, Math.min(0.4, (y0 + y1)/2/H - 0.5)); return menuOff;
 }
@@ -681,7 +696,7 @@ const lapText = ms => { const c = Math.floor(ms/10); return Math.floor(c/6000) +
 const LAP_WX = { clear: ["Clear", '<circle cx="8" cy="8" r="3.2" fill="currentColor"/><path d="M8 .8v2.4M8 12.8v2.4M.8 8h2.4M12.8 8h2.4M2.9 2.9l1.7 1.7M11.4 11.4l1.7 1.7M13.1 2.9l-1.7 1.7M4.6 11.4l-1.7 1.7"/>'], rain: ["Rain", '<path d="M4.3 9.2a3 3 0 0 1 .2-6 4 4 0 0 1 7.4 1 2.6 2.6 0 0 1-.3 5z" fill="currentColor"/><path d="M5 11.6l-1 2.8M8.4 11.6l-1 2.8M11.8 11.6l-1 2.8"/>'], snow: ["Snow", '<path d="M8 1v14M2 4.5l12 7M14 4.5l-12 7M6.2 2.2L8 4l1.8-1.8M6.2 13.8L8 12l1.8 1.8"/>'], night: ["Night", '<path d="M13.6 10.2A6.2 6.2 0 0 1 5.8 2.4a6.2 6.2 0 1 0 7.8 7.8z" fill="currentColor"/>'] }, LAP_UP = ["Basic parts", "Upgraded", "Maxed out"];
 const lapInfo = r => { const w = Object.hasOwn(LAP_WX, r.wx || "") && LAP_WX[r.wx], u = LAP_UP[r.up ?? -1]; return w || u ? `<small class="li">${w ? `<span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">${w[1]}</svg>${w[0]}</span>` : ""}${u ? `<span class="u${r.up}">${u}</span>` : ""}</small>` : ""; };
 const BOARD_TRACKS = () => TRACKS.flatMap(t => t.id === "drag" ? [{ id: "drag66", name: "Drag Race, 66 Feet" }, { id: "drag132", name: "Drag Race, 132 Feet" }, { id: "drag330", name: "Drag Race, 330 Feet" }, { id: "drag", name: "Drag Strip, Full Laps" }] : [t]);      // a drag run and a whole lap can't share one list
-const boardName = s => { const t = String(s || "").trim().slice(0, 16); return !t || RUDE.test(t.replace(/[\s._\-*]/g, "")) ? "Racer" : t; };
+const boardName = s => { const t = String(s || "").trim().slice(0, 16); return !t || (typeof nameBad === "function" ? nameBad(t) : RUDE.test(t.replace(/[\s._\-*]/g, ""))) ? "Racer" : t; };
 async function showBoard(tab = "laps", tid = null) {
   const ask = ++boardAsk, box = $("bTable"), tr = tid && BOARD_TRACKS().find(t => t.id === tid), late = () => ask !== boardAsk || !$("board").classList.contains("show");
   show("board", true); $("bBoardBack").hidden = !tr; $("bTitle").textContent = tr ? tr.name : "Leaderboard"; $("bHint").textContent = tr ? "The 10 fastest drivers." : BOARDS[tab][1];

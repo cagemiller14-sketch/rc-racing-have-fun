@@ -100,7 +100,7 @@ on("reset", () => { if (typeof state !== "undefined" && state !== "menu") { tone
 on("lap", d => { if (d.left === 0) return; const n = d.best ? [659.3, 830.6, 987.8, 1318.5] : [659.3, 987.8]; n.forEach((f, i) => bell(f, i*0.09, 0.45, 0.11)); if (d.best) cheer(0.7); });
 on("finish", d => { const win = d.pos === 1; (win ? [523.3, 659.3, 784, 1046.5] : [523.3, 659.3, 784]).forEach((f, i) => bell(f, i*0.13, 0.55, 0.13)); [523.3, 659.3, 784].forEach(f => bell(win ? f*2 : f, win ? 0.56 : 0.42, 1.3, 0.07)); cheer(1); });
 on("ui", d => { if (d.kind === "overtake") bell(1174.7, 0, 0.22, 0.05); });
-function cheer(p) { if (AC && SND && !muted && TRACK.theme === "stadium") { hiss(700, 1250, 2.2, 0.35*p, 0.7, 0, "bandpass", 0.35, SND.world); hiss(1500, 2100, 1.8, 0.15*p, 1.2, 0.1, "bandpass", 0.4, SND.world); } }
+function cheer(p) { if (AC && SND && !muted && !document.hidden && TRACK.theme === "stadium") { hiss(700, 1250, 2.2, 0.35*p, 0.7, 0, "bandpass", 0.35, SND.world); hiss(1500, 2100, 1.8, 0.15*p, 1.2, 0.1, "bandpass", 0.4, SND.world); } }
 
 // ---------- every frame ----------
 // Called by main.js once a frame. hud.js calls audioFrame itself if main.js does not.
@@ -134,11 +134,11 @@ function audioFrame(dt) {
   ramp(s.rollF.frequency, rf*(0.7 + sp*0.7)*(off ? 1.5 : 1), 0.1); ramp(s.rollG.gain, Math.pow(roll, 1.3)*(0.3 + off*0.14));
   ramp(s.gritF.frequency, gf, 0.2); ramp(s.gritG.gain, roll*roll*ga*(off ? 0.09 : 0.2) + (onG && live ? slip*roll*ga*0.16 : 0));
   const dr = live && onG && me.drifting ? Math.min(1, 0.35 + slip)*Math.min(1, v/300) : 0;
-  const dkc = typeof Drift !== "undefined" && Drift.on(me), rubber = live && onG && !off && (THEMES[TRACK.theme].paved || dkc), burn = dkc && me.burn > 0 ? Math.min(1, 0.4 + me.burn) : 0, side = Math.min(1, Math.abs(me.lat || 0)/230);
+  const dkc = typeof Drift !== "undefined" && Drift.on(me), paved = !!THEMES[TRACK.theme]?.paved, rubber = live && onG && !off && (paved || dkc), burn = dkc && me.burn > 0 ? Math.min(1, 0.4 + me.burn) : 0, side = Math.min(1, Math.abs(me.lat || 0)/230);
   const sq = rubber ? Math.max(burn*0.8, me.drifting ? Math.pow(side, 1.3) : 0) : 0, wav = Math.sin(AC.currentTime*7.3)*0.5 + Math.sin(AC.currentTime*3.1);
-  ramp(s.sqG.gain, sq*(THEMES[TRACK.theme].paved ? 0.34 : 0.2), 0.07); ramp(s.sqA.frequency, 860 + side*210 + wav*40, 0.08); ramp(s.sqB.frequency, 1380 + side*330 - wav*60, 0.08); ramp(s.sqO.frequency, 700 + side*190 + wav*30, 0.08); ramp(s.sqP.frequency, 712 + side*194 + wav*30, 0.08);
+  ramp(s.sqG.gain, sq*(paved ? 0.34 : 0.2), 0.07); ramp(s.sqA.frequency, 860 + side*210 + wav*40, 0.08); ramp(s.sqB.frequency, 1380 + side*330 - wav*60, 0.08); ramp(s.sqO.frequency, 700 + side*190 + wav*30, 0.08); ramp(s.sqP.frequency, 712 + side*194 + wav*30, 0.08);
   if (burn) s.rpm += (1.05 - s.rpm)*Math.min(1, h*7);
-  ramp(s.scrubG.gain, dr*0.62*(rubber && THEMES[TRACK.theme].paved ? 0.45 : 1), 0.05); ramp(s.scrubF.frequency, 520 + slip*380 + sp*200, 0.06);
+  ramp(s.scrubG.gain, dr*0.62*(rubber && paved ? 0.45 : 1), 0.05); ramp(s.scrubF.frequency, 520 + slip*380 + sp*200, 0.06);
   ramp(s.windG.gain, live ? sp*sp*(me.air ? 0.34 : 0.17) : 0, 0.12); ramp(s.windF.frequency, 260 + sp*900, 0.1);
   ramp(s.boostG.gain, bst*0.2, 0.05); ramp(s.boostF.frequency, 700 + bst*900, 0.08);
   // surroundings
@@ -159,11 +159,12 @@ function audioFrame(dt) {
 
 // ---------- sound button, volume, clicks ----------
 function showVolume() {
-  for (const id of ["bSound", "bMute"]) { const b = $(id); b.innerHTML = icon(muted ? "mute" : "sound"); b.setAttribute("aria-pressed", String(!muted)); }
-  $("bSound").title = muted ? "Sound is off" : "Sound is on"; const v = $("vol"); v.value = Math.round(volume*100); v.style.setProperty("--v", v.value + "%"); $("volOut").textContent = muted ? "Off" : v.value;
+  const off = muted || volume <= 0;
+  for (const id of ["bSound", "bMute"]) { const b = $(id); b.innerHTML = icon(off ? "mute" : "sound"); b.setAttribute("aria-pressed", String(!off)); }
+  $("bSound").title = off ? "Sound is off" : "Sound is on"; const v = $("vol"); v.value = Math.round(volume*100); v.style.setProperty("--v", v.value + "%"); $("volOut").textContent = off ? "Off" : v.value;
 }
-function setMuted(m) { muted = m; lsSet("rc_muted", m ? "1" : "0"); if (!m) initAudio(); applyVolume(); showVolume(); }
-$("bSound").onclick = $("bMute").onclick = () => setMuted(!muted);
+function setMuted(m) { muted = m; if (!m && volume <= 0) { volume = 0.8; lsSet("rc_vol", "0.8"); } lsSet("rc_muted", m ? "1" : "0"); if (!m) initAudio(); applyVolume(); showVolume(); }
+$("bSound").onclick = $("bMute").onclick = () => setMuted(!(muted || volume <= 0));
 $("vol").oninput = () => { volume = $("vol").value/100; lsSet("rc_vol", String(volume)); if (muted && volume > 0) setMuted(false); applyVolume(); showVolume(); };
 $("vol").onchange = () => uiSound("click");
 showVolume();

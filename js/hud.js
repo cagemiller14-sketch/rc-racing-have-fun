@@ -191,15 +191,18 @@ function startCountdown(ids, rid) {
   else if (H > W) { $("turn").classList.add("show"); turnTimer = setTimeout(() => $("turn").classList.remove("show"), 3600); }
 }
 const ONLINE_PAY = [1500, 1000, 700, 450, 300];
-let paidRaceId = "", lastOnlinePay = null;
+const paidRaceIds = new Set(); let lastOnlinePay = null;
 function finishRace() {
   if (me.finished) return;
   me.finished = true; me.finOrder = ++finSeq; me.time = (performance.now() - raceStart)/1000; firstFin = firstFin || performance.now();
   const pos = racers().findIndex(p => p.id === myId) + 1;
   emit("finish", { pos, of: raceIds.length });
-  if (!solo && !(typeof Career !== "undefined" && Career.ev) && raceIds.length >= 2 && raceId && paidRaceId !== raceId && typeof Career !== "undefined") {
-    paidRaceId = raceId;
-    const amt = ONLINE_PAY[Math.min(Math.max(0, pos - 1), ONLINE_PAY.length - 1)] || 300;
+  const isDrag = TRACK && TRACK.kind === "drag", minPayT = isDrag ? 1.5 : 5;
+  const canPay = !solo && !(typeof Career !== "undefined" && Career.ev) && raceIds.length >= 2 && raceId && !paidRaceIds.has(raceId) && me.time >= minPayT && (isPublic || me.time >= 20) && typeof Career !== "undefined";
+  if (canPay) {
+    paidRaceIds.add(raceId); if (paidRaceIds.size > 50) paidRaceIds.delete(paidRaceIds.values().next().value);
+    const baseAmt = ONLINE_PAY[Math.min(Math.max(0, pos - 1), ONLINE_PAY.length - 1)] || 300;
+    const amt = isDrag ? Math.round(baseAmt * 0.35 / 10) * 10 : baseAmt;
     Career.earn(amt);
     if (typeof Account !== "undefined" && Account.sync) Account.sync();
     lastOnlinePay = { raceId, place: pos, amt };

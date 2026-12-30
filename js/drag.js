@@ -122,6 +122,7 @@ const Drag = (() => {
           const bd = Math.max(0, (o.dx || 0) - d.startX);
           if (bd >= d.dist) {
             o.fin = true;
+            o.finOrder = ++finSeq;
             o.time = EV.t;
             d.botFin = true;
             d.botTime = EV.t;

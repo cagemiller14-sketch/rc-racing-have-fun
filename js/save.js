@@ -49,7 +49,7 @@ function saveApply(obj) {                                               // this 
 // money and cars for the "which save" question. The career part may offer its own careerSummary(careerObject) -> { money, cars }
 function saveSummary(s) {
   let c = null; try { c = s.career && JSON.parse(s.career); } catch {}
-  let money = null, cars = null;
+  let money = null, cars = null, keys = 0, vip = [];
   if (c) {
     const count = v => Array.isArray(v) ? new Set(v.map(x => plainObj(x) ? x.id ?? JSON.stringify(x) : x)).size : plainObj(v) ? Object.values(v).filter(Boolean).length : null;
     if (typeof careerSummary === "function") { try { ({ money = null, cars = null } = careerSummary(c) || {}); } catch {} }
@@ -57,9 +57,17 @@ function saveSummary(s) {
       for (const k of ["money", "cash", "coins", "bucks"]) if (money == null && Number.isFinite(o[k])) money = o[k];
       for (const k of ["owned", "ownedCars", "cars", "garage"]) if (cars == null && o[k] != null) cars = count(o[k]);
     }
+    if (plainObj(c.crate) && plainObj(c.crate.b)) keys = Object.values(c.crate.b).reduce((a, v) => a + (Number.isFinite(+v) && +v > 0 ? Math.floor(+v) : 0), 0);
+    if (plainObj(c.story)) {
+      if (c.story.vip_pass) vip.push("VIP Pass");
+      else if (c.story.gold_paint) vip.push("24K Gold");
+      if (c.story.starter_pack) vip.push("Starter Pack");
+    }
   }
   const bests = Object.keys(s.prefs).filter(k => BEST_KEY.test(k)).length;
-  return { name: s.prefs.rc_name || "No name yet", rows: [["Money", c && Number.isFinite(money) ? "$" + Math.round(money).toLocaleString("en-US") : c ? "–" : "$0"], ["Cars owned", c ? cars ?? "–" : "0"], ["Best laps", bests]] };
+  const rows = [["Money", c && Number.isFinite(money) ? "$" + Math.round(money).toLocaleString("en-US") : c ? "–" : "$0"], ["Cars owned", c ? cars ?? "–" : "0"], ["Crate keys", String(keys)], ["Best laps", bests]];
+  if (vip.length) rows.push(["VIP / Packs", vip.join(", ")]);
+  return { name: s.prefs.rc_name || "No name yet", rows };
 }
 
 // ---------- the panel ----------

@@ -4,8 +4,9 @@ const { mail, paidOrders, charge, sync } = require("./_sales");
 const DB = "https://oajikunohrbmotvmhvml.supabase.co", PUBLIC = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9hamlrdW5vaHJibW90dm1odm1sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3NDcwNTMsImV4cCI6MjExMTMyMzA1M30.HdQz_CNfo9a-ji5BcXRjSNzQOxTejdLLU_AVN4x_KQA";
 const signedIn = async key => {
   if (!/^[0-9a-f]{48}$/.test(key || "")) return false;
-  const r = await fetch(DB + "/rest/v1/rpc/rc_adm_me", { method: "POST", headers: { apikey: PUBLIC, authorization: "Bearer " + PUBLIC, "content-type": "application/json" }, body: JSON.stringify({ p_key: key }) });
-  return r.ok && !!(await r.json()).name;
+  const r = await fetch(DB + "/rest/v1/rpc/rc_adm_me", { method: "POST", headers: { apikey: PUBLIC, authorization: "Bearer " + PUBLIC, "content-type": "application/json" }, body: JSON.stringify({ p_key: key }), signal: AbortSignal.timeout(8000) });
+  const j = r.ok ? await r.json().catch(() => null) : null;
+  return !!(j && j.name);
 };
 module.exports = async (req, res) => {
   res.setHeader("cache-control", "no-store");

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Privacy Policy — RC Rush</title>
+<meta name="description" content="RC Rush Privacy Policy: how we protect kids and players, what minimal data is stored, and how parents can manage or delete data.">
+<meta name="theme-color" content="#101215">
+<link rel="icon" type="image/svg+xml" href="assets/ui/favicon.svg">
+<link rel="canonical" href="https://rcrush.app/privacy.html">
+<style>
+  :root { --bg:#101215; --card:#181c22; --line:#2a303a; --text:#f4f6f8; --dim:#aeb7c4; --hot:#ff6a1f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:500 16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); padding:24px 16px 48px; }
+  main { max-width:760px; margin:0 auto; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:28px 24px; }
+  h1 { margin:0 0 6px; font-size:32px; line-height:1.15; }
+  h2 { margin:24px 0 8px; font-size:20px; color:#fff; border-top:1px solid var(--line); padding-top:16px; }
+  p, li { color:var(--dim); }
+  strong { color:var(--text); }
+  a { color:var(--hot); }
+  .meta { font-size:14px; color:var(--dim); margin-bottom:18px; }
+  .note { background:#202630; border-left:4px solid var(--hot); padding:12px 14px; border-radius:6px; color:var(--text); margin:16px 0; }
+  .nav { display:flex; flex-wrap:wrap; gap:14px; margin-bottom:18px; font-size:15px; }
+  .nav a { text-decoration:none; font-weight:700; }
+  .nav a:hover { text-decoration:underline; }
+</style>
+</head>
+<body>
+<main>
+  <nav class="nav" aria-label="Legal navigation">
+    <a href="./">&larr; Back to RC Rush</a>
+    <a href="terms.html">Terms, Refunds &amp; Parents</a>
+  </nav>
+  <h1>Privacy Policy</h1>
+  <p class="meta">Effective date: December 2026 · Website: <a href="https://rcrush.app/">rcrush.app</a></p>
+
+  <div class="note">
+    <strong>Kids &amp; Parents Summary:</strong> RC Rush is designed to be played safely in your browser. Players should always use a made-up driver name—never a real name, email address, phone number, or home address. We do not sell personal data or run third-party behavioral ad trackers.
+  </div>
+
+  <h2>1. Information We Collect</h2>
+  <ul>
+    <li><strong>Play Without an Account:</strong> You can play RC Rush without creating an account. Your progress, car setups, lap times, and preferences are stored locally on your device using browser storage (<code>localStorage</code>).</li>
+    <li><strong>Driver Name:</strong> You choose a short nickname (up to 12 characters). Please use a fun, made-up name. Nicknames are filtered for inappropriate language and displayed in multiplayer rooms and leaderboards.</li>
+    <li><strong>Optional Accounts &amp; Cloud Sync:</strong> If you create an optional account to sync progress across devices, add friends, or appear on global leaderboards, we store your chosen username, a hashed password, your game save data, and your friend list on our backend (Supabase). We do not require an email address or real name to play.</li>
+    <li><strong>Multiplayer &amp; Leaderboards:</strong> When racing online, your driver name, car appearance, and race telemetry are shared in real time with other players in your room. Best lap times and leaderboard stats may be displayed publicly under your chosen driver name.</li>
+    <li><strong>Optional Shop Purchases:</strong> If you or a parent makes an optional purchase in the Shop, payment processing is handled securely by <strong>Stripe</strong>. RC Rush never sees or stores your credit card number. We only store a transaction record of the virtual items delivered to your account.</li>
+    <li><strong>Bug Reports &amp; Crash Diagnostics:</strong> If you submit a report using "Report a problem," we receive the message you type. Do not include personal information in reports. The game may also send minimal, anonymous error messages (file name, line number, and error text—never player names) to help fix bugs.</li>
+  </ul>
+
+  <h2>2. Children's Privacy (COPPA &amp; Parental Rights)</h2>
+  <p>RC Rush welcomes players of all ages and follows data-minimization principles. We do not knowingly collect personally identifiable information (such as real names, home addresses, phone numbers, or photos) from children under 13.</p>
+  <p>Parents and legal guardians can clear local game data at any time by clearing browser storage for <code>rcrush.app</code>, or request deletion of an optional cloud account or report by using the in-game <strong>Settings &rarr; Report a problem</strong> form (specifying the account username to remove) or contacting the site administrator via <a href="https://rcrush.app/">rcrush.app</a>.</p>
+
+  <h2>3. Cookies, Local Storage &amp; Offline Cache</h2>
+  <p>RC Rush uses browser <code>localStorage</code> and a Service Worker cache solely for essential game functionality: saving your cars, settings, audio preferences, and enabling fast/offline loading. We do not use third-party advertising cookies.</p>
+
+  <h2>4. Third-Party Services</h2>
+  <ul>
+    <li><strong>Supabase:</strong> Used for optional cloud saves, multiplayer rooms, and leaderboards.</li>
+    <li><strong>Stripe:</strong> Used to process optional Shop purchases securely.</li>
+    <li><strong>Vercel &amp; Content Delivery Networks (jsDelivr, Google Fonts):</strong> Used to host and deliver game files and fonts reliably.</li>
+  </ul>
+
+  <h2>5. Data Security &amp; Retention</h2>
+  <p>We use HTTPS encryption and standard security headers to protect traffic between your browser and our servers. Game saves and leaderboard records are kept while the service operates or until deletion is requested.</p>
+
+  <h2>6. Changes to This Policy</h2>
+  <p>We may update this Privacy Policy as RC Rush grows. The effective date at the top of this page will always show the latest version.</p>
+</main>
+</body>
+</html>

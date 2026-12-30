@@ -65,12 +65,12 @@ function groundFx(id, tire, springs, gnd) {
 // Top hypercars share crisp road handling, with Daytona SP3 and 918 Platinum included. More speed also brings more pull, grip and brakes, so the bends can still be driven
 const TOPS = ["phantom", "apollo", "tuatara", "layerup", "gt3rs", "jesko", "volt", "p918", "daytona", "spyker", "thunder"];
 const FAST = { tuatara: 75, apollo: 74, gt3rs: 73, phantom: 72, jesko: 72, daytona: 71, p918: 70, layerup: 70, volt: 69, chiron: 69, spyker: 68, thunder: 67, fang: 66, viking: 66, hyper: 65,
-  formula: 64, night: 62, slayer: 61, supra: 60, muscle: 59, turbo: 58, midnight: 57, copper: 56, wedge: 56, burnout: 55, roadster: 54, hauler: 52, wagon: 52, slide: 51, ratrod: 51, bigrig: 50 };
+  formula: 64, viper: 63, hellcat: 63, night: 62, slayer: 61, supra: 60, muscle: 59, turbo: 58, midnight: 57, copper: 56, wedge: 56, burnout: 55, roadster: 54, hauler: 52, wagon: 52, slide: 51, ratrod: 51, bigrig: 50 };
 function zip(t, id, gnd, slides) {
   const w = { road: 1, wet: 0.75, slush: 0.4 }[gnd]; if (!w || !FAST[id] || slides || TRACK.kind === "drift") return t;
-  const mine = carById(id).phys, like = TOPS.includes(id) ? carById("phantom").phys : mine; if (like !== mine) for (const k of ["mu", "muOff", "drive", "vMax", "I", "h"]) t[k] *= like[k]/mine[k];
-  const z = t.zip = 1 + Math.max(0, FAST[id]/(like.vMax*0.0692) - 1)*w, g = 1 + (z - 1)*0.5; t.vMax *= z; t.drive *= z; t.brake *= z; t.mu *= g; t.muOff *= g;
-  if (w === 1) t.vMax = Math.min(t.vMax, FAST[id]/0.05);
+  const v0 = t.vMax, mine = carById(id).phys, like = TOPS.includes(id) ? carById("phantom").phys : mine; if (like !== mine) for (const k of ["mu", "muOff", "drive", "vMax", "I", "h"]) t[k] *= like[k]/mine[k];
+  const z = t.zip = 1 + Math.max(0, FAST[id]/(like.vMax*0.0605) - 1)*w, g = 1 + (z - 1)*0.5; t.vMax *= z; t.drive *= z; t.brake *= z; t.mu *= g; t.muOff *= g;
+  if (w === 1) t.vMax = Math.max(v0, Math.min(t.vMax, FAST[id]/0.0436));
   return t;
 }
 const SETUPS = {      // one press in the garage: the tires and gearing that suit it, and the best parts you own
@@ -123,7 +123,8 @@ const Career = (() => {
   const plain = o => o && typeof o === "object" && !Array.isArray(o) ? o : {};
   function clean(raw) {                                  // never trust a save: wrong values turn into sensible ones
     const r = plain(raw), d = fresh(); if (r.v !== 1 && r.v !== 2) return d;
-    d.team = String(r.team || d.team).trim().slice(0, 18) || "Team Rush"; d.money = clampI(r.money, 0, 999999999, START_MONEY); d.earned = clampI(r.earned, 0, 99999999999, 0);
+    const rawTeam = String(r.team || d.team).replace(/\s+/g, " ").trim().slice(0, 18);
+    d.team = !rawTeam || (typeof nameBad === "function" && nameBad(rawTeam)) ? "Team Rush" : rawTeam; d.money = clampI(r.money, 0, 999999999, START_MONEY); d.earned = clampI(r.earned, 0, 99999999999, 0);
     d.crate = crateSave(plain(r.crate));
     for (const id of Object.keys(plain(r.cars))) {
       if (!own(SHOP, id)) continue; const q = plain(r.cars[id]), c = newCar(id);
@@ -397,13 +398,13 @@ const Career = (() => {
   const roll = () => { try { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0]/4294967296; } catch { return Math.random(); } };
   function openCrate(k, r = roll()) {
     if (!own(CRATES, k) || !crateKeys(k)) return null;
-    const all = prizes(k); let at = 0, x = r*1000; while (at < all.length - 1 && x >= all[at].p) x -= all[at++].p;
+    const all = prizes(k), totalW = all.reduce((a, q) => a + q.p, 0) || 1000; let at = 0, x = r*totalW; while (at < all.length - 1 && x >= all[at].p) x -= all[at++].p;
     const g = all[at], c = s.cars[g.car]; s.crate.n[k]++;
     if (g.t === "key") s.crate.b[k]++;
     if (g.t === "wheel") { s.crate.g[k] = 1; crateWheels(s); }
     if (g.t === "paint") s.crate.p[k] = 1;
     if (g.t === "car") { s.cars[g.id] = newCar(g.id); s.cars[g.id].color = CRATE_COLOR[g.id] || COLORS[Object.keys(s.cars).length % FIRST_COLORS]; crateWheels(s); }
-    if (g.look) c.looks[g.look].push(g.i); if (g.tire) c.tires.push(g.tire); if (g.springs) c.springSets.push(g.springs); if (g.ups) for (const u of g.ups) c.parts[u]++;
+    if (c) { if (g.look) c.looks[g.look].push(g.i); if (g.tire) c.tires.push(g.tire); if (g.springs) c.springSets.push(g.springs); if (g.ups) for (const u of g.ups) { c.parts[u] = Math.min(PART_MAX, c.parts[u] + 1); delete c.fit[u]; } }
     const G = CRATES[k].goal, bonus = s.crate.n[k] % G.n === 0 ? G : null, cash = (g.pay || 0) + (bonus && bonus.pay || 0); if (bonus && bonus.key) s.crate.b[bonus.key]++;
     if (cash) { s.crate.sum += cash; earn(cash); } else save();
     return { ...g, at, all, bonus };

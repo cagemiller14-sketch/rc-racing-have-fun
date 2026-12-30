@@ -28,7 +28,7 @@ async function tell(ref) {
 async function recordSale({ account, item, cents, ref, at }) {
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY || !ref) return { ok: false, skipped: true };
   // rc_sales.account is the player's number, not the name: a name there makes the database refuse the whole sale
-  let id = null; const name = String(account || "").trim().toLowerCase(); if (/^[a-z0-9_]{3,16}$/.test(name)) id = ((await db("rc_accounts?key=eq." + name + "&select=id"))[0] || {}).id || null;
+  let id = null; const name = String(account || "").trim().toLowerCase(); if (/^[a-z0-9_]{3,16}$/.test(name)) id = ((await db("rc_accounts?key=eq." + encodeURIComponent(name) + "&select=id"))[0] || {}).id || null;
   try { await db("rc_sales", "POST", { account: id, item: String(item || "Shop Item").slice(0, 60), cents: Math.round(+cents || 0), at: new Date(at || Date.now()).toISOString(), ref: String(ref).slice(0, 128) }); }
   catch (e) { if (e.status === 409) return { ok: true, existing: true }; console.error("sale not saved", e.message, ref); return { ok: false }; }      // 409: it was saved already
   await tell(ref).catch(e => console.error("sale email", e.message)); return { ok: true };
@@ -48,9 +48,9 @@ async function sync(mine) {
   const have = new Map(); for (let i = 0; i < mine.length; i += 40) for (const r of await db("rc_sales?select=ref,refunded,cents,alerted_at,at&ref=in.(" + mine.slice(i, i + 40).map(s => s.id).join(",") + ")")) have.set(r.ref, r);
   let added = 0, back = 0;
   for (const s of mine) {
-    let h = have.get(s.id); const cents = s.amount_total || 0, given = Math.min(cents, charge(s).amount_refunded || 0), item = CATALOG[s.metadata.itemId];
+    let h = have.get(s.id); const cents = s.amount_total || 0, given = Math.min(cents, charge(s).amount_refunded || 0), itemId = String((s.metadata && s.metadata.itemId) || ""), item = Object.prototype.hasOwnProperty.call(CATALOG, itemId) ? CATALOG[itemId] : null;
     if (!h) { const r = await recordSale({ account: s.metadata.account, item: (item && item.name) || s.metadata.itemName, cents, ref: s.id, at: s.created*1000 }); if (!r.ok) continue; added++; h = { refunded: 0, alerted_at: 1 }; }
-    if (h.refunded !== given) { await db("rc_sales?ref=eq." + s.id, "PATCH", { refunded: given, refunded_at: given && given >= cents ? new Date().toISOString() : null }); back++; }
+    if (h.refunded !== given) { await db("rc_sales?ref=eq." + encodeURIComponent(s.id), "PATCH", { refunded: given, refunded_at: given && given >= cents ? new Date().toISOString() : null }); back++; }
     if (!h.alerted_at && Date.now() - s.created*1000 < 1728e5) await tell(s.id);
   }
   return { added, back };

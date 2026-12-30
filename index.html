@@ -6,6 +6,18 @@
 <title>RC Rush: online RC dirt racing</title>
 <meta name="description" content="Drive 1/10 scale RC trucks and buggies over jumps, drifts and dirt. Race bots or up to 7 friends in your browser. Free, nothing to install.">
 <meta name="theme-color" content="#101215">
+<link rel="canonical" href="https://rcrush.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="RC Rush">
+<meta property="og:title" content="RC Rush: online RC dirt racing">
+<meta property="og:description" content="Drive 1/10 scale RC trucks and buggies over jumps, drifts and dirt. Race bots or up to 7 friends in your browser. Free, nothing to install.">
+<meta property="og:url" content="https://rcrush.app/">
+<meta property="og:image" content="https://rcrush.app/assets/ui/icon-512.png">
+<meta property="og:image:alt" content="RC Rush logo">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="RC Rush: online RC dirt racing">
+<meta name="twitter:description" content="Drive 1/10 scale RC trucks and buggies over jumps, drifts and dirt. Race bots or up to 7 friends in your browser. Free, nothing to install.">
+<meta name="twitter:image" content="https://rcrush.app/assets/ui/icon-512.png">
 <link rel="icon" type="image/svg+xml" href="assets/ui/favicon.svg">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/ui/apple-touch-icon.png">
@@ -16,7 +28,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:ital,wght@1,800;1,900&family=Sofia+Sans+Semi+Condensed:wght@500..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/ui.css?v=246">
+<link rel="stylesheet" href="css/ui.css?v=251">
 <link rel="stylesheet" href="css/phone.css?v=206">
 <link rel="stylesheet" href="css/account.css?v=206">
 <link rel="stylesheet" href="css/leagues.css?v=206">
@@ -59,7 +71,7 @@
 <div id="lights" aria-hidden="true"><i>3</i><i>2</i><i>1</i><b>GO</b></div>
 <div id="big" role="status"></div>
 <div id="warn" role="status"></div>
-<div id="tips"><span><kbd>W</kbd> gas</span><span><kbd>A</kbd><kbd>D</kbd> steer</span><span><kbd>S</kbd> brake</span><span><kbd class="wide">Space</kbd> hold to drift, let go for a boost</span><span><kbd>R</kbd> back on track</span></div>
+<div id="tips"><span><kbd>W</kbd> gas</span><span><kbd>A</kbd><kbd>D</kbd> steer</span><span><kbd>S</kbd> brake</span><span><kbd class="wide">Space</kbd> hold to drift</span><span><kbd>R</kbd> back on track</span></div>
 
 <div id="lobbyBar">
   <div class="lb-head">
@@ -146,13 +158,13 @@
   <button id="bLeave" class="ib" title="Leave the race" aria-label="Leave the race"><svg class="ic" aria-hidden="true"><use href="#i-exit"/></svg></button>
 </div>
 <div id="touch">
-  <div class="tb" id="tL" aria-label="Steer left"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg></div><div class="tb" id="tR" aria-label="Steer right"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></div>
-  <div class="tb" id="tReset" aria-label="Back on track"><svg class="ic" aria-hidden="true"><use href="#i-reset"/></svg></div>
-  <div class="tb" id="tB" aria-label="Brake"><svg class="ic" aria-hidden="true"><use href="#i-brake"/></svg></div>
-  <div class="tb" id="tD" aria-label="Drift"><svg class="ic" aria-hidden="true"><use href="#i-drift"/></svg><span>Drift</span></div>
-  <div class="tb" id="tG" aria-label="Gas"><svg class="ic" aria-hidden="true"><use href="#i-gas"/></svg></div>
+  <div class="tb" id="tL" role="button" aria-label="Steer left"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg></div><div class="tb" id="tR" role="button" aria-label="Steer right"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></div>
+  <div class="tb" id="tReset" role="button" aria-label="Back on track"><svg class="ic" aria-hidden="true"><use href="#i-reset"/></svg></div>
+  <div class="tb" id="tB" role="button" aria-label="Brake"><svg class="ic" aria-hidden="true"><use href="#i-brake"/></svg></div>
+  <div class="tb" id="tD" role="button" aria-label="Drift"><svg class="ic" aria-hidden="true"><use href="#i-drift"/></svg><span>Drift</span></div>
+  <div class="tb" id="tG" role="button" aria-label="Gas"><svg class="ic" aria-hidden="true"><use href="#i-gas"/></svg></div>
 </div>
-<div id="turn" role="dialog" aria-label="Turn your phone sideways">
+<div id="turn" role="dialog" aria-modal="true" aria-label="Turn your phone sideways">
   <svg class="art" viewBox="0 0 140 140" aria-hidden="true"><path d="M22 52A54 54 0 0152 21M52 21l-13-2M52 21l-7 11" fill="none" stroke="#ff8542" stroke-width="4" stroke-linecap="square"/><g class="body"><rect x="44" y="22" width="52" height="96" rx="8" fill="#292d34" stroke="#f5f3ef" stroke-width="4"/><path d="M52 36h36v68H52z" fill="#ff6a1f"/><path d="M70 104c-14-16 10-22 0-38s6-18 2-30" fill="none" stroke="#101215" stroke-width="7"/></g></svg>
   <h2>Turn your phone sideways</h2><p id="turnNote"></p><p class="hint">Nothing happens? Turn off rotation lock on your phone.</p>
   <button class="btn" id="bTurnAnyway" type="button">Play anyway</button>
@@ -188,6 +200,11 @@
       <button id="bSetup"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg><span>Settings</span></button>
       <button id="bHelp"><svg class="ic" aria-hidden="true"><use href="#i-keys"/></svg><span>Controls</span></button>
     </nav>
+    <div class="legal-links" aria-label="Legal and parent information">
+      <a href="privacy.html" target="_blank" rel="noopener">Privacy</a><span aria-hidden="true">·</span>
+      <a href="terms.html" target="_blank" rel="noopener">Terms &amp; Refunds</a><span aria-hidden="true">·</span>
+      <a href="terms.html#parents" target="_blank" rel="noopener">Parents</a>
+    </div>
   </div>
   <section class="showdock" id="showDock" aria-label="Car, Track and Season">
     <button type="button" class="dock-btn" id="bPickCar"><small>Car</small><b id="dockCar">Short Course</b><em id="dockCarSub">Tap to pick</em></button>
@@ -198,7 +215,7 @@
 </main>
 
 <!-- CAR PICKER POPUP -->
-<div class="overlay panel" id="carPanel" role="dialog" aria-label="Pick a car">
+<div class="overlay panel" id="carPanel" role="dialog" aria-modal="true" aria-label="Pick a car">
   <div class="sheet">
     <h2>Cars</h2>
     <canvas id="cpShow" aria-hidden="true"></canvas>
@@ -215,7 +232,7 @@
 </div>
 
 <!-- TRACK PICKER POPUP -->
-<div class="overlay panel" id="trackPanel" role="dialog" aria-label="Pick a track">
+<div class="overlay panel" id="trackPanel" role="dialog" aria-modal="true" aria-label="Pick a track">
   <div class="sheet">
     <h2>Tracks</h2>
     <div class="trow" id="trackPick"></div>
@@ -224,7 +241,7 @@
 </div>
 
 <!-- SEASON / WEATHER POPUP -->
-<div class="overlay panel" id="wxPanel" role="dialog" aria-label="Pick a season or weather">
+<div class="overlay panel" id="wxPanel" role="dialog" aria-modal="true" aria-label="Pick a season or weather">
   <div class="sheet">
     <h2>Season, Weather &amp; Laps</h2>
     <p class="hint">Changes the sky, ground grip, lighting, and lap count.</p>
@@ -236,7 +253,7 @@
 </div>
 
 <!-- PANELS -->
-<div class="overlay panel" id="lobby" role="dialog" aria-label="Your room">
+<div class="overlay panel" id="lobby" role="dialog" aria-modal="true" aria-label="Your room">
   <div class="sheet">
     <h2>Your room</h2>
     <p class="hint">Friends type this code in RC Rush, or open your invite link.</p>
@@ -271,7 +288,7 @@
     <div class="acts"><button class="btn hot" id="bLobbyStart">Start race</button><button class="btn" id="bDrive">Drive while you wait</button><button class="btn quiet" id="bLobbyLeave">Leave room</button></div>
   </div>
 </div>
-<div class="overlay panel" id="botMenu" role="dialog" aria-label="Race bots">
+<div class="overlay panel" id="botMenu" role="dialog" aria-modal="true" aria-label="Race bots">
   <div class="sheet">
     <h2>Race bots</h2>
     <p class="hint">Race against 3 rivals. <span id="botCar"></span></p>
@@ -285,17 +302,18 @@
     <div class="acts"><button class="btn quiet" id="bBotsBack"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>Back</button></div>
   </div>
 </div>
-<div class="overlay panel" id="setup" role="dialog" aria-label="Settings">
+<div class="overlay panel" id="setup" role="dialog" aria-modal="true" aria-label="Settings">
   <div class="sheet">
     <h2>Settings</h2>
     <section><h3>Driving help</h3><div class="assistPick"></div></section>
     <section><h3>Sound</h3><div class="vol"><button class="ib" id="bMute" aria-label="Sound on or off"><svg class="ic" aria-hidden="true"><use href="#i-sound"/></svg></button><input type="range" id="vol" min="0" max="100" aria-label="Volume"><output id="volOut">80</output></div></section>
     <section id="gfxSec"><h3>Graphics</h3><div class="seg" id="gfxPick"></div><p class="hint" id="gfxHint">Pick Low if the game feels slow. Changing this reloads the game.</p></section>
     <section><h3>Car setup <button class="lnk" id="bSetupReset">Reset</button></h3><div id="setupRows"></div></section>
+    <section class="legal-sec"><h3>Privacy &amp; Parents</h3><p class="hint">Kids: always use a made-up name, and ask a parent or guardian before buying anything in the Shop.</p><div class="legal-links"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a><span aria-hidden="true">·</span><a href="terms.html" target="_blank" rel="noopener">Terms of Use</a><span aria-hidden="true">·</span><a href="terms.html#refunds" target="_blank" rel="noopener">Refunds</a></div></section>
     <div class="acts"><button class="btn hot" id="bSetupDone">Done</button></div>
   </div>
 </div>
-<div class="overlay panel" id="board" role="dialog" aria-label="Leaderboard">
+<div class="overlay panel" id="board" role="dialog" aria-modal="true" aria-label="Leaderboard">
   <div class="sheet">
     <h2 id="bTitle">Leaderboard</h2>
     <div class="seg" id="bTabs"></div>
@@ -304,7 +322,7 @@
     <div class="acts"><button class="btn" id="bBoardBack" hidden>All tracks</button><button class="btn hot" id="bBoardClose">Done</button></div>
   </div>
 </div>
-<div class="overlay panel" id="help" role="dialog" aria-label="Controls">
+<div class="overlay panel" id="help" role="dialog" aria-modal="true" aria-label="Controls">
   <div class="sheet">
     <h2>Controls</h2>
     <dl class="keys">
@@ -329,7 +347,7 @@
     <div class="acts"><button class="btn hot" id="bHelpClose">Done</button></div>
   </div>
 </div>
-<div class="overlay panel" id="results" role="dialog" aria-label="Results">
+<div class="overlay panel" id="results" role="dialog" aria-modal="true" aria-label="Results">
   <div class="sheet">
     <h2 id="rTitle">Finished!</h2>
     <div id="rPay" class="r-pay" hidden></div>
@@ -345,40 +363,40 @@
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4"></script>
-<script src="js/core.js?v=206"></script>
+<script src="js/core.js?v=251"></script>
 <script src="js/world.js?v=206"></script>
 <script src="js/people.js?v=206"></script>
 <script src="js/nature.js?v=206"></script>
 <script src="js/places.js?v=206"></script>
 <script src="js/fx.js?v=206"></script>
 <script src="js/cars.js?v=242"></script>
-<script src="js/hud.js?v=249"></script>
-<script src="js/drive.js?v=206"></script>
-<script src="js/audio.js?v=206"></script>
-<script src="js/weather.js?v=206"></script>
-<script src="js/render.js?v=207"></script>
-<script src="js/net.js?v=249"></script></script>
-<script src="js/bots.js?v=206"></script>
-<script src="js/menu.js?v=249"></script>
-<script src="js/career.js?v=239"></script>
-<script src="js/phone.js?v=206"></script>
-<script src="js/save.js?v=207"></script>
-<script src="js/account.js?v=244"></script>
-<script src="js/friends.js?v=206"></script>
+<script src="js/hud.js?v=251"></script>
+<script src="js/drive.js?v=251"></script>
+<script src="js/audio.js?v=251"></script>
+<script src="js/weather.js?v=251"></script>
+<script src="js/render.js?v=251"></script>
+<script src="js/net.js?v=251"></script>
+<script src="js/bots.js?v=251"></script>
+<script src="js/menu.js?v=251"></script>
+<script src="js/career.js?v=251"></script>
+<script src="js/phone.js?v=251"></script>
+<script src="js/save.js?v=251"></script>
+<script src="js/account.js?v=251"></script>
+<script src="js/friends.js?v=251"></script>
 <script src="js/events.js?v=206"></script>
-<script src="js/leagues.js?v=218"></script>
-<script src="js/gift.js?v=206"></script>
+<script src="js/leagues.js?v=251"></script>
+<script src="js/gift.js?v=251"></script>
 <script src="js/prize.js?v=233"></script>
-<script src="js/crates.js?v=206"></script>
-<script src="js/shop.js?v=239"></script>
+<script src="js/crates.js?v=251"></script>
+<script src="js/shop.js?v=251"></script>
 <script src="js/present.js?v=206"></script>
-<script src="js/news.js?v=206"></script>
-<script src="js/garage.js?v=235"></script>
+<script src="js/news.js?v=251"></script>
+<script src="js/garage.js?v=251"></script>
 <script src="js/stops.js?v=206"></script>
-<script src="js/story.js?v=214"></script>
+<script src="js/story.js?v=251"></script>
 <script src="js/drift.js?v=206"></script>
 <script src="js/levels.js?v=206"></script>
-<script src="js/drag.js?v=206"></script>
-<script src="js/main.js?v=206"></script>
+<script src="js/drag.js?v=251"></script>
+<script src="js/main.js?v=251"></script>
 </body>
 </html>

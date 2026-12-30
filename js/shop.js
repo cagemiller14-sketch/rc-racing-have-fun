@@ -151,6 +151,14 @@ const Shop = (() => {
     <h3 class="bd-h" id="spS5">Crate Keys <small>Race-earned game money only</small></h3>
     <div class="sp-row">${IDS.map(card).join("")}</div>
     ${PROMO}
+    <div id="spGate" hidden role="alertdialog" aria-modal="true" aria-label="Parent or guardian confirmation" style="position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(8,10,16,.82);padding:16px">
+      <div style="max-width:400px;width:100%;background:#151924;border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:18px;box-shadow:0 18px 48px rgba(0,0,0,.55);color:#eef2ff">
+        <h3 style="margin:0 0 8px;font-size:1.15rem">Before you buy</h3>
+        <p id="spGateItem" style="margin:0 0 8px;font-weight:700"></p>
+        <p style="margin:0 0 12px;font-size:.9rem;line-height:1.45;opacity:.9">This uses real money via Stripe Checkout. If you are under 18, ask a parent or guardian before buying. <a href="terms.html#refunds" target="_blank" rel="noopener" style="color:#6ee7ff;text-decoration:underline">Refund &amp; purchase terms</a>.</p>
+        <div class="acts" style="margin-top:8px"><button type="button" class="btn hot" id="spGateGo">Continue to Stripe</button><button type="button" class="btn quiet" id="spGateNo">Cancel</button></div>
+      </div>
+    </div>
     <div class="acts"><button type="button" class="btn quiet" id="spBack">${icon("back")}Back</button></div>
   </div></div>`);
 
@@ -228,19 +236,49 @@ const Shop = (() => {
     say("You bought a " + CRATES[k].key + "! Now you have " + n0(Career.crateKeys(k)) + ".");
   }
 
+  let pendingPay = null;
+  function askParentGate(itemId, carId, btnEl) {
+    if (busyPay) return;
+    if (typeof Live !== "undefined" && !Live.shop) return say(CLOSED);
+    const account = (typeof Account !== "undefined" && Account.name) || "";
+    if (!account) {
+      say("Log in to your account first so your purchase is saved safely.");
+      if (typeof Account !== "undefined" && typeof Account.open === "function") Account.open();
+      return;
+    }
+    const cardSec = btnEl && btnEl.closest(".bd");
+    const title = (cardSec && cardSec.querySelector("h3") && cardSec.querySelector("h3").textContent) || itemId;
+    const price = (btnEl && btnEl.dataset.label) || "";
+    $("spGateItem").textContent = title + (price ? " — " + price : "");
+    pendingPay = { itemId, carId, btnEl };
+    $("spGate").hidden = false;
+    $("spGate").style.display = "flex";
+    $("spGateGo").focus({ preventScroll: true });
+  }
+  function closeParentGate() { $("spGate").hidden = true; $("spGate").style.display = "none"; pendingPay = null; }
+  $("spGateNo").onclick = closeParentGate;
+  $("spGateGo").onclick = () => { const p = pendingPay; closeParentGate(); if (p) startStripeCheckout(p.itemId, p.carId, p.btnEl); };
+  $("spGate").addEventListener("click", e => { if (e.target === $("spGate")) closeParentGate(); });
+
   async function startStripeCheckout(itemId, carId, btnEl) {
     if (busyPay) return;
     if (typeof Live !== "undefined" && !Live.shop) return say(CLOSED);
+    const account = (typeof Account !== "undefined" && Account.name) || "";
+    if (!account) {
+      say("Log in to your account first so your purchase is saved safely.");
+      if (typeof Account !== "undefined" && typeof Account.open === "function") Account.open();
+      return;
+    }
     busyPay = true;
     const prev = btnEl ? btnEl.textContent : "";
     if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Opening Stripe…"; }
     say("Connecting to secure Stripe Checkout…");
     try {
-      const account = (typeof Account !== "undefined" && Account.name) || (typeof me !== "undefined" && me.name) || "Player";
+      const idempotencyKey = (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 12));
       const r = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ itemId, account, carId: carId || "" }),
+        body: JSON.stringify({ itemId, account, carId: carId || "", idempotencyKey }),
       });
       const data = await r.json();
       if (!r.ok || !data.url) throw new Error(data.error || "Could not start checkout.");
@@ -261,8 +299,10 @@ const Shop = (() => {
   function checkStripeReturn() {
     const q = new URLSearchParams(location.search), back = q.get("paid");
     if (back) keepPaid([...paidIds(), back]);
-    if (back || q.get("shop_cancel")) history.replaceState({}, "", location.pathname);
+    const cancelled = q.get("shop_cancel");
+    if (back || cancelled) history.replaceState({}, "", location.pathname);
     if (back) flash("Checking your payment…", 3000);
+    else if (cancelled) flash("Checkout cancelled. You were not charged.", 4000);
     setInterval(() => { if (state === "menu" && !Career.ev && !handing && !document.hidden && Account.same && Account.token && performance.now() - owedAt > 3e5) askOwed(); }, 1000);
     setInterval(() => { if ((paidIds().length || owed.size) && !handing && performance.now() - askedAt > 60000 && state === "menu" && !Career.ev && Account.same) handOver(back); }, 1000);
   }
@@ -284,22 +324,40 @@ const Shop = (() => {
     handing = false;
   }
 
-  function redeemCode() {
+  let busyRedeem = false;
+  async function redeemCode() {
+    if (busyRedeem) return;
     const raw = ($("spCode").value || "").trim().toUpperCase();
     if (!raw) { say("Type a LayerUpPrints.com code first."); return; }
-    const CODES = {
-      LAYERUP3D: { cash: 10000, label: "$10,000 LayerUpPrints.com Bonus" },
-      RCRUSHVIP: { cash: 15000, label: "$15,000 RC Rush VIP Welcome Bonus" },
-    };
-    const hit = CODES[raw];
-    if (!hit) { say("That code isn't valid. Check your LayerUpPrints.com order card."); return; }
+    if (!/^[A-Z0-9_-]{3,24}$/.test(raw)) { say("That code isn't valid. Check your LayerUpPrints.com order card."); return; }
     if (Career.s.story && Career.s.story["ord_code_" + raw]) { say("You already redeemed " + raw + "!"); return; }
-    Career.grantBundle({ orderId: "code_" + raw, cash: hit.cash });
-    if (typeof Account !== "undefined" && typeof Account.sync === "function") Account.sync();
-    $("spCode").value = "";
-    bell(784, 0.05, 0.5, 0.1); bell(1046.5, 0.16, 0.6, 0.12);
-    draw();
-    say("Redeemed " + hit.label + "!");
+    const redeemBtn = $("spRedeem");
+    busyRedeem = true;
+    if (redeemBtn) { redeemBtn.disabled = true; redeemBtn.textContent = "Checking…"; }
+    say("Checking code…");
+    try {
+      const r = await fetch("/api/redeem-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: raw }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok || !data.ok || !data.grant) {
+        say(data.error || "That code isn't valid. Check your LayerUpPrints.com order card.");
+        return;
+      }
+      if (!Career.grantBundle(data.grant)) { say("You already redeemed " + raw + "!"); return; }
+      if (typeof Account !== "undefined" && typeof Account.sync === "function") Account.sync();
+      $("spCode").value = "";
+      bell(784, 0.05, 0.5, 0.1); bell(1046.5, 0.16, 0.6, 0.12);
+      draw();
+      say("Redeemed " + (data.label || raw) + "!");
+    } catch {
+      say("Could not check your code right now. Check your internet and try again.");
+    } finally {
+      busyRedeem = false;
+      if (redeemBtn) { redeemBtn.disabled = false; redeemBtn.textContent = "Redeem"; }
+    }
   }
 
   let snapping = false;
@@ -325,7 +383,7 @@ const Shop = (() => {
     show("shop", true); drawUps(); fillSnaps();
     const sheet = el.querySelector(".sheet");
     sheet.scrollTop = 0;
-    if (typeof focusCar === "string" && focusCar) {
+    if (typeof focusCar === "string" && /^[a-z0-9_-]+$/i.test(focusCar)) {
       const cardEl = el.querySelector(`.bd[data-car="${focusCar}"]`);
       if (cardEl) setTimeout(() => cardEl.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
     }
@@ -346,14 +404,14 @@ const Shop = (() => {
     const p = e.target.closest("button[data-pay]");
     if (p && !p.disabled) {
       const carSel = p.dataset.carFrom ? $(p.dataset.carFrom).value : "";
-      startStripeCheckout(p.dataset.pay, carSel, p);
+      askParentGate(p.dataset.pay, carSel, p);
     }
   });
   el.addEventListener("keydown", e => {
     if (e.repeat && /^(Space|Enter)$/.test(e.code)) e.preventDefault();
     if (e.key !== "Escape" && e.target.closest("button,select,input")) e.stopPropagation();
   });
-  addEventListener("keydown", e => { if (e.key === "Escape" && el.classList.contains("show")) { e.stopImmediatePropagation(); close(); } });
+  addEventListener("keydown", e => { if (e.key === "Escape" && el.classList.contains("show")) { e.stopImmediatePropagation(); if (!$("spGate").hidden) closeParentGate(); else close(); } });
   on("career", d => { if (d.why === "save" && el.classList.contains("show")) draw(); });
   window.addEventListener("load", () => setTimeout(checkStripeReturn, 500));
 

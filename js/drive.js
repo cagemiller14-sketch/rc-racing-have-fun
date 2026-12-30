@@ -15,7 +15,7 @@ const held = new Set();                 // physical keys that are down, so W + U
 const syncKeys = () => { for (const k in key) key[k] = false; for (const c of held) key[KMAP[c]] = true; for (const p of thumbs.values()) if (p.k) key[p.k] = true; };
 addEventListener("keydown", e => { if (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  const panelOpen = !!document.querySelector(".panel.show");
+  const panelOpen = !!document.querySelector(".panel.show, #votePop:not([hidden]), #pitPop:not([hidden]), #spGate:not([hidden])");
   if (e.code === "KeyR" && state !== "menu" && state !== "countdown" && !me.finished && !panelOpen && !e.repeat) { resetToTrack(me); return; }
   if (e.code === "KeyC" && !panelOpen && !e.repeat) { cycleCam(); return; }
   if (KMAP[e.code]) { held.add(e.code); syncKeys(); if (state !== "menu") e.preventDefault(); } initAudio(); });
@@ -47,7 +47,7 @@ function padRumble(ms = 90, weak = 0.35, strong = 0.25) {
 addEventListener("gamepadconnected", () => { pad.on = true; document.body.classList.add("has-pad"); if (typeof flash === "function") flash("CONTROLLER CONNECTED", 1800); });
 addEventListener("gamepaddisconnected", () => { const any = [...(navigator.getGamepads?.() || [])].some(q => q && q.connected); if (!any) { pad.on = false; document.body.classList.remove("has-pad"); } });
 function padNavMove(dx, dy) {
-  const root = [...document.querySelectorAll(".panel.show")].pop() || ($("menu")?.classList.contains("show") ? $("menu") : null);
+  const root = [...document.querySelectorAll(".panel.show, #votePop:not([hidden]), #pitPop:not([hidden]), #spGate:not([hidden])")].pop() || ($("menu")?.classList.contains("show") ? $("menu") : null);
   if (!root) return;
   const btns = [...root.querySelectorAll("button:not(:disabled),input:not(:disabled)")].filter(e => e.offsetParent);
   if (!btns.length) return;
@@ -81,7 +81,7 @@ function pollPad() {
   if (!g) { pad.on = false; pad.s = pad.up = pad.down = 0; pad.drift = false; document.body.classList.remove("has-pad"); return; }
   const b = i => g.buttons[i] ? (g.buttons[i].value || (g.buttons[i].pressed ? 1 : 0)) : 0;
   const ax = g.axes[0] || 0, ay = g.axes[1] || 0, m = Math.max(0, (Math.abs(ax) - 0.12)/0.88);
-  const inMenu = state === "menu" || !!document.querySelector(".panel.show");
+  const inMenu = state === "menu" || !!document.querySelector(".panel.show, #votePop:not([hidden]), #pitPop:not([hidden]), #spGate:not([hidden])");
   const aBtn = b(0) > 0.5, bBtn = b(1) > 0.5, xBtn = b(2) > 0.5, yBtn = b(3) > 0.5, lbBtn = b(4) > 0.5, rbBtn = b(5) > 0.5, stBtn = b(9) > 0.5;
   if (aBtn || bBtn || xBtn || yBtn || stBtn || b(7) > 0.2) initAudio();
 
@@ -106,7 +106,7 @@ function pollPad() {
   }
   pad.a = aBtn; pad.b = bBtn; pad.x = xBtn; pad.y = yBtn; pad.lb = lbBtn; pad.rb = rbBtn; pad.st = stBtn;
 }
-setInterval(() => { if (state === "menu" || document.querySelector(".panel.show")) pollPad(); }, 16);
+setInterval(() => { if (state === "menu" || document.querySelector(".panel.show, #votePop:not([hidden]), #pitPop:not([hidden]), #spGate:not([hidden])")) pollPad(); }, 16);
 on("crash", () => { if (pad.on) padRumble(140, 0.5, 0.45); });
 on("boost", () => { if (pad.on) padRumble(70, 0.3, 0.15); });
 
@@ -230,12 +230,12 @@ function arcadeStep(c, inp, dt, locked, n) {
   const want = roadA + Math.atan(slope) + Math.atan((lane - off)/(90 + V*0.22));
   const err = angDiff(want, course), hYaw = V*kL + err*5;
   let help = (along > 0.1 || assist === "easy" || c.lost) && fwd > 40 && racing ? 1 : 0;
-  // Easy always helps you steer. Normal never does, except when you leave the dirt: then it guides you back on and lets go again.
+  // Easy always helps you steer. Normal NEVER steers for you on the track; only when you leave the road well off-track does it gently guide you back, releasing the instant you are back on track.
   const aid = assist === "easy", A = HELP.easy;
   if (!aid) {
-    if (c.off && !air) c.lost = true;
-    else if (!c.off && Math.abs(off) < TW/2 - 28 && Math.abs(angDiff(course, roadA)) < 0.3) c.lost = false;
-    c.guide = Math.max(0, Math.min(1, (c.guide || 0) + (c.lost ? 4 : -3)*dt));
+    if (c.off && !air && n.d > TW/2 + 12) c.lost = true;
+    else if (!c.off) c.lost = false;
+    c.guide = c.lost ? Math.min(1, (c.guide || 0) + 3.5*dt) : 0;
   }
   if (gas <= 0 && V < 200) help *= V/200;
   if (state === "free") help *= 1 - sstep(TW*0.9, TW*1.5, n.dist);                  // exploring: no help out in the fields
@@ -572,6 +572,6 @@ function lapLogic() {
 }
 
 function progressScore(laps, idx, nextCp) {
-  let p = idx; if (nextCp === 1 && idx > N*0.75) p = idx - N;
+  let p = idx; if (nextCp === 1 && idx > N*0.4) p = idx - N;
   return laps*N + p;
 }

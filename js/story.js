@@ -264,7 +264,7 @@ const Story = (() => {
       <div class="doors">${doors.map((d, i) => `<button class="mode" data-d="${i}">${I(d[0])}<span><b>${d[1]}</b><small>${d[2]}</small></span></button>`).join("")}</div>
       <div class="acts"><button class="btn quiet bk">${I("back")}Main menu</button></div>`;
     const inp = $("teamName"); inp.value = Career.s.team;
-    inp.onchange = () => { const v = inp.value.replace(/\s+/g, " ").trim().slice(0, 18); Career.s.team = !v || RUDE.test(v.replace(/[\s._\-*]/g, "")) ? "Team Rush" : v; inp.value = Career.s.team; Career.save(); };
+    inp.onchange = () => { const v = inp.value.replace(/\s+/g, " ").trim().slice(0, 18); Career.s.team = !v || (typeof nameBad === "function" ? nameBad(v) : RUDE.test(v.replace(/[\s._\-*]/g, ""))) ? "Team Rush" : v; inp.value = Career.s.team; Career.save(); };
     inp.onkeydown = e => { if (e.key === "Enter") inp.blur(); e.stopPropagation(); };
     bind(box, { ".nextup": () => openCard(n.c, n.i), ".bk": toMenu }); for (const b of box.querySelectorAll("[data-d]")) b.onclick = doors[+b.dataset.d][3];
     home.querySelector(".mycar").innerHTML = `<b>${esc(car.name)}</b><span>Rating <strong>${st.rating}</strong></span>`; cash();

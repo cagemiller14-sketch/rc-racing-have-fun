@@ -2,7 +2,8 @@
 // Friends: everybody with an account has a secret friend code. You type a friend's code, they say yes, and then you can invite each other to a room.
 // Database functions rc_fr_*. There is no chat and no search on purpose: only people you gave your code to can ask you.
 const Friends = (() => {
-  let d = null, busy = false, at = 0, said = new Set(), sure = "", sent = {}, crew = 0;
+  let d = null, busy = false, at = 0, said = new Set(), sure = "", sent = {}, sentLog = [], addAt = 0, crew = 0;
+  const INV_CD = 45000, INV_BURST = 5, INV_WIN = 60000;
   const TXT = { out: "Log in again to see your friends.", code: "Nobody has that code. Check the letters.", self: "That's your own code. Type your friend's code.", already: "You are already friends!", full: "Your friends list is full.", wait: "Too many tries. Wait an hour and try again.", soon: "You just invited them. Give them a moment.", gone: "You are not friends anymore.", room: "Make a new room first." };
   const inRoom = () => !!channel && !solo && !isPublic && /^[A-Z]{4}$/.test(roomCode), up = id => $(id).classList.contains("show");
   async function call(fn, args = {}) { if (!Account.token) throw new Error(TXT.out); const r = await mvCall(fn, { p_token: Account.token, ...args }); if (!plainObj(r)) throw new Error("That didn't work. Try again in a minute."); if (r.err) throw new Error(TXT[r.err] || "That didn't work. Try again in a minute."); return r; }
@@ -25,13 +26,14 @@ const Friends = (() => {
     $("frAskBox").hidden = !asks.length; put($("frAsks"), asks.map(f => row(f, btn("yes", f, "Yes", true) + btn("no", f, "No"))).join(""));
     put($("frList"), fr.length ? fr.map(f => row(f, btn("remove", f, sure === f.id ? "Sure?" : "Remove"))).join("") : `<li class="none">${d ? "No friends yet. Trade codes with someone you know!" : "Loading…"}</li>`);
     $("frSent").textContent = d && d.sent ? (d.sent === 1 ? "1 friend hasn't said yes yet." : d.sent + " friends haven't said yes yet.") : "";
-    put($("fiList"), fr.length ? fr.map(f => { const s = sent[f.id]?.room === roomCode && performance.now() - sent[f.id].at < 20000; return row(f, btn("invite", f, s ? "Invited!" : "Invite", !s && f.on, s)); }).join("") : `<li class="none">${d ? "You have no friends on your list yet. Add them on the Friends page in the main menu." : "Loading…"}</li>`);
+    put($("fiList"), fr.length ? fr.map(f => { const s = sent[f.id]?.room === roomCode && performance.now() - sent[f.id].at < INV_CD; return row(f, btn("invite", f, s ? "Invited!" : "Invite", !s && f.on, s)); }).join("") : `<li class="none">${d ? "You have no friends on your list yet. Add them on the Friends page in the main menu." : "Loading…"}</li>`);
     const on2 = d ? Math.max(0, (d.online | 0) - 1) : 0; $("onNow").classList.toggle("none", !on2); $("onNow").hidden = !d || d.online == null; $("onNow").textContent = n0(on2) + " online";      // everybody else with the game open right now: the server counts you too, so take one off
     pop();
   }
-  // the invite: it shows up on every screen, also in the garage, in the shop and during a race
+  // the invite: deferred while actively racing or in countdown so it never interrupts or spams mid-race
   function pop() {
-    const v = d && !document.body.classList.contains("must-login") && !$("bCreate").disabled ? d.invites.find(v => !said.has(v.id + v.room) && /^[A-Z]{4}$/.test(v.room) && !(channel && !solo && roomCode === v.room)) : null, el = $("frPop"); el.classList.toggle("race", state === "race" || state === "countdown");
+    const midRace = state === "race" && !me.finished || state === "countdown";
+    const v = d && !midRace && !document.body.classList.contains("must-login") && !$("bCreate").disabled ? d.invites.find(v => !said.has(v.id + v.room) && /^[A-Z]{4}$/.test(v.room) && !(channel && !solo && roomCode === v.room)) : null, el = $("frPop"); el.classList.toggle("race", state === "race" || state === "countdown");
     if (!v) { el.hidden = true; el.dataset.id = ""; return; }
     if (el.dataset.id === v.id + v.room) return; el.dataset.id = v.id + v.room; el.dataset.f = v.id; el.dataset.room = v.room; $("frPopT").textContent = boardName(v.name) + " wants to race you!"; el.hidden = false; bell(784, 0.05, 0.4, 0.1);
   }
@@ -44,12 +46,20 @@ const Friends = (() => {
     const k = b.dataset.do, id = b.dataset.id; if (k === "remove" && sure !== id) { sure = id; say("Press again to remove them."); draw(); setTimeout(() => { if (sure === id) { sure = ""; draw(); } }, 4000); return; }
     b.disabled = true; say("");
     try {
-      if (k === "invite") { if (!inRoom()) throw new Error(TXT.room); const room = roomCode; await call("rc_fr_invite", { p_id: id, p_room: room }); sent[id] = { room, at: performance.now() }; const f = d.friends.find(f => f.id === id); say(f && f.on ? "Invite sent! They have 3 minutes to join." : "Invite sent, but they are not online right now.", true); draw(); setTimeout(draw, 20500); return; }
-      await call("rc_fr_do", { p_id: id, p_do: k }); sure = ""; const f = d.asks.concat(d.friends).find(f => f.id === id); say(k === "yes" ? "You and " + boardName(f && f.name) + " are friends now!" : "", true); busy = false; await load();
+      if (k === "invite") {
+        if (!inRoom()) throw new Error(TXT.room);
+        const now = performance.now();
+        sentLog = sentLog.filter(t => now - t < INV_WIN);
+        if (sentLog.length >= INV_BURST) throw new Error("Slow down — wait a moment before sending more invites.");
+        const room = roomCode; await call("rc_fr_invite", { p_id: id, p_room: room }); sent[id] = { room, at: now }; sentLog.push(now);
+        const f = d && d.friends ? d.friends.find(f => f.id === id) : null; say(f && f.on ? "Invite sent! They have 3 minutes to join." : "Invite sent, but they are not online right now.", true); draw(); setTimeout(draw, INV_CD + 500); return;
+      }
+      await call("rc_fr_do", { p_id: id, p_do: k }); sure = ""; const f = d ? (d.asks || []).concat(d.friends || []).find(f => f.id === id) : null; say(k === "yes" ? "You and " + boardName(f && f.name) + " are friends now!" : "", true); busy = false; await load();
     } catch (e) { say(e.message); b.disabled = false; }
   }
   async function add() {
-    const c = $("frIn").value.toUpperCase().replace(/[^A-Z]/g, ""); if (c.length !== 6) return say("Friend codes are 6 letters."); $("frAdd").disabled = true; say("Asking…", true);
+    if (performance.now() - addAt < 2000) return say("Wait a second before trying again.");
+    const c = $("frIn").value.toUpperCase().replace(/[^A-Z]/g, ""); if (c.length !== 6) return say("Friend codes are 6 letters."); addAt = performance.now(); $("frAdd").disabled = true; say("Asking…", true);
     try { const r = await call("rc_fr_add", { p_code: c }); $("frIn").value = ""; say(r.ok === "friends" ? "You are friends now!" : "Sent! They have to say yes first.", true); busy = false; await load(); } catch (e) { say(e.message); }
     $("frAdd").disabled = false;
   }

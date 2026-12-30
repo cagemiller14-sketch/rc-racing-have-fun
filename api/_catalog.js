@@ -1,13 +1,13 @@
 // Authoritative server-side Shop catalog for RC Rush (prices in USD cents).
 // 100% Stripe-compliant: guaranteed items & win-rate boosters only (never randomized loot-box keys).
-const CATALOG = {
+const CATALOG = Object.assign(Object.create(null), {
   // Featured VIP Passes & Starter
   starter:    { name: "One-Time Starter Pack", cents: 299, grant: { starter: 1, cars: ["turbo"], selectCar: "turbo", body: 2, ups: 3, cash: 30000 } },
   vip_pass:   { name: "Pro Racer VIP Pass (Lifetime)", cents: 999, grant: { vipPass: 1, goldPaint: 1 } },
   max_car:    { name: "Max-Out Car Token", cents: 499, needsCar: true, grant: { maxCar: true } },
   up_5:       { name: "Upgrade Pack (5 Parts)", cents: 299, needsCar: true, grant: { ups: 5 } },
   gold_paint: { name: "24K Gold Chrome Paint Pack", cents: 299, grant: { goldPaint: 1 } },
-  name_change:{ name: "Name Change", cents: 199, grant: { nameChange: 1 } },
+  name_change:{ name: "Name Change", cents: 199, disabled: true, grant: { nameChange: 1 } },
 
   // VIP Exclusive Hypercars, Drift & Dirt Beasts (real-money only, faster & higher-grip)
   vip_all:     { name: "All-13 VIP Hypercar, Drift & Dirt Pack", cents: 2999, grant: { cars: ["apollo", "tuatara", "daytona", "p918", "gt3rs", "spyker", "thunder", "viper", "hellcat", "safari911", "g63", "broncor", "rubicon"], selectCar: "apollo", goldPaint: 1, cash: 150000 } },
@@ -51,6 +51,6 @@ const CATALOG = {
   cash_250k:  { name: "$250,000 Game Cash", cents: 999, grant: { cash: 250000 } },
   cash_500k:  { name: "$500,000 Game Cash", cents: 1499, grant: { cash: 500000 } },
   cash_1m:    { name: "$1,000,000 Game Cash", cents: 2499, grant: { cash: 1000000 } },
-};
+});
 
 module.exports = { CATALOG };

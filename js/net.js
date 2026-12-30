@@ -23,7 +23,7 @@ const Laps = (() => {
     busy = false;
   }
   function add(t, id = TRACK.id) {
-    const ms = Math.round(t*1000); if (!(ms >= 1000 && ms <= 600000) || !mine()) return;
+    const ms = Math.round(t*1000), minMs = id === "drag66" ? 400 : 1000; if (!(ms >= minMs && ms <= 600000) || !mine()) return;
     if (known[id] <= ms || (q.t[id] && q.t[id][1] <= ms)) return; q.t[id] = [me.car, ms, WX, Career.tuned()]; keep(); flush();
   }
   setInterval(() => { if (tok() && (!got || me_() !== who || Object.keys(q.t).length)) flush(); }, 4000); addEventListener("online", () => { again = 0; flush(); });
@@ -90,26 +90,34 @@ function myPhase() { return state === "countdown" || (state === "race" && !me.fi
 // Never trust what other computers send: only known colors and cars, short names, real numbers.
 const RUDE = /f+u+c+k|sh[i1]t|b[i1]tch|cunt|d[i1]ck|cock|puss[yi]|n[i1]gg|f[a@]g|wh[o0]re|slut|r[a@]pe|porn|penis|vagina|nazi|hitler/i;
 // License plates: up to 8 letters, numbers and spaces. Checked when you type one, when it is loaded and when it arrives from another player.
-const PLATE_SAFE = /GRAPE|DRAPE|SCRAPE|PEACOCK|COCKPIT|ESSEX|SUSSEX/g, PLATE_BAD = /fuk|fuc|fck|fuq|fux|phuk|phuck|shit|shyt|bitch|biatch|btch|kunt|pusy|niger|nigr|negro|retard|whor|jizz|boob|penis|pnis|porn|sexy|seks|rapist|milf|dildo|horny|nude|naked|asshol|ashol|badas|dumbas|jackas|fatas|bastard|bastrd|damn|dammit|piss|nazi|hitl|heil|kkk|suicid|murder|cocain|heroin|wtf|stfu|omfg|lmfao|hentai|chink|gook|kike|trany|prick|twat|bollok|mierda|pendej|verga|ching/,
-  PLATE_WORD = /^(ass|as+hat|asses|arse|azz|cum|cums|tit|tits|titty|anal|anus|sex|hell|crap|crappy|cnt|cunts?|dik|dick|dck|cok|kok|fag|fags|fgt|gays?|hoe|hoes|vag|isis|kys|meth|weed|coon|spic|spick|dyke|thot|puta|puto|culo|joto|sht|shat|prn|wank|wanker|orgy|nig|pedo|idiot|stupid|die|kill|killu|poo+p?y?)$/;
+const PLATE_SAFE = /GRAPE|DRAPE|SCRAPE|PEACOCK|COCKPIT|ESSEX|SUSSEX/gi, PLATE_BAD = /fuk|fuc|fck|fuq|fux|phuk|phuck|shit|shyt|bitch|biatch|btch|kunt|cunt|pusy|niger|nigr|negro|retard|whor|jizz|boob|penis|pnis|porn|sexy|seks|rapist|milf|dildo|horny|nude|naked|asshol|ashol|badas|dumbas|jackas|fatas|bastard|bastrd|damn|dammit|piss|nazi|hitl|heil|kkk|suicid|murder|cocain|heroin|wtf|stfu|omfg|lmfao|hentai|chink|gook|kike|trany|prick|twat|bollok|mierda|pendej|verga|ching|pedo|kys|spick|dyke|wank|orgy|faggot|fgt/,
+  PLATE_WORD = /^(ass|as+hat|asses|arse|azz|cum|cums|tit|tits|titty|anal|anus|sex|hell|crap|crappy|cnt|dik|dick|dck|cok|kok|fag|fags|gays?|hoe|hoes|vag|isis|meth|weed|coon|spic|thot|puta|puto|culo|joto|sht|shat|prn|nig|idiot|stupid|die|kill|killu|poo+p?y?)$/;
+const LEET_MAP = { 0: "o", 1: "i", 3: "e", 4: "a", 5: "s", 6: "g", 7: "t", 8: "b", 9: "g", "@": "a", "$": "s", "!": "i", "+": "t" };
 function plateOk(v) {
-  const raw = String(v).toUpperCase().replace(/[^A-Z0-9]/g, "").replace(PLATE_SAFE, ""); if (/\d{5}|420|8008|1488|^69$|^88$|^666$|^911$/.test(raw)) return false;      // five numbers in a row could be a phone number
+  const tokens = String(v).toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
+  const raw = tokens.join("").replace(PLATE_SAFE, ""); if (/\d{5}|420|8008|1488|^69$|^88$|^666$|^911$/.test(raw)) return false;      // five numbers in a row could be a phone number
   if (!/[A-Z]/.test(raw)) return true;
-  const L = { 0: "o", 1: "i", 3: "e", 4: "a", 5: "s", 6: "g", 7: "t", 8: "b", 9: "g" }, low = raw.toLowerCase(), S = new Set([low]);
-  for (const one of ["i", "l"]) { const a = low.replace(/\d/g, d => d === "1" ? one : L[d] || d); S.add(a); S.add(a.replace(/v/g, "u")); }
-  for (const a of [...S]) { S.add(a.replace(/(.)\1+/g, "$1")); S.add(a.replace(/(.)\1{2,}/g, "$1$1")); }
-  return ![...S].some(a => RUDE.test(a) || PLATE_BAD.test(a) || PLATE_WORD.test(a));
+  const check = str => {
+    const low = str.toLowerCase(), S = new Set([low]);
+    for (const one of ["i", "l"]) { const a = low.replace(/\d/g, d => d === "1" ? one : LEET_MAP[d] || d); S.add(a); S.add(a.replace(/v/g, "u")); }
+    for (const a of [...S]) { S.add(a.replace(/(.)\1+/g, "$1")); S.add(a.replace(/(.)\1{2,}/g, "$1$1")); }
+    return [...S].some(a => RUDE.test(a) || PLATE_BAD.test(a) || PLATE_WORD.test(a));
+  };
+  if (check(raw)) return false;
+  return !tokens.some(t => /[A-Z]/.test(t) && check(t.replace(PLATE_SAFE, "")));
 }
 const plateText = v => String(v ?? "").toUpperCase().replace(/[^A-Z0-9 ]/g, "").replace(/\s+/g, " ").replace(/^ /, "").slice(0, 8), cleanPlate = v => { const t = plateText(v).trim(); return t && plateOk(t) ? t : ""; };
 let plateRaw = null, plateNow = ""; function myPlate() { let r = ""; try { r = localStorage.getItem("rc_plate") || ""; } catch {} if (r !== plateRaw) { plateRaw = r; plateNow = cleanPlate(r); } return plateNow; }
 const numText = v => String(v ?? "").replace(/\D/g, "").slice(0, 2), cleanNum = v => numText(v);
 let numRaw = null, numNow = ""; function myNum() { let r = ""; try { r = localStorage.getItem("rc_num") || ""; } catch {} if (r !== numRaw) { numRaw = r; numNow = cleanNum(r); } return numNow; }
 const nameBad = s => {
-  const raw = String(s || "").toLowerCase().replace(/[\s._\-*]/g, "");
-  if (!raw) return true;
-  if (RUDE.test(raw)) return true;
-  const norm = raw.replace(/[013456789v]/g, d => ({ 0: "o", 1: "i", 3: "e", 4: "a", 5: "s", 6: "g", 7: "t", 8: "b", 9: "g", v: "u" }[d] || d)).replace(/(.)\1+/g, "$1");
-  return RUDE.test(norm) || PLATE_BAD.test(norm) || PLATE_WORD.test(norm);
+  const str = String(s || "").toLowerCase().replace(PLATE_SAFE, "");
+  const normOf = x => x.replace(/[013456789@$!+]/g, d => LEET_MAP[d] || d).replace(/[^a-z]/g, "").replace(/v/g, "u");
+  const raw = normOf(str);
+  if (!raw) return !String(s || "").trim();
+  const test = x => { if (!x) return false; const c1 = x.replace(/(.)\1+/g, "$1"), c2 = x.replace(/(.)\1{2,}/g, "$1$1"); return [x, c1, c2].some(a => RUDE.test(a) || PLATE_BAD.test(a) || PLATE_WORD.test(a)); };
+  if (test(str.replace(/[^a-z0-9]/g, "")) || test(raw)) return true;
+  return str.split(/[^a-z0-9@$!+]+/).some(tok => test(normOf(tok)));
 };
 const cleanName = n => { n = String(n ?? "").trim().slice(0, 12); return !n || nameBad(n) ? "Racer" : n; };
 const cleanColor = c => COLORS.includes(c) ? c : COLORS[0];
@@ -124,8 +132,8 @@ function readWear(v) {      // from another player's game, so only known things 
 const num = (v, d = 0) => Number.isFinite(v) ? v : d;
 
 function markFinished(o, time) {
-  const minT = TRACK && TRACK.kind === "drag" ? 1 : 3;
-  if (o.fin || !Number.isFinite(time) || time < minT) return;
+  const minT = TRACK && TRACK.kind === "drag" ? 1 : Math.max(3, LAPS * 4);
+  if (o.fin || !Number.isFinite(time) || time < minT || time > 3600) return;
   o.fin = true; o.finOrder = ++finSeq; o.time = time; firstFin = firstFin || performance.now(); showResults();
 }
 async function joinRoom(code, pub) {
@@ -133,7 +141,7 @@ async function joinRoom(code, pub) {
   if (!window.supabase) throw new Error("Couldn't load the online part. Check your internet and refresh.");
   getSb();
   seen.clear(); memberSig = "";
-  roomCode = code; isPublic = !!pub; joinedAt = 0; members = []; others.clear(); me.finished = false; botLevel = null; autoLeft = -1; autoPhase = ""; nextTrack = -1; nextWx = ""; nextLaps = 0; voteTracks = []; voteMap.clear(); voteCountsT = {}; voteCountsW = {}; voteCountsL = {}; myVoteT = -1; myVoteW = ""; myVoteL = 0; voteDismissed = false; pitDismissed = false; raceId = ""; firstFin = 0;
+  roomCode = code; isPublic = !!pub; joinedAt = 0; members = []; others.clear(); me.finished = false; botLevel = null; autoLeft = -1; autoPhase = ""; nextTrack = -1; nextWx = ""; nextLaps = 0; roomLaps = 0; voteTracks = []; voteMap.clear(); voteCountsT = {}; voteCountsW = {}; voteCountsL = {}; myVoteT = -1; myVoteW = ""; myVoteL = 0; voteDismissed = false; pitDismissed = false; raceId = ""; firstFin = 0;
   const ch = channel = sb.channel((pub ? "rcrush2-pub-" : "rcrush2-") + code, { config: { broadcast: { self: false } } });
   const on = (event, fn) => ch.on("broadcast", { event }, ({ payload }) => { if (ch === channel && payload && payload.id !== myId) fn(payload); });
   on("hb", p => {
@@ -250,7 +258,7 @@ function refreshMembers() {
   updateLobby();
   showResults();
   if (readyReq) {
-    if (readyReq.hostId && !members.some(m => m.id === readyReq.hostId)) clearReady();
+    if (readyReq.hostId && !members.some(m => m.id === readyReq.hostId)) { clearReady(); flash("HOST LEFT — RACE CANCELLED", 1800); }
     else if (isHost()) checkReadyDone();
   }
 }
@@ -281,7 +289,7 @@ async function openLobby() {
   if (!window.supabase) throw new Error("Couldn't load the online part. Check your internet and refresh.");
   closeLobby();
   const ch = lobby = getSb().channel("rcrush2-public-lobby", { config: { broadcast: { self: false } } });
-  ch.on("broadcast", { event: "who" }, () => { if (isPublic && joinedAt && online() && ch.state === "joined") ch.send({ type: "broadcast", event: "room", payload: { code: roomCode, n: members.length } }); });
+  ch.on("broadcast", { event: "who" }, () => { if (isPublic && joinedAt && online() && isHost() && ch.state === "joined") setTimeout(() => { if (isPublic && joinedAt && online() && isHost() && ch.state === "joined") ch.send({ type: "broadcast", event: "room", payload: { code: roomCode, n: members.length } }); }, (Math.random()*60)|0); });
   ch.on("broadcast", { event: "room" }, ({ payload: r }) => { if (r && /^[A-Z]{4}$/.test(r.code) && r.n >= 1) rooms.set(r.code, { code: r.code, n: r.n }); });
   await new Promise((resolve, reject) => {
     const to = setTimeout(() => reject(new Error("Couldn't connect. Try again.")), 10000);
@@ -331,9 +339,12 @@ function setAuto(s, p = null) {
   if (s >= 0 && p) {
     autoPhase = p.phase === "vote" ? "vote" : "pit";
     if (autoPhase === "vote") {
-      if (Array.isArray(p.tracks) && p.tracks.length) {
-        const same = voteTracks.length === p.tracks.length && voteTracks.every((v, i) => v === p.tracks[i]);
-        if (!same || prevPhase !== "vote") { voteTracks = p.tracks.slice(0, 3); myVoteT = -1; myVoteW = ""; myVoteL = 0; voteDismissed = false; }
+      if (Array.isArray(p.tracks)) {
+        const cleanT = p.tracks.filter(i => Number.isInteger(i) && TRACKS[i]).slice(0, 3);
+        if (cleanT.length) {
+          const same = voteTracks.length === cleanT.length && voteTracks.every((v, i) => v === cleanT[i]);
+          if (!same || prevPhase !== "vote") { voteTracks = cleanT; myVoteT = -1; myVoteW = ""; myVoteL = 0; voteDismissed = false; }
+        }
       }
       if (p.vT && typeof p.vT === "object") voteCountsT = p.vT;
       if (p.vW && typeof p.vW === "object") voteCountsW = p.vW;
@@ -346,7 +357,7 @@ function setAuto(s, p = null) {
       if (prevPhase !== "pit") { pitDismissed = false; if (typeof closeVoteUI === "function") closeVoteUI(); }
     }
   } else {
-    autoPhase = ""; nextTrack = -1; nextWx = ""; nextLaps = 0; voteTracks = []; voteCountsT = {}; voteCountsW = {}; voteCountsL = {}; myVoteT = -1; myVoteW = ""; myVoteL = 0; voteDismissed = false; pitDismissed = false;
+    autoAt = 0; autoPhase = ""; nextTrack = -1; nextWx = ""; nextLaps = 0; voteTracks = []; voteCountsT = {}; voteCountsW = {}; voteCountsL = {}; myVoteT = -1; myVoteW = ""; myVoteL = 0; voteDismissed = false; pitDismissed = false;
   }
   if (autoPhase === "pit" && s === 5 && state === "race" && !me.finished) flash("NEXT RACE IN 5", 1200);
   updateLobby(); if ($("results").classList.contains("show")) $("rHint").textContent = publicText();
@@ -377,9 +388,19 @@ async function publicTick() {
   const waitForRace = busy && !(firstFin && now - firstFin > 45000) && now - raceSeen < 300000;
   if (members.length < 2 || waitForRace) { autoAt = 0; if (autoLeft !== -1 || autoPhase) { setAuto(-1, null); send("auto", { s: -1 }); } return; }
   if (!autoAt) {
-    // Phase 1: 15-second Track, Weather & Laps Vote
-    autoPhase = "vote"; autoAt = now + 15000;
-    voteTracks = pickVoteTracks(); voteMap.clear(); myVoteT = -1; myVoteW = ""; myVoteL = 0; voteDismissed = false; tallyVotes();
+    // Host migration: resume an in-progress pit stop or vote instead of resetting the countdown
+    if (autoPhase === "pit" && autoLeft > 0 && TRACKS[nextTrack]) {
+      autoAt = now + Math.max(3, autoLeft)*1000;
+    } else if (autoPhase === "vote" && autoLeft > 0 && voteTracks.length) {
+      autoAt = now + Math.max(5, autoLeft)*1000;
+      voteMap.clear();
+      if (voteTracks.includes(myVoteT) || VOTE_WX.includes(myVoteW) || VOTE_LAPS.includes(myVoteL)) voteMap.set(myId, { track: myVoteT, wx: myVoteW, laps: myVoteL });
+      tallyVotes();
+    } else {
+      // Phase 1: 15-second Track, Weather & Laps Vote
+      autoPhase = "vote"; autoAt = now + 15000;
+      voteTracks = pickVoteTracks(); voteMap.clear(); myVoteT = -1; myVoteW = ""; myVoteL = 0; voteDismissed = false; tallyVotes();
+    }
   }
   if (autoPhase === "vote") {
     const left = Math.ceil((autoAt - now)/1000);
