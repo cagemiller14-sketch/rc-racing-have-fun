@@ -53,6 +53,26 @@ for (const jf of ["manifest.webmanifest", "vercel.json"]) {
   catch (e) { fail(`${jf} invalid JSON: ${e.message}`); }
 }
 
+// 2b. Verify all local CSS/JS assets referenced by index.html exist and share one ?v= version
+const assetRefs = [...html.matchAll(/(?:href|src)="((?:css|js)\/[^"?]+)\?v=(\d+)"/g)];
+const vers = new Set();
+let missingAssets = 0;
+for (const [, rel, v] of assetRefs) {
+  vers.add(v);
+  if (!fs.existsSync(path.join(ROOT, rel))) { fail(`index.html references missing file: ${rel}`); missingAssets++; }
+}
+if (!missingAssets) {
+  if (vers.size !== 1) fail(`index.html has mixed ?v= versions: ${[...vers].join(", ")}`);
+  else ok(`index.html local assets verified (${assetRefs.length} files, unified ?v=${[...vers][0]})`);
+}
+
+// 2c. Verify static legal & SEO files exist and are linked from index.html
+const reqStatic = ["privacy.html", "terms.html", "robots.txt", "sitemap.xml"];
+const missStatic = reqStatic.filter(f => !fs.existsSync(path.join(ROOT, f)));
+if (missStatic.length) fail("missing static legal/SEO files: " + missStatic.join(", "));
+else if (!html.includes("privacy.html") || !html.includes("terms.html")) fail("index.html missing links to privacy.html or terms.html");
+else ok("legal & SEO files present and linked (privacy.html, terms.html, robots.txt, sitemap.xml)");
+
 // 3. No plaintext promo codes in public js/*.js
 const leaked = [];
 for (const rel of jsFiles.filter(f => f.startsWith("js" + path.sep) || f.startsWith("js/"))) {

@@ -301,6 +301,7 @@ const Shop = (() => {
       const data = await r.json();
       if (!r.ok || !data.url) throw new Error(data.error || "Could not start checkout.");
       keepPaid([...paidIds(), data.id]);      // remembered before leaving: the item still comes if the page is closed after paying
+      try { sessionStorage.setItem("rc_last_sid", data.id); } catch {}
       location.href = data.url;
     } catch (e) {
       say(e.message || "Checkout unavailable right now. Try again in a moment.");
@@ -319,8 +320,11 @@ const Shop = (() => {
     if (back) keepPaid([...paidIds(), back]);
     const cancelled = q.get("shop_cancel");
     if (back || cancelled) history.replaceState({}, "", location.pathname);
-    if (back) flash("Checking your payment…", 3000);
-    else if (cancelled) flash("Checkout cancelled. You were not charged.", 4000);
+    if (back) { try { sessionStorage.removeItem("rc_last_sid"); } catch {} flash("Checking your payment…", 3000); }
+    else if (cancelled) {
+      try { const lastSid = sessionStorage.getItem("rc_last_sid"); sessionStorage.removeItem("rc_last_sid"); if (lastSid) keepPaid(paidIds().filter(x => x !== lastSid)); } catch {}
+      flash("Checkout cancelled. You were not charged.", 4000);
+    }
     setInterval(() => { if (state === "menu" && !Career.ev && !handing && !document.hidden && Account.same && Account.token && performance.now() - owedAt > 3e5) askOwed(); }, 1000);
     setInterval(() => { if ((paidIds().length || owed.size) && !handing && performance.now() - askedAt > 60000 && state === "menu" && !Career.ev && Account.same) handOver(back); }, 1000);
   }
@@ -406,13 +410,14 @@ const Shop = (() => {
       if (cardEl) setTimeout(() => cardEl.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
     }
   }
-  function close() { Prize3.hide($("spCar3")); if (typeof Prize3 !== "undefined" && Prize3.freeSnap) Prize3.freeSnap(); show("shop", false); if (btn.offsetParent) btn.focus({ preventScroll: true }); }
+  function close() { closeParentGate(); Prize3.hide($("spCar3")); if (typeof Prize3 !== "undefined" && Prize3.freeSnap) Prize3.freeSnap(); show("shop", false); if (btn.offsetParent) btn.focus({ preventScroll: true }); }
 
   btn.onclick = open;
   $("spBack").onclick = close;
   $("spCar").onchange = drawUps;
   Prize3.hand($("spCar3"));
   $("spRedeem").onclick = redeemCode;
+  $("spCode").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); redeemCode(); } });
   el.addEventListener("click", e => {
     const go = e.target.closest("[data-go]"), st = e.target.closest("[data-step]");
     if (st) return step(+st.dataset.step);

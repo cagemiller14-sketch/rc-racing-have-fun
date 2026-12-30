@@ -215,6 +215,17 @@ async function joinRoom(code, pub) {
   });
   let reconnTries = 0;
   clearTimeout(roomReconnTimer); roomReconnTimer = 0;
+  const scheduleReconn = () => {
+    if (ch !== channel || !joinedAt || roomReconnTimer) return;
+    if (reconnTries >= 4) { if (typeof flash === "function") flash("CONNECTION LOST — TRY REJOINING", 2600); return; }
+    const delay = Math.min(16000, 1500 * Math.pow(2, reconnTries++));
+    roomReconnTimer = setTimeout(() => {
+      roomReconnTimer = 0;
+      if (ch !== channel || !joinedAt || online()) return;
+      try { if (sb && sb.realtime && typeof sb.realtime.connect === "function") sb.realtime.connect(); } catch {}
+      if (!online()) scheduleReconn();
+    }, delay);
+  };
   await new Promise((resolve, reject) => {
     const to = setTimeout(() => reject(new Error("Couldn't connect. Try again.")), 10000);
     ch.subscribe(status => {
@@ -225,24 +236,10 @@ async function joinRoom(code, pub) {
       } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
         clearTimeout(to);
         if (!joinedAt) reject(new Error("Couldn't connect. Try again."));
-        else if (ch === channel && !roomReconnTimer) {
-          const delay = Math.min(16000, 1500 * Math.pow(2, reconnTries++));
-          roomReconnTimer = setTimeout(() => {
-            roomReconnTimer = 0;
-            if (ch !== channel || !joinedAt || online()) return;
-            try { ch.subscribe(); } catch {}
-          }, delay);
-        }
+        else scheduleReconn();
       } else if (status === "CLOSED") {
         if (ch !== channel) { clearTimeout(to); reject(new Error("")); }
-        else if (joinedAt && !roomReconnTimer) {
-          const delay = Math.min(16000, 1500 * Math.pow(2, reconnTries++));
-          roomReconnTimer = setTimeout(() => {
-            roomReconnTimer = 0;
-            if (ch !== channel || !joinedAt || online()) return;
-            try { ch.subscribe(); } catch {}
-          }, delay);
-        }
+        else if (joinedAt) scheduleReconn();
       }
       if (ch === channel && joinedAt) updateLobby();
     });

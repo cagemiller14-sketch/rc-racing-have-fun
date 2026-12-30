@@ -11,7 +11,12 @@ module.exports = async function handler(req, res) {
     // the owner can close the shop in the admin; no answer means closed too, so nobody pays for something the game can't save
     const news = await fetch(DB + "/rest/v1/rpc/rc_news", { method: "POST", headers: { apikey: PUBLIC, authorization: "Bearer " + PUBLIC, "content-type": "application/json" }, body: "{}", signal: AbortSignal.timeout(8000) }).then(r => r.ok ? r.json() : null).catch(() => null);
     if (!news || news.shop === false) return res.status(503).json({ error: news ? "Buying with real money is closed right now. Try again later." : "The shop is not answering. You did not pay anything. Try again in a minute." });
-    const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
+    let body;
+    try {
+      body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
+    } catch {
+      return res.status(400).json({ error: "Invalid request." });
+    }
     const itemId = String(body.itemId || "");
     const item = Object.prototype.hasOwnProperty.call(CATALOG, itemId) ? CATALOG[itemId] : null;
     if (!item) return res.status(400).json({ error: "Unknown shop item." });
@@ -62,7 +67,7 @@ module.exports = async function handler(req, res) {
       body: params.toString(),
       signal: AbortSignal.timeout(8000),
     });
-    const data = await r.json();
+    const data = await r.json().catch(() => ({}));
     if (!r.ok || !data.url) {
       return res.status(502).json({ error: (data.error && data.error.message) || "Stripe session failed." });
     }

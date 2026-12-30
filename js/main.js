@@ -72,6 +72,7 @@ function frame(now) {
   smoothOthers(dt, now);
   if (playing) netTick(now);
   if (state === "race" || state === "countdown") hud();
+  if (typeof Drift !== "undefined" && Drift.auto && Drift.score) { Drift.tick(dt); Drift.draw(dt); }
   uiLoop(now);
   updateAudio(dt);
   render(dt);

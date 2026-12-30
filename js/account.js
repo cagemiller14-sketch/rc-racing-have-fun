@@ -39,13 +39,14 @@ const Account = (() => {
     try { const t = mine(); if (sum(t) !== acc.sum && (onMenu() || document.visibilityState === "hidden")) { const r = await put(t); if (r.err === "newer" && onMenu()) meet(r); } } catch (e) { console.warn("account", e.message); }
     busy = false; draw();
   }
+  let kaSent = "", kaAt = 0;
   function syncKeepalive() {
     if (!acc || busy || found || navigator.onLine === false) return;
-    const t = mine(); if (sum(t) === acc.sum) return;
+    const t = mine(), h = sum(t); if (h === acc.sum || (h === kaSent && performance.now() - kaAt < 5000)) return;
     if (typeof SB_URL === "string" && typeof SB_KEY === "string") {
       const body = JSON.stringify({ p_token: acc.token, p_ver: acc.ver, p_data: t });
       if (body.length <= 62000) {
-        const snap = acc, h = sum(t);
+        const snap = acc; kaSent = h; kaAt = performance.now();
         fetch(SB_URL + "/rest/v1/rpc/rc_acc_put", {
           method: "POST", keepalive: true,
           headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY, "Content-Type": "application/json" },

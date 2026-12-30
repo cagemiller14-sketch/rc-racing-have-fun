@@ -40,6 +40,11 @@ function rateLimited(ip) {
   hits.set(ip, list);
   if (hits.size > 500) {
     for (const [k, v] of hits) if (!v.length || now - v[v.length - 1] >= WINDOW_MS) hits.delete(k);
+    while (hits.size > 500) {
+      const oldest = hits.keys().next().value;
+      if (oldest === undefined) break;
+      hits.delete(oldest);
+    }
   }
   return false;
 }

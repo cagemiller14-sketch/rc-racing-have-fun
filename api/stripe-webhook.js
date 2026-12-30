@@ -69,7 +69,7 @@ module.exports = async function handler(req, res) {
     } else if (evt.type === "charge.dispute.created") {
       const disp = evt.data && evt.data.object;
       const stripeKey = process.env.RCRUSH_STRIPE_READ_KEY || process.env.STRIPE_SECRET_KEY;
-      if (disp && disp.payment_intent && stripeKey && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      if (disp && (!disp.metadata || !disp.metadata.app || disp.metadata.app === "rc-rush") && disp.payment_intent && stripeKey && process.env.SUPABASE_SERVICE_ROLE_KEY) {
         const list = await stripeGet("checkout/sessions?payment_intent=" + encodeURIComponent(disp.payment_intent) + "&limit=1", stripeKey).catch(() => null);
         const s = list && Array.isArray(list.data) ? list.data[0] : null;
         if (s && s.metadata && s.metadata.app === "rc-rush") {
