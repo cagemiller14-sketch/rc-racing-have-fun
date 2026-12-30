@@ -666,7 +666,7 @@ $("bSolo").onclick = () => { if (!readName()) return; initAudio(); solo = true; 
 // Rock Crawl: pick the course and the crawler, then race bots or crawl alone
 function crawlMenu() {
   if (!$("crawlMenu")) {
-    addPanel("crawlMenu", "Rock Crawl", `<h2>Rock Crawl</h2><p class="hint">Go slow. Climb over rocks, logs, roots and tires.</p><h3>Track</h3><div class="trow" id="rkcTracks"></div><h3>Rock crawlers</h3><div class="cwcs" id="rkcCars"></div><p class="hint" id="rkcSay" role="status"></p><div class="acts"><button type="button" class="btn hot" id="rkcBots">Race bots</button><button type="button" class="btn" id="rkcSolo">Crawl alone</button><button type="button" class="btn" id="rkcBack">Back</button></div>`);
+    addPanel("crawlMenu", "Rock Crawl", `<h2>Rock Crawl</h2><p class="hint">Go slow and pick your way. On steep rock, tap the gas: too much and the tires spin. Log steps are lower on one side.</p><h3>Track</h3><div class="trow" id="rkcTracks"></div><h3>Rock crawlers</h3><div class="cwcs" id="rkcCars"></div><p class="hint" id="rkcSay" role="status"></p><div class="acts"><button type="button" class="btn hot" id="rkcBots">Race bots</button><button type="button" class="btn" id="rkcSolo">Crawl alone</button><button type="button" class="btn" id="rkcBack">Back</button></div>`);
     $("rkcBack").onclick = () => show("crawlMenu", false);
     $("rkcBots").onclick = () => { show("crawlMenu", false); $("bBots").click(); };
     $("rkcSolo").onclick = () => { show("crawlMenu", false); $("bSolo").click(); };
