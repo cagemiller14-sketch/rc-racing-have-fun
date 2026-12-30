@@ -100,7 +100,7 @@ CARS.forEach(c => {
   $("carPick").appendChild(b);
 });
 // which parts are on: Basic, one of the three setups, or your own mix from the garage
-const CRAWLERS = ["rboss", "rubicon"], carGroup = id => CRAWLERS.includes(id) ? "crawl" : (typeof SHOP !== "undefined" && SHOP[id] && SHOP[id].cls) || "dirt";      // the group a car is listed under
+const CRAWLERS = ["rboss", "rubicon", "broncor"], carGroup = id => CRAWLERS.includes(id) ? "crawl" : (typeof SHOP !== "undefined" && SHOP[id] && SHOP[id].cls) || "dirt";      // the group a car is listed under
 const PART_PICKS = { basic: "Basic", drift: "Drift", dirt: "Dirt", street: "Street", drag: "Drag", mine: "My mix" };
 function renderParts(msg) {
   if (typeof Career === "undefined") return; const id = me.car, has = Career.has(id), now = Career.quick(id), box = $("mParts"), f = box.contains(document.activeElement) && document.activeElement.dataset.p;
@@ -542,7 +542,7 @@ function updatePitStop(forceOpen = false) {
   const el = pitEl(), tkIdx = TRACKS[nextTrack] ? nextTrack : curTrack, tr = TRACKS[tkIdx] || TRACK;
   const cat = trackCat(tr), rec = cat === "street" || cat === "drag" ? "super" : cat;
   const wxN = { clear: "Clear", rain: "Rain", snow: "Snow", night: "Night" }[nextWx || WX] || "Clear";
-  const tip = cat === "crawl" ? "Rock crawl — only for Rock Boss and Rubble V8 Trail. Don't have one? You borrow a Rock Boss!" : cat === "dirt" ? "Dirt track — pick a Dirt car or Dirt tires!" : cat === "drift" ? "Drift track — pick a Drift car!" : cat === "drag" ? "Drag strip — pick your fastest straight-line car!" : "Paved street — pick a Road car or Hypercar!";
+  const tip = cat === "crawl" ? "Rock crawl — only for Rock Boss, Rubble V8 Trail and Bronto R Desert. Don't have one? You borrow a Rock Boss!" : cat === "dirt" ? "Dirt track — pick a Dirt car or Dirt tires!" : cat === "drift" ? "Drift track — pick a Drift car!" : cat === "drag" ? "Drag strip — pick your fastest straight-line car!" : "Paved street — pick a Road car or Hypercar!";
   if (pitTrackSeen !== tkIdx) {
     pitTrackSeen = tkIdx;
     lbCarCat = rec;

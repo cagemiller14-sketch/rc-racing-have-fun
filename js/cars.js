@@ -54,7 +54,7 @@ const CARS = [
   { id: "outlaw", tier: 2, name: "Dirt Outlaw", emoji: "", desc: "Lifted muscle car with a loud V8", wrF: 0.92, wrR: 0.98, twF: 0.62, twR: 0.76, trF: "dirt", trR: "dirt", wx: [1.68, -1.6], wz: [1.26, 1.24], shockH: 0.42, visSteer: 0.6, drop: 0, labelY: 4.2, phys: { mu: 1.055, muOff: 0.86, drive: 1700, vMax: 806, I: 192, h: 4.6 } },
   { id: "safari911", buy: 1, name: "Safari 119 Turbo", emoji: "🏁", desc: "VIP lifted heritage Safari rally coupe with quad hood pods & roof spare", fixedColor: true, wrF: 0.86, wrR: 0.88, twF: 0.60, twR: 0.64, trF: "dirt", trR: "dirt", wx: [1.68, -1.54], wz: [1.26, 1.28], shockH: 0.42, visSteer: 0.62, drop: 0, labelY: 4.1, phys: { mu: 1.135, muOff: 0.94, drive: 1865, vMax: 850, I: 176, h: 3.8 } },
   { id: "g63", buy: 1, name: "K63 6×6 Raid", emoji: "🚙", desc: "VIP 6-wheel armored matte-black & bronze desert monster with bull bar & LED rack", fixedColor: true, wrF: 0.88, wrR: 0.88, twF: 0.62, twR: 0.62, trF: "dirt", trR: "dirt", wx: [1.92, -1.48], six: -3.34, wz: [1.34, 1.34], shockH: 0.50, visSteer: 0.56, drop: 0, labelY: 4.5, phys: { mu: 1.13, muOff: 0.98, drive: 1890, vMax: 855, I: 196, h: 4.5 } },
-  { id: "broncor", buy: 1, name: "Bronto R Desert", emoji: "🏜️", desc: "VIP widebody desert race SUV with halo LEDs, roof bar & rear spare rack", fixedColor: true, wrF: 0.90, wrR: 0.92, twF: 0.64, twR: 0.66, trF: "dirt", trR: "dirt", wx: [1.74, -1.62], wz: [1.34, 1.36], shockH: 0.54, visSteer: 0.60, drop: 0, labelY: 4.3, phys: { mu: 1.14, muOff: 0.97, drive: 1880, vMax: 855, I: 182, h: 4.2 } },
+  { id: "broncor", buy: 1, name: "Bronto R Desert", emoji: "🏜️", desc: "VIP widebody desert race SUV with halo LEDs, roof bar & rear spare rack", fixedColor: true, wrF: 0.90, wrR: 0.92, twF: 0.64, twR: 0.66, trF: "dirt", trR: "dirt", wx: [1.74, -1.62], wz: [1.34, 1.36], shockH: 0.54, visSteer: 0.60, drop: 0, labelY: 4.3, crawl: { top: 66, belly: 0.88, lift: 0.34, top0: 0.92, only: 1 }, phys: { mu: 1.14, muOff: 0.97, drive: 1880, vMax: 855, I: 182, h: 4.2 } },
   { id: "rubicon", buy: 1, name: "Rubble V8 Trail", emoji: "🐊", desc: "VIP lifted open-top toxic-lime V8 4×4 crawler with slotted grille, winch bumper, roll cage & upright spare", fixedColor: true, wrF: 0.94, wrR: 0.94, twF: 0.66, twR: 0.66, trF: "dirt", trR: "dirt", wx: [1.76, -1.78], wz: [1.36, 1.36], shockH: 0.56, visSteer: 0.66, drop: 0, labelY: 4.7, crawl: { top: 67, belly: 0.88, lift: 0.34, top0: 0.92 }, phys: { mu: 1.14, muOff: 0.99, drive: 1885, vMax: 852, I: 184, h: 4.3 } },
   { id: "viper", buy: 1, name: "Anaconda V10 Drift", emoji: "🐍", desc: "VIP satin-crimson & carbon V10 pro-drift supercar with side-exit pipes & towering wing", fixedColor: true, kind: "drift", wrF: 0.58, wrR: 0.65, twF: 0.52, twR: 0.76, trF: "slick", trR: "slick", lp: 1, wx: [1.92, -1.56], wz: [1.14, 1.16], shockH: 0.18, shockZ: 0.62, visSteer: 0.74, drop: 0.12, labelY: 3.2, phys: { mu: 1.03, muOff: 0.58, drive: 1960, vMax: 875, I: 178, h: 3.1 } },
   { id: "hellcat", buy: 1, name: "Wildcat Widebody Drift", emoji: "😈", desc: "VIP toxic-purple & satin-black supercharged widebody drift monster with blower & quad halos", fixedColor: true, kind: "drift", wrF: 0.62, wrR: 0.68, twF: 0.52, twR: 0.78, trF: "slick", trR: "slick", lp: 1, wx: [1.82, -1.56], wz: [1.16, 1.16], shockH: 0.24, shockZ: 0.56, visSteer: 0.74, drop: 0.12, labelY: 3.4, phys: { mu: 1.02, muOff: 0.58, drive: 1975, vMax: 872, I: 186, h: 3.3 } },
@@ -2453,11 +2453,11 @@ function poseCar(m, x, y, z, a, pitch, steer, speed, air, gh, dt, tumble) {
   m.g.position.set(x*S, z + Math.abs(Math.sin(tb))*1.1, y*S);
   m.lod(camera.position.distanceTo(m.g.position));
   m.g.rotation.set(tb + (m.rollG || 0), -a, pitch + Math.sin(tb*0.5)*0.3);
-  const rig = s.crawl && !tb ? Crawl.rig(m, x, y, z, a, pitch, air, dt) : null; if (rig) { m.g.position.y = rig.z; m.g.rotation.set(-rig.q, -a, rig.p); if (Crawl.on) { m.sus = m.susV = 0; } }
+  const rig = s.crawl && !tb && (Crawl.on || !s.crawl.only) ? Crawl.rig(m, x, y, z, a, pitch, air, dt) : null; if (rig) { m.g.position.y = rig.z; m.g.rotation.set(-rig.q, -a, rig.p); if (Crawl.on) { m.sus = m.susV = 0; } }
   // a full shell may only sink until it would touch the tyres
   let by = m.sus < 0 ? m.sus*0.62 : m.sus, ro = m.roll + Math.sin(t*23 + x*0.1)*0.006*buzz, pa = m.pitchA + Math.sin(t*31 + y*0.1)*0.004*buzz;
   if (s.drop) { ro = Math.max(-0.075, Math.min(0.075, ro)); pa = Math.max(-0.05, Math.min(0.05, pa)); by = Math.max(by, -s.drop + Math.abs(ro)*s.wz[0]*0.9 + Math.abs(pa)*s.wx[0]*0.8); }
-  m.body.position.y = by + (m.lift || 0) + (s.crawl ? s.crawl.lift : 0) + Math.sin(t*35 + x)*0.012*buzz;
+  m.body.position.y = by + (m.lift || 0) + (s.crawl && (Crawl.on || !s.crawl.only) ? s.crawl.lift : 0) + Math.sin(t*35 + x)*0.012*buzz;
   m.body.rotation.set(ro, 0, pa); m.body.updateMatrix();
   // antenna: a light spring that lags behind the car
   m.avx += (-m.ax*150 - m.avx*5 - accL*0.02 + (Math.random() - .5)*60*buzz)*dt; m.avz += (-m.az*150 - m.avz*5 + (m.accLat || 0)*0.02 + (Math.random() - .5)*60*buzz)*dt;
@@ -2469,6 +2469,7 @@ function poseCar(m, x, y, z, a, pitch, steer, speed, air, gh, dt, tumble) {
   const wrM = m.wheels[2].wr; m.spin = (m.spin - (air ? speed*0.6 : speed)*S/wrM*dt) % (Math.PI*2000);
   const vis = s.visSteer || 0.48; let ri = 0;
   const stretch = (im, i, from, to, w) => { P.s.copy(from).sub(to); const l = P.s.length() || 1e-3; P.q.setFromUnitVectors(P.up, P.s.divideScalar(l)); P.c.copy(from).add(to).multiplyScalar(0.5); im.setMatrixAt(i, P.m.compose(P.c, P.q, P.s.set(w, l, w))); };
+  if (m.axles) m.axles.count = rig ? 2 : 0;      // the Bronto R only wears its rock axles on rock tracks
   if (rig) crawlerLegs(m, rig, steer, stretch, vis, wrM); else m.wheels.forEach((w, i) => {
     const wr = w.wr, st = w.front ? -steer*vis : steer*vis*(m.rearSteer || 0), spin = m.spin*wrM/wr;
     P.q.setFromAxisAngle(P.up, st + (w.sg < 0 ? Math.PI : 0)); P.q2.setFromAxisAngle(P.z, spin*w.sg); P.q.multiply(P.q2);
