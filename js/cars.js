@@ -560,8 +560,8 @@ const CarKit = (() => {
     const lo = base ? Math.min(0.26, w.h*0.42) : 0, y = w.y - lo, h = w.h - lo, len = w.len*(base ? 0.74 : 1); foil(k, { x: w.x, y, len, w: w.w*0.98, sweep: 0.3, dih: 0.07, tap: 0.35, th: 0.05 }, k.A.sw ? 0 : 3); if (k.A.sw) foil(k, { x: w.x - len*0.43, y: y + len*0.24, len: 0.06, w: w.w*0.9, sweep: 0.29, dih: 0.07, kick: 1.2, th: 0.03 }, 2);
     for (const s of w.post || [0.32]) tr.add(plate([[-0.12, 0], [0.1, 0], [0.0, h], [-0.16, h]], 0.05, 0.01, D), { m: T(w.x + (w.px ?? 0.2), y - h + 0.03, s), c: 0x17181b, mir: true });
   }
-  function blower(k, x, y, z = 0, s = 1) {   // supercharger with a butterfly scoop
-    const { tr, D } = k, m = (a, b, c = 0) => T(x + a*s, y + b*s, z + c*s, 0, 0, 0, s), ano = ANO[k.s.id];
+  function blower(k, x, y, z = 0, s = 1, col = null) {   // supercharger with a butterfly scoop
+    const { tr, D } = k, m = (a, b, c = 0) => T(x + a*s, y + b*s, z + c*s, 0, 0, 0, s), ano = col ?? ANO[k.s.id];
     tr.add(cbox(0.78, 0.2, 0.5, 0.04, null, D), { m: m(0, 0.1), c: 0xc3c9d0, k: "alu" }); if (D) for (let i = 0; i < 6; i++) tr.add(cbox(0.035, 0.22, 0.53, 0.01, null, D === 2 ? 1 : 0), { m: m(-0.3 + i*0.12, 0.11), c: 0x8d949c, k: "alu" });
     tr.add(cyl([x + 0.4*s, y + 0.1*s, z], [x + 0.5*s, y + 0.1*s, z], 0.15*s, D ? 16 : 8), { c: 0x202226, k: "steel" }); tr.add(cbox(0.05, 0.42, 0.1, 0.01, null, 0), { m: m(0.46, -0.08), c: 0x0c0c0d, k: "rubber" });
     tr.add(cbox(0.56, 0.2, 0.52, 0.06, v => { if (v.x < 0) v.y = v.y > 0 ? v.y*0.4 : v.y; }, D), { m: m(0.02, 0.32), c: ano, k: "ano" }); for (const q of [-0.16, 0, 0.16]) tr.add(cyl([x + 0.29*s, y + 0.325*s, z + q*s], [x + 0.312*s, y + 0.325*s, z + q*s], 0.07*s, D ? 12 : 6), { c: 0x060607 });
@@ -1597,8 +1597,9 @@ const CarKit = (() => {
         const ring = new THREE.TorusGeometry(0.115, 0.024, 8, 18); ring.rotateY(Math.PI/2);
         tr.add(ring, { m: T(2.97, 1.03, z), ...LM, mir: true });
       }
-      // giant chrome supercharger blower through the satin-black hood + hood scoop + tall carbon GT drift wing + iconic Challenger full-width taillight bar!
-      blower(k, 1.46, 1.46, 0, 0.88);
+      // giant supercharger blower through the satin-black hood (color matches picked Trim / Paint / Main / Underglow!) + tall carbon GT drift wing + iconic Challenger full-width taillight bar!
+      const PT = k.look.paint ? PAINTS[k.look.paint] : null, eHex = pickHex(k.look.trim) || (PT && PT.b) || pickHex(k.look.main), engCol = eHex ? parseInt(eHex.slice(1), 16) : (k.look.glow > 0 ? gc : ANO.hellcat);
+      blower(k, 1.46, 1.46, 0, 0.88, engCol);
       carWing(k, { x: -2.48, y: 2.04, len: 0.56, w: 2.34, h: 0.64, post: [0.72], px: 0.16 });
       tr.add(skin(k, "N", rect(-1.08, 1.08, 1.02, 1.32), 10, 2, 0.014), BLK);
       for (const z of [0.58]) k.tail.add(skin(k, "N", rect(z - 0.36, z + 0.36, 1.08, 1.24), 4, 1, 0.028), { mir: true });
@@ -2159,8 +2160,8 @@ const CarKit = (() => {
     return m; });
   const SPARE = { sct: 1, baja: 1, wagon: 1, rboss: 1, tcat: 1, dhop: 1, falcon: 1, ridge: 1, safari911: 1, broncor: 1, rubicon: 1 };    // cars that carry a spare wheel (rebuilt when player changes rims!)
   function model(s, D, look = NOLOOK) {
-    const keyT = s.id === "layerup" || s.id === "apollo" || s.id === "spyker" || s.id === "p918" || s.id === "tuatara", keyG = s.id === "phantom" || s.id === "volt" || s.id === "apollo" || s.id === "spyker" || s.id === "p918" || s.id === "tuatara" || s.id === "hellcat", wb = look.kit === 19 ? "wb" : "";
-    return memo("model" + s.id + D + "w" + look.wing + wb + (SPARE[s.id] ? "r" + look.wheels : "") + (keyT ? "m" + (look.main | 0) + "t" + (look.trim | 0) : "") + (keyG ? "g" + (look.glow | 0) : ""), () => {
+    const keyT = s.id === "layerup" || s.id === "apollo" || s.id === "spyker" || s.id === "p918" || s.id === "tuatara" || s.id === "hellcat", keyG = s.id === "phantom" || s.id === "volt" || s.id === "apollo" || s.id === "spyker" || s.id === "p918" || s.id === "tuatara" || s.id === "hellcat", wb = look.kit === 19 ? "wb" : "";
+    return memo("model" + s.id + D + "w" + look.wing + wb + (SPARE[s.id] ? "r" + look.wheels : "") + (keyT ? "m" + (look.main | 0) + "t" + (look.trim | 0) : "") + (s.id === "hellcat" ? "p" + (look.paint | 0) : "") + (keyG ? "g" + (look.glow | 0) : ""), () => {
       const k = { s, D, look, late: new Soup(), tr: new Soup(), pa: new Soup(), wing: new Soup(), tail: new Soup(), A: LAY[s.id] };
       BUILD[s.id](k);
       // True Blended Widebody (look.kit === 19): smoothly flares the car's OWN painted fenders & lower rocker outward so paint/liveries wrap seamlessly!
