@@ -602,7 +602,16 @@ function renderCalm() {
     box.appendChild(b);
   }
 }
-const openSettings = () => { renderSetup(); renderAssist(); renderGfx(); renderCalm(); showVolume(); const mv = $("bMoveSave"); if (mv) mv.disabled = state !== "menu"; show("setup", true); };
+function renderPad() {
+  const box = $("padPick"); if (!box) return;
+  box.innerHTML = "";
+  for (const [v, t] of [[false, "Off"], [true, "On"]]) {
+    const b = document.createElement("button"); b.type = "button"; b.className = v === padUse ? "on" : ""; b.textContent = t; b.setAttribute("aria-pressed", v === padUse);
+    b.onclick = () => { setPadUse(v); renderPad(); box.children[v ? 1 : 0]?.focus({ preventScroll: true }); };
+    box.append(b);
+  }
+}
+const openSettings = () => { renderSetup(); renderAssist(); renderGfx(); renderCalm(); renderPad(); showVolume(); const mv = $("bMoveSave"); if (mv) mv.disabled = state !== "menu"; show("setup", true); };
 $("bSetup").onclick = $("bGameSet").onclick = openSettings;
 $("bSetupDone").onclick = () => { show("setup", false); if (state !== "menu" && panelFrom && panelFrom.isConnected && panelFrom.offsetParent) panelFrom.focus({ preventScroll: true }); };
 $("bSetupReset").onclick = () => { setup = { ...SETUP_DEF }; lsSet("rc_setup", JSON.stringify(setup)); applyCarPhysics(); renderSetup(); };

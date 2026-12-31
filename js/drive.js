@@ -41,11 +41,22 @@ addEventListener("pointermove", e => { const p = thumbs.get(e.pointerId); if (p 
 for (const ev of ["pointerup", "pointercancel"]) addEventListener(ev, e => { if (thumbs.delete(e.pointerId)) { syncKeys(); showThumbs(); } });
 // game controller: left stick / d-pad steers, RT/R2 (or D-Pad Up) gas, LT/L2 (or D-Pad Down) brake, A/RB/LB drifts, X resets, Y camera, Start settings, full menu navigation
 const pad = { on: false, s: 0, up: 0, down: 0, drift: false, x: false, y: false, a: false, b: false, lb: false, rb: false, st: false, navAt: 0, scanAt: 0, t: 0 };
+// Off until the player turns it on in Settings: just listening makes Windows count wheels and pedals as somebody at the PC, so its screens never go to sleep.
+// While it is off, never call getGamepads and never add a gamepad listener.
+let padUse = lsGet("rc_pad") === "1";
 function padRumble(ms = 90, weak = 0.35, strong = 0.25) {
+  if (!padUse) return;
   try { const g = [...(navigator.getGamepads?.() || [])].find(q => q && q.connected); g?.vibrationActuator?.playEffect?.("dual-rumble", { duration: ms, weakMagnitude: weak, strongMagnitude: strong }); } catch {}
 }
-addEventListener("gamepadconnected", () => { pad.on = true; document.body.classList.add("has-pad"); if (typeof flash === "function") flash("CONTROLLER CONNECTED", 1800); });
-addEventListener("gamepaddisconnected", () => { const any = [...(navigator.getGamepads?.() || [])].some(q => q && q.connected); if (!any) { pad.on = false; document.body.classList.remove("has-pad"); } });
+const padIn = () => { pad.on = true; document.body.classList.add("has-pad"); if (typeof flash === "function") flash("CONTROLLER CONNECTED", 1800); };
+const padOut = () => { const any = [...(navigator.getGamepads?.() || [])].some(q => q && q.connected); if (!any) { pad.on = false; document.body.classList.remove("has-pad"); } };
+function setPadUse(v) {
+  padUse = !!v; lsSet("rc_pad", padUse ? 1 : 0);
+  const f = padUse ? addEventListener : removeEventListener;
+  f("gamepadconnected", padIn); f("gamepaddisconnected", padOut);
+  if (!padUse) { pad.on = false; pad.s = pad.up = pad.down = 0; pad.drift = false; document.body.classList.remove("has-pad"); }
+}
+if (padUse) setPadUse(true);
 function padNavMove(dx, dy) {
   const root = [...document.querySelectorAll(".panel.show, #votePop:not([hidden]), #pitPop:not([hidden]), #spGate:not([hidden])")].pop() || ($("menu")?.classList.contains("show") ? $("menu") : null);
   if (!root) return;
@@ -67,6 +78,7 @@ function padNavMove(dx, dy) {
   if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: "nearest", inline: "nearest" }); }
 }
 function pollPad() {
+  if (!padUse) return;
   const now = performance.now();
   if (!pad.on) {
     if (now - pad.scanAt < 250) return;

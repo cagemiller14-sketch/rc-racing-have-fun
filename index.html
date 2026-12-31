@@ -29,16 +29,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:ital,wght@1,800;1,900&family=Sofia+Sans+Semi+Condensed:wght@500..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/ui.css?v=259">
-<link rel="stylesheet" href="css/phone.css?v=259">
-<link rel="stylesheet" href="css/account.css?v=259">
-<link rel="stylesheet" href="css/leagues.css?v=259">
-<link rel="stylesheet" href="css/gift.css?v=259">
-<link rel="stylesheet" href="css/crates.css?v=259">
-<link rel="stylesheet" href="css/weather.css?v=259">
-<link rel="stylesheet" href="css/garage.css?v=259">
-<link rel="stylesheet" href="css/story.css?v=259">
-<link rel="stylesheet" href="css/drift.css?v=259">
+<link rel="stylesheet" href="css/ui.css?v=260">
+<link rel="stylesheet" href="css/phone.css?v=260">
+<link rel="stylesheet" href="css/account.css?v=260">
+<link rel="stylesheet" href="css/leagues.css?v=260">
+<link rel="stylesheet" href="css/gift.css?v=260">
+<link rel="stylesheet" href="css/crates.css?v=260">
+<link rel="stylesheet" href="css/weather.css?v=260">
+<link rel="stylesheet" href="css/garage.css?v=260">
+<link rel="stylesheet" href="css/story.css?v=260">
+<link rel="stylesheet" href="css/drift.css?v=260">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 30 2790 690">
@@ -316,6 +316,7 @@
     <section><h3>Sound</h3><div class="vol"><button class="ib" id="bMute" aria-label="Sound on or off"><svg class="ic" aria-hidden="true"><use href="#i-sound"/></svg></button><input type="range" id="vol" min="0" max="100" aria-label="Volume"><output id="volOut">80</output></div></section>
     <section id="gfxSec"><h3>Graphics</h3><div class="seg" id="gfxPick"></div><p class="hint" id="gfxHint">Pick Low if the game feels slow. Changing this reloads the game.</p></section>
     <section><h3>Reduce motion &amp; flashes</h3><div class="seg" id="calmPick"></div><p class="hint">Turns off camera shake, speed blur, lightning flashes, and stadium strobes.</p></section>
+    <section id="padSec"><h3>Game controller</h3><div class="seg" id="padPick"></div><p class="hint">Turn on to play with an Xbox or PlayStation style controller. If your computer screen won't go to sleep, turn this off, then close and reopen the game.</p></section>
     <section><h3>Car setup <button class="lnk" id="bSetupReset">Reset</button></h3><div id="setupRows"></div></section>
     <section class="legal-sec"><h3>Privacy &amp; Parents</h3><p class="hint">Kids: always use a made-up name, and ask a parent or guardian before buying anything in the Shop.</p><div class="legal-links"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a><span aria-hidden="true">·</span><a href="terms.html" target="_blank" rel="noopener">Terms of Use</a><span aria-hidden="true">·</span><a href="terms.html#refunds" target="_blank" rel="noopener">Refunds</a></div></section>
     <div class="acts"><button class="btn hot" id="bSetupDone">Done</button></div>
@@ -371,42 +372,42 @@
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4"></script>
-<script src="js/core.js?v=259"></script>
-<script src="js/world.js?v=259"></script>
-<script src="js/people.js?v=259"></script>
-<script src="js/nature.js?v=259"></script>
-<script src="js/places.js?v=259"></script>
-<script src="js/crawl.js?v=259"></script>
-<script src="js/watch.js?v=259"></script>
-<script src="js/fx.js?v=259"></script>
-<script src="js/cars.js?v=259"></script>
-<script src="js/hud.js?v=259"></script>
-<script src="js/drive.js?v=259"></script>
-<script src="js/audio.js?v=259"></script>
-<script src="js/weather.js?v=259"></script>
-<script src="js/render.js?v=259"></script>
-<script src="js/net.js?v=259"></script>
-<script src="js/bots.js?v=259"></script>
-<script src="js/menu.js?v=259"></script>
-<script src="js/career.js?v=259"></script>
-<script src="js/phone.js?v=259"></script>
-<script src="js/save.js?v=259"></script>
-<script src="js/account.js?v=259"></script>
-<script src="js/friends.js?v=259"></script>
-<script src="js/events.js?v=259"></script>
-<script src="js/leagues.js?v=259"></script>
-<script src="js/gift.js?v=259"></script>
-<script src="js/prize.js?v=259"></script>
-<script src="js/crates.js?v=259"></script>
-<script src="js/shop.js?v=259"></script>
-<script src="js/present.js?v=259"></script>
-<script src="js/news.js?v=259"></script>
-<script src="js/garage.js?v=259"></script>
-<script src="js/stops.js?v=259"></script>
-<script src="js/story.js?v=259"></script>
-<script src="js/drift.js?v=259"></script>
-<script src="js/levels.js?v=259"></script>
-<script src="js/drag.js?v=259"></script>
-<script src="js/main.js?v=259"></script>
+<script src="js/core.js?v=260"></script>
+<script src="js/world.js?v=260"></script>
+<script src="js/people.js?v=260"></script>
+<script src="js/nature.js?v=260"></script>
+<script src="js/places.js?v=260"></script>
+<script src="js/crawl.js?v=260"></script>
+<script src="js/watch.js?v=260"></script>
+<script src="js/fx.js?v=260"></script>
+<script src="js/cars.js?v=260"></script>
+<script src="js/hud.js?v=260"></script>
+<script src="js/drive.js?v=260"></script>
+<script src="js/audio.js?v=260"></script>
+<script src="js/weather.js?v=260"></script>
+<script src="js/render.js?v=260"></script>
+<script src="js/net.js?v=260"></script>
+<script src="js/bots.js?v=260"></script>
+<script src="js/menu.js?v=260"></script>
+<script src="js/career.js?v=260"></script>
+<script src="js/phone.js?v=260"></script>
+<script src="js/save.js?v=260"></script>
+<script src="js/account.js?v=260"></script>
+<script src="js/friends.js?v=260"></script>
+<script src="js/events.js?v=260"></script>
+<script src="js/leagues.js?v=260"></script>
+<script src="js/gift.js?v=260"></script>
+<script src="js/prize.js?v=260"></script>
+<script src="js/crates.js?v=260"></script>
+<script src="js/shop.js?v=260"></script>
+<script src="js/present.js?v=260"></script>
+<script src="js/news.js?v=260"></script>
+<script src="js/garage.js?v=260"></script>
+<script src="js/stops.js?v=260"></script>
+<script src="js/story.js?v=260"></script>
+<script src="js/drift.js?v=260"></script>
+<script src="js/levels.js?v=260"></script>
+<script src="js/drag.js?v=260"></script>
+<script src="js/main.js?v=260"></script>
 </body>
 </html>
