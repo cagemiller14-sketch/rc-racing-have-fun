@@ -30,14 +30,16 @@ const Crawl = (() => {
   ];
   const win = (a, b, f, u) => sstep(a, a + f, u)*(1 - sstep(b - f, b, u));
   const lineOf = u => 50*Math.sin(u/165) + 18*Math.sin(u/71 + 1);               // the easier way through: the rocks on it are smaller
-  const UP = [[1050, 0.75], [1140, 0.85], [1235, 0.95], [1330, 0.85], [1430, 1.1]], DOWN = [[3170, 1.0], [3270, 1.25], [3375, 1.1], [3480, 1.35]];
+  const UP = [[1050, 1.0], [1140, 1.2], [1235, 1.35], [1330, 1.2], [1430, 1.5]], DOWN = [[3170, 1.3], [3270, 1.6], [3375, 1.4], [3480, 1.7]];
+  const SLAB = [1775, 1918], EASE = [1, 1, -1, -1, -1], stepK = (k, i, lat) => k*(1 + 0.24*EASE[i]*Math.max(-1.12, Math.min(1.12, lat/100)));      // every log step is lower on one side: look before you climb
+  const REST = UP.reduce((a, b) => a + b[1], 0) + 8.2 - 3.2 - DOWN.reduce((a, b) => a + b[1], 0) - 2.2;
   // the rough shape: hills and slabs
   function profile(u) {
     let h = 0; for (const [p, k] of UP) h += k*sstep(p - 34, p + 34, u);
-    h += 8.2*sstep(1720, 1965, u);                       // the big slab, about 33 degrees in the middle
+    h += 8.2*sstep(SLAB[0], SLAB[1], u);                       // the big slab, about 40 degrees in the middle
     h -= 3.2*sstep(2700, 3060, u); for (const [p, k] of DOWN) h -= k*sstep(p - 34, p + 34, u);
     h -= 2.2*sstep(3490, 3575, u);
-    const rest = 4.5 + 8.2 - 3.2 - 4.7 - 2.2; h -= rest*sstep(4740, 4990, u);
+    h -= REST*sstep(4740, 4990, u);
     return h;
   }
   const stepA = i => [0.10, -0.14, 0.06, 0.16, -0.08][i], GULLY = 3.0, BR = [2790, 3010];
@@ -45,16 +47,16 @@ const Crawl = (() => {
   function lane(u, lat, x, y) {
     let h = 0;
     const edge2 = (p, k, i) => k*sstep(-5, 5, u - p + 26*(vnoise(lat/42 + i*7.3, i*3.1) - 0.5) + lat*0.10*(i%2 ? 1 : -1) + 7*(vnoise(lat/11 + 50, i*5.7) - 0.5));
-    UP.forEach(([p, k], i) => { h += k*sstep(-7, 7, u - p - lat*stepA(i)); });           // steps held up by logs
-    h += 8.2*sstep(1720, 1965, u + 18*(vnoise(lat/70, 4.4) - 0.5));
+    UP.forEach(([p, k], i) => { h += stepK(k, i, lat)*sstep(-7, 7, u - p - lat*stepA(i)) + (k - stepK(k, i, lat))*sstep(24, 74, u - p - lat*stepA(i)); });           // steps held up by logs
+    h += 8.2*sstep(SLAB[0], SLAB[1], u + 18*(vnoise(lat/70, 4.4) - 0.5));
     h -= 3.2*sstep(2700, 3060, u); DOWN.forEach(([p, k], i) => { h -= edge2(p, k, i + 9); });
-    h -= 2.2*sstep(3490, 3575, u); h -= 2.4*sstep(4740, 4990, u);
-    h -= lat*S*0.40*win(2150, 2640, 110, u);                                      // side hill, about 22 degrees
+    h -= 2.2*sstep(3490, 3575, u); h -= REST*sstep(4740, 4990, u);
+    h -= lat*S*0.45*win(2150, 2640, 110, u);                                      // side hill, about 24 degrees
 h -= GULLY*sstep(BR[0] - 6, BR[0] + 72, u)*(1 - sstep(BR[1] - 72, BR[1] + 6, u))*(1 - 0.12*vnoise(x/40, y/40));      // the gully under the log bridge: fall in and you have to climb out
     h -= 1.15*win(3578, 3706, 52, u)*(1 - 0.25*vnoise(x/30, y/30));               // the creek
-    h += 0.42*(1 + Math.cos((u - 4350)/98*Math.PI*2)*Math.sin(lat*Math.PI/25))*win(4330, 4740, 40, u);       // holes left and right in turn: this is where the axles twist
+    h += 0.60*(1 + Math.cos((u - 4350)/98*Math.PI*2)*Math.sin(lat*Math.PI/25))*win(4330, 4740, 40, u);       // holes left and right in turn: this is where the axles twist
     // flat plates of rock with cracked edges, rougher in some parts
-    const A = 0.95*win(370, 960, 90, u) + 0.4*win(1000, 1560, 60, u) + 0.42*win(1960, 2160, 50, u) + 0.55*win(2150, 2720, 80, u) + 0.35*win(3100, 3560, 60, u) + 1.1*win(3700, 4300, 90, u) + 0.25*win(4720, 5000, 60, u) + 0.2*win(5000, 5400, 60, u);
+    const A = 1.2*win(370, 960, 90, u) + 0.4*win(1000, 1560, 60, u) + 0.42*win(1960, 2160, 50, u) + 0.55*win(2150, 2720, 80, u) + 0.35*win(3100, 3560, 60, u) + 1.4*win(3700, 4300, 90, u) + 0.25*win(4720, 5000, 60, u) + 0.2*win(5000, 5400, 60, u);
     if (A > 0.01) { const n = fbm(x/74 + 3.3, y/74 + 8.1, 3)*6, f = Math.floor(n), t = f + sstep(0.38, 0.62, n - f); h += A*(t/6 - 0.42)*1.6; }
     const flat = sstep(150, 420, Math.min(u, ULEN - u)); h += flat*(0.20*(fbm(x/30, y/30, 3) - 0.5) + 0.07*(vnoise(x/9, y/9) - 0.5));
     return h;
@@ -96,9 +98,11 @@ h -= GULLY*sstep(BR[0] - 6, BR[0] + 72, u)*(1 - sstep(BR[1] - 72, BR[1] + 6, u))
     rocks.push({ x, y, k, s: size, sy: size*sy, yaw: yaw ?? rn()*6.283, yy: look(B, x, y) - Math.max(full*0.12, full - up), solid: false });
   }
   function placeRocks() {
-    rocks = []; pebbles = []; const inLane = (u, n, a, b, ease) => { for (let i = 0; i < n; i++) { const v = u[0] + (u[1] - u[0])*(i + rn())/n, lat = (rn()*2 - 1)*100, off = Math.abs(lat - lineOf(v)), easy = sstep(14, 46, off), up = (a + (b - a)*Math.pow(rn(), 1.3))*(ease + (1 - ease)*easy); add(sFrom(v), lat, rn() < 0.36 ? 2 : rn() < 0.5 ? 1 : 0, Math.max(1.7, up*(2.3 + rn()*1.5)), up); } };
-    inLane([400, 930], 104, 0.4, 1.45, 0.5); inLane([1000, 1540], 14, 0.2, 0.5, 0.6); inLane([1980, 2140], 8, 0.3, 0.8, 0.5); inLane([2170, 2640], 26, 0.25, 0.8, 0.45);
-    inLane([2800, 3000], 14, 0.3, 0.9, 1); inLane([3120, 3560], 18, 0.25, 0.7, 0.6); inLane([3585, 3700], 16, 0.25, 0.6, 0.7); inLane([3760, 4270], 96, 0.5, 2.0, 0.45); inLane([4760, 4960], 8, 0.25, 0.6, 0.6); inLane([5380, 5450], 4, 0.2, 0.4, 0.6);
+    rocks = []; pebbles = []; const inLane = (u, n, a, b, ease) => { for (let i = 0; i < n; i++) { const v = u[0] + (u[1] - u[0])*(i + rn())/n, lat = (rn()*2 - 1)*100, off = Math.abs(lat - lineOf(v)), easy = sstep(14, 46, off), k = rn() < 0.36 ? 2 : rn() < 0.5 ? 1 : 0, wide = 2.3 + rn()*1.5; let up = (a + (b - a)*Math.pow(rn(), 1.3))*(ease + (1 - ease)*easy);
+      up = Math.min(up, Math.max(0.72, (off - 12)*S/(0.5*wide)));      // the big ones stand beside the easier line, never on it: there is always a way through
+      add(sFrom(v), lat, k, Math.max(1.7, up*wide), up); } };
+    inLane([400, 930], 108, 0.45, 1.95, 0.45); inLane([1000, 1540], 14, 0.2, 0.5, 0.6); inLane([1980, 2140], 8, 0.3, 0.8, 0.5); inLane([2170, 2640], 34, 0.3, 1.1, 0.45);
+    inLane([2800, 3000], 14, 0.3, 0.9, 1); inLane([3120, 3560], 26, 0.3, 1.0, 0.6); inLane([3585, 3700], 16, 0.25, 0.6, 0.7); inLane([3760, 4270], 100, 0.6, 2.6, 0.42); inLane([4760, 4960], 8, 0.25, 0.6, 0.6); inLane([5380, 5450], 4, 0.2, 0.4, 0.6);
     // the edge of the course: big boulders, with gaps to look through
     for (let u = 340; u < 5420; u += 34) for (const sd of [-1, 1]) { if (rn() < 0.42) continue; const wild = 0.6 + 0.4*win(2700, 3100, 40, u) + 0.3*win(3700, 4300, 40, u), size = 3 + 6.5*Math.pow(rn(), 1.6)*wild, p = trackAt(sFrom(u)), lat = sd*(116 + size*3.2 + rn()*26); if (trackDist(p.x - Math.sin(p.a)*lat, p.y + Math.cos(p.a)*lat) > 104 + size*3) add(sFrom(u), lat, rn()*3 | 0, size, size*(0.28 + rn()*0.2)); }
     // loose stones, only to look at
@@ -137,8 +141,8 @@ h -= GULLY*sstep(BR[0] - 6, BR[0] + 72, u)*(1 - sstep(BR[1] - 72, BR[1] + 6, u))
   function placeWood() {
     tubes = []; stumps = [];
     // log steps: two logs hold up the edge of every step
-    UP.forEach(([p, k], i) => { const r = 0.40 + rn()*0.08, base = profile(p - 50), l = 112, A = place(p + l*stepA(i) - 3, l), Z = place(p - l*stepA(i) - 3, -l); if (k > 0.8) tube("bark", [[A[0], A[1], base + r*0.5, r], [Z[0], Z[1], base + r*0.5, r*0.92]], false); tube("bark", [[A[0], A[1], base + k - r*0.72, r], [Z[0], Z[1], base + k - r*0.72, r*0.92]]);
-      for (const q of [-96, -34, 30, 94]) { const [x, y] = place(p + q*stepA(i) - 9, q); tube("bare", [[x, y, base - 0.8, 0.13], [x + 0.1, y, base + k*0.75, 0.11]], false); } });
+    UP.forEach(([p, k], i) => { const r = 0.40 + rn()*0.08, base = profile(p - 50), l = 112, A = place(p + l*stepA(i) - 3, l), Z = place(p - l*stepA(i) - 3, -l); for (let q = 0; q < 2; q++) if (k > 0.8 + q*0.5) tube("bark", [[A[0], A[1], base + r*(0.4 + q*1.5*(1 + 0.24*EASE[i])), r*0.95], [Z[0], Z[1], base + r*(0.4 + q*1.5*(1 - 0.24*EASE[i])), r*0.88]], false); tube("bark", [[A[0], A[1], base + stepK(k, i, l) - r*0.72, r], [Z[0], Z[1], base + stepK(k, i, -l) - r*0.72, r*0.92]]);
+      for (const q of [-96, -34, 30, 94]) { const [x, y] = place(p + q*stepA(i) - 9, q); tube("bare", [[x, y, base - 0.8, 0.13], [x + 0.1, y, base + stepK(k, i, q)*0.75, 0.11]], false); } });
     // the bridge: two long logs, and short ones side by side on top
     { const h0 = profile(BR[0] - 8), h1 = profile(BR[1] + 8), at2 = (u, lat, h, r) => { const [x, y] = place(u, lat); return [x, y, h, r]; }, hOf = u => h0 + (h1 - h0)*(u - BR[0] + 8)/(BR[1] - BR[0] + 16) + 0.05;
       for (const q of [-25, 25]) { const pts = []; for (let i = 0; i <= 8; i++) { const u = BR[0] - 16 + (BR[1] - BR[0] + 32)*i/8; pts.push(at2(u, q, hOf(u) - 0.72, 0.36)); } tube("bark", pts, false); for (const f of [0.3, 0.7]) { const u = BR[0] + (BR[1] - BR[0])*f, [x, y] = place(u, q); tube("bark", [[x, y, look(B, x, y) - 0.6, 0.27], [x + 0.1, y, hOf(u) - 1.0, 0.25]], false); } }
@@ -149,7 +153,7 @@ h -= GULLY*sstep(BR[0] - 6, BR[0] + 72, u)*(1 - sstep(BR[1] - 72, BR[1] + 6, u))
     // the twister: old tires, half in the ground, left and right in turn
     [[4365, -34], [4410, 40], [4462, -46], [4512, 30], [4560, -28], [4610, 44], [4660, -40], [4705, 26]].forEach(([u, l], i) => { const [x, y, a] = place(u, l), R = 1.25 + rn()*0.25, r = 0.44, g = look(B, x, y), pts = [], q = a + Math.PI/2 + (rn() - 0.5)*0.5; for (let k = 0; k <= 10; k++) { const w = k/10*Math.PI, c = Math.cos(w)*R/S; pts.push([x + Math.cos(q)*c, y + Math.sin(q)*c, g - 0.75 + Math.sin(w)*R, r]); } tube("tire", pts); if (i%3 === 1) { const [x2, y2] = place(u + 22, -l*0.6), g2 = look(B, x2, y2), o = []; for (let k = 0; k <= 16; k++) o.push([x2 + Math.cos(k/8*Math.PI)*12, y2 + Math.sin(k/8*Math.PI)*12, g2 + 0.12, 0.42]); tube("tire", o); } });
     // the log jam: big logs across the lane, then a heap of sticks
-    [[4990, 0.36, 0.10], [5060, 0.50, -0.16], [5135, 0.44, 0.2], [5215, 0.60, -0.06]].forEach(([u, r, t], i) => { const a = place(u + 118*t, 118), b = place(u - 118*t, -118); lay("bark", a[0], a[1], b[0], b[1], r*1.05, r*0.85, 0.28, 5); if (i%2) { const c = place(u + 118*t + 15, 110), d = place(u + 12*t + 15, 8); lay("bark", c[0], c[1], d[0], d[1], r*0.6, r*0.5, 0.2, 3); } });
+    [[4990, 0.46, 0.10], [5060, 0.64, -0.16], [5135, 0.56, 0.2], [5215, 0.76, -0.06]].forEach(([u, r, t], i) => { const a = place(u + 118*t, 118), b = place(u - 118*t, -118); lay("bark", a[0], a[1], b[0], b[1], r*1.05, r*0.85, 0.28, 5); if (i%2) { const c = place(u + 118*t + 15, 110), d = place(u + 12*t + 15, 8); lay("bark", c[0], c[1], d[0], d[1], r*0.6, r*0.5, 0.2, 3); } });
     for (let i = 0; i < 64; i++) stick(5325 + (rn() + rn() - 1)*42, (rn()*2 - 1)*95, 4 + rn()*6, 0.10 + rn()*0.13, Math.PI/2 + (rn() - 0.5)*1.7);
     // branches here and there
     for (let i = 0; i < 26; i++) stick(420 + rn()*500, (rn()*2 - 1)*95, 3 + rn()*5, 0.08 + rn()*0.10, rn()*6.28);
@@ -258,7 +262,7 @@ h -= GULLY*sstep(BR[0] - 6, BR[0] + 72, u)*(1 - sstep(BR[1] - 72, BR[1] + 6, u))
   const drawRocks = () => { buildWood(); buildWater(); swap.length = 0; natRocks("moss", rocks, 0xd9e0ea, false, { swap }); if (Q > 0) natRocks("moss", Q === 2 ? pebbles : pebbles.filter((_, i) => i%2), 0xd9e0ea, false, { small: true }); };
 
   // ---------- how a crawler drives ----------
-  const G2 = 70, K1 = { f: 80, r: 92 }, CD = { f: 8.6, r: 9.4 }, KR = { f: 62, r: 104 }, CR = 8.5, HCG = 1.02, IP = 1.15, IR = 0.62, TILT_MAX = 0.52, DROOP = 0.5, BUMP = 0.62;
+  const G2 = 70, K1 = { f: 80, r: 92 }, CD = { f: 8.6, r: 9.4 }, KR = { f: 62, r: 104 }, CR = 8.5, HCG = 1.08, IP = 1.15, IR = 0.62, TILT_MAX = 0.52, DROOP = 0.5, BUMP = 0.62;
   const fresh = () => ({ z: 0, vz: 0, p: 0, pv: 0, q: 0, qv: 0, w: 0, s: [0, 0, 0, 0], sl: [0, 0], ax: [{ u: 0, f: 0 }, { u: 0, f: 0 }], air: [0, 0, 0, 0], over: 0, belly: 0, slip: 0, yr: 0 });
   // put a car down on the rocks, resting on its wheels
   function settle(c) {
@@ -267,14 +271,17 @@ h -= GULLY*sstep(BR[0] - 6, BR[0] + 72, u)*(1 - sstep(BR[1] - 72, BR[1] + 6, u))
     const f = (h[0] + h[1])/2, r = (h[2] + h[3])/2; w.p = Math.atan((f - r)/(sp.wx[0] - sp.wx[1])); w.q = (Math.atan((h[0] - h[1])/(2*sp.wz[0])) + Math.atan((h[2] - h[3])/(2*sp.wz[1])))/2; w.z = r - sp.wx[1]*Math.sin(w.p) + 0.05;
     c.z = c.gh = c.lastGh = w.z; c.pitch = w.p; c.rollG = w.q; return w;
   }
-  const grip = () => 1.22*(WX === "rain" ? 0.84 : WX === "snow" ? 0.72 : 1);
+  // floor it and the tires spin: a spinning tire holds much less than one that rolls. Easy is kinder, Pro is not
+  const SPIN = { easy: 0.22, normal: 0.52, pro: 0.58 };
+  const grip = () => 1.16*(WX === "rain" ? 0.84 : WX === "snow" ? 0.72 : 1);
+  let spinT = 0;
   function step(c, inp, dt, locked, n) {
     const sp = carById(c.car || me.car), w = c.cw || settle(c), g = G2, easy = assist === "easy", tune = Math.sqrt(PH.maxF/sp.phys.vMax || 1);
     const gas = locked ? 0 : inp.gas, brk = locked ? 0 : inp.brk, vTop = sp.crawl.top*Math.max(0.9, Math.min(1.25, tune)), mu = grip()*(easy ? 1.12 : 1), dig = !locked && inp.drift;
     c.thr = gas || -brk; c.steer += (( locked ? 0 : inp.s) - c.steer)*Math.min(1, dt*7);
     const fx = Math.cos(c.a), fy = Math.sin(c.a); let v = c.vx*fx + c.vy*fy, vl = -c.vx*fy + c.vy*fx;
     // the motor turns all four wheels together. Let go and it holds itself, also on a steep slope
-    const want = gas > 0 ? gas*vTop : brk > 0 ? -brk*vTop*0.6 : 0; w.w += Math.max(-520*dt, Math.min(520*dt, want - w.w));
+    const want = gas > 0 ? gas*vTop : brk > 0 ? -brk*vTop*0.6 : 0; const wind = want === 0 || want*w.w < 0 ? 300 : 75, lose = SPIN[assist] ?? 0.52; w.w += Math.max(-wind*dt, Math.min(wind*dt, want - w.w));
     const sp_ = Math.sin(w.p), cp = Math.cos(w.p), sq = Math.sin(w.q), cq = Math.cos(w.q); let Fz = 0, Tp = 0, Tq = 0, Ff = 0, Fl = 0, load = 0, slip = 0, fShare = 0;
     for (let e = 0; e < 2; e++) {
       const X = sp.wx[e], Z = sp.wz[e], k = e ? "r" : "f", bx = c.x + fx*X*cp/S, by = c.y + fy*X*cp/S, rx = -fy*Z*cq/S, ry = fx*Z*cq/S, hR = wheelH(bx + rx, by + ry), hL = wheelH(bx - rx, by - ry), d = 1.2;
@@ -292,7 +299,7 @@ h -= GULLY*sstep(BR[0] - 6, BR[0] + 72, u)*(1 - sstep(BR[1] - 72, BR[1] + 6, u))
       // every wheel pushes along its own bit of rock, never harder than it grips
       const ww = e && dig ? 0 : w.w;
       for (let r = 0; r < 2; r++) { const i = e*2 + r, nn = r ? nL : nR, t = Math.max(-3, Math.min(3, r ? gL : gR)), tl = Math.max(-1.6, Math.min(1.6, r ? lL : lR)), sl = ww - v*Math.sqrt(1 + t*t);
-        w.s[i] = Math.max(-1, Math.min(1, w.s[i] + (sl - Math.abs(sl)*w.s[i])*dt/1.3)); const fr = Math.max(-mu, Math.min(mu, mu*w.s[i] + sl*0.012));
+        w.s[i] = Math.max(-1, Math.min(1, w.s[i] + (sl - Math.abs(sl)*w.s[i])*dt/1.3)); const fr = Math.max(-mu, Math.min(mu, mu*w.s[i] + sl*0.012))*(1 - lose*Math.max(sstep(14, 40, Math.abs(sl)), sstep(34, 52, Math.abs(ww))*sstep(0.28, 0.6, Math.abs(t))));      // fast wheels on steep rock chatter and break loose
         Ff += nn*(fr - t)/Math.max(0.45, 1 + fr*t); Fl -= nn*tl; if (nn > 2) slip = Math.max(slip, Math.abs(sl)); w.air[i] = r ? airL : airR; }
       w.ax[e].u += (u - w.ax[e].u)*Math.min(1, dt*60); w.ax[e].f += (f - w.ax[e].f)*Math.min(1, dt*60);
     }
@@ -312,7 +319,7 @@ h -= GULLY*sstep(BR[0] - 6, BR[0] + 72, u)*(1 - sstep(BR[1] - 72, BR[1] + 6, u))
       if (!w.over && c === me && state !== "menu") { flash("ROLLED OVER!", 1100); emit("crash", { impact: 9 }); shake = 0.35; }
       w.over += dt; if (Math.abs(w.q) > 1.0 || Math.abs(w.p) < 1.12) { if (Math.abs(w.q) > 1.52) { w.q = Math.sign(w.q)*1.52; w.qv *= -0.2; } else w.qv += Math.sign(w.q)*16*dt; } else { if (Math.abs(w.p) > 1.5) { w.p = Math.sign(w.p)*1.5; w.pv *= -0.2; } }
       v *= Math.exp(-3*dt); vl *= Math.exp(-3*dt); const floor = height(c.x, c.y) + 0.2; if (w.z < floor) { w.z = floor; w.vz = Math.max(0, w.vz); }
-      if (w.over > 1.7) { rightUp(c); return; }
+      if (w.over > 1.7) { rightUp(c, w.over); return; }
     }
     v += Ff/S*dt; vl += Fl/S*dt; v = Math.max(-vTop*2.2, Math.min(vTop*2.2, v)); vl = Math.max(-160, Math.min(160, vl));
     if (!want && Math.abs(v) < 0.25 && Math.abs(vl) < 0.4) { v *= 0.9; vl *= 0.9; }
@@ -323,13 +330,18 @@ h -= GULLY*sstep(BR[0] - 6, BR[0] + 72, u)*(1 - sstep(BR[1] - 72, BR[1] + 6, u))
     c.z = w.z; c.gh = c.lastGh = height(c.x, c.y); c.pitch = w.p; c.rollG = w.q; c.air = false; c.airT = 0; c.speed = v; c.lat = vl; c.ax = Ff/S; c.ay = 0; c.vz = 0; c.sl = 0; c.drifting = false; c.boost = 0; c.tumble = 0;
     if (!isFinite(w.z + w.vz + w.p + w.pv + w.q + w.qv + c.x + c.y + c.a + v + vl) || w.z > 80 || w.z < -40) { c.cw = null; resetToTrack(c); return; }
     if (locked) return;
+    if (c === me && state !== "menu") { spinT = w.w > 45 && c.speed < 14 ? spinT + dt : Math.max(0, spinT - dt*2); if (spinT > 0.7) { spinT = -6; flash("TIRES SPINNING! TAP THE GAS", 1500); } }
     // stuck for long? Say what helps. Far off the course: bring it back
     const trying = Math.abs(want) > 20, slow = Math.hypot(c.vx, c.vy) < 7 && trying; c.stuckT = slow ? c.stuckT + dt : Math.max(0, c.stuckT - dt*2); if (c.stuckT > 3.2 && state !== "menu") { c.stuckT = -2; flash(isTouch ? "STUCK? BACK UP, OR TAP RESET" : "STUCK? BACK UP, OR PRESS R", 1500); }
     c.farT = n.dist > TW*2.4 ? c.farT + dt : 0; if (c.farT > 1.5) { resetToTrack(c); if (state !== "menu") flash("BACK ON THE COURSE", 800); }
     c.wrongT = !locked && v > 15 && Math.cos(angDiff(c.a, T[n.i].a)) < -0.4 && n.dist < TW ? (c.wrongT || 0) + dt : 0;
     if (c.wrongT > 1.2 && state === "race") { c.wrongT = -1.5; flash("WRONG WAY!", 900); }
   }
-  function rightUp(c) { const i = nearest(c.x, c.y, -1).i, t = T[i], lat = Math.max(-70, Math.min(70, -(c.x - t.x)*Math.sin(t.a) + (c.y - t.y)*Math.cos(t.a))); Object.assign(c, STILL, { x: t.x - Math.sin(t.a)*lat, y: t.y + Math.cos(t.a)*lat, a: t.a, idx: i }); c.cw = null; flatNear(c); settle(c); c.mx = null; if (c === me) emit("reset"); }
+  // Easy: up again right there. Normal: a little back. Pro: back to the sign of this section, like in a real contest
+  let rollU = -1e9, rollN = 0;
+  function rightUp(c) { const u = uOf(sOf(c.x, c.y, nearest(c.x, c.y, -1).i)), sec = SEC.find(q => u > q.u0 && u < q.u1 + 60), near = Math.abs(u - rollU) < 170; rollN = near ? rollN + 1 : 1; rollU = u; const help = rollN >= 3; if (help) { rollN = 0; if (c === me && state !== "menu") flash("WE HELPED YOU PAST IT", 1500); }
+    const to = help ? u + 95 : assist === "easy" || !sec ? u : assist === "pro" ? sec.u0 - 20 : Math.max(sec.u0 - 20, u - 110), p0 = place(to, lineOf(to)); if (to !== u) { c.x = p0[0]; c.y = p0[1]; }
+    const i = nearest(c.x, c.y, -1).i, t = T[i], lat = Math.max(-70, Math.min(70, -(c.x - t.x)*Math.sin(t.a) + (c.y - t.y)*Math.cos(t.a))); Object.assign(c, STILL, { x: t.x - Math.sin(t.a)*lat, y: t.y + Math.cos(t.a)*lat, a: t.a, idx: i }); c.cw = null; flatNear(c); settle(c); c.mx = null; if (c === me) emit("reset"); }
   // the flattest place close by, so nobody is set down half on a boulder
   function flatNear(c) { let best = 1e9, bx = c.x, by = c.y; const t = T[nearest(c.x, c.y, c.idx).i]; for (const l of [0, -14, 14, -28, 28, -44, 44]) for (const f of [0, -16, -32]) { const x = c.x - Math.sin(t.a)*l + Math.cos(t.a)*f, y = c.y + Math.cos(t.a)*l + Math.sin(t.a)*f; if (trackDist(x, y) > 88) continue; const h = [[18, 12], [18, -12], [-18, 12], [-18, -12]].map(([a, b]) => wheelH(x + Math.cos(c.a)*a - Math.sin(c.a)*b, y + Math.sin(c.a)*a + Math.cos(c.a)*b)), r = Math.max(...h) - Math.min(...h) + (Math.abs(l) + Math.abs(f))*0.012; if (r < best) { best = r; bx = x; by = y; } } c.x = bx; c.y = by; }
   function reset(c) { flatNear(c); settle(c); }
@@ -354,7 +366,7 @@ h -= GULLY*sstep(BR[0] - 6, BR[0] + 72, u)*(1 - sstep(BR[1] - 72, BR[1] + 6, u))
   // ---------- computer drivers ----------
   // they pick their way at walking pace: slower uphill, over big steps and in the bends
   function botSpeed(o) { const p = trackAt(o.s + 26), q = trackAt(o.s - 14), l = o.lane, h = (r, d) => wheelH(r.x - Math.sin(r.a)*(l + d), r.y + Math.cos(r.a)*(l + d)), rise = (h(p, 0) - h(q, 0))/4, rough = Math.abs(h(p, 12) - h(p, -12)); return Math.max(0.3, 1 - Math.max(0, rise)*0.75 - Math.max(0, -rise)*0.35 - rough*0.16); }
-  const BOT_TOP = { easy: 50, medium: 62, hard: 74 };
+  const BOT_TOP = { easy: 36, medium: 46, hard: 57 };
 
   // ---------- borrowing a crawler ----------
   // any other car would get stuck on the first rock, so you get a Rock Boss for as long as you are here
@@ -369,7 +381,7 @@ h -= GULLY*sstep(BR[0] - 6, BR[0] + 72, u)*(1 - sstep(BR[1] - 72, BR[1] + 6, u))
   let secNow = -1;
   function tick() { lend(); if (on) detail(); if (!on || state === "menu") { secNow = -1; return; } const u = uOf(Ls[me.idx] || 0), k = SEC.findIndex(s => u >= s.u0 - 60 && u < s.u1); if (k !== secNow) { secNow = k; if (k >= 0 && (state === "race" && !me.finished || state === "free")) flash(SEC[k].name.toUpperCase(), 1300); } }
 
-  return { bake, build, drawRocks, step, settle, reset, rig, tick, lend, isCrawler, height, ground, wheelH, botSpeed, BOT_TOP, SEC, sFrom, uOf, inside, get on() { return on; }, spotCam, get spots() { return spots; }, get rocks() { return rocks; }, get tubes() { return tubes; }, place, get loan() { return loan; }, centre: s => { const p = trackAt(s); return look(H, p.x, p.y); } };
+  return { bake, build, drawRocks, step, settle, reset, rig, tick, lend, isCrawler, height, ground, wheelH, botSpeed, BOT_TOP, SEC, sFrom, uOf, inside, lineOf, get on() { return on; }, spotCam, get spots() { return spots; }, get rocks() { return rocks; }, get tubes() { return tubes; }, place, get loan() { return loan; }, centre: s => { const p = trackAt(s); return look(H, p.x, p.y); } };
 })();
 
 // ---------- scenery of Boulder Ridge: pine forest, course gates, boards and people standing at the rocks ----------

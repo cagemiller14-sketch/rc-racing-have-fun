@@ -100,6 +100,7 @@ CARS.forEach(c => {
   $("carPick").appendChild(b);
 });
 // which parts are on: Basic, one of the three setups, or your own mix from the garage
+const CRAWLERS = ["rboss", "rubicon", "broncor"], carGroup = id => CRAWLERS.includes(id) ? "crawl" : (typeof SHOP !== "undefined" && SHOP[id] && SHOP[id].cls) || "dirt";      // the group a car is listed under
 const PART_PICKS = { basic: "Basic", drift: "Drift", dirt: "Dirt", street: "Street", drag: "Drag", mine: "My mix" };
 function renderParts(msg) {
   if (typeof Career === "undefined") return; const id = me.car, has = Career.has(id), now = Career.quick(id), box = $("mParts"), f = box.contains(document.activeElement) && document.activeElement.dataset.p;
@@ -114,13 +115,17 @@ $("mParts").onclick = e => {
 };
 // the first cars are free for everyone; the cooler ones (tier 2 and 3, or buy: 1) show up here once they are bought in the career
 const carOpen = c => !(c.tier > 1 || c.buy) || (typeof Career !== "undefined" && Career.has(c.id));
+function renderCrawlers() {      // the two rock crawlers always show in the car menu, also before you own them
+  const box = $("crawlPick"); if (!box || typeof Career === "undefined" || typeof SHOP === "undefined") return;
+  box.innerHTML = CRAWLERS.map(id => { const own = Career.has(id), m = own && Career.mine(id), on = me.car === id; return `<button type="button" class="cwc${on ? " on" : ""}" data-id="${id}" aria-pressed="${on}" ${own ? `style="--mine:${seeColor(m.color)}"` : ""}>${CAR_SVG(id, own ? { color: m.color, look: m.look } : null)}<span><b>${esc(carById(id).name)}</b><small>${on ? "Driving" : own ? "Yours" : id === "rboss" ? "Borrow it free on rock tracks" : "See it in the Garage"}</small></span></button>`; }).join("");
+}
 function renderCarPicker() {
   if (typeof Career !== "undefined" && !Career.ev && !Crawl.loan && !carOpen(carById(me.car))) { me.car = "sct"; applyCarPhysics(); recolorMine(); }
   if (typeof Career !== "undefined" && !Career.ev && Career.has(me.car)) {
     const m = Career.mine(me.car), nextLook = { ...m.look };
     if (JSON.stringify(me.look || null) !== JSON.stringify(nextLook) || me.color !== m.color) { me.look = nextLook; me.color = m.color; recolorMine(); }      // a car you own always wears its garage colors
   } else if (typeof Career !== "undefined" && !Career.ev && me.look) { me.look = null; recolorMine(); }
-  let shown = 0; CARS.forEach((c, i) => { const b = $("carPick").children[i], o = carOpen(c); b.hidden = !o; if (o) shown++; }); $("carPick").style.setProperty("--n", shown > 6 ? Math.min(10, Math.ceil(shown/Math.ceil(shown/10))) : 6);
+  let shown = 0; CARS.forEach((c, i) => { const b = $("carPick").children[i], o = carOpen(c) && !CRAWLERS.includes(c.id); b.hidden = !o; if (o) shown++; }); renderCrawlers(); $("carPick").style.setProperty("--n", shown > 6 ? Math.min(10, Math.ceil(shown/Math.ceil(shown/10))) : 6);
   const c = carById(me.car), st = carStats(me.car);
   for (const b of $("carPick").children) { const on = b.dataset.id === me.car; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); const w = on ? me.color + JSON.stringify(me.look || 0) : ""; if ((b.dataset.w || "") !== w) { b.dataset.w = w; b.innerHTML = CAR_SVG(b.dataset.id, on && { color: me.color, look: me.look }); } }
   renderParts(); $("carPick").style.setProperty("--mine", c.fixedColor ? "#19d3f3" : seeColor(me.color));
@@ -207,6 +212,7 @@ function renderLapPickers() {
   if ($("lbLapNote")) $("lbLapNote").textContent = canPick ? "Laps" : "Laps (the host picks)";
 }
 let lbTab = "room", lbTrackCat = "all", lbCarCat = "all";
+const TRACK_GROUPS = [["crawl", "Rock crawl", "Climb over rocks, logs and tires"], ["dirt", "Dirt", "Jumps, mud and sand"], ["street", "Street", "Fast paved tracks"], ["drift", "Drift", "Slide for points"], ["drag", "Drag", "Straight line, full speed"]];
 const trackCat = t => t.kind === "crawl" ? "crawl" : t.kind === "drag" ? "drag" : t.kind === "drift" ? "drift" : THEMES[t.theme].paved ? "street" : "dirt";
 function setLbTab(tab) {
   lbTab = isPublic || tab === "car" ? "car" : "room";
@@ -282,7 +288,7 @@ function renderCarTiresInto(sBox, tBox, spBox, cBox) {
     cBox.innerHTML = "";
     const owned = CARS.filter(c => typeof Career === "undefined" ? true : Career.has(c.id));
     for (const c of owned) {
-      const cls = (typeof SHOP !== "undefined" && SHOP[c.id] && SHOP[c.id].cls) || "dirt";
+      const cls = carGroup(c.id);
       const on = c.id === me.car;
       const b = document.createElement("button"); b.type = "button"; b.className = "lb-car" + (on ? " on" : ""); b.setAttribute("aria-pressed", String(on));
       b.hidden = lbCarCat !== "all" && cls !== lbCarCat;
@@ -291,6 +297,7 @@ function renderCarTiresInto(sBox, tBox, spBox, cBox) {
       b.onclick = () => pickLobbyCar(c.id);
       cBox.appendChild(b);
     }
+    if (lbCarCat === "crawl" && !owned.some(c => CRAWLERS.includes(c.id))) cBox.insertAdjacentHTML("beforeend", '<span class="hint">No rock crawler yet. On rock tracks you borrow a Rock Boss for free.</span>');
   }
 }
 function renderLobbyCarPanel() {
@@ -349,11 +356,14 @@ function renderTrackPickers() {
   const canPick = !channel || solo || (isHost() && !isPublic);
   for (const id of ["trackPick", "lTrackPick", "lbTrackPick"]) {
     const box = $(id); if (!box) continue;
-    if (box.children.length !== TRACKS.length) {
+    if (box.querySelectorAll(".trk").length !== TRACKS.length) {
       box.innerHTML = "";
       TRACKS.forEach((t, k) => { const b = document.createElement("button"); b.type = "button"; b.className = "trk"; b.innerHTML = trackSvg(t) + "<span>" + esc(t.name) + "<em>" + trackKind(t) + "</em></span>"; b.onclick = () => { pickTrack(k); if (id === "trackPick") show("trackPanel", false); }; box.appendChild(b); });
+      if (id === "trackPick") {      // the big track list: one heading for each kind of track
+        const all = [...box.children]; TRACK_GROUPS.forEach(([k, name, say], n) => { const h = document.createElement("h3"); h.className = "trk-h"; h.innerHTML = name + "<small>" + say + "</small>"; h.style.order = n*2; box.appendChild(h); all.forEach((b, i) => { if (trackCat(TRACKS[i]) === k) b.style.order = n*2 + 1; }); });
+      }
     }
-    [...box.children].forEach((b, k) => {
+    [...box.querySelectorAll(".trk")].forEach((b, k) => {
       b.classList.toggle("on", k === curTrack); b.setAttribute("aria-pressed", k === curTrack); b.disabled = !canPick && k !== curTrack;
       if (id === "lbTrackPick") b.hidden = lbTrackCat !== "all" && trackCat(TRACKS[k]) !== lbTrackCat;
     });
@@ -500,6 +510,7 @@ function pitEl() {
               '<button type="button" class="lb-fp" data-cf="dirt" aria-pressed="false">Dirt</button>' +
               '<button type="button" class="lb-fp" data-cf="super" aria-pressed="false">Super</button>' +
               '<button type="button" class="lb-fp" data-cf="drift" aria-pressed="false">Drift</button>' +
+              '<button type="button" class="lb-fp" data-cf="crawl" aria-pressed="false">Crawl</button>' +
             '</div>' +
           '</div><div class="lb-cars pit-cars" id="pitCarPick"></div></div>' +
           '<div class="pit-tune">' +
@@ -543,9 +554,9 @@ function updatePitStop(forceOpen = false) {
   if (!forceOpen && pitDismissed) return;
   if (resOpen) show("results", false);
   const el = pitEl(), tkIdx = TRACKS[nextTrack] ? nextTrack : curTrack, tr = TRACKS[tkIdx] || TRACK;
-  const cat = trackCat(tr), rec = cat === "crawl" ? "dirt" : cat === "street" || cat === "drag" ? "super" : cat;
+  const cat = trackCat(tr), rec = cat === "street" || cat === "drag" ? "super" : cat;
   const wxN = { clear: "Clear", rain: "Rain", snow: "Snow", night: "Night" }[nextWx || WX] || "Clear";
-  const tip = cat === "crawl" ? "Rock crawl — only for Rock Boss and Rubble V8 Trail. Don't have one? You borrow a Rock Boss!" : cat === "dirt" ? "Dirt track — pick a Dirt car or Dirt tires!" : cat === "drift" ? "Drift track — pick a Drift car!" : cat === "drag" ? "Drag strip — pick your fastest straight-line car!" : "Paved street — pick a Road car or Hypercar!";
+  const tip = cat === "crawl" ? "Rock crawl — only for Rock Boss, Rubble V8 Trail and Bronto R Desert. Don't have one? You borrow a Rock Boss!" : cat === "dirt" ? "Dirt track — pick a Dirt car or Dirt tires!" : cat === "drift" ? "Drift track — pick a Drift car!" : cat === "drag" ? "Drag strip — pick your fastest straight-line car!" : "Paved street — pick a Road car or Hypercar!";
   if (pitTrackSeen !== tkIdx) {
     pitTrackSeen = tkIdx;
     lbCarCat = rec;
@@ -605,7 +616,16 @@ function renderCalm() {
     box.appendChild(b);
   }
 }
-const openSettings = () => { renderSetup(); renderAssist(); renderGfx(); renderCalm(); showVolume(); const mv = $("bMoveSave"); if (mv) mv.disabled = state !== "menu"; show("setup", true); };
+function renderPad() {
+  const box = $("padPick"); if (!box) return;
+  box.innerHTML = "";
+  for (const [v, t] of [[false, "Off"], [true, "On"]]) {
+    const b = document.createElement("button"); b.type = "button"; b.className = v === padUse ? "on" : ""; b.textContent = t; b.setAttribute("aria-pressed", v === padUse);
+    b.onclick = () => { setPadUse(v); renderPad(); box.children[v ? 1 : 0]?.focus({ preventScroll: true }); };
+    box.append(b);
+  }
+}
+const openSettings = () => { renderSetup(); renderAssist(); renderGfx(); renderCalm(); renderPad(); showVolume(); const mv = $("bMoveSave"); if (mv) mv.disabled = state !== "menu"; show("setup", true); };
 $("bSetup").onclick = $("bGameSet").onclick = openSettings;
 $("bSetupDone").onclick = () => show("setup", false);
 $("bSetupReset").onclick = () => { setup = { ...SETUP_DEF }; lsSet("rc_setup", JSON.stringify(setup)); applyCarPhysics(); renderSetup(); };
@@ -644,7 +664,7 @@ function readName() {
   if (!n) { $("menuErr").textContent = "Type your name first."; $("name").focus(); return null; }
   lsSet("rc_name", n); me.name = n; $("menuErr").textContent = ""; return n;
 }
-function lockMenu(on) { for (const id of ["bGo", "bPublic", "bCreate", "bJoin", "bWatch", "bSolo", "bBots", "bDrag", "bCareer", "bAccount", "bFriends", "name", "joinCode"]) { const el = $(id); if (el) el.disabled = on; } $("menuErr").classList.toggle("busy", on); }
+function lockMenu(on) { for (const id of ["bGo", "bPublic", "bCreate", "bJoin", "bWatch", "bSolo", "bBots", "bDrag", "bCrawl", "bCareer", "bAccount", "bFriends", "name", "joinCode"]) { const el = $(id); if (el) el.disabled = on; } $("menuErr").classList.toggle("busy", on); }
 async function goOnline(code, typed) {
   if (!readName()) return;
   lockMenu(true); $("menuErr").textContent = "Connecting…";
@@ -667,6 +687,33 @@ $("bJoin").onclick = () => {
 };
 $("joinCode").addEventListener("keydown", e => { if (e.key === "Enter") $("bJoin").click(); });
 $("bSolo").onclick = () => { if (state !== "menu" || !readName()) return; initAudio(); solo = true; botLevel = null; for (const id of [...others.keys()]) if (others.get(id).bot) others.delete(id); show("menu", false); hostStart(); };
+// Rock Crawl: pick the course and the crawler, then race bots or crawl alone
+function crawlMenu() {
+  if (!$("crawlMenu")) {
+    addPanel("crawlMenu", "Rock Crawl", `<h2>Rock Crawl</h2><p class="hint">Go slow and pick your way. On steep rock, tap the gas: too much and the tires spin. Log steps are lower on one side.</p><h3>Track</h3><div class="trow" id="rkcTracks"></div><h3>Rock crawlers</h3><div class="cwcs" id="rkcCars"></div><p class="hint" id="rkcSay" role="status"></p><div class="acts"><button type="button" class="btn hot" id="rkcBots">Race bots</button><button type="button" class="btn" id="rkcSolo">Crawl alone</button><button type="button" class="btn" id="rkcBack">Back</button></div>`);
+    $("rkcBack").onclick = () => show("crawlMenu", false);
+    $("rkcBots").onclick = () => { show("crawlMenu", false); $("bBots").click(); };
+    $("rkcSolo").onclick = () => { show("crawlMenu", false); $("bSolo").click(); };
+    $("rkcCars").onclick = e => { const b = e.target.closest(".cwc"); if (b) pickCrawler(b.dataset.id); };
+  }
+  if (TRACK.kind !== "crawl") pickTrack(TRACKS.findIndex(t => t.kind === "crawl"));
+  const have = CRAWLERS.filter(id => Career.has(id)); if (have.length && !have.includes(me.car)) pickCrawler(have[0], true);
+  drawCrawlMenu(); show("crawlMenu", true);
+}
+function drawCrawlMenu() {
+  const box = $("rkcTracks"); if (!box) return; box.innerHTML = "";
+  TRACKS.forEach((t, k) => { if (t.kind !== "crawl") return; const b = document.createElement("button"); b.type = "button"; b.className = "trk" + (k === curTrack ? " on" : ""); b.setAttribute("aria-pressed", k === curTrack); b.innerHTML = trackSvg(t) + "<span>" + esc(t.name) + "<em>Rock crawl</em></span>"; b.onclick = () => { pickTrack(k); drawCrawlMenu(); }; box.appendChild(b); });
+  renderCrawlers(); $("rkcCars").innerHTML = $("crawlPick").innerHTML;
+  $("rkcSay").textContent = CRAWLERS.includes(me.car) ? "You drive your " + carById(me.car).name + "." : "You borrow a Rock Boss for free on this track.";
+}
+function pickCrawler(id, quiet) {
+  if (Career.has(id)) { me.car = id; lsSet("rc_car", id); Career.s.car = id; Career.save(); applyCarPhysics(); recolorMine(); renderCarPicker(); drawCrawlMenu(); return; }
+  if (quiet) return;
+  if (id === "rboss") { show("carPanel", false); if ($("crawlMenu") && $("crawlMenu").classList.contains("show")) drawCrawlMenu(); else crawlMenu(); return; }
+  show("carPanel", false); show("crawlMenu", false); openGarage(id, () => { show("menu", true); recolorMine(); applyCarPhysics(); renderCarPicker(); });
+}
+$("crawlPick").onclick = e => { const b = e.target.closest(".cwc"); if (b) pickCrawler(b.dataset.id); };
+$("bCrawl").onclick = () => { if (state !== "menu" || !readName()) return; initAudio(); crawlMenu(); };
 $("bBots").onclick = () => { if (state !== "menu" || !readName()) return; renderAssist(); Levels.drawBots(); show("botMenu", true); };
 $("bBotsBack").onclick = () => show("botMenu", false);
 for (const lv of ["easy", "medium", "hard"]) $("bot_" + lv).onclick = () => { if (state !== "menu") return; if (!Levels.ok("bots", lv)) return Levels.drawBots(); initAudio(); solo = true; makeBots(lv); show("botMenu", false); show("menu", false); hostStart(); };

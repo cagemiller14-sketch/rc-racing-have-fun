@@ -383,9 +383,15 @@ body.calm *, body.calm *::before, body.calm *::after { transition-duration:.01ms
 @media (max-height:500px) and (orientation:landscape) { .spec .stats { min-width:140px; } }
 
 /* watching a race (js/watch.js) */
-.join #bJoin { border-radius:0; padding:0 9px; } .join #bWatch { border-left:1px solid #0006; padding:0 8px; } .join input { min-width:52px; }
+.friends #bWatch { grid-column:1/-1; }
+.trk-h { grid-column:1/-1; flex:1 0 100%; margin:8px 0 0; font:italic 900 24px/1.1 var(--display); text-transform:uppercase; } .trk-h small { margin-left:10px; font:500 15px/1.2 var(--body, inherit); font-style:normal; text-transform:none; color:var(--dim); } .trk-h:first-of-type { margin-top:0; }
+.cw-h { margin:4px 0 0; font:italic 900 22px/1.1 var(--display); text-transform:uppercase; } .cwcs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; flex:none; }
+.cwc { display:flex; align-items:center; gap:10px; min-height:58px; padding:6px 10px; border-radius:3px; background:rgba(28,32,38,.92); color:var(--text); text-align:left; --mine:#aeb6bf; } .cwc svg { width:66px; height:42px; flex:none; } .cwc b { display:block; font-size:17px; line-height:1.1; } .cwc small { display:block; margin-top:3px; font-size:14px; line-height:1.15; color:var(--dim); } .cwc:hover { background:var(--ink3); } .cwc.on { background:var(--text); color:var(--ink); } .cwc.on small { color:#5a5550; }
+@media (max-width:540px) { .cwc { gap:6px; padding:6px; } .cwc svg { width:46px; height:30px; } }
 #watchBar { position:fixed; z-index:30; left:50%; bottom:calc(14px + var(--sb, 0px)); transform:translateX(-50%); display:flex; align-items:center; gap:16px; max-width:calc(100vw - 24px); padding:9px 12px; background:var(--ink); border-left:4px solid var(--hot); border-radius:4px; pointer-events:auto; } #watchBar[hidden] { display:none; }
 #watchBar b { display:block; font-size:18px; line-height:1.15; white-space:nowrap; } #watchBar small { font-size:14px; opacity:.8; } #watchBar ol { display:flex; gap:4px 14px; flex-wrap:wrap; margin:0; padding:0; list-style:none; font-size:16px; } #watchBar li { display:flex; align-items:center; gap:6px; white-space:nowrap; } #watchBar li i { width:10px; height:10px; border-radius:50%; } .wbB { display:flex; gap:6px; } .wbB .btn { white-space:nowrap; }
 body.watching :is(#speedo,#lobbyBar,#tReset,#tB,#hud,#bRestart) { display:none !important; } .players li.wt { opacity:.75; } .players li.wt .dot { background:#8b9097; }
 @media (max-width:900px) { #watchBar { top:calc(58px + var(--st, 0px)); bottom:auto; gap:8px; padding:6px 8px; } #watchBar ol { display:none; } #watchBar b { font-size:15px; } #watchBar small { font-size:12px; } .wbB .btn { padding:0 9px; font-size:14px; min-height:38px; } }
 @media (max-width:620px) { #watchBar { flex-wrap:wrap; justify-content:center; } }
+#menu .modes #bCrawl { grid-column:1/-1; }
+#crawlMenu .cwcs + .hint { display:block; }

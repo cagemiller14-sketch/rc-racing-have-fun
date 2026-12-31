@@ -29,16 +29,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:ital,wght@1,800;1,900&family=Sofia+Sans+Semi+Condensed:wght@500..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/ui.css?v=257">
-<link rel="stylesheet" href="css/phone.css?v=257">
-<link rel="stylesheet" href="css/account.css?v=257">
-<link rel="stylesheet" href="css/leagues.css?v=257">
-<link rel="stylesheet" href="css/gift.css?v=257">
-<link rel="stylesheet" href="css/crates.css?v=257">
-<link rel="stylesheet" href="css/weather.css?v=257">
-<link rel="stylesheet" href="css/garage.css?v=257">
-<link rel="stylesheet" href="css/story.css?v=257">
-<link rel="stylesheet" href="css/drift.css?v=257">
+<link rel="stylesheet" href="css/ui.css?v=261">
+<link rel="stylesheet" href="css/phone.css?v=261">
+<link rel="stylesheet" href="css/account.css?v=261">
+<link rel="stylesheet" href="css/leagues.css?v=261">
+<link rel="stylesheet" href="css/gift.css?v=261">
+<link rel="stylesheet" href="css/crates.css?v=261">
+<link rel="stylesheet" href="css/weather.css?v=261">
+<link rel="stylesheet" href="css/garage.css?v=261">
+<link rel="stylesheet" href="css/story.css?v=261">
+<link rel="stylesheet" href="css/drift.css?v=261">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 30 2790 690">
@@ -145,6 +145,7 @@
             <button type="button" class="lb-fp" data-cf="dirt" aria-pressed="false">Dirt</button>
             <button type="button" class="lb-fp" data-cf="super" aria-pressed="false">Super</button>
             <button type="button" class="lb-fp" data-cf="drift" aria-pressed="false">Drift</button>
+            <button type="button" class="lb-fp" data-cf="crawl" aria-pressed="false">Crawl</button>
           </div>
         </div>
         <div class="lb-cars" id="lbCarPick"></div>
@@ -187,9 +188,11 @@
       <button class="mode" id="bBots"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><span><b>Race bots</b><small>3 rivals, 3 levels</small></span></button>
       <button class="mode" id="bSolo"><svg class="ic" aria-hidden="true"><use href="#i-watch"/></svg><span><b>Practice</b><small>Just you and the clock</small></span></button>
       <button class="mode" id="bDrag"><svg class="ic" aria-hidden="true"><use href="#i-drag"/></svg><span><b>Drag Strip</b><small>66, 132 and 330 feet</small></span></button>
+      <button class="mode" id="bCrawl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 20 8.500 7l4 6 3-4L22 20z"/></svg><span><b>Rock Crawl</b><small>Climb rocks, logs and tires</small></span></button>
       <div class="friends"><span class="lbl">Race your friends</span><button type="button" id="bFriends">Friends</button>
         <button class="btn" id="bCreate">Make a room</button>
-        <div class="join"><input type="text" id="joinCode" maxlength="4" placeholder="CODE" aria-label="Room code" autocomplete="off" spellcheck="false" autocapitalize="characters" enterkeyhint="go"><button class="btn" id="bJoin">Join</button><button class="btn" id="bWatch" title="Look at a race. Type a room code, or leave it empty to watch anybody">Watch</button></div>
+        <div class="join"><input type="text" id="joinCode" maxlength="4" placeholder="CODE" aria-label="Room code" autocomplete="off" spellcheck="false" autocapitalize="characters" enterkeyhint="go"><button class="btn" id="bJoin">Join</button></div>
+        <button class="btn" id="bWatch" title="Look at a race. Type a room code, or leave it empty to watch anybody">Watch a race</button>
       </div>
       <button type="button" class="mode giftbtn" id="bGift"><img src="assets/ui/case-s.webp" alt="" width="46" height="36"><span><b>Daily reward</b><small id="gfBtnT"></small></span></button>
       <button type="button" class="mode giftbtn" id="bCrates"><img src="assets/ui/crate-s.webp" alt="" width="46" height="36"><span><b>Crates</b><small id="cbBtnT"></small></span></button>
@@ -222,6 +225,7 @@
     <h2>Cars</h2>
     <canvas id="cpShow" aria-hidden="true"></canvas>
     <div class="crow" id="carPick"></div>
+    <h3 class="cw-h">Rock crawlers</h3><div class="cwcs" id="crawlPick"></div>
     <div class="mparts"><div id="mParts" role="group" aria-label="Parts"></div><small id="mPartsNote" aria-live="polite"></small></div>
     <div class="spec">
       <div class="cname"><b id="cName"></b><small id="cDesc"></small></div>
@@ -277,6 +281,7 @@
             <button type="button" class="lb-fp" data-cf="dirt" aria-pressed="false">Dirt</button>
             <button type="button" class="lb-fp" data-cf="super" aria-pressed="false">Super</button>
             <button type="button" class="lb-fp" data-cf="drift" aria-pressed="false">Drift</button>
+            <button type="button" class="lb-fp" data-cf="crawl" aria-pressed="false">Crawl</button>
           </div>
         </div>
         <div class="lb-cars" id="lCarPick"></div>
@@ -311,6 +316,7 @@
     <section><h3>Sound</h3><div class="vol"><button class="ib" id="bMute" aria-label="Sound on or off"><svg class="ic" aria-hidden="true"><use href="#i-sound"/></svg></button><input type="range" id="vol" min="0" max="100" aria-label="Volume"><output id="volOut">80</output></div></section>
     <section id="gfxSec"><h3>Graphics</h3><div class="seg" id="gfxPick"></div><p class="hint" id="gfxHint">Pick Low if the game feels slow. Changing this reloads the game.</p></section>
     <section><h3>Reduce motion &amp; flashes</h3><div class="seg" id="calmPick"></div><p class="hint">Turns off camera shake, speed blur, lightning flashes, and stadium strobes.</p></section>
+    <section id="padSec"><h3>Game controller</h3><div class="seg" id="padPick"></div><p class="hint">Turn on to play with an Xbox or PlayStation style controller. If your computer screen won't go to sleep, turn this off, then close and reopen the game.</p></section>
     <section><h3>Car setup <button class="lnk" id="bSetupReset">Reset</button></h3><div id="setupRows"></div></section>
     <section class="legal-sec"><h3>Privacy &amp; Parents</h3><p class="hint">Kids: always use a made-up name, and ask a parent or guardian before buying anything in the Shop.</p><div class="legal-links"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a><span aria-hidden="true">·</span><a href="terms.html" target="_blank" rel="noopener">Terms of Use</a><span aria-hidden="true">·</span><a href="terms.html#refunds" target="_blank" rel="noopener">Refunds</a></div></section>
     <div class="acts"><button class="btn hot" id="bSetupDone">Done</button></div>
@@ -366,42 +372,42 @@
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4"></script>
-<script src="js/core.js?v=257"></script>
-<script src="js/world.js?v=257"></script>
-<script src="js/people.js?v=257"></script>
-<script src="js/nature.js?v=257"></script>
-<script src="js/places.js?v=257"></script>
-<script src="js/crawl.js?v=257"></script>
-<script src="js/watch.js?v=257"></script>
-<script src="js/fx.js?v=257"></script>
-<script src="js/cars.js?v=257"></script>
-<script src="js/hud.js?v=257"></script>
-<script src="js/drive.js?v=257"></script>
-<script src="js/audio.js?v=257"></script>
-<script src="js/weather.js?v=257"></script>
-<script src="js/render.js?v=257"></script>
-<script src="js/net.js?v=257"></script>
-<script src="js/bots.js?v=257"></script>
-<script src="js/menu.js?v=257"></script>
-<script src="js/career.js?v=257"></script>
-<script src="js/phone.js?v=257"></script>
-<script src="js/save.js?v=257"></script>
-<script src="js/account.js?v=257"></script>
-<script src="js/friends.js?v=257"></script>
-<script src="js/events.js?v=257"></script>
-<script src="js/leagues.js?v=257"></script>
-<script src="js/gift.js?v=257"></script>
-<script src="js/prize.js?v=257"></script>
-<script src="js/crates.js?v=257"></script>
-<script src="js/shop.js?v=257"></script>
-<script src="js/present.js?v=257"></script>
-<script src="js/news.js?v=257"></script>
-<script src="js/garage.js?v=257"></script>
-<script src="js/stops.js?v=257"></script>
-<script src="js/story.js?v=257"></script>
-<script src="js/drift.js?v=257"></script>
-<script src="js/levels.js?v=257"></script>
-<script src="js/drag.js?v=257"></script>
-<script src="js/main.js?v=257"></script>
+<script src="js/core.js?v=261"></script>
+<script src="js/world.js?v=261"></script>
+<script src="js/people.js?v=261"></script>
+<script src="js/nature.js?v=261"></script>
+<script src="js/places.js?v=261"></script>
+<script src="js/crawl.js?v=261"></script>
+<script src="js/watch.js?v=261"></script>
+<script src="js/fx.js?v=261"></script>
+<script src="js/cars.js?v=261"></script>
+<script src="js/hud.js?v=261"></script>
+<script src="js/drive.js?v=261"></script>
+<script src="js/audio.js?v=261"></script>
+<script src="js/weather.js?v=261"></script>
+<script src="js/render.js?v=261"></script>
+<script src="js/net.js?v=261"></script>
+<script src="js/bots.js?v=261"></script>
+<script src="js/menu.js?v=261"></script>
+<script src="js/career.js?v=261"></script>
+<script src="js/phone.js?v=261"></script>
+<script src="js/save.js?v=261"></script>
+<script src="js/account.js?v=261"></script>
+<script src="js/friends.js?v=261"></script>
+<script src="js/events.js?v=261"></script>
+<script src="js/leagues.js?v=261"></script>
+<script src="js/gift.js?v=261"></script>
+<script src="js/prize.js?v=261"></script>
+<script src="js/crates.js?v=261"></script>
+<script src="js/shop.js?v=261"></script>
+<script src="js/present.js?v=261"></script>
+<script src="js/news.js?v=261"></script>
+<script src="js/garage.js?v=261"></script>
+<script src="js/stops.js?v=261"></script>
+<script src="js/story.js?v=261"></script>
+<script src="js/drift.js?v=261"></script>
+<script src="js/levels.js?v=261"></script>
+<script src="js/drag.js?v=261"></script>
+<script src="js/main.js?v=261"></script>
 </body>
 </html>
