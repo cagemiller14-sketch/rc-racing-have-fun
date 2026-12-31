@@ -17,8 +17,8 @@ function prefOk(k, v) {
   if (k === "rc_assist") return ["easy", "normal", "pro"].includes(v);
   if (k === "rc_parts") return v === "0" || v === "1";
   if (k === "rc_smoke") return /^[a-z0-9_-]{1,16}$/i.test(v);
-  if (k === "rc_setup") { if (v.length > 500) return false; try { const o = JSON.parse(v); return plainObj(o) && Object.entries(o).every(([n, x]) => n in SETUP_DEF && typeof x === "number" && x >= 0 && x <= 1); } catch { return false; } }
-  return BEST_KEY.test(k) && /^\d{1,4}(\.\d{1,20})?$/.test(v) && +v >= 5;
+  if (k === "rc_setup") { if (v.length > 500) return false; try { const o = JSON.parse(v); return plainObj(o) && Object.entries(o).every(([n, x]) => Object.hasOwn(SETUP_DEF, n) && typeof x === "number" && x >= 0 && x <= 1); } catch { return false; } }
+  return BEST_KEY.test(k) && /^\d{1,4}(\.\d{1,20})?$/.test(v) && +v >= 0.4 && +v <= 3600;
 }
 const bestKeys = () => { try { return Object.keys(localStorage).filter(k => BEST_KEY.test(k)).slice(0, 100); } catch { return []; } };
 const CAREER_KEYS = ["rc_career2", "rc_career"], careerText = () => lsGet(CAREER_KEYS[0]) ?? lsGet(CAREER_KEYS[1]);      // the second one is from before the new chapters
@@ -40,10 +40,10 @@ function saveApply(obj) {                                               // this 
   const next = { ...obj.prefs }; if (obj.career !== null) next[CAREER_KEYS[0]] = obj.career;
   const ghosts = bestKeys().concat(Object.keys(obj.prefs).filter(k => BEST_KEY.test(k))).filter(k => lsGet(k) !== (next[k] ?? null)).map(k => k.replace("rc_best_", "rc_ghost_"));     // a ghost car belongs to its best lap
   const old = {}; for (const k of new Set([...SAVE_KEYS, ...CAREER_KEYS, ...bestKeys(), ...ghosts, ...Object.keys(next)])) old[k] = lsGet(k);
-  const write = o => { for (const k in o) o[k] == null ? localStorage.removeItem(k) : localStorage.setItem(k, o[k]); };
+  const write = o => { for (const k of Object.keys(o)) o[k] == null ? localStorage.removeItem(k) : localStorage.setItem(k, o[k]); };
   try { write({ ...Object.fromEntries(Object.keys(old).map(k => [k, null])), ...next }); }
   catch { try { write(old); } catch {} throw new Error("There is no room on this device, so nothing was changed."); }
-  Storage.prototype.setItem = Storage.prototype.removeItem = () => {};          // until the reload nothing may write the old progress back
+  try { Storage.prototype.setItem = Storage.prototype.removeItem = () => {}; } catch {}          // until the reload nothing may write the old progress back
   location.reload(); return true;
 }
 // money and cars for the "which save" question. The career part may offer its own careerSummary(careerObject) -> { money, cars }
@@ -103,7 +103,7 @@ async function saveReadFile(file) {
 addPanel("moveSave", "Move my save", `<h2>Move my save</h2>
   <div id="mvPick"><p class="hint">Take your money, cars and best laps to another phone or computer.</p>
     <section><h3>On the old device</h3><button class="btn" id="mvMake" type="button">Make a code</button> <button class="btn" id="mvDl" type="button">Download save backup</button>
-      <div id="mvOut" hidden><div class="code" id="mvCode"></div><button class="btn sm" id="mvCopy" type="button">Copy</button><p class="hint">Write it down. It works for 90 days. Anyone with this code can copy your save, so keep it to yourself.</p></div></section>
+      <div id="mvOut" hidden><div class="code" id="mvCode"></div><button class="btn sm" id="mvCopy" type="button" aria-label="Copy save code">Copy</button><p class="hint">Write it down. It works for 90 days. Anyone with this code can copy your save, so keep it to yourself.</p></div></section>
     <section><h3>On the new device</h3><div class="join"><input type="text" id="mvIn" maxlength="12" placeholder="ABCD-EFGH" aria-label="Your save code" autocomplete="off" spellcheck="false" autocapitalize="characters" enterkeyhint="go"><button class="btn" id="mvUse" type="button">Use a code</button></div>
       <div style="margin-top:8px"><button class="btn" id="mvUp" type="button">Restore from backup</button><input type="file" id="mvFile" accept=".json,application/json" hidden></div></section></div>
   <div id="mvAsk" hidden><p class="hint">Which save do you want on this device?</p><div class="mvCmp"><div><h3>On this device</h3><dl id="mvHere"></dl></div><div class="new"><h3 id="mvThereH">In the code</h3><dl id="mvThere"></dl></div></div><p class="note">The save on this device will be replaced. You can't undo this.</p></div>
@@ -111,7 +111,7 @@ addPanel("moveSave", "Move my save", `<h2>Move my save</h2>
   <div class="acts" id="mvActs1"><button class="btn hot" id="mvDone" type="button">Done</button></div>
   <div class="acts" id="mvActs2" hidden><button class="btn hot" id="mvYes" type="button">Use the save in the code</button><button class="btn" id="mvNo" type="button">Keep what is here</button></div>`);
 let mvFound = null;
-const mvSay = (t, busy) => { $("mvErr").textContent = t || ""; $("mvErr").classList.toggle("busy", !!busy); for (const id of ["mvMake", "mvUse"]) $(id).disabled = !!busy; };
+const mvSay = (t, busy) => { $("mvErr").textContent = t || ""; $("mvErr").classList.toggle("busy", !!busy); for (const id of ["mvMake", "mvUse", "mvUp"]) $(id).disabled = !!busy; };
 function mvStep(ask) { $("mvPick").hidden = $("mvActs1").hidden = ask; $("mvAsk").hidden = $("mvActs2").hidden = !ask; if (!ask) mvFound = null; document.querySelector("#moveSave .sheet").scrollTop = 0; }
 function openMove() { mvStep(false); mvSay(""); $("mvOut").hidden = true; $("mvIn").value = ""; show("setup", false); show("moveSave", true); }
 async function mvCall(fn, args) {
@@ -131,7 +131,7 @@ $("mvMake").onclick = async () => {
   } catch (e) { mvSay(e.message); }
 };
 $("mvCopy").onclick = async () => {
-  let ok = true; try { await navigator.clipboard.writeText($("mvCode").textContent); } catch { ok = false; getSelection().selectAllChildren($("mvCode")); }
+  let ok = true; try { await navigator.clipboard.writeText($("mvCode").textContent); } catch { ok = false; const sel = getSelection(); if (sel) sel.selectAllChildren($("mvCode")); }
   $("mvCopy").textContent = ok ? "Copied" : "Now copy the marked code"; setTimeout(() => $("mvCopy").textContent = "Copy", 2000);
 };
 $("mvUse").onclick = async () => {

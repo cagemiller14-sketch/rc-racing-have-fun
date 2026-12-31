@@ -28,7 +28,7 @@ const Levels = (() => {
     ref = evMyLap(c)*L[k].lead*Math.exp(0.00045*edge(k, rating("bots")))*{ easy: 1, normal: 1.1, pro: 1.12 }[h]*(TRACK.kind === "drift" && h !== "pro" ? h === "easy" ? 1.18 : 1.13 : 1)*(1 - pace("bots", k) + ease("bots", k));
     let i = 0; for (const o of others.values()) if (o.bot) { o.lvl = evTuneBot(BOT_LEVELS[k], ref*(1 + 0.022*i++)); o.pace = 1; }
   }
-  on("finish", d => { if (Career.ev || !solo || !L[botLevel] || !ref) return; learn("bots", botLevel, d.pos === 1, 1 - me.time/(ref*LAPS + 1.6)); });
+  on("finish", d => { if (Career.ev || !solo || !L[botLevel] || !ref) return; const r = ref; ref = 0; learn("bots", botLevel, d.pos === 1, 1 - me.time/(r*LAPS + 1.6)); });
   function drawBots() {
     const r = rating("bots"); $("botCar").textContent = carById(me.car).name + ": rating " + r + (ok("bots", "easy") ? "" : ". For a lower level, pick another car or put lower parts on in the Garage.");
     for (const k of IDS) { const b = $("bot_" + k), yes = ok("bots", k); b.disabled = !yes; b.classList.toggle("shut", !yes); b.querySelector("small").innerHTML = yes ? `<em>${say(k)}</em>${{ easy: "Good for learning.", medium: "You need clean laps.", hard: "They never mess up." }[k]}` : `<em>${icon("lock")}${say(k)}</em>${no(r)}.`; }

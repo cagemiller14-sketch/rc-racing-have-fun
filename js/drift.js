@@ -4,7 +4,7 @@
 
 // ---------- how a drift car slides ----------
 // me.sl: sliding now. me.ang: how far the nose points away from where the car is going (radians, + = nose to the right).
-Object.assign(STILL, { sl: false, ang: 0, angV: 0, tq: 0, donut: false, donutD: 0, burn: 0, burnEnd: false, spinT: 0, spinD: 0, offS: 0, scrape: 0, turnT: 0, auto: 0, autoT: 0 });
+Object.assign(STILL, { sl: false, ang: 0, angV: 0, tq: 0, donut: false, donutD: 0, burn: 0, burnEnd: false, spinT: 0, spinD: 0, offS: 0, scrape: 0, turnT: 0, auto: 0, autoT: 0, flip: 0 });
 const DRIFT = {      // `car` = a real drift car, `any` = another car on drift tires
   car: { angle: 0.98, hold: 0.68, quick: 6.8, side: 1.06, rub: 2.35 },
   any: { angle: 0.76, hold: 0.68, quick: 6.0, side: 1.04, rub: 2.35 },
@@ -53,7 +53,7 @@ const Drift = (() => {
       let dir = Math.abs(s) > 0.3 ? Math.sign(s) : 0;
       if (!dir && easy && want && V > 150) { const L = raceLine(), k = lineAt(L.kc, sOf(c.x, c.y, n.i) + V*0.35); if (Math.abs(k) > 0.0016) dir = Math.sign(k); }      // easy: hold drift alone and the car picks the side
       if (!want || !dir || fwd < -30 || V < 60 && gas <= 0) return null;
-      c.sl = true; c.autoT = 0; c.ang = V > 60 ? -Math.atan2(lat, fwd) : 0; c.angV = (c.yr || 0)*0.3; c.tq = dir*0.55; c.donut = V < 110 && gas > 0; c.donutD = dir; c.offS = 0; endDrift(c, false); c.bT = 0;
+      c.sl = true; c.autoT = 0; c.flip = 0; c.ang = V > 60 ? -Math.atan2(lat, fwd) : 0; c.angV = (c.yr || 0)*0.3; c.tq = dir*0.55; c.donut = V < 110 && gas > 0; c.donutD = dir; c.offS = 0; endDrift(c, false); c.bT = 0;
     }
     if (locked) { c.sl = false; return null; }
     // the smoothed steering wheel
@@ -202,7 +202,7 @@ const Drift = (() => {
     const g = G_; if (!g || dt <= 0) return;
     if (barMesh && state !== "menu") moveBarrels(dt);
     for (const z of zones) { if (z.wait > 0) z.wait -= dt; if (z.lit > 0 && (z.lit -= dt) <= 0) tintZone(z, z.done ? DONE_C : HOT_C); }
-    if (state !== "race" || me.finished) { g.ang = 0; return; }
+    if (state !== "race" || me.finished || me.idx < 0 || me.idx >= N) { g.ang = 0; return; }
     const V = Math.hypot(me.vx, me.vy), nose = V > 50 ? angDiff(me.a, Math.atan2(me.vy, me.vx)) : 0, A = Math.abs(nose)*180/Math.PI, side = Math.sign(nose) || 1;
     const good = A > 13 && A < 105 && V > 80 && !me.air && !me.off && !(me.crash > 0) && !(me.spinT > 0); g.ang = A < 105 ? nose : 0;
     // points only count while you move on around the track, or circle a marked barrel
@@ -285,7 +285,7 @@ const Drift = (() => {
   const short = n => n >= 10000 ? (n/1000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, "") + "k" : Math.round(n).toLocaleString("en-US");
   function draw(dt) {
     const g = G_; if (!g) return; const num = n => Math.round(n).toLocaleString("en-US"), T0 = (el, v) => el.textContent = v;
-    const a = g.live ? Math.round(Math.abs(g.ang)*180/Math.PI) : 0; put("drHud", "live", g.live, (el, v) => el.classList.toggle("live", v)); put("drAng", "a", a, T0); put("drRun", "r", num(g.run/10)*1 === 0 ? "0" : num(Math.round(g.run/10)*10), T0); put("drX", "x", "x" + g.mult, (el, v) => { el.textContent = v; const p = $("drXb"); p.dataset.n = g.mult; p.classList.remove("pop"); if (g.mult > 1) { void p.offsetWidth; p.classList.add("pop"); } });
+    const a = g.live ? Math.round(Math.abs(g.ang)*180/Math.PI) : 0; put("drHud", "live", g.live, (el, v) => el.classList.toggle("live", v)); put("drAng", "a", a, T0); put("drRun", "r", Math.round(g.run/10) === 0 ? "0" : num(Math.round(g.run/10)*10), T0); put("drX", "x", "x" + g.mult, (el, v) => { el.textContent = v; const p = $("drXb"); p.dataset.n = g.mult; p.classList.remove("pop"); if (g.mult > 1) { void p.offsetWidth; p.classList.add("pop"); } });
     const w = Math.max(-1, Math.min(1, g.live ? -g.ang/1.1 : 0)); put("drArc", "w", w.toFixed(2), el => { el.style.transform = `scaleX(${w.toFixed(3)})`; }); put("drKeep", "k", (g.live ? Math.max(0, 1 - g.idle/GRACE - g.off/OFF_MAX) : 0).toFixed(2), (el, v) => el.style.transform = "scaleX(" + v + ")"); put("drHud", "risk", g.live && g.off > 0, (el, v) => el.classList.toggle("risk", v));
     shown = g.total < shown || g.total - shown < 5 ? g.total : shown + (g.total - shown)*Math.min(1, dt*7); put("drTot", "t", num(Math.round(shown/10)*10), T0);
     if (!g.goals.length) return; put("drFill", "f", Math.min(1, shown/g.top).toFixed(3), (el, v) => el.style.transform = "scaleX(" + v + ")");
@@ -341,7 +341,7 @@ function openDrift(note) {
 }
 function closeDrift() { show("drift", false); if (typeof openCareer === "function") openCareer(); else show("menu", true); }
 function startDrift(mode) {
-  const t = TRACKS.find(x => x.id === drPick), k = drRival(t.id), R = DRIFT_RIVALS[k], base = { track: t.id, type: "drift", car: drCar(), wx: "clear", home: true, back: () => openDrift(ev.earned ? "Nice sliding! You earned " + money(ev.earned) + " for " + ev.total.toLocaleString("en-US") + " points." : "") , done: () => openDrift() };
+  const t = TRACKS.find(x => x.id === drPick) || Drift.list()[0], k = drRival(t.id), R = DRIFT_RIVALS[k], base = { track: t.id, type: "drift", car: drCar(), wx: "clear", home: true, back: () => openDrift(ev.earned ? "Nice sliding! You earned " + money(ev.earned) + " for " + ev.total.toLocaleString("en-US") + " points." : "") , done: () => openDrift() };
   const ev = mode === "run" ? { ...base, mode, id: Drift.runId(t.id), name: "Medal run", laps: 2, prize: 160, first: 0 } : mode === "battle" ? { ...base, mode, id: "driftb_" + t.id + "_" + k, name: "Beat " + R[0], laps: 2, prize: 200 + k*100, first: 70, rivals: [{ name: R[0], color: R[1], skill: R[2] }] } : { ...base, mode: "free", id: "driftfree", name: "Free drift", laps: 99, prize: 0 };
   Career.start(ev);
 }
@@ -357,5 +357,5 @@ $("drBack").onclick = closeDrift; $("drRunB").onclick = () => startDrift("run");
 $("deN").onclick = () => Career.next(); $("deA").onclick = () => { show("driftEnd", false); Career.retry(); };
 $("drList").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { drPick = b.dataset.id; renderDrift(); $("drList").querySelector(".on").focus({ preventScroll: true }); } });
 $("drSmk").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { Drift.setSmoke(b.dataset.s); renderDrift(); const f = $("drSmk").querySelector(".on"); if (f) f.focus({ preventScroll: true }); } });
-addEventListener("keydown", e => { if (e.key === "Escape" && $("drift").classList.contains("show")) closeDrift(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && [...document.querySelectorAll(".panel.show")].pop() === $("drift")) { e.preventDefault(); e.stopImmediatePropagation(); closeDrift(); } }, true);
 on("career", d => { if (d.why === "save" && $("drift").classList.contains("show")) renderDrift(); });

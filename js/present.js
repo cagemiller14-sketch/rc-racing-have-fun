@@ -25,7 +25,7 @@ const Present = (() => {
     $("prCar").innerHTML = l.length ? l.map(id => `<option value="${id}">${esc(carById(id).name)} (${SHOP[id].crate ? "crate car" : money(SHOP[id].price)})</option>`).join("") : '<option value="">They have every car</option>'; if (l.includes(had)) $("prCar").value = had;
   }
   async function load() {
-    busy = true; draw(); try { const had = want || $("prWho").value; want = ""; who = (await call("rc_gift_who")).who; $("prWho").innerHTML = who.length ? who.map(w => `<option value="${+w.id}">${esc(w.name)}${w.driver && w.driver.toLowerCase() !== w.name.toLowerCase() ? " (driver " + esc(w.driver) + ")" : ""}</option>`).join("") : '<option value="">No other players yet</option>'; if (who.some(w => String(w.id) === had)) $("prWho").value = had; } catch (e) { say(e.message); }
+    busy = true; draw(); try { const had = want || $("prWho").value; want = ""; const res = await call("rc_gift_who"); who = Array.isArray(res.who) ? res.who : []; $("prWho").innerHTML = who.length ? who.map(w => `<option value="${+w.id}">${esc(w.name)}${w.driver && w.driver.toLowerCase() !== w.name.toLowerCase() ? " (driver " + esc(w.driver) + ")" : ""}</option>`).join("") : '<option value="">No other players yet</option>'; if (who.some(w => String(w.id) === had)) $("prWho").value = had; } catch (e) { say(e.message); }
     busy = false; cars(); sent(); draw();
   }
   function shut() { show("present", false); openGarage.gift(null); const f = then; then = null; if (f) f(); }
@@ -42,7 +42,7 @@ const Present = (() => {
   async function check() {
     if (asking || !Account.token || navigator.onLine === false || !free()) return; asking = true; at = performance.now(); const key = Account.token;
     try {
-      const l = (await call("rc_gift_list", { p_v: 3 })).gifts, last = () => Math.max(0, Math.round(+Career.s.story.og) || 0); if (key !== Account.token || !l.length || !free()) return;
+      const l = (await call("rc_gift_list", { p_v: 3 })).gifts, last = () => Math.max(0, Math.round(+Career.s.story.og) || 0); if (key !== Account.token || !Array.isArray(l) || !l.length || !free()) return;
       if (!Account.same) { Account.sync(); at -= 55000; return; }      // only into a save that is the account's own, and safely sent up
       if (l.some(g => g.id <= last())) await call("rc_gift_done", { p_upto: last() });
       if (key !== Account.token || !free() || !Account.same) return;

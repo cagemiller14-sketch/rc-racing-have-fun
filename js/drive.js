@@ -20,7 +20,7 @@ addEventListener("keydown", e => { if (document.activeElement && /^(INPUT|TEXTAR
   if (e.code === "KeyC" && !panelOpen && !e.repeat) { cycleCam(); return; }
   if (KMAP[e.code]) { held.add(e.code); syncKeys(); if (state !== "menu") e.preventDefault(); } initAudio(); });
 addEventListener("keyup", e => { if (held.delete(e.code)) syncKeys(); });
-const dropKeys = () => { held.clear(); thumbs.clear(); syncKeys(); showThumbs(); };
+const dropKeys = () => { held.clear(); thumbs.clear(); pad.s = pad.up = pad.down = 0; pad.drift = false; syncKeys(); showThumbs(); };
 addEventListener("blur", dropKeys); document.addEventListener("visibilitychange", () => { if (document.hidden) dropKeys(); });
 // phone buttons: every finger is followed on its own, and a thumb may slide between left and right (or gas and brake) without lifting
 const PAD_GROUPS = [[["tL","left"],["tR","right"]], [["tG","up"],["tB","down"]], [["tD","drift"]]];
@@ -123,11 +123,11 @@ function gridSpot(slot) {
   return { x: t.x - Math.sin(t.a)*o, y: t.y + Math.cos(t.a)*o, a: t.a, i };
 }
 // everything about how the car is moving, back to "standing still"
-const STILL = { vx:0, vy:0, vz:0, steer:0, si:0, thr:0, ax:0, ay:0, yr:0, speed:0, lat:0, slipR:0, slipF:0, air:false, airT:0, pitch:0, pitchV:0, rollG:0, crash:0, tumble:0, drifting:false, dr:0, drT:0, charge:0, bT:0, bT0:1, bL:0, boost:0, rel:0, stuckT:0, farT:0, flipT:0, wrongT:0, lane:null, lw:0, lost:false, guide:0, terr:false };
+const STILL = { vx:0, vy:0, vz:0, steer:0, si:0, thr:0, ax:0, ay:0, yr:0, speed:0, lat:0, slipR:0, slipF:0, air:false, airT:0, pitch:0, pitchV:0, rollG:0, crash:0, tumble:0, drifting:false, dr:0, drT:0, charge:0, bT:0, bT0:1, bL:0, boost:0, rel:0, outT:0, noDr:0, dsm:1, landT:0, landP:0, landIn:0, stuckT:0, farT:0, flipT:0, wrongT:0, lane:null, lw:0, lost:false, guide:0, terr:false };
 function placeCar(slot) {
-  const g = gridSpot(slot);
-  Object.assign(me, STILL, { x:g.x, y:g.y, z:0, a:g.a, idx:g.i, goodI:g.i, nextCp:1, laps:0, finished:false, time:0, gh:0, lastGh:0 });
-  me.cw = null; if (Crawl.on) Crawl.settle(me);
+  const g = gridSpot(slot), h = Crawl.on ? 0 : trackH(sOf(g.x, g.y, g.i));
+  Object.assign(me, STILL, { x:g.x, y:g.y, z:h, a:g.a, idx:g.i, goodI:g.i, nextCp:1, laps:0, finished:false, time:0, gh:h, lastGh:h });
+  me.cw = null; me.mx = null; me.me = null; if (Crawl.on) Crawl.settle(me);
   ghostRec = []; ghostRecT = 0;
 }
 
@@ -425,7 +425,7 @@ function physics(c, keys, dt, locked) {
   if (dt <= 0) return;
   if (c.crash > 0) {                       // tumbling after a bad landing
     c.crash -= dt; c.vx *= Math.exp(-2.5*dt); c.vy *= Math.exp(-2.5*dt);
-    c.x += c.vx*dt; c.y += c.vy*dt; c.tumble += dt*9;
+    c.x += c.vx*dt; c.y += c.vy*dt; worldEdge(c); c.tumble += dt*9;
     if (c.crash <= 0) { c.tumble = 0; resetToTrack(c); }
     return;
   }
@@ -471,7 +471,7 @@ function physics(c, keys, dt, locked) {
       c.pitch += (c.landP*(1 - free) + fly*free - c.pitch)*(1 - Math.exp(-(6 + 10*(1 - free))*dt));
     }
   }
-  if (c.z > (onTrack ? 40 : gh + 40) || !isFinite(c.z + c.x + c.y + c.vx + c.vy + c.a)) resetToTrack(c);                          // safety net
+  if (c.z > (onTrack ? 40 : gh + 40) || !isFinite(c.z + c.vz + c.x + c.y + c.vx + c.vy + c.a + c.pitch + c.rollG + (c.yr || 0))) resetToTrack(c);                          // safety net
   c.speed = fwd; c.lat = lat;
   if (!locked) rescue(c, n2, dt, gas || brk);
 }
@@ -537,7 +537,7 @@ function landed(c, impact, angErr) {
 function resetToTrack(c) { if (Watch.on) return;
   const g = c.goodI >= 0 && c.goodI < N ? c.goodI : nearest(c.x, c.y, -1).i, i = (g - 3 + N) % N, t = T[i], h = trackH(Ls[i]);
   Object.assign(c, STILL, { x: t.x, y: t.y, a: t.a, z: h, gh: h, lastGh: h, idx: i });
-  c.mx = null; if (Crawl.on && carById(me.car).crawl) Crawl.reset(c); if (c === me) emit("reset");
+  c.mx = null; if (Crawl.on && carById(c.car || me.car).crawl) Crawl.reset(c); if (c === me) emit("reset");
 }
 function collideOthers(dt = 1/60) {
   const pro = assist === "pro", step = Math.min(1, dt * 60);

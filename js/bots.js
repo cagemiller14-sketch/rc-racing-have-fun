@@ -30,8 +30,9 @@ function makeBots(level) {
 function initBot(o, slot) {
   const g = gridSpot(slot), t = T[g.i];
   o.s = sOf(g.x, g.y, g.i); if (o.s > LEN/2) o.s -= LEN;   // behind the line: lap 1 starts when it crosses
+  const gh0 = Crawl.on ? Crawl.wheelH(g.x, g.y) : trackH(((o.s % LEN) + LEN) % LEN);
   o.lane = -Math.sin(t.a)*(g.x - t.x) + Math.cos(t.a)*(g.y - t.y);
-  o.laneWant = o.lane; o.v = 0; o.dz = 0; o.vz = 0; o.lastGh = 0; o.dp = 0; o.idx = g.i; o.laps = 0; o.fin = false; o.time = 0; o.prog = -1e9;
+  o.laneWant = o.lane; o.v = 0; o.dz = gh0; o.vz = 0; o.gh = gh0; o.lastGh = gh0; o.dp = 0; o.idx = g.i; o.laps = 0; o.fin = false; o.time = 0; o.prog = -1e9;
   o.dx = g.x; o.dy = g.y; o.da = g.a; o.vx = 0; o.vy = 0; o.steer = 0; o.slow = 0; o.mx = null; o.lv = 0; o.own = 0; o.wt = slot*2.1; o.hold = 0.08 + slot*0.07;
 }
 function trackAt(s) {   // position and heading on the centre line at distance s
@@ -45,9 +46,11 @@ function bumpBot(o, nx, ny, push, hit) {       // you ran into a bot: it gets pu
   o.lane = Math.max(-TW*0.45, Math.min(TW*0.45, o.lane + side*push*0.4)); o.lv = Math.max(-220, Math.min(220, (o.lv || 0) + side*hit*0.5));
   o.v = Math.max(0, Math.min(o.v*1.15 + 60, o.v + ahead*hit*0.45));
 }
+const botAll = [];
 function updateBots(dt) {
   if (!botLevel || dt <= 0) return;
   const racing = state === "race", line = raceLine(), myS = me.laps*LEN + (me.nextCp === 1 && me.idx > N*0.75 ? Ls[me.idx] - LEN : Ls[me.idx] || 0);
+  botAll.length = 0; botAll.push(me); for (const q of others.values()) botAll.push(q);
   for (const o of others.values()) {
     if (!o.bot || o.s == null) continue;
     const L = Crawl.on ? { ...o.lvl, top: Crawl.BOT_TOP[botLevel] || 74, grip: 900, accel: 90, brake: 400, wobble: 8, ceil: 9999, band: 0.12 } : o.lvl;
@@ -67,7 +70,7 @@ function updateBots(dt) {
       // its own favourite line, and room for other cars
       if (Math.random() < dt*0.3) o.own = (Math.random() - 0.5)*50;
       let dodge = 0;
-      for (const q of [me, ...others.values()]) {
+      for (const q of botAll) {
         if (q === o || q.dx == null && q !== me) continue;
         const qx = q === me ? me.x : q.dx, qy = q === me ? me.y : q.dy, rx = qx - o.dx, ry = qy - o.dy, d = Math.hypot(rx, ry);
         const ahead = rx*Math.cos(o.da) + ry*Math.sin(o.da), side = -rx*Math.sin(o.da) + ry*Math.cos(o.da);

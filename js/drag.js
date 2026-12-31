@@ -166,7 +166,7 @@ const Drag = (() => {
         }
         const won = !d.botFin || me.time <= d.botTime;
         const left = d.left || 0;
-        Levels.learn("drag", ev.level, won, d.botFin ? 1 - me.time/d.botTime : left/Math.max(1, me.time + left)); const n = Levels.run("drag", ev.level), extra = Math.round(Levels.bonus(n)*Levels.L[ev.level].pay);
+        Levels.learn("drag", ev.level, won, d.botFin ? 1 - me.time/Math.max(0.1, d.botTime) : left/Math.max(1, me.time + left)); const n = Levels.run("drag", ev.level), extra = Math.round(Levels.bonus(n)*Levels.L[ev.level].pay);
         if (won && extra) lines.push([n + " wins in a row", extra]);
         return { won, place: won ? 1 : 2, of: 2, share: won ? 1 : 0.35, lines };
       },
@@ -258,6 +258,7 @@ const Drag = (() => {
     show("menu", false);
     render();
     show("dragScreen", true);
+    setTimeout(() => { if ($("dragScreen").classList.contains("show")) $("dgRace").focus({ preventScroll: true }); }, 40);
   }
 
   function close() {
@@ -301,7 +302,7 @@ const Drag = (() => {
     render();
   });
   $("dgLevel").addEventListener("click", e => { const b = e.target.closest("[data-l]"); if (!b || b.disabled) return; level = b.dataset.l; render(); const q = $("dgLevel").querySelector(".on"); if (q) q.focus({ preventScroll: true }); });
-  addEventListener("keydown", e => { if (e.key === "Escape" && $("dragScreen").classList.contains("show")) close(); });
+  addEventListener("keydown", e => { if (e.key === "Escape" && [...document.querySelectorAll(".panel.show")].pop() === $("dragScreen")) { e.preventDefault(); e.stopImmediatePropagation(); close(); } }, true);
   if (typeof Career !== "undefined") on("career", d => { if (d.why === "save" && $("dragScreen").classList.contains("show")) render(); });
 
   return { open, close, DIST, RIVAL };

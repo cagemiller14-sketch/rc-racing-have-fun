@@ -20,7 +20,7 @@ async function mail(subject, text) {
 async function tell(ref) {
   const [s] = await db("rc_sales?ref=eq." + encodeURIComponent(ref) + "&alerted_at=is.null&select=item,cents,account", "PATCH", { alerted_at: new Date().toISOString() }); if (!s) return;
   let ok = false; try {
-    const who = s.account ? ((await db("rc_accounts?id=eq." + s.account + "&select=name"))[0] || {}).name : "";
+    const who = s.account ? ((await db("rc_accounts?id=eq." + encodeURIComponent(s.account) + "&select=name"))[0] || {}).name : "";
     ok = await mail("RC Rush sale: " + s.item + ", " + usd(s.cents), (who || "A player") + " bought " + s.item + " for " + usd(s.cents) + ".\n\nSee it in your admin: https://rcrush.app/admin#pay\n\nTo stop these emails, open Settings in your admin.");
   } catch (e) { console.error("sale email", e.message); }
   if (!ok) await db("rc_sales?ref=eq." + encodeURIComponent(ref), "PATCH", { alerted_at: null }).catch(() => {});
@@ -45,7 +45,7 @@ async function paidOrders(key, pages = 6) {
 const charge = s => (s.payment_intent && s.payment_intent.latest_charge) || {};
 // saves sales that are missing, and money that was given back
 async function sync(mine) {
-  const have = new Map(); for (let i = 0; i < mine.length; i += 40) for (const r of await db("rc_sales?select=ref,refunded,cents,alerted_at,at&ref=in.(" + mine.slice(i, i + 40).map(s => s.id).join(",") + ")")) have.set(r.ref, r);
+  const have = new Map(); for (let i = 0; i < mine.length; i += 40) for (const r of await db("rc_sales?select=ref,refunded,cents,alerted_at,at&ref=in.(" + mine.slice(i, i + 40).map(s => encodeURIComponent(s.id)).join(",") + ")")) have.set(r.ref, r);
   let added = 0, back = 0;
   for (const s of mine) {
     let h = have.get(s.id); const cents = s.amount_total || 0, given = Math.min(cents, charge(s).amount_refunded || 0), itemId = String((s.metadata && s.metadata.itemId) || ""), item = Object.prototype.hasOwnProperty.call(CATALOG, itemId) ? CATALOG[itemId] : null;

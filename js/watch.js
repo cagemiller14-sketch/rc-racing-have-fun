@@ -23,7 +23,7 @@ const Watch = (() => {
 
   // ---------- going in and out ----------
   async function go(code, pub) {
-    if (!readName()) return; initAudio(); lockMenu(true); $("menuErr").textContent = pub && !code ? "Looking for a race…" : "Connecting…"; matching = true;
+    if (matching || !readName()) return; initAudio(); lockMenu(true); $("menuErr").textContent = pub && !code ? "Looking for a race…" : "Connecting…"; matching = true;
     try {
       solo = false;
       if (pub && !code) { await openLobby(); await findRooms(); const r = [...rooms.values()].sort((a, b) => b.n - a.n)[0]; if (!r) throw new Error("Nobody is racing online right now. Try again later, or type a friend's room code."); code = r.code; }
@@ -41,17 +41,20 @@ const Watch = (() => {
   }
   const clear = () => { for (const p of people.values()) drop(p); people.clear(); };
   async function race() {                                          // stop watching and take a seat
-    const code = roomCode, pub = isPublic; leaveRoom(); setPlayingUI(false); show("menu", true); state = "menu"; if (!pub) return goOnline(code, true);
+    if (matching) return;
+    const code = roomCode, pub = isPublic; leaveRoom(); setPlayingUI(false); show("menu", true); state = "menu"; if (!/^[A-Z]{4}$/.test(code || "")) return; if (!pub) return goOnline(code, true);
     lockMenu(true); matching = true; try { await openLobby(); await joinRoom(code, true); enterPublic(); } catch (e) { leaveRoom(); closeLobby(); isPublic = false; $("menuErr").textContent = e.message || "Couldn't connect. Try again."; } finally { matching = false; lockMenu(false); }
   }
   function fromRoom() { const code = roomCode; leaveAll(); go(code, false); }      // "Just watch" on the room page
-  function started(p) { raceId = p.r || ""; ids = Array.isArray(p.ids) ? p.ids : []; laps = Number.isInteger(p.laps) ? p.laps : 0; firstFin = 0; finSeq = 0; for (const o of others.values()) { o.fin = false; o.finOrder = 0; o.time = 0; o.prog = -1e9; } if (Array.isArray(p.ids)) flash("THE RACE IS STARTING", 1600); draw(true); }
+  function started(p) { raceId = typeof p.r === "string" ? p.r.slice(0, 12) : ""; ids = Array.isArray(p.ids) ? p.ids : []; laps = Number.isInteger(p.laps) && p.laps >= 0 && p.laps <= 10 ? p.laps : 0; firstFin = 0; finSeq = 0; for (const o of others.values()) { o.fin = false; o.finOrder = 0; o.time = 0; o.prog = -1e9; } if (Array.isArray(p.ids)) flash("THE RACE IS STARTING", 1600); draw(true); }
 
   // ---------- messages from other watchers ----------
   function hear(p) {
-    if (typeof p.id !== "string" || p.id === myId || ![p.x, p.y, p.a].every(Number.isFinite)) return; let q = people.get(p.id);
-    if (!q) { if (people.size >= MAX) return; q = { id: p.id, x: p.x, y: p.y, a: p.a, dx: p.x, dy: p.y, da: p.a, walk: 0, amp: 0, cheer: 0 }; people.set(p.id, q); q.name = cleanName(p.n); if ((joinedAt || on) && state !== "menu") flash(q.name.toUpperCase() + " IS WATCHING", 1500); sentAt = 0; updateLobby(); }
-    q.at = performance.now(); q.tk = p.tk; q.x = p.x; q.y = p.y; q.a = p.a; q.cheer = p.c ? 1 : 0; const c = cleanColor(p.k); if (c !== q.color) { q.color = c; drop(q); }
+    if (typeof p.id !== "string" || !p.id || p.id.length > 64 || p.id === myId || ![p.x, p.y, p.a].every(Number.isFinite)) return;
+    const px = Math.max(-5000, Math.min(WORLD.w + 5000, p.x)), py = Math.max(-5000, Math.min(WORLD.h + 5000, p.y));
+    let q = people.get(p.id);
+    if (!q) { if (people.size >= MAX) return; q = { id: p.id, x: px, y: py, a: p.a, dx: px, dy: py, da: p.a, walk: 0, amp: 0, cheer: 0 }; people.set(p.id, q); q.name = cleanName(p.n); if ((joinedAt || on) && state !== "menu") flash(q.name.toUpperCase() + " IS WATCHING", 1500); sentAt = 0; updateLobby(); }
+    q.at = performance.now(); q.tk = p.tk; q.x = px; q.y = py; q.a = p.a; q.cheer = p.c ? 1 : 0; const c = cleanColor(p.k); if (c !== q.color) { q.color = c; drop(q); }
   }
   function bye(id) { const q = people.get(id); if (q) { drop(q); people.delete(id); updateLobby(); } }
 
@@ -73,10 +76,10 @@ const Watch = (() => {
     q.lt = lt; q.lm = new THREE.SpriteMaterial({ map: lt, transparent: true, fog: false, toneMapped: false, depthTest: false }); const spr = new THREE.Sprite(q.lm); spr.scale.set(5.2, 0.975, 1); spr.position.y = 7.4; spr.renderOrder = 10; g.add(spr);
     scene.add(g);
   }
-  function drop(q) { if (!q.g) return; scene.remove(q.g); q.idle.geometry.dispose(); q.yay.geometry.dispose(); q.mat.dispose(); q.lt.dispose(); q.lm.dispose(); q.g = null; }
+  function drop(q) { if (!q.g) return; scene.remove(q.g); q.idle.geometry.dispose(); q.yay.geometry.dispose(); q.mat.dispose(); q.lt.dispose(); q.lm.dispose(); q.g = q.idle = q.yay = q.mat = q.lt = q.lm = q.u = null; }
   function draw3(dt, now) {
     for (const q of people.values()) {
-      if (now - q.at > 9000) { bye(q.id); continue; }
+      if (online() && now - q.at > 9000) { bye(q.id); continue; }
       const here = q.tk === curTrack && state !== "menu"; if (!here) { if (q.g) q.g.visible = false; continue; }
       if (!PPL.bin || !PPL.tex) continue; if (q.g && q.track !== TRACK) drop(q); if (!q.g) body(q);
       const k = 1 - Math.exp(-dt*7), ox = q.dx, oy = q.dy; if (Math.hypot(q.x - q.dx, q.y - q.dy) > 260) { q.dx = q.x; q.dy = q.y; } else { q.dx += (q.x - q.dx)*k; q.dy += (q.y - q.dy)*k; } q.da += angDiff(q.a, q.da)*k;
@@ -90,7 +93,7 @@ const Watch = (() => {
     draw3(dt, now); if (!on || state === "menu") return;
     if (place !== TRACK) stand();
     if (now - touchT > 1200000) { leaveAll(); $("menuErr").textContent = "You stopped watching because you were away."; return; }
-    if (members.length) alone = 0; else if (!alone) alone = now; else if (now - alone > 9000) { leaveAll(); $("menuErr").textContent = "Everybody left the room."; return; }
+    if (members.length || !online()) alone = 0; else if (!alone) alone = now; else if (now - alone > 9000) { leaveAll(); $("menuErr").textContent = "Everybody left the room."; return; }
     const typing = !!document.querySelector(".panel.show"), f = typing ? 0 : (key.up ? 1 : 0) - (key.down ? 1 : 0), t = typing ? 0 : (key.right ? 1 : 0) - (key.left ? 1 : 0);
     if (orbit.yaw || Math.abs(orbit.pitch - 0.29) > 1e-4) { yaw += orbit.yaw*0.55; pitch = Math.max(-1.1, Math.min(0.7, pitch - (orbit.pitch - 0.29)*0.7)); orbit.yaw = 0; orbit.pitch = 0.29; idle = 0; touchT = now; }
     if (f || t) { touchT = now; if (view) { view = 0; cam = null; draw(true); } }
@@ -114,7 +117,7 @@ const Watch = (() => {
     const o = view === 1 ? list[0] && list[0].o : list[view - 2] && list[view - 2].o; if (!o) { view = 0; return 60; }
     const ox = o.dx*S, oz = o.dy*S, oy = Math.max(o.dz || 0, h(o.dx, o.dy)); me.x = o.dx; me.y = o.dy; me.z = me.gh = oy; me.a = o.da;
     if (view === 1) {                                              // TV camera: stands beside the track and pans, then the next one takes over
-      const d0 = cam ? Math.hypot(cam.x - ox, cam.z - oz) : 1e9; if (d0 > 62 || cam.t !== TRACK) { const q = nearest(o.dx, o.dy, -1), s = sOf(o.dx, o.dy, q.i); let c = null; for (const a of [330, 260, 400, 180, 90]) { for (const sd of [1, -1]) { const p = trackAt(s + a*(Crawl.on ? 0.5 : 1)), l = sd*(gap() + 14), px = p.x - Math.sin(p.a)*l, py = p.y + Math.cos(p.a)*l; if (free(px, py)) { c = { x: px*S, z: py*S, y: h(px, py) + 6.5, t: TRACK }; break; } } if (c) break; } cam = c || { x: ox + 8, y: oy + 9, z: oz + 8, t: TRACK }; }
+      const d0 = cam ? Math.hypot(cam.x - ox, cam.z - oz) : 1e9; if (d0 > 62 || cam.t !== TRACK) { const q = nearest(o.dx, o.dy, -1), s = sOf(o.dx, o.dy, q.i); let c = null; for (const a of [330, 260, 400, 180, 90]) { for (const sd of [1, -1]) { const p = trackAt(s + a*(typeof Crawl !== "undefined" && Crawl.on ? 0.5 : 1)), l = sd*(gap() + 14), px = p.x - Math.sin(p.a)*l, py = p.y + Math.cos(p.a)*l; if (free(px, py)) { c = { x: px*S, z: py*S, y: h(px, py) + 6.5, t: TRACK }; break; } } if (c) break; } cam = c || { x: ox + 8, y: oy + 9, z: oz + 8, t: TRACK }; }
       camera.position.set(cam.x, cam.y, cam.z); camLook.set(ox, oy + 1, oz); camera.lookAt(camLook); return Math.max(13, Math.min(58, 2*Math.atan(7.5/Math.max(5, camera.position.distanceTo(camLook)))*57.3))*wide;
     }
     if (!cam || cam.o !== o) cam = { o, a: o.da, y: oy }; cam.a += angDiff(o.da, cam.a)*(1 - Math.exp(-dt*4)); cam.y += (oy - cam.y)*Math.min(1, dt*6); const cx = ox - Math.cos(cam.a)*11.5, cz = oz - Math.sin(cam.a)*11.5; camera.position.set(cx, Math.max(cam.y + 4.6, h(cx/S, cz/S) + 1.3), cz); camLook.set(ox + Math.cos(cam.a)*4, cam.y + 1.4, oz + Math.sin(cam.a)*4); camera.lookAt(camLook); return 60*wide;
@@ -124,7 +127,7 @@ const Watch = (() => {
   // ---------- the bar at the bottom ----------
   function bar() {
     let b = $("watchBar"); if (!b) {
-      document.body.insertAdjacentHTML("beforeend", '<div id="watchBar" role="region" aria-label="Watching" hidden><div class="wbT"><b id="wbRoom"></b><small id="wbInfo"></small></div><ol id="wbList"></ol><div class="wbB"><button class="btn sm" id="wbCam" type="button">Camera</button><button class="btn sm" id="wbCheer" type="button">Cheer</button><button class="btn sm hot" id="wbRace" type="button">Race too</button><button class="btn sm" id="wbOut" type="button">Leave</button></div></div>');
+      document.body.insertAdjacentHTML("beforeend", '<div id="watchBar" role="region" aria-label="Watching" hidden><div class="wbT"><b id="wbRoom"></b><small id="wbInfo" aria-live="polite"></small></div><ol id="wbList"></ol><div class="wbB"><button class="btn sm" id="wbCam" type="button">Camera</button><button class="btn sm" id="wbCheer" type="button">Cheer</button><button class="btn sm hot" id="wbRace" type="button">Race too</button><button class="btn sm" id="wbOut" type="button">Leave</button></div></div>');
       b = $("watchBar"); $("wbCam").onclick = next; $("wbCheer").onclick = cheer; $("wbRace").onclick = race; $("wbOut").onclick = () => leaveAll(); b.addEventListener("click", e => { const t = e.target.closest("button"); if (t && e.detail) t.blur(); });
     }
     b.hidden = false; return b;

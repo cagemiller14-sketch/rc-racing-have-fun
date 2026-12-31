@@ -4,7 +4,7 @@
 const Live = (() => {
   const L = { boost: 1, online: true, shop: true }; let msg = null, looked = -1e9;
   document.body.insertAdjacentHTML("beforeend", '<div id="news" role="status" hidden><p></p><button type="button" aria-label="Close message">OK</button></div>'); const N = $("news");
-  const free = () => state === "menu" && $("menu").classList.contains("show") && !Career.ev && !document.body.classList.contains("must-login") && !PANELS.some(p => $(p).classList.contains("show")), place = () => { N.hidden = !(msg && lsGet("rc_news") !== msg.id && free()); };
+  const free = () => state === "menu" && $("menu").classList.contains("show") && !Career.ev && !document.body.classList.contains("must-login") && !PANELS.some(p => $(p)?.classList.contains("show")), place = () => { N.hidden = !(msg && lsGet("rc_news") !== msg.id && free()); };
   async function look() {
     looked = performance.now();
     try {
@@ -13,7 +13,7 @@ const Live = (() => {
     } catch {} place();
   }
   N.lastChild.onclick = () => { if (msg) lsSet("rc_news", msg.id); place(); };
-  setInterval(() => { place(); if (state === "menu" && !document.hidden && navigator.onLine !== false && performance.now() - looked > 3e5) look(); }, 1000);
+  setInterval(() => { if (document.hidden) return; place(); if (state === "menu" && navigator.onLine !== false && performance.now() - looked > 3e5) look(); }, 1000);
   addEventListener("click", e => { if (L.online || !e.target.closest || !e.target.closest("#bPublic,#bCreate,#bJoin,#frJoin")) return; e.preventDefault(); e.stopImmediatePropagation(); if ($("frInvite")) show("frInvite", false); $("menuErr").textContent = "Playing online is closed for a little while. Try again later."; looked = Math.min(looked, performance.now() - 285e3); }, true);
 
   // ---------- report a problem ----------
@@ -22,9 +22,9 @@ const Live = (() => {
   $("setup").querySelector(".acts").insertAdjacentHTML("beforebegin", '<section><h3>Need help?</h3><button class="btn" type="button" id="bReport">Report a problem</button></section>');
   if ($("bSetup")) $("bSetup").insertAdjacentHTML("beforebegin", '<button type="button" id="bReportMenu" title="Report a bug or player"><span style="font-size:15px;line-height:1">⚑</span><span>Report</span></button>');
   const say = (t, ok) => { $("rpErr").textContent = t; $("rpErr").classList.toggle("busy", !!ok); };
-  const openReport = () => { say(""); show("setup", false); show("report", true); };
+  const openReport = () => { say(""); show("setup", false); show("report", true); $("rpK").focus({ preventScroll: true }); };
   $("bReport").onclick = openReport; if ($("bReportMenu")) $("bReportMenu").onclick = openReport; $("rpX").onclick = () => show("report", false); $("rpF").addEventListener("keydown", e => { if (e.key !== "Escape") e.stopPropagation(); });
-  $("rpF").onsubmit = async e => { e.preventDefault(); const b = $("rpT").value.trim(); if (b.length < 5) return say(TXT.long); $("rpGo").disabled = true; say("Sending…", true); try { const r = await mvCall("rc_report", { p_token: Account.token, p_kind: $("rpK").value, p_body: b }); if (r && r.err) throw new Error(TXT[r.err] || "That didn't work. Try again in a minute."); $("rpT").value = ""; say("Sent. Thank you!", true); } catch (x) { say(x.message); } finally { $("rpGo").disabled = false; } };
+  $("rpF").onsubmit = async e => { e.preventDefault(); if ($("rpGo").disabled) return; const b = $("rpT").value.trim(); if (b.length < 5) return say(TXT.long); $("rpGo").disabled = true; say("Sending…", true); try { const r = await mvCall("rc_report", { p_token: Account.token, p_kind: $("rpK").value, p_body: b }); if (!plainObj(r)) throw new Error("That didn't work. Try again in a minute."); if (r.err) throw new Error(TXT[r.err] || "That didn't work. Try again in a minute."); $("rpT").value = ""; say("Sent. Thank you!", true); } catch (x) { say(x.message); } finally { $("rpGo").disabled = false; } };
 
   // ---------- the game broke: tell the owner, at most 3 times ----------
   let sent = 0; const v = (/v=(\d+)/.exec((document.querySelector('script[src*="js/news.js"]') || {}).src || "") || [])[1] || "", seen = {};

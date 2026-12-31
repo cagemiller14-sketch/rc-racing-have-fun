@@ -3,7 +3,7 @@
 // Saved in Career.s.gift = { last: "2026-01-31", n: day 1 to 7, sum: all the money it gave }. Miss a day and it starts again at day 1; after day 7 too.
 const Gift = (() => {
   const PAY = [200, 250, 300, 400, 500, 750, 1500], KEYS = { 4: "street" }, plus = n => KEYS[n] ? " and a " + CRATES[KEYS[n]].key : "";      // KEYS: that day's case also has a crate key
-  document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="gift" role="dialog" aria-label="Daily reward"><div class="sheet"><h2>Daily reward</h2><p class="gf-say" id="gfSay" aria-live="polite"></p>
+  document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="gift" role="dialog" aria-modal="true" aria-label="Daily reward"><div class="sheet"><h2>Daily reward</h2><p class="gf-say" id="gfSay" aria-live="polite"></p>
     <div class="gf-stage" aria-hidden="true"><canvas id="gfCase" width="440" height="500"></canvas><strong id="gfWin"></strong></div>
     <div class="dy-days gf-days" id="gfDays"></div><p class="hint" id="gfNote"></p>
     <div class="acts"><button type="button" class="btn hot" id="gfGo">Open it</button><button type="button" class="btn quiet" id="gfBack">${icon("back")}Back</button></div></div></div>`);
@@ -50,15 +50,15 @@ const Gift = (() => {
     $("gfGo").textContent = i.done ? "Done" : "Open it"; $("gfBack").hidden = i.done; if (!won) $("gfWin").textContent = "";
     drawBtn();
   }
-  function open() { initAudio(); draw(0); show("gift", true); syncTime().then(() => { if (el.classList.contains("show")) draw(0); }); }
-  function close() { cancelAnimationFrame(count); cancelAnimationFrame(swing); show("gift", false); drawBtn(); }
+  function open() { initAudio(); draw(0); show("gift", true); $("gfGo").focus({ preventScroll: true }); syncTime().then(() => { if (el.classList.contains("show") && !busyClaim && !$("gfWin").textContent) draw(0); }); }
+  function close() { cancelAnimationFrame(count); cancelAnimationFrame(swing); show("gift", false); drawBtn(); if (btn && btn.offsetParent) btn.focus({ preventScroll: true }); }
   async function press() {
     if (busyClaim || performance.now() < holdTill) return;
     if (info().done) { if ($("gfGo").textContent === "Done") close(); else draw(0); return; }
     busyClaim = true;
     try {
       await syncTime();
-      if (info().done) { draw(0); return; }
+      if (!el.classList.contains("show") || info().done) { if (el.classList.contains("show")) draw(0); return; }
       const won = claim(); if (!won) return; holdTill = performance.now() + 900; draw(won);      // the hold keeps a double tap from closing it
       clack(0.8); clack(0.6, 0.09); hiss(300, 900, 0.5, 0.16, 0.7, 0.16, "bandpass", 0.15); [523.3, 659.3, 784, 1046.5].forEach((f, k) => bell(f, 0.28 + k*0.1, 0.5, 0.11));
       const t0 = performance.now(), tick = now => { const k = Math.max(0, Math.min(1, (now - t0 - 350)/700)); $("gfWin").textContent = "+" + money(won*(1 - (1 - k)**3)); if (k < 1) count = requestAnimationFrame(tick); }; cancelAnimationFrame(count); tick(t0);

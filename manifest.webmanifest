@@ -2,6 +2,7 @@
   "name": "RC Rush",
   "short_name": "RC Rush",
   "description": "Drive RC trucks and buggies over jumps, drifts and dirt.",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

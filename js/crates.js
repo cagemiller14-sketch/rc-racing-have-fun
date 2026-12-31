@@ -6,7 +6,7 @@ const Crates = (() => {
   const IDS = Object.keys(CRATES), FR = 12, FW = 354, FH = 378, TAU = Math.PI*2, N = 720, img = {};
   const GOAL = `<div class="cb-goal"><span></span><b></b><i><u></u></i></div>`;
   const card = k => `<section class="cb ${k}" id="cb-${k}"><canvas width="${FW}" height="${FH}" aria-hidden="true"></canvas><div class="cb-t"><h3>${CRATES[k].name}</h3><p class="cb-in"></p><div class="cb-key"><img src="assets/ui/key-${k}.webp" alt="" width="48" height="40"><span><b></b><small></small><i><u></u></i></span></div>${GOAL}<button type="button" class="btn" data-c="${k}">Look inside</button></div></section>`;
-  document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="crates" role="dialog" aria-label="Crates"><div class="sheet"><h2>Crates</h2><p class="hint" id="cbSay">Win career races to get keys, or buy them in the Shop. Every crate has its own key.</p>
+  document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="crates" role="dialog" aria-modal="true" aria-label="Crates"><div class="sheet"><h2>Crates</h2><p class="hint" id="cbSay">Win career races to get keys, or buy them in the Shop. Every crate has its own key.</p>
     <div class="cb-row">${IDS.map(card).join("")}</div>
     <div class="cw" id="cw"><div class="cw-pic"><canvas id="cwWheel" width="${N}" height="${N}" aria-hidden="true"></canvas><canvas id="cwShow" aria-hidden="true"></canvas></div><div class="cw-t"><div class="cw-top"><canvas id="cwCover" aria-hidden="true"></canvas><canvas id="cwBox" width="${FW}" height="${FH}" aria-hidden="true"></canvas><div class="cw-say" id="cwSay" aria-live="polite"></div></div><p class="hint" id="cwScaleNote" style="margin:0;font-size:12px">Wheel slices are not to scale — exact chances shown below.</p><ul class="cw-list" id="cwList" aria-label="Chances"></ul><div class="cb-key"><img id="cwKey" alt="" width="48" height="40"><span><b></b><small></small></span></div>${GOAL}<div class="cw-btns"><button type="button" class="btn hot" id="cwGo"></button><button type="button" class="btn" id="cwAll"></button><button type="button" class="btn" id="cwUse"></button></div></div></div>
     <div class="acts"><button type="button" class="btn quiet" id="cbBack">${icon("back")}Back</button></div></div></div>`);
@@ -14,11 +14,11 @@ const Crates = (() => {
   let cur = null, won = null, haul = null, all = [], cut = [], rot = 0, spinning = false, raf = 0, boxRaf = 0, hold = 0, late = 0, face = null, kick = 0;
   function pic(name, then) { let q = img[name]; if (!q) { q = img[name] = new Image(); q.src = "assets/ui/" + name + ".webp"; } if (q.complete && q.naturalWidth) return q; q.addEventListener("load", then, { once: true }); return null; }
   function crate(cv, k, n) { const q = pic("crate-" + k, () => { if (cv.id !== "cwBox" || cur === k) crate(cv, k, +cv.dataset.n); }), cx = cv.getContext("2d"); cv.dataset.n = n; cx.clearRect(0, 0, FW, FH); if (q) cx.drawImage(q, n % 4*FW, (n >> 2)*FH, FW, FH, 0, 0, FW, FH); }
-  function swing(k) { cancelAnimationFrame(boxRaf); const cv = $("cwBox"); if (calm()) return crate(cv, k, FR - 1); const t0 = performance.now(), go = now => { const n = Math.min(FR - 1, Math.max(0, (now - t0)/62 | 0)); if (n !== +cv.dataset.n) crate(cv, k, n); if (n < FR - 1) boxRaf = requestAnimationFrame(go); }; boxRaf = requestAnimationFrame(go); }
+  function swing(k) { cancelAnimationFrame(boxRaf); const cv = $("cwBox"); if (calm()) return crate(cv, k, FR - 1); const t0 = performance.now(), go = now => { if (!el.classList.contains("show")) return; const n = Math.min(FR - 1, Math.max(0, (now - t0)/62 | 0)); if (n !== +cv.dataset.n) crate(cv, k, n); if (n < FR - 1) boxRaf = requestAnimationFrame(go); }; boxRaf = requestAnimationFrame(go); }
 
   // ---------- words ----------
-  const LOOK = { stripe: ["", "Twin stripes", "Checkers", "Lightning stripes"], body: ["", "Satin finish", "Metallic finish", "Carbon finish"], wing: ["", "Sport wing", "Big wing"] };
-  const thing = g => g.t === "cash" ? money(g.pay) : g.t === "key" ? "Bonus " + CRATES[g.key].key : g.t === "car" ? carById(g.id).name : g.t === "wheel" ? LOOKS.wheels.lv[g.wheel] + " wheels" : g.t === "paint" ? CRATE_PAINT[g.paint].name + " paint" : g.t === "look" ? LOOK[g.look][g.i] : g.t === "tire" ? TIRE_TYPES[g.tire].name + (/King$/.test(TIRE_TYPES[g.tire].name) ? " tires" : "") : g.t === "springs" ? SPRINGS[g.springs].name : g.ups.length > 1 ? g.ups.length + " free upgrades" : "Free upgrade";
+  const LOOK = { stripe: ["", "Twin stripes", "Checkers", "Lightning stripes", "Center stripe", "USA stripes", "Cyber stripes"], body: ["", "Satin finish", "Metallic finish", "Carbon finish", "Chrome finish", "Pearlescent finish"], wing: ["", "Sport wing", "Big wing"] };
+  const thing = g => g.t === "cash" ? money(g.pay) : g.t === "key" ? "Bonus " + CRATES[g.key].key : g.t === "car" ? carById(g.id).name : g.t === "wheel" ? LOOKS.wheels.lv[g.wheel] + " wheels" : g.t === "paint" ? CRATE_PAINT[g.paint].name + " paint" : g.t === "look" ? (LOOK[g.look] && LOOK[g.look][g.i]) || (LOOKS[g.look] && LOOKS[g.look].lv[g.i]) || "New style" : g.t === "tire" ? TIRE_TYPES[g.tire].name + (/King$/.test(TIRE_TYPES[g.tire].name) ? " tires" : "") : g.t === "springs" ? SPRINGS[g.springs].name : g.ups.length > 1 ? g.ups.length + " free upgrades" : "Free upgrade";
   const slice = g => g.t === "cash" ? money(g.pay) : ({ key: "Key", car: "Car", wheel: "Wheels", paint: "Paint", look: "Style", tire: "Tires", springs: "Springs" })[g.t] || (g.ups.length > 1 ? g.ups.length + " upgrades" : "Upgrade");
   const odds = p => +(p/10).toFixed(1) + "%";
   const about = g => g.t === "cash" ? "" : g.t === "key" ? "You can spin again." : g.t === "car" ? "It's yours! It's in your garage." : g.t === "wheel" ? "They fit all your cars." : g.t === "paint" ? "It works on all your cars." : g.ups ? g.ups.map(u => partById(u).name).join(", ") + " on your " + carById(g.car).name : "For your " + carById(g.car).name;
@@ -46,6 +46,7 @@ const Crates = (() => {
     const [p, q] = cut[g.at], a = p + (q - p)*(0.15 + Math.random()*0.7), from = rot % TAU, to = from + TAU*6 + (((-Math.PI/2 - a - from) % TAU) + TAU) % TAU, T = 5200, wait = 650; let last = under(), t0 = 0;
     spinning = true; el.querySelector(".sheet").scrollTop = 0; if (calm()) { rot = to; return done(g); }
     const go = now => {
+      if (!el.classList.contains("show")) { cards(); return; }
       if (!t0) t0 = now + wait; const t = Math.max(0, Math.min(1, (now - t0)/T)); rot = from + (to - from)*(1 - Math.pow(1 - t, 3.4)); const n = under(); kick *= 0.8;
       if (n !== last) { last = n; kick = 0.3; tone(1500, 900, 0.025, 0.07, "triangle"); } drawWheel(); if (t < 1) raf = requestAnimationFrame(go); else { kick = 0; done(g); }
     };
@@ -79,7 +80,7 @@ const Crates = (() => {
   }
   function view(k) { cur = k; won = haul = null; rot = -0.35; kick = 0; all = Career.prizes(k); build(); el.classList.add("spin"); $("cw").className = "cw " + k; stage(k); crate($("cwBox"), k, 0); drawWheel(); drawView(); $("cwGo").disabled ? $("cbBack").focus({ preventScroll: true }) : $("cwGo").focus({ preventScroll: true }); if (document.fonts && document.fonts.load) document.fonts.load('italic 900 40px "Sofia Sans Extra Condensed"').then(() => { if (cur === k && !spinning) { build(); drawWheel(); } }).catch(() => {}); }
   function cards() { const k = cur; cancelAnimationFrame(raf); cancelAnimationFrame(boxRaf); clearTimeout(late); Prize3.stop(); spinning = false; won = cur = haul = null; el.classList.remove("spin"); drawCards(); if (k && el.classList.contains("show")) $("cb-" + k).querySelector("button").focus({ preventScroll: true }); }
-  function open() { initAudio(); cards(); pic("wheel-pin", () => {}); show("crates", true); }
+  function open() { initAudio(); cards(); pic("wheel-pin", () => {}); show("crates", true); const b = el.querySelector("button[data-c]") || $("cbBack"); if (b) b.focus({ preventScroll: true }); }
   function close() { show("crates", false); cards(); if (btn.offsetParent) btn.focus({ preventScroll: true }); }
   const back = () => cur ? cards() : close();
   // all prizes of one go in one list: the same things together, the money added up
@@ -102,7 +103,7 @@ const Crates = (() => {
     const g = won; if (!g || spinning) return;
     if (g.t === "wheel") Career.buyLook(Career.s.car, "wheels", g.wheel);
     if (g.t === "paint") Career.wear(Career.s.car, "paint", g.paint);
-    if (g.t === "car") { Career.s.car = me.car = g.id; me.look = { ...Career.s.cars[g.id].look }; lsSet("rc_car", g.id); Career.save(); recolorMine(); }
+    if (g.t === "car") { Career.s.car = me.car = g.id; me.color = Career.s.cars[g.id].color; me.look = { ...Career.s.cars[g.id].look }; lsSet("rc_car", g.id); lsSet("rc_color", me.color); Career.save(); recolorMine(); }
     uiSound("start"); renderCarPicker(); close();
   }
   Prize3.hand($("cwCover")); Prize3.hand($("cwShow")); btn.onclick = open; $("cbBack").onclick = back; $("cwGo").onclick = use; $("cwAll").onclick = useAll; $("cwUse").onclick = wear; el.addEventListener("click", e => { const b = e.target.closest("button[data-c]"); if (b) view(b.dataset.c); });

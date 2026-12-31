@@ -189,7 +189,8 @@ h -= GULLY*sstep(BR[0] - 6, BR[0] + 72, u)*(1 - sstep(BR[1] - 72, BR[1] + 6, u))
     if (!LOW) mt.onBeforeCompile = s => { s.uniforms.uTime = U.time; s.uniforms.uNz = { value: waterN() }; s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vW2;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvW2 = position.xz;"); s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vW2; uniform float uTime; uniform sampler2D uNz;").replace("#include <normal_fragment_maps>", "vec2 rp = texture2D(uNz, vW2*.11 + vec2(uTime*.045, uTime*.02)).xy + texture2D(uNz, vW2*.23 - vec2(uTime*.03, -uTime*.05)).xy - 1.; normal = normalize(normal + (viewMatrix*vec4(rp.x*.16, 0., rp.y*.16, 0.)).xyz);"); };
     const m = new THREE.Mesh(g, mt); m.renderOrder = 2; m.receiveShadow = true; world.add(m);
   }
-  const waterN = () => { const n = 128, d = new Uint8Array(n*n*4), h = (i, j) => { let s = 0; for (const [a, b, p, k] of [[3, 2, 0, 1], [-5, 4, 1, .7], [7, 6, 2, .45], [2, -9, 4, .4], [11, -3, 5, .3]]) s += k*Math.sin((i*a + j*b)/n*6.28318 + p); return s; }; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = (j*n + i)*4; d[k] = 128 + (h(i + 1, j) - h(i - 1, j))*90; d[k+1] = 128 + (h(i, j + 1) - h(i, j - 1))*90; d[k+2] = d[k+3] = 255; } const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; };
+  let waterNTex = null;
+  const waterN = () => { if (waterNTex) return waterNTex; const n = 128, d = new Uint8Array(n*n*4), h = (i, j) => { let s = 0; for (const [a, b, p, k] of [[3, 2, 0, 1], [-5, 4, 1, .7], [7, 6, 2, .45], [2, -9, 4, .4], [11, -3, 5, .3]]) s += k*Math.sin((i*a + j*b)/n*6.28318 + p); return s; }; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = (j*n + i)*4; d[k] = 128 + (h(i + 1, j) - h(i - 1, j))*90; d[k+1] = 128 + (h(i, j + 1) - h(i, j - 1))*90; d[k+2] = d[k+3] = 255; } const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.userData.shared = true; t.needsUpdate = true; return waterNTex = t; };
 
   // flat places beside the rocks where people can stand and look
   function findSpots() {
@@ -268,7 +269,7 @@ h -= GULLY*sstep(BR[0] - 6, BR[0] + 72, u)*(1 - sstep(BR[1] - 72, BR[1] + 6, u))
   }
   const grip = () => 1.22*(WX === "rain" ? 0.84 : WX === "snow" ? 0.72 : 1);
   function step(c, inp, dt, locked, n) {
-    const sp = carById(me.car), w = c.cw || settle(c), g = G2, easy = assist === "easy", tune = Math.sqrt(PH.maxF/sp.phys.vMax || 1);
+    const sp = carById(c.car || me.car), w = c.cw || settle(c), g = G2, easy = assist === "easy", tune = Math.sqrt(PH.maxF/sp.phys.vMax || 1);
     const gas = locked ? 0 : inp.gas, brk = locked ? 0 : inp.brk, vTop = sp.crawl.top*Math.max(0.9, Math.min(1.25, tune)), mu = grip()*(easy ? 1.12 : 1), dig = !locked && inp.drift;
     c.thr = gas || -brk; c.steer += (( locked ? 0 : inp.s) - c.steer)*Math.min(1, dt*7);
     const fx = Math.cos(c.a), fy = Math.sin(c.a); let v = c.vx*fx + c.vy*fy, vl = -c.vx*fy + c.vy*fx;
@@ -320,11 +321,12 @@ h -= GULLY*sstep(BR[0] - 6, BR[0] + 72, u)*(1 - sstep(BR[1] - 72, BR[1] + 6, u))
     const nx = Math.cos(c.a), ny = Math.sin(c.a); c.vx = v*nx - vl*ny; c.vy = v*ny + vl*nx; c.x += c.vx*dt; c.y += c.vy*dt;
     worldEdge(c); if (treeCols.length) hitSolids(c, true);
     c.z = w.z; c.gh = c.lastGh = height(c.x, c.y); c.pitch = w.p; c.rollG = w.q; c.air = false; c.airT = 0; c.speed = v; c.lat = vl; c.ax = Ff/S; c.ay = 0; c.vz = 0; c.sl = 0; c.drifting = false; c.boost = 0; c.tumble = 0;
-    if (!isFinite(w.z + w.p + w.q + c.x + c.y + c.a + v) || w.z > 80 || w.z < -40) { c.cw = null; resetToTrack(c); return; }
+    if (!isFinite(w.z + w.vz + w.p + w.pv + w.q + w.qv + c.x + c.y + c.a + v + vl) || w.z > 80 || w.z < -40) { c.cw = null; resetToTrack(c); return; }
     if (locked) return;
     // stuck for long? Say what helps. Far off the course: bring it back
     const trying = Math.abs(want) > 20, slow = Math.hypot(c.vx, c.vy) < 7 && trying; c.stuckT = slow ? c.stuckT + dt : Math.max(0, c.stuckT - dt*2); if (c.stuckT > 3.2 && state !== "menu") { c.stuckT = -2; flash(isTouch ? "STUCK? BACK UP, OR TAP RESET" : "STUCK? BACK UP, OR PRESS R", 1500); }
     c.farT = n.dist > TW*2.4 ? c.farT + dt : 0; if (c.farT > 1.5) { resetToTrack(c); if (state !== "menu") flash("BACK ON THE COURSE", 800); }
+    c.wrongT = !locked && v > 15 && Math.cos(angDiff(c.a, T[n.i].a)) < -0.4 && n.dist < TW ? (c.wrongT || 0) + dt : 0;
     if (c.wrongT > 1.2 && state === "race") { c.wrongT = -1.5; flash("WRONG WAY!", 900); }
   }
   function rightUp(c) { const i = nearest(c.x, c.y, -1).i, t = T[i], lat = Math.max(-70, Math.min(70, -(c.x - t.x)*Math.sin(t.a) + (c.y - t.y)*Math.cos(t.a))); Object.assign(c, STILL, { x: t.x - Math.sin(t.a)*lat, y: t.y + Math.cos(t.a)*lat, a: t.a, idx: i }); c.cw = null; flatNear(c); settle(c); c.mx = null; if (c === me) emit("reset"); }
@@ -358,11 +360,11 @@ h -= GULLY*sstep(BR[0] - 6, BR[0] + 72, u)*(1 - sstep(BR[1] - 72, BR[1] + 6, u))
   // any other car would get stuck on the first rock, so you get a Rock Boss for as long as you are here
   let loan = null;
   function lend() {
-    const need = on && state !== "menu" && !isCrawler(me.car);
+    const need = on && state !== "menu" && !Watch.on && !isCrawler(me.car);
     if (need) { loan = { car: me.car, color: me.color, look: me.look }; me.car = "rboss"; me.look = null; changed(); flash("YOU BORROWED A ROCK BOSS", 2200); }
-    else if (loan && (!on || state === "menu")) { const l = loan; loan = null; if (me.car === "rboss" && lsGet("rc_car") !== "rboss") { me.car = l.car; me.color = l.color; me.look = l.look; changed(); } }
+    else if (loan && (!on || state === "menu" || Watch.on)) { const l = loan; loan = null; if (me.car === "rboss" && lsGet("rc_car") !== "rboss") { me.car = l.car; me.color = l.color; me.look = l.look; changed(); } }
   }
-  function changed() { recolorMine(); applyCarPhysics(); if (on) { me.cw = null; settle(me); } if (channel && !solo) hello(false); updateLobby(); }
+  function changed() { recolorMine(); applyCarPhysics(); me.cw = null; if (on) settle(me); if (channel && !solo) hello(false); updateLobby(); }
   // the name of each part of the course, once, when you get there
   let secNow = -1;
   function tick() { lend(); if (on) detail(); if (!on || state === "menu") { secNow = -1; return; } const u = uOf(Ls[me.idx] || 0), k = SEC.findIndex(s => u >= s.u0 - 60 && u < s.u1); if (k !== secNow) { secNow = k; if (k >= 0 && (state === "race" && !me.finished || state === "free")) flash(SEC[k].name.toUpperCase(), 1300); } }

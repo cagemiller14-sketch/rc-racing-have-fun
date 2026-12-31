@@ -8,6 +8,7 @@ module.exports = async function handler(req, res) {
 
   let bodyObj = req.body;
   if (typeof bodyObj === "string") { try { bodyObj = JSON.parse(bodyObj || "{}"); } catch { bodyObj = {}; } }
+  if (!bodyObj || typeof bodyObj !== "object" || Array.isArray(bodyObj)) bodyObj = {};
   const sessionId = String((req.query && req.query.session_id) || (bodyObj && bodyObj.session_id) || "").trim();
   if (!/^cs_(live|test)_[A-Za-z0-9_]+$/.test(sessionId)) {
     return res.status(400).json({ error: "Invalid session ID." });

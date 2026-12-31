@@ -53,7 +53,7 @@ module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
-  const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
+  const ip = String(req.headers["x-real-ip"] || req.headers["x-vercel-forwarded-for"] || req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "unknown").split(",")[0].trim();
   if (rateLimited(ip)) {
     return res.status(429).json({ error: "Too many code tries. Wait a few minutes and try again." });
   }
@@ -62,6 +62,9 @@ module.exports = async function handler(req, res) {
   try {
     body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
   } catch {
+    return res.status(400).json({ error: "Invalid request." });
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
     return res.status(400).json({ error: "Invalid request." });
   }
 

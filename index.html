@@ -29,16 +29,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:ital,wght@1,800;1,900&family=Sofia+Sans+Semi+Condensed:wght@500..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/ui.css?v=256">
-<link rel="stylesheet" href="css/phone.css?v=256">
-<link rel="stylesheet" href="css/account.css?v=256">
-<link rel="stylesheet" href="css/leagues.css?v=256">
-<link rel="stylesheet" href="css/gift.css?v=256">
-<link rel="stylesheet" href="css/crates.css?v=256">
-<link rel="stylesheet" href="css/weather.css?v=256">
-<link rel="stylesheet" href="css/garage.css?v=256">
-<link rel="stylesheet" href="css/story.css?v=256">
-<link rel="stylesheet" href="css/drift.css?v=256">
+<link rel="stylesheet" href="css/ui.css?v=257">
+<link rel="stylesheet" href="css/phone.css?v=257">
+<link rel="stylesheet" href="css/account.css?v=257">
+<link rel="stylesheet" href="css/leagues.css?v=257">
+<link rel="stylesheet" href="css/gift.css?v=257">
+<link rel="stylesheet" href="css/crates.css?v=257">
+<link rel="stylesheet" href="css/weather.css?v=257">
+<link rel="stylesheet" href="css/garage.css?v=257">
+<link rel="stylesheet" href="css/story.css?v=257">
+<link rel="stylesheet" href="css/drift.css?v=257">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 30 2790 690">
@@ -111,13 +111,13 @@
       <div class="lb-sec">
         <div class="lb-sec-h">
           <span class="lb-lbl" id="lbTrackNote">Track</span>
-          <div class="lb-filt" id="lbTrackFilt">
-            <button type="button" class="lb-fp on" data-tf="all">All</button>
-            <button type="button" class="lb-fp" data-tf="dirt">Dirt</button>
-            <button type="button" class="lb-fp" data-tf="street">Street</button>
-            <button type="button" class="lb-fp" data-tf="drift">Drift</button>
-            <button type="button" class="lb-fp" data-tf="drag">Drag</button>
-            <button type="button" class="lb-fp" data-tf="crawl">Crawl</button>
+          <div class="lb-filt" id="lbTrackFilt" role="group" aria-label="Filter tracks">
+            <button type="button" class="lb-fp on" data-tf="all" aria-pressed="true">All</button>
+            <button type="button" class="lb-fp" data-tf="dirt" aria-pressed="false">Dirt</button>
+            <button type="button" class="lb-fp" data-tf="street" aria-pressed="false">Street</button>
+            <button type="button" class="lb-fp" data-tf="drift" aria-pressed="false">Drift</button>
+            <button type="button" class="lb-fp" data-tf="drag" aria-pressed="false">Drag</button>
+            <button type="button" class="lb-fp" data-tf="crawl" aria-pressed="false">Crawl</button>
           </div>
         </div>
         <div class="trow lb-trow" id="lbTrackPick"></div>
@@ -140,11 +140,11 @@
       <div class="lb-sec">
         <div class="lb-sec-h">
           <span class="lb-lbl">Your cars</span>
-          <div class="lb-filt" id="lbCarFilt">
-            <button type="button" class="lb-fp on" data-cf="all">All</button>
-            <button type="button" class="lb-fp" data-cf="dirt">Dirt</button>
-            <button type="button" class="lb-fp" data-cf="super">Super</button>
-            <button type="button" class="lb-fp" data-cf="drift">Drift</button>
+          <div class="lb-filt" id="lbCarFilt" role="group" aria-label="Filter cars">
+            <button type="button" class="lb-fp on" data-cf="all" aria-pressed="true">All</button>
+            <button type="button" class="lb-fp" data-cf="dirt" aria-pressed="false">Dirt</button>
+            <button type="button" class="lb-fp" data-cf="super" aria-pressed="false">Super</button>
+            <button type="button" class="lb-fp" data-cf="drift" aria-pressed="false">Drift</button>
           </div>
         </div>
         <div class="lb-cars" id="lbCarPick"></div>
@@ -272,11 +272,11 @@
       <div class="lb-sec">
         <div class="lb-sec-h">
           <span class="lb-lbl">Pick your car</span>
-          <div class="lb-filt" id="lCarFilt">
-            <button type="button" class="lb-fp on" data-cf="all">All</button>
-            <button type="button" class="lb-fp" data-cf="dirt">Dirt</button>
-            <button type="button" class="lb-fp" data-cf="super">Super</button>
-            <button type="button" class="lb-fp" data-cf="drift">Drift</button>
+          <div class="lb-filt" id="lCarFilt" role="group" aria-label="Filter cars">
+            <button type="button" class="lb-fp on" data-cf="all" aria-pressed="true">All</button>
+            <button type="button" class="lb-fp" data-cf="dirt" aria-pressed="false">Dirt</button>
+            <button type="button" class="lb-fp" data-cf="super" aria-pressed="false">Super</button>
+            <button type="button" class="lb-fp" data-cf="drift" aria-pressed="false">Drift</button>
           </div>
         </div>
         <div class="lb-cars" id="lCarPick"></div>
@@ -319,7 +319,7 @@
 <div class="overlay panel" id="board" role="dialog" aria-modal="true" aria-label="Leaderboard">
   <div class="sheet">
     <h2 id="bTitle">Leaderboard</h2>
-    <div class="seg" id="bTabs"></div>
+    <div class="seg" id="bTabs" role="group" aria-label="Leaderboard categories"></div>
     <p class="hint" id="bHint" aria-live="polite"></p>
     <table class="res" id="bTable"></table>
     <div class="acts"><button class="btn" id="bBoardBack" hidden>All tracks</button><button class="btn hot" id="bBoardClose">Done</button></div>
@@ -366,42 +366,42 @@
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4"></script>
-<script src="js/core.js?v=256"></script>
-<script src="js/world.js?v=256"></script>
-<script src="js/people.js?v=256"></script>
-<script src="js/nature.js?v=256"></script>
-<script src="js/places.js?v=256"></script>
-<script src="js/crawl.js?v=256"></script>
-<script src="js/watch.js?v=256"></script>
-<script src="js/fx.js?v=256"></script>
-<script src="js/cars.js?v=256"></script>
-<script src="js/hud.js?v=256"></script>
-<script src="js/drive.js?v=256"></script>
-<script src="js/audio.js?v=256"></script>
-<script src="js/weather.js?v=256"></script>
-<script src="js/render.js?v=256"></script>
-<script src="js/net.js?v=256"></script>
-<script src="js/bots.js?v=256"></script>
-<script src="js/menu.js?v=256"></script>
-<script src="js/career.js?v=256"></script>
-<script src="js/phone.js?v=256"></script>
-<script src="js/save.js?v=256"></script>
-<script src="js/account.js?v=256"></script>
-<script src="js/friends.js?v=256"></script>
-<script src="js/events.js?v=256"></script>
-<script src="js/leagues.js?v=256"></script>
-<script src="js/gift.js?v=256"></script>
-<script src="js/prize.js?v=256"></script>
-<script src="js/crates.js?v=256"></script>
-<script src="js/shop.js?v=256"></script>
-<script src="js/present.js?v=256"></script>
-<script src="js/news.js?v=256"></script>
-<script src="js/garage.js?v=256"></script>
-<script src="js/stops.js?v=256"></script>
-<script src="js/story.js?v=256"></script>
-<script src="js/drift.js?v=256"></script>
-<script src="js/levels.js?v=256"></script>
-<script src="js/drag.js?v=256"></script>
-<script src="js/main.js?v=256"></script>
+<script src="js/core.js?v=257"></script>
+<script src="js/world.js?v=257"></script>
+<script src="js/people.js?v=257"></script>
+<script src="js/nature.js?v=257"></script>
+<script src="js/places.js?v=257"></script>
+<script src="js/crawl.js?v=257"></script>
+<script src="js/watch.js?v=257"></script>
+<script src="js/fx.js?v=257"></script>
+<script src="js/cars.js?v=257"></script>
+<script src="js/hud.js?v=257"></script>
+<script src="js/drive.js?v=257"></script>
+<script src="js/audio.js?v=257"></script>
+<script src="js/weather.js?v=257"></script>
+<script src="js/render.js?v=257"></script>
+<script src="js/net.js?v=257"></script>
+<script src="js/bots.js?v=257"></script>
+<script src="js/menu.js?v=257"></script>
+<script src="js/career.js?v=257"></script>
+<script src="js/phone.js?v=257"></script>
+<script src="js/save.js?v=257"></script>
+<script src="js/account.js?v=257"></script>
+<script src="js/friends.js?v=257"></script>
+<script src="js/events.js?v=257"></script>
+<script src="js/leagues.js?v=257"></script>
+<script src="js/gift.js?v=257"></script>
+<script src="js/prize.js?v=257"></script>
+<script src="js/crates.js?v=257"></script>
+<script src="js/shop.js?v=257"></script>
+<script src="js/present.js?v=257"></script>
+<script src="js/news.js?v=257"></script>
+<script src="js/garage.js?v=257"></script>
+<script src="js/stops.js?v=257"></script>
+<script src="js/story.js?v=257"></script>
+<script src="js/drift.js?v=257"></script>
+<script src="js/levels.js?v=257"></script>
+<script src="js/drag.js?v=257"></script>
+<script src="js/main.js?v=257"></script>
 </body>
 </html>

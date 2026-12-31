@@ -143,7 +143,7 @@ function renderQuickBar() {
   } else {
     info += `<span>Not owned yet · ${SHOP[id]?.crate ? `Only by luck in the <b>${CRATES[SHOP[id].crate].name}</b>` : `<b>${money(SHOP[id]?.price || 0)}</b> in Garage`}</span>`;
   }
-  const go = opts => () => { if (typeof openGarage === "function") openGarage(id, () => { show("menu", true); recolorMine(); applyCarPhysics(); renderCarPicker(); }, opts); };
+  const go = opts => () => { if (typeof Prize3 !== "undefined") Prize3.hide($("cpShow")); if (typeof openGarage === "function") openGarage(id, () => { show("menu", true); recolorMine(); applyCarPhysics(); renderCarPicker(); }, opts); };
   box.innerHTML = `<div class="mq-info">${info}</div><div class="mq-btns">
     <button type="button" data-q="parts"><b>Parts</b><small>Motor, Battery, Gears &amp; more</small></button>
     <button type="button" data-q="tires"><b>Tires</b><small>Drag Slicks, Drift, Rain &amp; Snow</small></button>
@@ -158,12 +158,13 @@ function renderQuickBar() {
 PANELS.push("carPanel", "trackPanel", "wxPanel");
 // on a phone held upright the list covers the car, so the car you pick is shown in 3D on top of the list
 function carView() { if (typeof Prize3 === "undefined") return; const cv = $("cpShow"); if ($("carPanel").classList.contains("show") && getComputedStyle(cv).display !== "none") { Prize3.show(cv, me.car); const row = $("carPick"), on = row.querySelector(".on"); if (on && row.scrollWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth)/2; } else Prize3.hide(cv); }
-addEventListener("resize", () => setTimeout(carView, 60)); addEventListener("load", () => Prize3.hand($("cpShow")));
+let carViewT = 0;
+addEventListener("resize", () => { clearTimeout(carViewT); carViewT = setTimeout(carView, 60); }); addEventListener("load", () => { if (typeof Prize3 !== "undefined" && $("cpShow")) Prize3.hand($("cpShow")); });
 if ($("bPickCar")) $("bPickCar").onclick = () => { show("carPanel", true); carView(); };
 if ($("bPickTrack")) $("bPickTrack").onclick = () => show("trackPanel", true);
 if ($("bPickWx")) $("bPickWx").onclick = () => { renderLapPickers(); show("wxPanel", true); };
 if ($("bDockCust")) $("bDockCust").onclick = () => { if (typeof openGarage === "function") openGarage(me.car, () => { show("menu", true); recolorMine(); applyCarPhysics(); renderCarPicker(); }, { tab: "parts" }); };
-if ($("bCarClose")) $("bCarClose").onclick = () => { Prize3.hide($("cpShow")); show("carPanel", false); };
+if ($("bCarClose")) $("bCarClose").onclick = () => { if (typeof Prize3 !== "undefined") Prize3.hide($("cpShow")); show("carPanel", false); };
 if ($("bTrackClose")) $("bTrackClose").onclick = () => show("trackPanel", false);
 if ($("bWxClose")) $("bWxClose").onclick = () => show("wxPanel", false);
 $("wxPanel")?.addEventListener("click", e => { if (e.target.closest(".wxPick button")) setTimeout(() => { updateDockWx(); show("wxPanel", false); }, 40); });
@@ -243,10 +244,11 @@ function renderCarTiresInto(sBox, tBox, spBox, cBox) {
   if (sBox && typeof SETUPS !== "undefined") {
     sBox.innerHTML = "";
     for (const [k, v] of Object.entries(SETUPS)) {
-      const b = document.createElement("button"); b.type = "button"; b.className = "lapb" + (hasC && Career.setupIs(me.car, k) ? " on" : "");
+      const on = hasC && Career.setupIs(me.car, k);
+      const b = document.createElement("button"); b.type = "button"; b.className = "lapb" + (on ? " on" : ""); b.setAttribute("aria-pressed", String(on));
       b.textContent = v.name.replace(" racing", "");
       b.disabled = !hasC;
-      b.onclick = () => { if (!hasC) return; if (!Career.setUp(me.car, k)) { const need = Career.setUpNeeds(me.car, k); flash(need ? "Buy " + need + " in Garage first" : "Ready", 1400); } applyCarPhysics(); renderLobbyCarPanel(); };
+      b.onclick = () => { if (!hasC) return; if (!Career.setUp(me.car, k)) { const need = Career.setUpNeeds(me.car, k); flash(need ? "Buy " + need + " in Garage first" : "Ready", 1400); } applyCarPhysics(); recolorMine(); renderLobbyCarPanel(); };
       sBox.appendChild(b);
     }
   }
@@ -255,9 +257,10 @@ function renderCarTiresInto(sBox, tBox, spBox, cBox) {
     const list = mine ? mine.tires : [];
     for (const k of list) {
       const t = TIRE_TYPES[k]; if (!t) continue;
-      const b = document.createElement("button"); b.type = "button"; b.className = "lapb" + (mine.tire === k ? " on" : "");
+      const on = mine.tire === k;
+      const b = document.createElement("button"); b.type = "button"; b.className = "lapb" + (on ? " on" : ""); b.setAttribute("aria-pressed", String(on));
       b.textContent = t.name;
-      b.onclick = () => { Career.buyTire(me.car, k); applyCarPhysics(); renderLobbyCarPanel(); };
+      b.onclick = () => { Career.buyTire(me.car, k); applyCarPhysics(); recolorMine(); renderLobbyCarPanel(); };
       tBox.appendChild(b);
     }
     if (!list.length) tBox.innerHTML = '<span class="hint">Stock tires</span>';
@@ -267,9 +270,10 @@ function renderCarTiresInto(sBox, tBox, spBox, cBox) {
     const list = mine ? mine.springSets : [];
     for (const k of list) {
       const sp = SPRINGS[k]; if (!sp) continue;
-      const b = document.createElement("button"); b.type = "button"; b.className = "lapb" + (mine.springs === k ? " on" : "");
+      const on = mine.springs === k;
+      const b = document.createElement("button"); b.type = "button"; b.className = "lapb" + (on ? " on" : ""); b.setAttribute("aria-pressed", String(on));
       b.textContent = sp.name.replace(" springs", "");
-      b.onclick = () => { Career.fitSprings(me.car, k); applyCarPhysics(); renderLobbyCarPanel(); };
+      b.onclick = () => { Career.fitSprings(me.car, k); applyCarPhysics(); recolorMine(); renderLobbyCarPanel(); };
       spBox.appendChild(b);
     }
     if (!list.length) spBox.innerHTML = '<span class="hint">Stock springs</span>';
@@ -279,7 +283,8 @@ function renderCarTiresInto(sBox, tBox, spBox, cBox) {
     const owned = CARS.filter(c => typeof Career === "undefined" ? true : Career.has(c.id));
     for (const c of owned) {
       const cls = (typeof SHOP !== "undefined" && SHOP[c.id] && SHOP[c.id].cls) || "dirt";
-      const b = document.createElement("button"); b.type = "button"; b.className = "lb-car" + (c.id === me.car ? " on" : "");
+      const on = c.id === me.car;
+      const b = document.createElement("button"); b.type = "button"; b.className = "lb-car" + (on ? " on" : ""); b.setAttribute("aria-pressed", String(on));
       b.hidden = lbCarCat !== "all" && cls !== lbCarCat;
       const own = typeof Career !== "undefined" && Career.has(c.id) ? Career.mine(c.id) : null;
       b.innerHTML = CAR_SVG(c.id, own ? { color: own.color, look: own.look } : null) + "<span>" + esc(c.name) + "</span>";
@@ -310,20 +315,20 @@ if ($("lCarToggle")) $("lCarToggle").onclick = () => {
 if ($("lCarFilt")) $("lCarFilt").addEventListener("click", e => {
   const b = e.target.closest(".lb-fp"); if (!b) return;
   lbCarCat = b.dataset.cf || "all";
-  document.querySelectorAll("#lbCarFilt .lb-fp, #lCarFilt .lb-fp, #pitCarFilt .lb-fp").forEach(x => x.classList.toggle("on", x.dataset.cf === lbCarCat));
+  document.querySelectorAll("#lbCarFilt .lb-fp, #lCarFilt .lb-fp, #pitCarFilt .lb-fp").forEach(x => { const on = x.dataset.cf === lbCarCat; x.classList.toggle("on", on); x.setAttribute("aria-pressed", String(on)); });
   renderLobbyCarPanel();
 });
 document.querySelectorAll(".lb-tab").forEach(b => { b.onclick = () => setLbTab(b.dataset.lbtab); });
 if ($("lbTrackFilt")) $("lbTrackFilt").addEventListener("click", e => {
   const b = e.target.closest(".lb-fp"); if (!b) return;
   lbTrackCat = b.dataset.tf || "all";
-  $("lbTrackFilt").querySelectorAll(".lb-fp").forEach(x => x.classList.toggle("on", x === b));
+  $("lbTrackFilt").querySelectorAll(".lb-fp").forEach(x => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", String(on)); });
   renderTrackPickers();
 });
 if ($("lbCarFilt")) $("lbCarFilt").addEventListener("click", e => {
   const b = e.target.closest(".lb-fp"); if (!b) return;
   lbCarCat = b.dataset.cf || "all";
-  document.querySelectorAll("#lbCarFilt .lb-fp, #lCarFilt .lb-fp, #pitCarFilt .lb-fp").forEach(x => x.classList.toggle("on", x.dataset.cf === lbCarCat));
+  document.querySelectorAll("#lbCarFilt .lb-fp, #lCarFilt .lb-fp, #pitCarFilt .lb-fp").forEach(x => { const on = x.dataset.cf === lbCarCat; x.classList.toggle("on", on); x.setAttribute("aria-pressed", String(on)); });
   renderLobbyCarPanel();
 });
 if ($("lbToggle")) $("lbToggle").onclick = () => toggleLobbyDrop();
@@ -334,10 +339,11 @@ if ($("lbCarBtn")) $("lbCarBtn").onclick = () => {
 };
 if ($("lbInvite")) $("lbInvite").onclick = () => { toggleLobbyDrop(false); if ($("bInvite")) $("bInvite").click(); };
 if ($("lbDropInvite")) $("lbDropInvite").onclick = () => { toggleLobbyDrop(false); if ($("bInvite")) $("bInvite").click(); };
+let lbCopyTimer = 0;
 if ($("lbDropCopy")) $("lbDropCopy").onclick = async () => {
   const link = location.origin + location.pathname + "?room=" + roomCode;
   try { await navigator.clipboard.writeText(link); $("lbDropCopy").textContent = "Copied!"; } catch { prompt("Copy this link:", link); }
-  setTimeout(() => { if ($("lbDropCopy")) $("lbDropCopy").textContent = "Copy link"; }, 1600);
+  clearTimeout(lbCopyTimer); lbCopyTimer = setTimeout(() => { if ($("lbDropCopy")) $("lbDropCopy").textContent = "Copy link"; }, 1600);
 };
 function renderTrackPickers() {
   const canPick = !channel || solo || (isHost() && !isPublic);
@@ -367,7 +373,7 @@ function renderTrackPickers() {
 function updateLobby() {
   const host = isHost(), laps = activeLaps();
   $("lCode").textContent = roomCode; if ($("lbCode")) $("lbCode").textContent = roomCode; renderTrackPickers(); renderLapPickers();
-  $("lPlayers").innerHTML = members.map((m, i) => `<li class="${m.id === myId ? "me" : ""}"><span class="dot" style="background:${esc(m.color)}"></span>${esc(m.name)}<span class="pcar">${esc(carById(m.car || "sct").name)}</span>${i === 0 ? '<span class="tag">Host</span>' : ""}</li>`).join("") + Watch.names().map(n => `<li class="wt"><span class="dot"></span>${esc(n)}<span class="pcar">Watching</span></li>`).join("");
+  $("lPlayers").innerHTML = members.map((m, i) => `<li class="${m.id === myId ? "me" : ""}"><span class="dot" style="background:${safeColor(m.color)}"></span>${esc(m.name)}<span class="pcar">${esc(carById(m.car || "sct").name)}</span>${i === 0 ? '<span class="tag">Host</span>' : ""}</li>`).join("") + Watch.names().map(n => `<li class="wt"><span class="dot"></span>${esc(n)}<span class="pcar">Watching</span></li>`).join("");
   if ($("lCarName")) $("lCarName").textContent = carById(me.car).name;
   $("lbText").textContent = solo ? "Free drive · " + laps + (laps === 1 ? " lap" : " laps") : isPublic ? publicText() : channel && !online() ? "Reconnecting…" : "Room " + roomCode + " · " + members.length + (members.length === 1 ? " player" : " players") + (Watch.count() ? " · " + Watch.count() + " watching" : "") + " · " + laps + (laps === 1 ? " lap" : " laps") + (host ? "" : " · Waiting");
   $("lbTrack").innerHTML = trackSvg(TRACK) + "Race Setup"; $("lbTrack").disabled = false; $("lbTrack").title = "Change track, laps, weather & invite friends";
@@ -404,9 +410,10 @@ function voteEl() {
         '<div class="lb-sec"><span class="lb-lbl">1. Vote Track</span><div class="vote-tracks" id="voteTracks"></div></div>' +
         '<div class="lb-sec"><span class="lb-lbl">2. Vote Weather</span><div class="vote-wx" id="voteWx"></div></div>' +
         '<div class="lb-sec"><span class="lb-lbl">3. Vote Laps</span><div class="vote-wx" id="voteLaps"></div></div>' +
-        '<div class="pit-foot"><span id="voteStatus">Tap track, weather &amp; laps to vote!</span><small>Change Car screen opens right after voting</small></div>' +
+        '<div class="pit-foot"><span id="voteStatus" aria-live="polite">Tap track, weather &amp; laps to vote!</span><small>Change Car screen opens right after voting</small></div>' +
       '</div>');
     el = $("votePop");
+    el.addEventListener("keydown", e => { if (e.key !== "Escape" && e.target.closest("button,input")) e.stopPropagation(); });
     $("voteClose").onclick = () => { voteDismissed = true; closeVoteUI(); };
   }
   return el;
@@ -417,7 +424,9 @@ function openVoteUI() {
   if (state === "race" && me.finished) toFree();
   updateVoteUI(true);
 }
+let voteSig = "";
 function closeVoteUI() {
+  voteSig = "";
   const el = $("votePop"); if (el && !el.hidden) { el.hidden = true; restorePopFocus(); }
 }
 function updateVoteUI(forceOpen = false) {
@@ -428,36 +437,40 @@ function updateVoteUI(forceOpen = false) {
   if (resOpen) show("results", false);
   const el = voteEl();
   const tm = $("voteTimer"); tm.textContent = autoLeft + "s"; tm.classList.toggle("urg", autoLeft <= 4);
-  const tBox = $("voteTracks"); tBox.innerHTML = "";
-  for (const idx of voteTracks) {
-    const tr = TRACKS[idx]; if (!tr) continue;
-    const cnt = voteCountsT[idx] || 0;
-    const b = document.createElement("button"); b.type = "button"; b.className = "vote-card" + (myVoteT === idx ? " on" : "");
-    b.innerHTML = '<div class="vote-svg">' + trackSvg(tr) + '</div><b>' + esc(tr.name) + '</b><em>' + esc(trackKind(tr)) + '</em><span class="vote-cnt">' + cnt + (cnt === 1 ? " vote" : " votes") + '</span>';
-    b.onclick = () => castVote(idx, myVoteW, myVoteL);
-    tBox.appendChild(b);
+  const sig = voteTracks.join() + "|" + myVoteT + "|" + myVoteW + "|" + myVoteL + "|" + JSON.stringify(voteCountsT) + "|" + JSON.stringify(voteCountsW) + "|" + JSON.stringify(voteCountsL);
+  if (sig !== voteSig || el.hidden) {
+    voteSig = sig;
+    const tBox = $("voteTracks"); tBox.innerHTML = "";
+    for (const idx of voteTracks) {
+      const tr = TRACKS[idx]; if (!tr) continue;
+      const cnt = voteCountsT[idx] || 0;
+      const b = document.createElement("button"); b.type = "button"; b.className = "vote-card" + (myVoteT === idx ? " on" : ""); b.setAttribute("aria-pressed", String(myVoteT === idx));
+      b.innerHTML = '<div class="vote-svg">' + trackSvg(tr) + '</div><b>' + esc(tr.name) + '</b><em>' + esc(trackKind(tr)) + '</em><span class="vote-cnt">' + cnt + (cnt === 1 ? " vote" : " votes") + '</span>';
+      b.onclick = () => castVote(idx, myVoteW, myVoteL);
+      tBox.appendChild(b);
+    }
+    const wBox = $("voteWx"); wBox.innerHTML = "";
+    const WX_META = [["clear", "☀️ Clear"], ["rain", "🌧️ Rain"], ["snow", "❄️ Snow"], ["night", "🌙 Night"]];
+    for (const [wk, label] of WX_META) {
+      const cnt = voteCountsW[wk] || 0;
+      const b = document.createElement("button"); b.type = "button"; b.className = "vote-wbtn" + (myVoteW === wk ? " on" : ""); b.setAttribute("aria-pressed", String(myVoteW === wk));
+      b.innerHTML = '<span>' + label + '</span><em>' + cnt + '</em>';
+      b.onclick = () => castVote(myVoteT, wk, myVoteL);
+      wBox.appendChild(b);
+    }
+    const lBox = $("voteLaps"); lBox.innerHTML = "";
+    for (const lp of VOTE_LAPS) {
+      const cnt = voteCountsL[lp] || 0;
+      const b = document.createElement("button"); b.type = "button"; b.className = "vote-wbtn" + (myVoteL === lp ? " on" : ""); b.setAttribute("aria-pressed", String(myVoteL === lp));
+      b.innerHTML = '<span>🏁 ' + lp + (lp === 1 ? ' Lap' : ' Laps') + '</span><em>' + cnt + '</em>';
+      b.onclick = () => castVote(myVoteT, myVoteW, lp);
+      lBox.appendChild(b);
+    }
+    const st = $("voteStatus");
+    if (myVoteT >= 0 && myVoteW && myVoteL) st.textContent = "All voted! Waiting for other racers…";
+    else if (myVoteT >= 0 || myVoteW || myVoteL) st.textContent = "Vote counted! Pick track, weather & laps (most votes wins)";
+    else st.textContent = "Tap track, weather & laps to vote!";
   }
-  const wBox = $("voteWx"); wBox.innerHTML = "";
-  const WX_META = [["clear", "☀️ Clear"], ["rain", "🌧️ Rain"], ["snow", "❄️ Snow"], ["night", "🌙 Night"]];
-  for (const [wk, label] of WX_META) {
-    const cnt = voteCountsW[wk] || 0;
-    const b = document.createElement("button"); b.type = "button"; b.className = "vote-wbtn" + (myVoteW === wk ? " on" : "");
-    b.innerHTML = '<span>' + label + '</span><em>' + cnt + '</em>';
-    b.onclick = () => castVote(myVoteT, wk, myVoteL);
-    wBox.appendChild(b);
-  }
-  const lBox = $("voteLaps"); lBox.innerHTML = "";
-  for (const lp of VOTE_LAPS) {
-    const cnt = voteCountsL[lp] || 0;
-    const b = document.createElement("button"); b.type = "button"; b.className = "vote-wbtn" + (myVoteL === lp ? " on" : "");
-    b.innerHTML = '<span>🏁 ' + lp + ' Laps</span><em>' + cnt + '</em>';
-    b.onclick = () => castVote(myVoteT, myVoteW, lp);
-    lBox.appendChild(b);
-  }
-  const st = $("voteStatus");
-  if (myVoteT >= 0 && myVoteW && myVoteL) st.textContent = "All voted! Waiting for other racers…";
-  else if (myVoteT >= 0 || myVoteW || myVoteL) st.textContent = "Vote counted! Pick track, weather & laps (most votes wins)";
-  else st.textContent = "Tap track, weather & laps to vote!";
   const wasHidden = el.hidden;
   el.hidden = false;
   if (wasHidden) { savePopFocus(); const f = $("voteTracks").querySelector("button") || $("voteClose"); if (f) f.focus({ preventScroll: true }); }
@@ -482,11 +495,11 @@ function pitEl() {
         '</div>' +
         '<div class="pit-body">' +
           '<div class="lb-sec"><div class="lb-sec-h"><span class="lb-lbl">Your cars</span>' +
-            '<div class="lb-filt" id="pitCarFilt">' +
-              '<button type="button" class="lb-fp on" data-cf="all">All</button>' +
-              '<button type="button" class="lb-fp" data-cf="dirt">Dirt</button>' +
-              '<button type="button" class="lb-fp" data-cf="super">Super</button>' +
-              '<button type="button" class="lb-fp" data-cf="drift">Drift</button>' +
+            '<div class="lb-filt" id="pitCarFilt" role="group" aria-label="Filter cars">' +
+              '<button type="button" class="lb-fp on" data-cf="all" aria-pressed="true">All</button>' +
+              '<button type="button" class="lb-fp" data-cf="dirt" aria-pressed="false">Dirt</button>' +
+              '<button type="button" class="lb-fp" data-cf="super" aria-pressed="false">Super</button>' +
+              '<button type="button" class="lb-fp" data-cf="drift" aria-pressed="false">Drift</button>' +
             '</div>' +
           '</div><div class="lb-cars pit-cars" id="pitCarPick"></div></div>' +
           '<div class="pit-tune">' +
@@ -498,6 +511,7 @@ function pitEl() {
         '<div class="pit-foot"><span>Locked in: <b id="pitPicked"></b></span><button id="pitDone" class="btn sm hot" type="button">Done · Back to Race Track</button></div>' +
       '</div>');
     el = $("pitPop");
+    el.addEventListener("keydown", e => { if (e.key !== "Escape" && e.target.closest("button,input")) e.stopPropagation(); });
     if (typeof Prize3 !== "undefined" && $("pitCar3")) Prize3.hand($("pitCar3"));
     const donePit = () => { pitDismissed = true; closePitStop(); if (state === "race" && me.finished) toFree(); };
     $("pitClose").onclick = donePit;
@@ -505,7 +519,7 @@ function pitEl() {
     $("pitCarFilt").addEventListener("click", e => {
       const b = e.target.closest(".lb-fp"); if (!b) return;
       lbCarCat = b.dataset.cf || "all";
-      document.querySelectorAll("#lbCarFilt .lb-fp, #lCarFilt .lb-fp, #pitCarFilt .lb-fp").forEach(x => x.classList.toggle("on", x.dataset.cf === lbCarCat));
+      document.querySelectorAll("#lbCarFilt .lb-fp, #lCarFilt .lb-fp, #pitCarFilt .lb-fp").forEach(x => { const on = x.dataset.cf === lbCarCat; x.classList.toggle("on", on); x.setAttribute("aria-pressed", String(on)); });
       renderLobbyCarPanel();
     });
   }
@@ -535,7 +549,7 @@ function updatePitStop(forceOpen = false) {
   if (pitTrackSeen !== tkIdx) {
     pitTrackSeen = tkIdx;
     lbCarCat = rec;
-    document.querySelectorAll("#lbCarFilt .lb-fp, #lCarFilt .lb-fp, #pitCarFilt .lb-fp").forEach(x => x.classList.toggle("on", x.dataset.cf === lbCarCat));
+    document.querySelectorAll("#lbCarFilt .lb-fp, #lCarFilt .lb-fp, #pitCarFilt .lb-fp").forEach(x => { const on = x.dataset.cf === lbCarCat; x.classList.toggle("on", on); x.setAttribute("aria-pressed", String(on)); });
     $("pitTrackSvg").innerHTML = trackSvg(tr);
     $("pitTrackName").textContent = tr.name;
     $("pitTrackKind").textContent = trackKind(tr);
@@ -593,7 +607,7 @@ function renderCalm() {
 }
 const openSettings = () => { renderSetup(); renderAssist(); renderGfx(); renderCalm(); showVolume(); const mv = $("bMoveSave"); if (mv) mv.disabled = state !== "menu"; show("setup", true); };
 $("bSetup").onclick = $("bGameSet").onclick = openSettings;
-$("bSetupDone").onclick = () => { show("setup", false); if (state !== "menu" && panelFrom && panelFrom.isConnected && panelFrom.offsetParent) panelFrom.focus({ preventScroll: true }); };
+$("bSetupDone").onclick = () => show("setup", false);
 $("bSetupReset").onclick = () => { setup = { ...SETUP_DEF }; lsSet("rc_setup", JSON.stringify(setup)); applyCarPhysics(); renderSetup(); };
 $("bBoard").onclick = () => showBoard();
 $("bBoardBack").onclick = () => showBoard("laps");
@@ -620,7 +634,7 @@ $("menu").classList.toggle("first", !$("name").value); $("menu").classList.toggl
 function firstRun(on) { $("menu").classList.toggle("first", on); $("nameLbl").textContent = on ? "What is your driver name?" : "Driver name"; menuOffAt = -1e9; }
 firstRun(!$("name").value);
 if (inviteCode) { $("bGoT").textContent = "Join room " + inviteCode; setTimeout(tryAutoInvite, 350); }
-$("bGo").onclick = () => { if (inviteCode) { $("joinCode").value = inviteCode; $("bJoin").click(); } else if (readName()) { initAudio(); solo = true; makeBots(Levels.first("bots")); hostStart(); } };
+$("bGo").onclick = () => { if (state !== "menu") return; if (inviteCode) { $("joinCode").value = inviteCode; $("bJoin").click(); } else if (readName()) { initAudio(); solo = true; makeBots(Levels.first("bots")); hostStart(); } };
 $("bMore").onclick = () => { firstRun(false); $("name").focus(); };
 if (!isTouch && !$("name").value) $("name").focus();
 $("name").addEventListener("keydown", e => { if (e.key !== "Enter") return; if ($("bGo").offsetParent) $("bGo").click(); else { $("name").blur(); $("bPublic").focus(); } });
@@ -643,42 +657,49 @@ async function goOnline(code, typed) {
   } catch (e) { leaveRoom(); $("menuErr").textContent = e.message || "Couldn't connect. Try again."; }
   finally { lockMenu(false); }
 }
-$("bPublic").onclick = () => { initAudio(); goPublic(); };
-$("bCreate").onclick = () => { initAudio(); goOnline(newCode()); };
+$("bPublic").onclick = () => { if (state !== "menu") return; initAudio(); goPublic(); };
+$("bCreate").onclick = () => { if (state !== "menu") return; initAudio(); goOnline(newCode()); };
 $("bJoin").onclick = () => {
+  if (state !== "menu") return;
   initAudio(); const c = $("joinCode").value.trim().toUpperCase();
   if (!/^[A-Z]{4}$/.test(c)) { $("menuErr").textContent = "Room codes are 4 letters."; $("joinCode").focus(); return; }
   goOnline(c, true);
 };
 $("joinCode").addEventListener("keydown", e => { if (e.key === "Enter") $("bJoin").click(); });
-$("bSolo").onclick = () => { if (!readName()) return; initAudio(); solo = true; botLevel = null; for (const id of [...others.keys()]) if (others.get(id).bot) others.delete(id); show("menu", false); hostStart(); };
-$("bBots").onclick = () => { if (!readName()) return; renderAssist(); Levels.drawBots(); show("botMenu", true); };
+$("bSolo").onclick = () => { if (state !== "menu" || !readName()) return; initAudio(); solo = true; botLevel = null; for (const id of [...others.keys()]) if (others.get(id).bot) others.delete(id); show("menu", false); hostStart(); };
+$("bBots").onclick = () => { if (state !== "menu" || !readName()) return; renderAssist(); Levels.drawBots(); show("botMenu", true); };
 $("bBotsBack").onclick = () => show("botMenu", false);
-for (const lv of ["easy", "medium", "hard"]) $("bot_" + lv).onclick = () => { if (!Levels.ok("bots", lv)) return Levels.drawBots(); initAudio(); solo = true; makeBots(lv); show("botMenu", false); show("menu", false); hostStart(); };
-$("bLobbyStart").onclick = () => hostStart();
+for (const lv of ["easy", "medium", "hard"]) $("bot_" + lv).onclick = () => { if (state !== "menu") return; if (!Levels.ok("bots", lv)) return Levels.drawBots(); initAudio(); solo = true; makeBots(lv); show("botMenu", false); show("menu", false); hostStart(); };
+$("bLobbyStart").onclick = () => { if (state === "countdown" || state === "race") return; hostStart(); };
 $("bDrive").onclick = () => { show("lobby", false); toFree(); };
+let bCopyTimer = 0;
 $("bCopy").onclick = async () => {
   const link = location.origin + location.pathname + "?room=" + roomCode;
   try { await navigator.clipboard.writeText(link); $("bCopy").innerHTML = icon("check") + "Copied"; } catch { prompt("Copy this link:", link); }
-  setTimeout(() => $("bCopy").innerHTML = icon("copy") + "Copy invite link", 1600);
+  clearTimeout(bCopyTimer); bCopyTimer = setTimeout(() => $("bCopy").innerHTML = icon("copy") + "Copy invite link", 1600);
 };
 $("bCopy").innerHTML = icon("copy") + "Copy invite link";
 function leaveAll() {
   if (typeof Career !== "undefined") Career.stop();
   leaveRoom(); closeLobby(); isPublic = false; solo = false; state = "menu"; botLevel = null;
   history.replaceState(null, "", location.pathname); $("menu").classList.remove("invited"); firstRun(false);
-  setPlayingUI(false); for (const p of PANELS) show(p, false); toggleLobbyDrop(false); show("lobbyBar", false); show("menu", true); placeCar(0); camPos.set(0, 0, 0); renderTrackPickers();
+  setPlayingUI(false); if (typeof closeVoteUI === "function") closeVoteUI(); if (typeof closePitStop === "function") closePitStop(); for (const p of PANELS) show(p, false); toggleLobbyDrop(false); show("lobbyBar", false); show("menu", true); placeCar(0); camPos.set(0, 0, 0); renderTrackPickers();
 }
 $("bLeave").onclick = $("bLobbyLeave").onclick = leaveAll;
 $("bRestart").onclick = () => { if (practicing()) hostStart(); };
 // Esc closes a panel, popup, or lobby dropdown. Space and arrows on a focused button belong to the button, not to the car.
 addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
-  if ($("carPanel")?.classList.contains("show") && typeof Prize3 !== "undefined") Prize3.hide($("cpShow"));
-  for (const p of ["carPanel", "trackPanel", "wxPanel", "botMenu", "setup", "board", "help", "moveSave", "account", "getApp", "report"]) { if (p === "account" && document.body.classList.contains("must-login")) continue; if ($(p)) show(p, false); }
-  if ($("lobbyBar")?.classList.contains("open")) toggleLobbyDrop(false);
-  if ($("votePop") && !$("votePop").hidden) { voteDismissed = true; closeVoteUI(); }
-  if ($("pitPop") && !$("pitPop").hidden) { pitDismissed = true; closePitStop(); }
+  if ($("votePop") && !$("votePop").hidden) { voteDismissed = true; closeVoteUI(); e.stopImmediatePropagation(); return; }
+  if ($("pitPop") && !$("pitPop").hidden) { pitDismissed = true; closePitStop(); e.stopImmediatePropagation(); return; }
+  for (const p of ["report", "moveSave", "account", "getApp", "carPanel", "trackPanel", "wxPanel", "botMenu", "setup", "board", "help"]) {
+    if (p === "account" && document.body.classList.contains("must-login")) continue;
+    if ($(p)?.classList.contains("show")) {
+      if (p === "carPanel" && typeof Prize3 !== "undefined") Prize3.hide($("cpShow"));
+      show(p, false); e.stopImmediatePropagation(); return;
+    }
+  }
+  if ($("lobbyBar")?.classList.contains("open")) { toggleLobbyDrop(false); e.stopImmediatePropagation(); }
 });
 for (const id of ["carPanel", "trackPanel", "wxPanel", "botMenu", "setup", "board", "help"]) {
   $(id)?.addEventListener("click", e => {
@@ -687,7 +708,7 @@ for (const id of ["carPanel", "trackPanel", "wxPanel", "botMenu", "setup", "boar
     show(id, false);
   });
 }
-for (const id of ["menu", ...PANELS]) $(id).addEventListener("keydown", e => { if (e.key !== "Escape" && e.target.closest("button,input")) e.stopPropagation(); });
+for (const id of ["menu", "lbDrop", ...PANELS]) $(id)?.addEventListener("keydown", e => { if (e.key !== "Escape" && e.target.closest("button,input")) e.stopPropagation(); });
 $("topbtns").addEventListener("click", e => { const b = e.target.closest("button"); if (b && e.detail) b.blur(); });
 $("lobbyBar").addEventListener("click", e => { const b = e.target.closest("button"); if (b && e.detail) b.blur(); });
 
@@ -695,7 +716,8 @@ $("lobbyBar").addEventListener("click", e => { const b = e.target.closest("butto
 const menuOff = { x: 0, y: 0 };
 function menuCarOffset() {
   const now = performance.now(); if (now - menuOffAt < 500) return menuOff; menuOffAt = now;
-  if (!$("menu").classList.contains("show") && !PANELS.some(p => $(p).classList.contains("show"))) { menuOff.x = menuOff.y = 0; return menuOff; }
+  if (!W || !H) return menuOff;
+  if (!$("menu").classList.contains("show") && !PANELS.some(p => $(p)?.classList.contains("show"))) { menuOff.x = menuOff.y = 0; return menuOff; }
   const R = q => document.querySelector(q).getBoundingClientRect(), portrait = getComputedStyle(document.querySelector(".col")).display === "contents";
   const panel = PANELS.find(p => $(p)?.classList.contains("show")), inMenu = $("menu").classList.contains("show");
   const shEl = panel ? document.querySelector("#" + panel + " .sheet") : null;

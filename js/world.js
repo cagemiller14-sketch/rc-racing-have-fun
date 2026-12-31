@@ -937,5 +937,6 @@ function updateWorld(dt) {
   for (const [m, v] of wSpin) m.rotation.z += dt*v;
   tickPlace(dt);
   updatePeople();
-  if (lampOff > 0 && (lampOff -= dt) <= 0) { lampState = 0; setLamps(); }
+  if (lampState && typeof state !== "undefined" && state === "menu") { lampState = 0; lampOff = 0; setLamps(); }
+  else if (lampOff > 0 && (lampOff -= dt) <= 0) { lampState = 0; setLamps(); }
 }

@@ -17,6 +17,9 @@ module.exports = async function handler(req, res) {
     } catch {
       return res.status(400).json({ error: "Invalid request." });
     }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return res.status(400).json({ error: "Invalid request." });
+    }
     const itemId = String(body.itemId || "");
     const item = Object.prototype.hasOwnProperty.call(CATALOG, itemId) ? CATALOG[itemId] : null;
     if (!item) return res.status(400).json({ error: "Unknown shop item." });

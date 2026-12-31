@@ -15,14 +15,22 @@ self.addEventListener("activate", e => e.waitUntil((async () => {
 
 function kind(url) {
   let u; try { u = new URL(url); } catch { return ""; }
-  if (LIB_HOSTS.includes(u.hostname)) return "lib";
-  if (!url.startsWith(SCOPE)) return "";
+  if (u.protocol === "https:" && LIB_HOSTS.includes(u.hostname)) return "lib";
+  if (!u.href.startsWith(SCOPE)) return "";
   const p = u.href.slice(SCOPE.length).split(/[?#]/)[0];
+  if (p.startsWith("admin/") || p.startsWith("api/")) return "";
   return p.startsWith("assets/") ? "asset" : p === "sw.js" ? "" : p === "" || p === "index.html" ? "home" : /\.(js|css|webmanifest)$/.test(p) ? "page" : "";
 }
 async function put(name, key, res) {
   if (!res.ok || res.status !== 200) return;
-  try { const c = await caches.open(name); if (name === PAGES) await c.delete(key, { ignoreSearch: true }); await c.put(key, res); } catch {}        // a full disk must never break the game
+  try {
+    const c = await caches.open(name);
+    await c.put(key, res);
+    if (name === PAGES) {
+      const base = key.split(/[?#]/)[0];
+      for (const r of await c.keys()) if (r.url !== key && r.url.split(/[?#]/)[0] === base) await c.delete(r);
+    }
+  } catch {}        // a full disk must never break the game
 }
 async function netFirst(req, key, wait) {
   try {

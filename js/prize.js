@@ -124,10 +124,11 @@ const Prize3 = (() => {
   const hide3 = cv => { if (R && R.cv === cv) stop(); };
   // the prize is built while the wheel gets going, and shown later
   const ready = guard(g => { if (!R) return false; add("b", thing(g, R.k)); R.b.g.visible = false; R.b.tick(0.016, R.yaw, 0); if (g.t === "car" && R.k === "legend" && !calm()) { add("c", cloth(g.id)); R.c.g.visible = false; } if (renderer.compile) { R.b.g.visible = true; renderer.compile(R.sc, R.cam); R.b.g.visible = false; } });
-  const reveal = guard(() => { if (!R || !R.b) return false; R.a.g.visible = false; R.b.g.visible = true; R.big = true; R.cv = $("cwShow"); R.t = 0; R.yaw = 0.7; R.turn = calm() ? 0 : 0.35; if (R.c) R.c.g.visible = true; });
-  function stop() { if (!R) return; const r = R; drop("a"); drop("b"); drop("c"); R = null; if (r.key.shadow.map) r.key.shadow.map.dispose(); r.key.dispose(); for (const o of r.own) o.dispose(); }
+  const reveal = guard(() => { if (!R || !R.b) return false; if (R.a) R.a.g.visible = false; R.b.g.visible = true; R.big = true; R.cv = $("cwShow"); R.t = 0; R.yaw = 0.7; R.turn = calm() ? 0 : 0.35; if (R.c) R.c.g.visible = true; });
+  function stop() { if (!R) return; const r = R; drop("a"); drop("b"); drop("c"); R = null; if (r.key.shadow.map) r.key.shadow.map.dispose(); r.key.dispose(); r.sc.clear(); for (const o of r.own) o.dispose(); }
   const draw = guard(dt => {
-    const c = R.cv, box = c.getBoundingClientRect(); if (box.width < 8 || box.height < 8 || box.bottom < 0 || box.top > innerHeight) return; R.t += dt; R.idle += dt; if (LOW && !R.drag && (skip = !skip)) { R.late = dt; return; } dt += R.late || 0; R.late = 0;
+    const c = R.cv; if (!c) return; const panel = c.closest && c.closest(".panel"); if (panel && !panel.classList.contains("show")) { stop(); return; }
+    const box = c.getBoundingClientRect(); if (box.width < 8 || box.height < 8 || box.bottom < 0 || box.top > innerHeight) return; R.t += dt; R.idle += dt; if (LOW && !R.drag && (skip = !skip)) { R.late = dt; return; } dt += R.late || 0; R.late = 0;
     const o = R.big ? R.b : R.a, T = R.big ? R.c ? Math.max(0, R.t - 0.9) : R.t : 1; if (!R.drag && R.idle > 1.2 && !calm()) R.yaw += R.turn*dt; o.tick(dt, R.yaw, R.t);
     if (R.big && !R.c && !calm()) { const q = Math.min(1, R.t/0.45), k = 1 - Math.pow(1 - q, 3); o.g.scale.setScalar(o.k0 = (o.k0 || o.g.scale.x)); if (q < 1) { o.g.scale.multiplyScalar(0.55 + 0.45*k); } }
     if (R.c) { const q = T/1.5; R.c.tick(dt, R.yaw, R.t); if (q > 0) R.c.pull(Math.min(1, q)); if (q >= 1) drop("c"); }
@@ -140,7 +141,7 @@ const Prize3 = (() => {
   const H0 = () => window.innerHeight && renderer.domElement.height/renderer.getPixelRatio();
   function hand(c) {      // turn it with a finger or the mouse
     let x = 0; c.addEventListener("pointerdown", e => { if (!R) return; R.drag = true; x = e.clientX; try { c.setPointerCapture(e.pointerId); } catch {} }); c.addEventListener("pointermove", e => { if (!R || !R.drag) return; R.yaw -= (e.clientX - x)*0.011; x = e.clientX; R.idle = 0; });
-    for (const t of ["pointerup", "pointercancel"]) c.addEventListener(t, () => { if (R) { R.drag = false; R.idle = 0; } });
+    for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) c.addEventListener(t, () => { if (R) { R.drag = false; R.idle = 0; } });
   }
   // ---------- transparent 3D studio snapshot for Shop cards (matches bundle-*.webp look!) ----------
   const snaps = {}, SRGB = Uint8Array.from({ length: 256 }, (_, i) => Math.min(255, Math.round(Math.pow(i/255, 1/2.2)*255))); let S = null;

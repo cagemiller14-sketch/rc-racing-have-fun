@@ -127,11 +127,11 @@ const Shop = (() => {
     </div>
     <div class="sp-promo-r">
       <a class="btn" href="https://layerupprints.com" target="_blank" rel="noopener">Visit LayerUpPrints.com</a>
-      <div class="sp-code"><input id="spCode" type="text" maxlength="24" placeholder="Enter code" autocomplete="off"><button type="button" class="btn hot" id="spRedeem">Redeem</button></div>
+      <div class="sp-code"><input id="spCode" type="text" maxlength="24" placeholder="Enter code" aria-label="Promo code" autocomplete="off"><button type="button" class="btn hot" id="spRedeem">Redeem</button></div>
     </div>
   </div>`;
 
-  document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="shop" role="dialog" aria-label="Shop"><div class="sheet">
+  document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="shop" role="dialog" aria-modal="true" aria-label="Shop"><div class="sheet">
     <div class="sp-top"><h2>Shop</h2><strong class="sp-cash" id="spCash"></strong></div>
     <p class="hint" id="spSay" aria-live="polite"></p>
     <nav class="sp-nav" aria-label="Shop sections">${[["spS0", "Deals"], ["spS1", "VIP"], ["spS2", "Upgrades"], ["spS3", "Bundles"], ["spS4", "Money"], ["spS5", "Keys"]].map(q => `<button type="button" data-go="${q[0]}">${q[1]}</button>`).join("")}</nav>
@@ -205,23 +205,25 @@ const Shop = (() => {
       b.setAttribute("aria-disabled", left > 0);
     }
     // Mark owned VIP cars / passes / bundles
-    for (const sec of el.querySelectorAll(".bd[data-car]")) {
-      const cid = sec.dataset.car, b = sec.querySelector(".sp-buy");
-      if (!b) continue;
-      const owned = Career.has(cid);
-      b.disabled = owned;
-      b.textContent = owned ? "Owned \u2713" : b.dataset.label;
+    if (!busyPay) {
+      for (const sec of el.querySelectorAll(".bd[data-car]")) {
+        const cid = sec.dataset.car, b = sec.querySelector(".sp-buy");
+        if (!b) continue;
+        const owned = Career.has(cid);
+        b.disabled = owned;
+        b.textContent = owned ? "Owned \u2713" : b.dataset.label;
+      }
+      const st = Career.s.story || {};
+      const stBtn = $("spStarter").querySelector(".sp-buy");
+      stBtn.disabled = !!st.starter_pack; stBtn.textContent = st.starter_pack ? "Owned \u2713" : stBtn.dataset.label;
+      const vpBtn = $("spVipPass").querySelector(".sp-buy");
+      vpBtn.disabled = !!st.vip_pass; vpBtn.textContent = st.vip_pass ? "Active VIP \u2713" : vpBtn.dataset.label;
+      const gpBtn = el.querySelector('[data-pay="gold_paint"]');
+      if (gpBtn) { const hg = !!(st.vip_pass || st.gold_paint); gpBtn.disabled = hg; gpBtn.textContent = hg ? "Owned \u2713" : gpBtn.dataset.label; }
+      const allVipOwned = ALL_VIP.every(v => Career.has(v.car));
+      const mgBtn = $("spMega").querySelector(".sp-buy");
+      mgBtn.disabled = allVipOwned; mgBtn.textContent = allVipOwned ? `All ${ALL_VIP.length} Owned \u2713` : mgBtn.dataset.label;
     }
-    const st = Career.s.story || {};
-    const stBtn = $("spStarter").querySelector(".sp-buy");
-    stBtn.disabled = !!st.starter_pack; stBtn.textContent = st.starter_pack ? "Owned \u2713" : stBtn.dataset.label;
-    const vpBtn = $("spVipPass").querySelector(".sp-buy");
-    vpBtn.disabled = !!st.vip_pass; vpBtn.textContent = st.vip_pass ? "Active VIP \u2713" : vpBtn.dataset.label;
-    const gpBtn = el.querySelector('[data-pay="gold_paint"]');
-    if (gpBtn) { const hg = !!(st.vip_pass || st.gold_paint); gpBtn.disabled = hg; gpBtn.textContent = hg ? "Owned \u2713" : gpBtn.dataset.label; }
-    const allVipOwned = ALL_VIP.every(v => Career.has(v.car));
-    const mgBtn = $("spMega").querySelector(".sp-buy");
-    mgBtn.disabled = allVipOwned; mgBtn.textContent = allVipOwned ? `All ${ALL_VIP.length} Owned \u2713` : mgBtn.dataset.label;
   }
 
   function buyKey(k) {
@@ -272,7 +274,7 @@ const Shop = (() => {
     $("spGate").style.display = "flex";
     $("spGateGo").focus({ preventScroll: true });
   }
-  function closeParentGate() { $("spGate").hidden = true; $("spGate").style.display = "none"; pendingPay = null; }
+  function closeParentGate() { const prev = pendingPay && pendingPay.btnEl; $("spGate").hidden = true; $("spGate").style.display = "none"; pendingPay = null; if (prev && prev.offsetParent) prev.focus({ preventScroll: true }); }
   $("spGateNo").onclick = closeParentGate;
   $("spGateGo").onclick = () => { const p = pendingPay; closeParentGate(); if (p) startStripeCheckout(p.itemId, p.carId, p.btnEl); };
   $("spGate").addEventListener("click", e => { if (e.target === $("spGate")) closeParentGate(); });
@@ -313,8 +315,8 @@ const Shop = (() => {
   // orders that are not handed over yet (rc_paid). They wait for the right account and a finished sync, then each one is checked with Stripe
   const paidIds = () => (lsGet("rc_paid") || "").split(",").filter(x => /^cs_(live|test)_\w+$/.test(x));
   function keepPaid(l) { l = [...new Set(l)].slice(-6); try { l.length ? localStorage.setItem("rc_paid", l.join(",")) : localStorage.removeItem("rc_paid"); } catch {} }
-  let handing = false, askedAt = -1e9, owedAt = -1e9; const owed = new Map();      // owed: paid orders of this account the server still waits for (another device, a closed page, or sent again by the owner)
-  async function askOwed() { owedAt = performance.now(); try { const r = await mvCall("rc_orders", { p_token: Account.token }); owed.clear(); for (const o of plainObj(r) && Array.isArray(r.list) ? r.list : []) if (/^cs_(live|test)_\w+$/.test(o.ref)) owed.set(o.ref, Math.max(0, Math.floor(+o.n) || 0)); if (owed.size) askedAt = -1e9; } catch {} }
+  let handing = false, askedAt = -1e9, owedAt = -1e9, owedTok = ""; const owed = new Map();      // owed: paid orders of this account the server still waits for (another device, a closed page, or sent again by the owner)
+  async function askOwed() { const tok = Account.token; owedAt = performance.now(); if (tok !== owedTok) { owed.clear(); owedTok = tok || ""; } if (!tok) return; try { const r = await mvCall("rc_orders", { p_token: tok }); if (Account.token !== tok) return; owed.clear(); for (const o of plainObj(r) && Array.isArray(r.list) ? r.list : []) if (/^cs_(live|test)_\w+$/.test(o.ref)) owed.set(o.ref, Math.max(0, Math.floor(+o.n) || 0)); if (owed.size) askedAt = -1e9; } catch {} }
   function checkStripeReturn() {
     const q = new URLSearchParams(location.search), back = q.get("paid");
     if (back) keepPaid([...paidIds(), back]);
@@ -325,18 +327,25 @@ const Shop = (() => {
       try { const lastSid = sessionStorage.getItem("rc_last_sid"); sessionStorage.removeItem("rc_last_sid"); if (lastSid) keepPaid(paidIds().filter(x => x !== lastSid)); } catch {}
       flash("Checkout cancelled. You were not charged.", 4000);
     }
-    setInterval(() => { if (state === "menu" && !Career.ev && !handing && !document.hidden && Account.same && Account.token && performance.now() - owedAt > 3e5) askOwed(); }, 1000);
-    setInterval(() => { if ((paidIds().length || owed.size) && !handing && performance.now() - askedAt > 60000 && state === "menu" && !Career.ev && Account.same) handOver(back); }, 1000);
+    setInterval(() => {
+      if (Account.token !== owedTok) { owed.clear(); owedTok = Account.token || ""; owedAt = -1e9; }
+      if (document.hidden || state !== "menu" || Career.ev || handing || !Account.same) return;
+      const now = performance.now();
+      if (Account.token && now - owedAt > 3e5) askOwed();
+      if ((paidIds().length || owed.size) && now - askedAt > 60000) handOver(back);
+    }, 1000);
   }
   async function handOver(back) {
-    handing = true; askedAt = performance.now();
+    handing = true; askedAt = performance.now(); const tok = Account.token;
     for (const sid of new Set([...paidIds(), ...owed.keys()])) {
+      if (Account.token !== tok) break;
       try {
         const r = await fetch("/api/verify-purchase?session_id=" + encodeURIComponent(sid)), d = await r.json().catch(() => ({})), again = owed.get(sid), done = () => { owed.delete(sid); keepPaid(paidIds().filter(x => x !== sid)); };
+        if (Account.token !== tok) break;
         if (r.status === 402) { if (d.expired) done(); continue; }      // not paid (yet)
         if (r.status === 400) { done(); continue; }
         if (!r.ok || !d.ok || !d.grant) { if (sid === back) flash("We could not check your payment yet. It tries again by itself.", 5000); continue; }
-        if (again === undefined && d.account && Account.name && d.account.toLowerCase() !== Account.name.toLowerCase()) { if (sid === back) flash("This was bought by " + d.account + ". Log in as " + d.account + " to get it.", 6000); continue; }
+        if (d.account && Account.name && d.account.toLowerCase() !== Account.name.toLowerCase()) { if (sid === back) flash("This was bought by " + d.account + ". Log in as " + d.account + " to get it.", 6000); continue; }
         const fresh = Career.grantBundle(again ? { ...d.grant, orderId: d.grant.orderId + "_r" + again } : d.grant); done(); Account.sync();
         if (!fresh) continue;
         bell(523.25, 0.05, 0.5, 0.1); bell(659.25, 0.14, 0.5, 0.1); bell(784, 0.24, 0.6, 0.12); bell(1046.5, 0.36, 0.7, 0.16);
@@ -353,7 +362,7 @@ const Shop = (() => {
     if (!raw) { say("Type a LayerUpPrints.com code first."); return; }
     if (!/^[A-Z0-9_-]{3,24}$/.test(raw)) { say("That code isn't valid. Check your LayerUpPrints.com order card."); return; }
     if (Career.s.story && Career.s.story["ord_code_" + raw]) { say("You already redeemed " + raw + "!"); return; }
-    const redeemBtn = $("spRedeem");
+    const redeemBtn = $("spRedeem"), tok = typeof Account !== "undefined" ? Account.token : "";
     busyRedeem = true;
     if (redeemBtn) { redeemBtn.disabled = true; redeemBtn.textContent = "Checking…"; }
     say("Checking code…");
@@ -364,6 +373,7 @@ const Shop = (() => {
         body: JSON.stringify({ code: raw }),
       });
       const data = await r.json().catch(() => ({}));
+      if (typeof Account !== "undefined" && Account.token !== tok) return;
       if (!r.ok || !data.ok || !data.grant) {
         say(data.error || "That code isn't valid. Check your LayerUpPrints.com order card.");
         return;
@@ -389,6 +399,7 @@ const Shop = (() => {
     if (!todo.length) return;
     snapping = true;
     const next = () => {
+      if (!el.classList.contains("show")) { snapping = false; if (typeof Prize3 !== "undefined" && Prize3.freeSnap) Prize3.freeSnap(); return; }
       const im = todo.shift();
       if (!im) { snapping = false; return; }
       const url = Prize3.snap(im.dataset.snap, im.dataset.snap === "safari911" ? { body: 2 } : null);
@@ -403,6 +414,8 @@ const Shop = (() => {
     say(typeof Live !== "undefined" && !Live.shop ? CLOSED : "Instant unlocks powered by Stripe, or earn keys by winning races.");
     draw();
     show("shop", true); drawUps(); fillSnaps();
+    const firstNav = el.querySelector(".sp-nav button") || $("spBack");
+    if (firstNav) firstNav.focus({ preventScroll: true });
     const sheet = el.querySelector(".sheet");
     sheet.scrollTop = 0;
     if (typeof focusCar === "string" && /^[a-z0-9_-]+$/i.test(focusCar)) {
@@ -436,6 +449,7 @@ const Shop = (() => {
   });
   addEventListener("keydown", e => { if (e.key === "Escape" && el.classList.contains("show")) { e.stopImmediatePropagation(); if (!$("spGate").hidden) closeParentGate(); else close(); } });
   on("career", d => { if (d.why === "save" && el.classList.contains("show")) draw(); });
+  window.addEventListener("pageshow", e => { if (e.persisted && busyPay) { busyPay = false; draw(); } });
   window.addEventListener("load", () => setTimeout(checkStripeReturn, 500));
 
   return { open, close };

@@ -145,7 +145,7 @@ const Career = (() => {
     }
     crateWheels(d);
     d.car = own(d.cars, r.car) ? r.car : "sct";
-    for (const k of ["cups", "story", "daily", "gift"]) d[k] = { ...plain(r[k]) }; d.gift.sum = clampI(d.gift.sum, 0, 9999999, 0); if (Number.isFinite(+d.gift.ts) && +d.gift.ts > 0) d.gift.ts = Math.round(+d.gift.ts); else delete d.gift.ts;
+    for (const k of ["cups", "story", "daily", "gift"]) d[k] = { ...plain(r[k]) }; if (d.story.paidCash != null) d.story.paidCash = clampI(d.story.paidCash, 0, 999999999, 0); d.gift.sum = clampI(d.gift.sum, 0, 9999999, 0); if (Number.isFinite(+d.gift.ts) && +d.gift.ts > 0) d.gift.ts = Math.round(+d.gift.ts); else delete d.gift.ts;
     const rawDone = plain(r.done);
     for (const id of Object.keys(rawDone)) {
       const v = plain(rawDone[id]);
@@ -176,7 +176,7 @@ const Career = (() => {
   const exists = id => CARS.some(c => c.id === id), has = id => own(s.cars, id), mine = id => s.cars[id || s.car];
 
   // ---------- money ----------
-  function earn(n) { if (!Number.isFinite(n) || n <= 0) return 0; n = Math.max(0, Math.round(n)); s.money += n; s.earned += n; save(); return n; }
+  function earn(n) { if (!Number.isFinite(n) || n <= 0) return 0; n = Math.max(0, Math.round(n)); s.money = Math.min(999999999, s.money + n); s.earned = Math.min(99999999999, s.earned + n); save(); return n; }
   function pay(n) { if (!(n >= 0) || s.money < n) return false; s.money -= n; if (s.story && s.story.paidCash > 0) s.story.paidCash = Math.max(0, s.story.paidCash - n); save(); emit("ui", { kind: "buy" }); return true; }
   const partPrice = (id, part, lv) => Math.round(partById(part).base*PART_COST[lv]*SHOP[id].k/10)*10;
   // the two best steps come with the story: step 5 at chapter 6, step 6 at chapter 11
@@ -195,7 +195,7 @@ const Career = (() => {
   const special = part => { const n = REWARDS.findIndex(q => q && q.part === part); return n > 0 && hasReward(n) ? { n, name: REWARDS[n].name } : null; };
   function reward(n) { if (!REWARDS[n] || s.got["c" + n]) return null; s.got["c" + n] = 1; save(); return REWARDS[n]; }
   function wear(id, k, n) { const c = s.cars[id]; if (!c || k !== "paint" && k !== "kit" || !Number.isInteger(n) || n && !(k === "paint" ? hasPaint(n) : hasKit(n))) return false; c.look[k] = n; if (typeof me !== "undefined" && !ev && me.car === id) { me.look = { ...c.look }; if (typeof recolorMine === "function") recolorMine(); } save(); return true; }
-  function buyCar(id) { if (!own(SHOP, id) || SHOP[id].crate || SHOP[id].vip || !exists(id) || has(id) || s.money < SHOP[id].price) return false; s.cars[id] = newCar(id); crateWheels(s); s.cars[id].color = COLORS[Object.keys(s.cars).length % FIRST_COLORS]; s.car = id; if (typeof me !== "undefined" && !ev) { me.car = id; me.look = { ...s.cars[id].look }; lsSet("rc_car", id); if (typeof recolorMine === "function") recolorMine(); } return pay(SHOP[id].price); }
+  function buyCar(id) { if (!own(SHOP, id) || SHOP[id].crate || SHOP[id].vip || !exists(id) || has(id) || s.money < SHOP[id].price) return false; s.cars[id] = newCar(id); crateWheels(s); s.cars[id].color = COLORS[Object.keys(s.cars).length % FIRST_COLORS]; s.car = id; if (typeof me !== "undefined" && !ev) { me.car = id; me.color = s.cars[id].color; me.look = { ...s.cars[id].look }; lsSet("rc_car", id); lsSet("rc_color", me.color); if (typeof recolorMine === "function") recolorMine(); } return pay(SHOP[id].price); }
   function giveCar(id) { if (!own(SHOP, id) || !exists(id) || has(id)) return false; s.cars[id] = newCar(id); crateWheels(s); s.cars[id].color = CRATE_COLOR[id] || COLORS[Object.keys(s.cars).length % FIRST_COLORS]; save(); return true; }      // a present from the owner: free, crate cars too, and you keep driving the car you had
   function buyPart(id, part) { const c = s.cars[id]; if (!c || !partById(part)) return false; const lv = c.parts[part] + 1; if (lv > PART_MAX || !stepOpen(lv) || s.money < partPrice(id, part, lv)) return false; c.parts[part] = lv; delete c.fit[part]; c.useParts = true; setQuick(true, id); return pay(partPrice(id, part, lv)); }
   function fitPart(id, part, lv) { const c = s.cars[id]; if (!c || !partById(part) || !Number.isInteger(lv) || lv < 0 || lv > c.parts[part]) return false; if (lv === c.parts[part]) delete c.fit[part]; else c.fit[part] = lv; c.useParts = true; setQuick(true, id); save(); return true; }      // swap to any level you own, free
@@ -296,7 +296,7 @@ const Career = (() => {
     const k = TRACKS.findIndex(t => t.id === e.track); if (k < 0) { console.error("no such track", e.track); return false; }
     const id = e.car && has(e.car) ? e.car : s.car; if (!exists(id)) return false;
     initAudio(); if (channel) { leaveRoom(); isPublic = false; }
-    if (!before) before = { car: me.car, color: me.color, look: me.look, track: curTrack, name: me.name };
+    if (!before) before = { car: me.car, color: me.color, look: me.look ? { ...me.look } : me.look, track: curTrack, name: me.name };
     ev = e; res = null; LAPS = e.laps || 3; solo = true;
     me.name = me.name || lsGet("rc_name") || "You"; me.car = id; me.color = s.cars[id].color; me.look = { ...s.cars[id].look }; recolorMine();
     setTrack(k, !!e.rev); lsSet("rc_track", String(before.track)); if (typeof setWeather === "function") setWeather(e.wx || "clear", e.storm);
@@ -355,9 +355,9 @@ const Career = (() => {
     while (r.length < n) { const q = PARTS.filter(p => l[p.id] < PART_MAX && stepOpen(l[p.id] + 1)).sort((a, b) => l[a.id] - l[b.id])[0]; if (!q) break; l[q.id]++; r.push(q.id); }
     return r;
   }
-  const raceMoney = () => Math.max(0, s.money - ((s.story && s.story.paidCash) || 0));
-  function buyKey(k) { if (!own(KEY_PRICE, k) || raceMoney() < KEY_PRICE[k]) return false; s.crate.b[k]++; s.money -= KEY_PRICE[k]; save(); emit("ui", { kind: "buy" }); return true; }
-  function grantPaidCash(n) { if (!Number.isFinite(n) || n <= 0) return; n = Math.round(n); s.story = plain(s.story); s.story.paidCash = ((s.story.paidCash) || 0) + n; s.money += n; s.earned += n; save(); }
+  const raceMoney = () => Math.max(0, Math.min(s.money, s.money - Math.max(0, (s.story && +s.story.paidCash) || 0)));
+  function buyKey(k) { if (!own(KEY_PRICE, k) || s.money < KEY_PRICE[k] || raceMoney() < KEY_PRICE[k]) return false; s.crate.b[k]++; s.money -= KEY_PRICE[k]; save(); emit("ui", { kind: "buy" }); return true; }
+  function grantPaidCash(n) { if (!Number.isFinite(n) || n <= 0) return; n = Math.round(n); s.story = plain(s.story); s.story.paidCash = Math.min(999999999, Math.max(0, (+s.story.paidCash) || 0) + n); s.money = Math.min(999999999, s.money + n); s.earned = Math.min(99999999999, s.earned + n); save(); }
   function maxOutCar(id) { const c = s.cars[id]; if (!c) return false; for (const p of PARTS) c.parts[p.id] = PART_MAX; c.fit = {}; c.useParts = true; setQuick(true, id); save(); return true; }
   function grantUps(id, n) { const c = s.cars[id]; if (!c) return 0; let got = 0; for (let i = 0; i < n; i++) { const q = PARTS.filter(p => c.parts[p.id] < PART_MAX).sort((a, b) => c.parts[a.id] - c.parts[b.id])[0]; if (!q) break; c.parts[q.id]++; delete c.fit[q.id]; got++; } c.useParts = true; setQuick(true, id); save(); return got; }
   function grantBundle(opts = {}) {

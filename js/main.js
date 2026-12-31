@@ -13,6 +13,7 @@ function setTrack(k, rev) {      // rev: the same track driven the other way rou
   for (const o of others.values()) { o.idx = -1; o.mx = null; }
   me.mx = null; placeCar(0); camPos.set(0, 0, 0);
   renderTrackPickers();
+  if (typeof last !== "undefined") last = performance.now();
 }
 function pickTrack(k) {
   if (channel && !solo && (isPublic || !isHost())) return;
@@ -26,17 +27,17 @@ applyCarPhysics();
 best = recordOf(); ghost = ghostData();
 renderTrackPickers();
 $("bCam").onclick = cycleCam;
-$("tReset").addEventListener("pointerdown", e => { e.preventDefault(); if (state !== "menu" && state !== "countdown" && !Watch.on) resetToTrack(me); });
+$("tReset").addEventListener("pointerdown", e => { e.preventDefault(); if (state !== "menu" && state !== "countdown" && !me.finished && !Watch.on) resetToTrack(me); });
 placeCar(0);
 if (/[?&]debug/.test(location.search) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__rc = { me, key, setTrack, get FEAT() { return FEAT; }, get T() { return T; }, get N() { return N; }, get track() { return TRACK.id; }, others, get LEN() { return LEN; } };
-let last = performance.now();
+let last = performance.now(), gamePaused = false;
 function frame(now) {
   requestAnimationFrame(frame);
   const gap = now - last, dt = Math.max(0, Math.min(0.05, gap/1000)); last = now;
   const panelOpen = !!document.querySelector(".panel.show");
   const popOpen = !!($("votePop") && !$("votePop").hidden || $("pitPop") && !$("pitPop").hidden || $("spGate") && !$("spGate").hidden);
   if (state === "menu" || panelOpen || popOpen) pollPad();
-  const paused = solo && panelOpen && (state === "race" || state === "countdown") && !me.finished;
+  const paused = gamePaused = solo && panelOpen && (state === "race" || state === "countdown") && !me.finished;
   if (paused) {
     const ms = Math.max(0, gap);
     if (state === "countdown") goAt += ms;
@@ -47,8 +48,8 @@ function frame(now) {
     render(dt);
     return;
   }
-  // Tab-hide / lag clock compensation for solo Practice & Bot races (Career.ev is handled by eventTick)
-  if (solo && !(typeof Career !== "undefined" && Career.ev) && gap > 50 && (state === "race" || state === "countdown") && !me.finished) {
+  // Tab-hide / long-hitch clock compensation for solo Practice & Bot races (Career.ev is handled by eventTick)
+  if (solo && !(typeof Career !== "undefined" && Career.ev) && gap > 250 && (state === "race" || state === "countdown") && !me.finished) {
     const d = gap - 50;
     if (state === "countdown") goAt += d; else { raceStart += d; lapStart += d; hudLapStart += d; }
   }

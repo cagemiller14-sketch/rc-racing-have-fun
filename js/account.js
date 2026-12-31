@@ -35,8 +35,8 @@ const Account = (() => {
     if (sum(here) === acc.sum || sum(here) === only || !played(saveCollect())) use(o, r.ver); else ask(o, r.ver);
   }
   async function sync() {
-    if (!acc || busy || found || navigator.onLine === false) return; busy = true;
-    try { const t = mine(); if (sum(t) !== acc.sum && (onMenu() || document.visibilityState === "hidden")) { const r = await put(t); if (r.err === "newer" && onMenu()) meet(r); } } catch (e) { console.warn("account", e.message); }
+    if (!acc || busy || found || navigator.onLine === false || !(onMenu() || document.visibilityState === "hidden")) return; busy = true;
+    try { const t = mine(); if (sum(t) !== acc.sum) { const r = await put(t); if (r.err === "newer" && onMenu()) meet(r); } } catch (e) { console.warn("account", e.message); }
     busy = false; draw();
   }
   let kaSent = "", kaAt = 0;
@@ -64,9 +64,9 @@ const Account = (() => {
     try { const r = await call("rc_acc_get", { p_token: acc.token, p_ver: acc.ver }); if (r.err === "out") { acc = null; keep(); } else { np = !!r.np; if (acc && /^[A-Za-z0-9_]{3,16}$/.test(r.name) && r.name !== acc.name) { acc.name = r.name; keep(); } if (r.data != null && onMenu()) meet(r); } } catch (e) { console.warn("account", e.message); }
     busy = false; sync();
   }
-  function draw() {
+  function draw(force) {
     const b = $("bAccount"); b.lastChild.textContent = acc ? "My account" : "Log in"; b.setAttribute("aria-label", b.lastChild.textContent); b.classList.toggle("on", !!acc);
-    if (acc) {
+    if (acc && (force || $("account").classList.contains("show"))) {
       $("acName").textContent = acc.name; $("acState").textContent = sum(mine()) === acc.sum ? "Everything is saved to your account." : "Saving your last changes…";
     }
   }
@@ -78,9 +78,9 @@ const Account = (() => {
     if (!on && acc && typeof tryAutoInvite === "function") tryAutoInvite();
     if (on) { for (const p of PANELS) if (p !== "account") show(p, false); if (w === "in") { busy = false; found = null; np = false; } open(); }
   }
-  function eye(on2) { $("acPass").type = on2 ? "text" : "password"; $("acShow").textContent = on2 ? "Hide" : "Show"; $("acShow").setAttribute("aria-label", on2 ? "Hide password" : "Show password"); }      // new players see what they type, so they only type it once
+  function eye(on2) { $("acPass").type = on2 ? "text" : "password"; $("acShow").textContent = on2 ? "Hide" : "Show"; $("acShow").setAttribute("aria-label", on2 ? "Hide password" : "Show password"); $("acShow").setAttribute("aria-pressed", on2 ? "true" : "false"); }      // new players see what they type, so they only type it once
   function tab(m) { mode = m; const j = m === "new"; $("acIn").setAttribute("aria-pressed", !j); $("acNew").setAttribute("aria-pressed", j); $("acGo").textContent = j ? "Make my account" : "Log in"; $("acPass").autocomplete = j ? "new-password" : "current-password"; $("acTip").textContent = j ? "Don't use your real name, or a password you use somewhere else. Write your password down: nobody can get it back for you." : "Your money, cars and best laps come with you."; $("acForgot").hidden = j; $("acDice").hidden = !j; $("acPassL").textContent = j ? "Password (8 to 64 characters)" : "Password"; eye(j); if (!j && !$("acUser").value) $("acUser").value = lsGet("rc_last") || ""; say(""); }
-  function open() { if (busy) return; draw(); if (found) { step("acAsk"); say(""); show("setup", false); show("account", true); return; } if (acc && np) { step("acNp"); $("npWho").textContent = "Hi " + acc.name + "! You keep everything:"; $("npHave").innerHTML = saveSummary(saveCollect()).rows.map(([a, b]) => "<div><dt>" + a + "</dt><dd>" + esc(b) + "</dd></div>").join(""); $("npPass").value = ""; } else if (acc) step("acMe"); else { step("acForm"); tab(mode); $("acPass").value = ""; if (!document.body.classList.contains("touch")) setTimeout(() => { if (!$("acForm").hidden && $("account").classList.contains("show")) $($("acUser").value ? "acPass" : "acUser").focus(); }, 60); } say(""); $("acDel").textContent = "Delete my account"; $("acDel").dataset.sure = ""; show("setup", false); show("account", true); }
+  function open() { if (busy) return; draw(true); if (found) { step("acAsk"); say(""); show("setup", false); show("account", true); return; } if (acc && np) { step("acNp"); $("npWho").textContent = "Hi " + acc.name + "! You keep everything:"; $("npHave").innerHTML = saveSummary(saveCollect()).rows.map(([a, b]) => "<div><dt>" + a + "</dt><dd>" + esc(b) + "</dd></div>").join(""); $("npPass").value = ""; } else if (acc) step("acMe"); else { step("acForm"); tab(mode); $("acPass").value = ""; if (!document.body.classList.contains("touch")) setTimeout(() => { if (!$("acForm").hidden && $("account").classList.contains("show")) $($("acUser").value ? "acPass" : "acUser").focus(); }, 60); } say(""); $("acDel").textContent = "Delete my account"; $("acDel").dataset.sure = ""; show("setup", false); show("account", true); }
   async function go() {
     if (busy) return;
     const n = $("acUser").value = tidy($("acUser").value), p = $("acPass").value; let j = mode === "new"; if (!/^[A-Za-z0-9_]{3,16}$/.test(n)) return say(TXT.name); if (j && typeof nameBad === "function" && nameBad(n)) return say(TXT.badname); if (j && (p.length < 8 || p.length > 64 || p.toLowerCase() === n.toLowerCase())) return say(TXT.pass); if (!p) return say("Type your password."); eye(false);      // hidden again, so the browser offers to remember it
@@ -119,7 +119,7 @@ const Account = (() => {
   document.querySelector(".driver").insertAdjacentHTML("beforeend", '<button type="button" id="bAccount"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c0-5 3.5-7.5 8.5-7.5s8.5 2.5 8.5 7.5z"/></svg><span></span></button>');
   $("bAccount").onclick = e => { e.preventDefault(); e.stopPropagation(); $("name").blur(); open(); }; $("acIn").onclick = () => tab("in"); $("acNew").onclick = () => tab("new"); $("acForm").onsubmit = e => { e.preventDefault(); go(); }; $("acOut").onclick = out; $("acDel").onclick = del;
   $("acShow").onclick = () => eye($("acPass").type === "password"); $("acDice").onclick = () => { $("acUser").value = madeUp(); say(""); if (!document.body.classList.contains("touch")) $("acPass").focus(); };
-  $("acSync").onclick = async () => { if (!acc || busy) return; say("Syncing…", true); await look(); say(sum(mine()) === acc.sum ? "Synced!" : ""); };
+  $("acSync").onclick = async () => { if (!acc || busy) return; say("Syncing…", true); await look(); say(!acc ? TXT.out : found ? "" : sum(mine()) === acc.sum ? "Synced!" : "Could not sync right now. Check your internet."); };
   $("acDl").onclick = () => { if (typeof saveDownload === "function" && saveDownload()) say("Save backup downloaded."); else say("Could not download backup."); };
   $("acUp").onclick = () => { if (busy) return; $("acFile").value = ""; $("acFile").click(); };
   $("acFile").onchange = async e => {
@@ -131,11 +131,11 @@ const Account = (() => {
     try { const r = await call("rc_acc_newpass", { p_token: acc.token, p_pass: p }); if (r.err === "out") { acc = null; keep(); gate(); } need(r); np = false; $("npPass").value = ""; say(""); gate(); } catch (x) { say(x.message); } finally { busy = false; }
   };
   $("acClose").onclick = () => show("account", false);
-  $("acUseAcc").onclick = () => { if (found) try { use(found.o, found.ver); } catch (e) { say(e.message); } };
-  $("acUseHere").onclick = async () => { if (!found) return; say("Saving…", true); busy = true; try { const r = await put(mine(), found.ver); if (r.err === "newer") { busy = false; return ask(read(r.data), r.ver); } found = null; step("acMe"); say(""); } catch (e) { say(e.message); } busy = false; draw(); };
+  $("acUseAcc").onclick = () => { if (!acc || !found || busy) return; try { use(found.o, found.ver); } catch (e) { say(e.message); } };
+  $("acUseHere").onclick = async () => { if (!acc || !found || busy) return; say("Saving…", true); busy = true; try { const r = await put(mine(), found.ver); if (r.err === "newer") { busy = false; return ask(read(r.data), r.ver); } found = null; step("acMe"); say(""); } catch (e) { if (!acc) { found = null; gate(); } say(e.message); } busy = false; draw(); };
   addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") syncKeepalive(); else look(); });
   addEventListener("pagehide", syncKeepalive);
-  addEventListener("storage", e => { if (e.key !== KEY) return; try { const o = JSON.parse(e.newValue); acc = plainObj(o) && /^[0-9a-f]{48}$/.test(o.token) && /^[A-Za-z0-9_]{3,16}$/.test(o.name) && Number.isInteger(o.ver) ? { name: o.name, token: o.token, ver: o.ver, sum: String(o.sum || "") } : null; } catch { acc = null; } draw(); });
+  addEventListener("storage", e => { if (e.key !== null && e.key !== KEY) return; const prevTok = acc ? acc.token : ""; try { const o = JSON.parse(e.newValue); acc = plainObj(o) && /^[0-9a-f]{48}$/.test(o.token) && /^[A-Za-z0-9_]{3,16}$/.test(o.name) && Number.isInteger(o.ver) ? { name: o.name, token: o.token, ver: o.ver, sum: String(o.sum || "") } : null; } catch { acc = null; } if ((acc ? acc.token : "") !== prevTok) { found = null; np = false; } draw(); gate(); });
   on("career", d => { if (d && d.why === "result") setTimeout(sync, 200); });
   addEventListener("online", look); setInterval(sync, 15000); setInterval(gate, 1000);
   draw(); gate(); setTimeout(look, 1200);

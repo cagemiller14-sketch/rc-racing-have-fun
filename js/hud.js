@@ -2,6 +2,7 @@
 // Minimap, race HUD, banners, start lights and race states.
 const icon = n => '<svg class="ic" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const safeColor = c => /^#[0-9a-f]{3,8}$/i.test(String(c || "")) ? c : "#ff6a1f";
 const fmt = t => { if (t == null || !isFinite(t)) return "–"; const d = Math.round(t*10), m = Math.floor(d/600), s = (d - m*600)/10; return m + ":" + (s < 10 ? "0" : "") + s.toFixed(1); };
 const ordinal = n => (["TH","ST","ND","RD"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || "TH");
 // write to the page only when a value really changed
@@ -17,7 +18,7 @@ function sizeMini() {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const t of T) { x0 = Math.min(x0, t.x); x1 = Math.max(x1, t.x); y0 = Math.min(y0, t.y); y1 = Math.max(y1, t.y); }
   if (!T.length) { x0 = y0 = 0; x1 = WORLD.w; y1 = WORLD.h; }
-  const s = miniS = Math.min(box[0]*big/(x1 - x0), box[1]*big/(y1 - y0)), pad = 10;
+  const s = miniS = Math.min(box[0]*big/Math.max(1, x1 - x0), box[1]*big/Math.max(1, y1 - y0)), pad = 10;
   MW = box[0]*big + pad*2; MH = box[1]*big + pad*2;
   miniDpr = Math.min(2, window.devicePixelRatio || 1);
   mini.width = MW*miniDpr; mini.height = MH*miniDpr; mini.style.width = MW + "px"; mini.style.height = MH + "px";
@@ -36,7 +37,7 @@ let menuOffAt = -1e9;
 addEventListener("resize", resize); resize();
 function drawMinimap() {
   const now = performance.now();
-  if (state === "menu" || now - miniAt < 30) return;
+  if (state === "menu" || !T.length || now - miniAt < 30) return;
   miniAt = now; if (miniTrack !== TRACK) sizeMini();
   const c = mctx, s = miniS, X = x => mini.ox + x*s, Y = y => mini.oy + y*s;
   c.setTransform(miniDpr, 0, 0, miniDpr, 0, 0); c.clearRect(0, 0, MW, MH); c.lineJoin = "round";
@@ -85,7 +86,7 @@ let hudAt = 0, towerAt = 0, hudPos = 0, hudLaps = 0, hudLapStart = 0, hudBest = 
 const towerRows = new Map();
 function resetHud() {
   hudAt = towerAt = 0; hudPos = 0; hudLaps = 0; hudLapStart = 0; hudBest = best; myLaps = [];
-  setText("hLast", "–"); setText("hDelta", ""); $("hTower").innerHTML = ""; towerRows.clear();
+  setText("hLast", "–"); setText("hDelta", ""); $("hLast").className = ""; $("hDelta").className = ""; $("hTower").innerHTML = ""; towerRows.clear();
 }
 function hud() {
   const now = performance.now();
@@ -101,9 +102,9 @@ function hud() {
   if (now - towerAt < 200) return; towerAt = now;
   const r = racers(), pos = r.findIndex(p => p.id === myId) + 1;
   setText("hPos", String(pos)); setText("hOrd", ordinal(pos)); setText("hOf", "/" + r.length);
-  if (hudPos && pos !== hudPos && state === "race") { const c = $("hPos").parentElement.classList; c.remove("up"); void $("hPos").offsetWidth; if (pos < hudPos) { c.add("up"); emit("ui", { kind: "overtake" }); } }
+  if (hudPos && pos !== hudPos && state === "race") { const c = $("hPos").parentElement.classList; c.remove("up"); if (pos < hudPos) { void $("hPos").offsetWidth; c.add("up"); emit("ui", { kind: "overtake" }); } }
   hudPos = pos;
-  if (r.length < 2) return;
+  if (r.length < 2) { if (towerRows.size) { $("hTower").innerHTML = ""; towerRows.clear(); } return; }
   const rowH = isTouch && H < 500 ? 25 : 31, max = H < 500 ? 5 : 8;
   r.forEach((p, i) => {
     let e = towerRows.get(p.id);
@@ -158,21 +159,22 @@ const PANELS = ["lobby", "botMenu", "setup", "board", "help", "results"];
 let panelFrom = null;
 function show(id, on) {
   if (id === "account" && !on && document.body.classList.contains("must-login")) return;      // nobody plays without an account: the log in page stays (js/account.js)
-  const el = $(id), was = el.classList.contains("show"); on = !!on; el.classList.toggle("show", on);
+  const el = $(id); if (!el) return;
+  const was = el.classList.contains("show"); on = !!on; el.classList.toggle("show", on);
   if (was === on || !(PANELS.includes(id) || id === "menu")) return;
-  const open = PANELS.filter(p => $(p).classList.contains("show")); menuOffAt = -1e9;
+  const open = PANELS.filter(p => $(p)?.classList.contains("show")); menuOffAt = -1e9;
   const col = document.querySelector("#menu .col"); col.inert = open.length > 0; $("menu").classList.toggle("side", open.length > 0);
   if (PANELS.includes(id)) {                                            // move the keyboard into the panel, and back again when it closes
-    if (on) { if (!open.some(p => p !== id)) panelFrom = document.activeElement; el.querySelector(".sheet").scrollTop = 0; const f = el.querySelector(id === "botMenu" ? ".levels .mode:not(:disabled)" : ".btn.hot"); setTimeout(() => { if (f && f.offsetParent && el.classList.contains("show")) f.focus({ preventScroll: true }); }, 30); }
+    if (on) { if (!open.some(p => p !== id)) panelFrom = document.activeElement; const sh = el.querySelector(".sheet"); if (sh) sh.scrollTop = 0; const f = el.querySelector(id === "botMenu" ? ".levels .mode:not(:disabled)" : ".btn.hot"); setTimeout(() => { if (f && f.offsetParent && el.classList.contains("show")) f.focus({ preventScroll: true }); }, 30); }
     else if (!open.length) { if (panelFrom && panelFrom.offsetParent && $("menu").classList.contains("show")) panelFrom.focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur(); }
   } else if (!on && document.activeElement) document.activeElement.blur();
 }
 // Restart is only for Practice: alone, no bots, not a Career, drag or drift event, not online
 const practicing = () => solo && !botLevel && !Career.ev && (state === "countdown" || state === "race");
-function setPlayingUI(on) { show("bRestart", on && practicing()); show("hud", on); show("topbtns", on); show("touch", on && isTouch); show("speedo", on); document.body.classList.toggle("playing", on); if (!on) { clearTimeout(finalLapTimer); clearTimeout(tipsTimer); clearTimeout(turnTimer); clearTimeout(resultsTimer); $("tips").classList.remove("show"); $("lights").classList.remove("show"); $("big").classList.remove("show"); } }
+function setPlayingUI(on) { show("bRestart", on && practicing()); show("hud", on); show("topbtns", on); show("touch", on && isTouch); show("speedo", on); document.body.classList.toggle("playing", on); if (!on) { clearTimeout(flashTimer); clearTimeout(lightsTimer); clearTimeout(finalLapTimer); clearTimeout(tipsTimer); clearTimeout(turnTimer); clearTimeout(resultsTimer); setWarn(""); warnT = offT = 0; $("tips").classList.remove("show"); $("lights").classList.remove("show"); $("big").classList.remove("show"); $("turn").classList.remove("show", "on"); } }
 
 function startCountdown(ids, rid) {
-  clearTimeout(finalLapTimer); clearTimeout(tipsTimer); clearTimeout(turnTimer); clearTimeout(resultsTimer);
+  clearTimeout(flashTimer); clearTimeout(lightsTimer); clearTimeout(finalLapTimer); clearTimeout(tipsTimer); clearTimeout(turnTimer); clearTimeout(resultsTimer); setWarn(""); warnT = offT = 0;
   raceId = rid || ""; raceBegan = performance.now(); firstFin = 0; finSeq = 0; me.finOrder = 0; autoLeft = -1; autoPhase = ""; nextTrack = -1; nextWx = ""; voteDismissed = false; pitDismissed = false; lastOnlinePay = null;
   if (!solo) for (const id of [...others.keys()]) if (!members.some(m => m.id === id) && !others.get(id).bot) others.delete(id);
   if (typeof closeVoteUI === "function") closeVoteUI();
@@ -228,12 +230,12 @@ function showResults() {
         rp.hidden = false;
       } else { rp.hidden = true; rp.innerHTML = ""; }
     }
-    $("rTable").innerHTML = r.map((p, i) => `<tr class="${i === 0 && !alone ? "first " : ""}${p.id === myId ? "me" : ""}"><td class="p">${i + 1}</td><td class="n"><i style="background:${esc(p.color)}"></i>${esc(p.name)}</td><td class="t">${p.fin ? fmt(p.time) : "Racing"}</td><td class="g">${p.fin && i > 0 && r[0].fin && p.time > r[0].time ? "+" + (p.time - r[0].time).toFixed(1) : ""}</td></tr>`).join("");
+    $("rTable").innerHTML = r.map((p, i) => `<tr class="${i === 0 && !alone ? "first " : ""}${p.id === myId ? "me" : ""}"><td class="p">${i + 1}</td><td class="n"><i style="background:${safeColor(p.color)}"></i>${esc(p.name)}</td><td class="t">${p.fin ? fmt(p.time) : "Racing"}</td><td class="g">${p.fin && i > 0 && r[0].fin && p.time > r[0].time ? "+" + (p.time - r[0].time).toFixed(1) : ""}</td></tr>`).join("");
     const bl = Math.min(...myLaps); $("rLaps").innerHTML = myLaps.map((t, i) => `<span class="${t === bl ? "best" : ""}">Lap ${i + 1}<b>${fmt(t)}</b></span>`).join("") + (best ? `<span>Your record<b>${fmt(best)}</b></span>` : "");
     const btns = $("rBtns"); btns.innerHTML = "";
     const add = (cls, txt, fn) => { const b = document.createElement("button"); b.className = "btn " + cls; b.textContent = txt; b.onclick = fn; btns.appendChild(b); };
-    if (solo || (isHost() && !isPublic)) add("hot", "Race again", () => hostStart());
-    if (isPublic) add("hot", autoPhase === "vote" ? "Vote next track & weather" : "Pick car for next race", () => { show("results", false); toFree(); if (autoPhase === "vote" && typeof openVoteUI === "function") openVoteUI(); else if (typeof openPitStop === "function") openPitStop(); });
+    if (solo || (isHost() && !isPublic)) add("hot", "Race again", () => { if (state !== "race") return; hostStart(); });
+    if (isPublic && (autoPhase === "vote" || autoPhase === "pit")) add("hot", autoPhase === "vote" ? "Vote next track & weather" : "Pick car for next race", () => { show("results", false); toFree(); if (autoPhase === "vote" && typeof openVoteUI === "function") openVoteUI(); else if (typeof openPitStop === "function") openPitStop(); });
     if (!solo && !isPublic) add("", "Track · Laps · Car", () => { show("results", false); toFree(); if (typeof toggleLobbyDrop === "function") toggleLobbyDrop(true, "room"); });
     add("", "Drive around", () => { show("results", false); toFree(); });
     add(solo || isPublic ? "" : "quiet", "Main menu", () => leaveAll());

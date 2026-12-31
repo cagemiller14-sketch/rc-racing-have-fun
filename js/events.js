@@ -72,7 +72,7 @@ on("career", d => {
   if (d.why === "result") { evPlate(null); return; }
   if (d.why !== "start") return;
   evClear(); const ev = d.ev, type = EVENT_TYPES[ev.type] || EVENT_TYPES.race, old = Career.s.done[ev.id];
-  Object.assign(EV, { ev, type, t: 0, outPlace: 0, dnf: false, wait: 0, hudAt: 0, limit: 0, old: old && typeof old === "object" ? { ...old } : {}, of: racers().length, lost: 0 });
+  Object.assign(EV, { ev, type, t: 0, last: performance.now(), outPlace: 0, dnf: false, wait: 0, hudAt: 0, limit: 0, old: old && typeof old === "object" ? { ...old } : {}, of: racers().length, lost: 0 });
   document.body.classList.toggle("ev-alone", racers().length < 2);
   const ref = ev.rivals && ev.rivals.some(r => r.ratio) ? ev.adv ? evMyLap(Career.refPhys(me.car, Career.ground(TRACK.id, ev.wx)))*ev.adv : evLap("you", evRefCar(ev.ref || 0)) : 0;      // ev.adv: measured against your own car
   EV.ref = ref; if (ref) ev.rivals.forEach((r, i) => { const o = others.get("bot" + i); if (o && r.ratio) o.lvl = evTuneBot(o.lvl, ref*r.ratio); });
@@ -84,7 +84,7 @@ function eventTick(dt, now) {
   const gap = now - EV.last; EV.last = now;
   if (!EV.ev || Career.ev !== EV.ev || state !== "race" && state !== "countdown") return;
   // the tab was hidden, or the computer is very slow: the race clock waits, just like the cars do
-  if (gap > 50 && !me.finished) { const d = gap - 50; if (state === "countdown") goAt += d; else { raceStart += d; lapStart += d; hudLapStart += d; } }
+  if (gap > 250 && !me.finished) { const d = gap - 50; if (state === "countdown") goAt += d; else { raceStart += d; lapStart += d; hudLapStart += d; } }
   if (state !== "race") return;
   const ev = EV.ev, type = EV.type; EV.t = (now - raceStart)/1000;
   evFadeGone(dt);
@@ -163,8 +163,8 @@ registerEventType("knock", { name: "Knock-out", how: "The last car is knocked ou
   tick() {
     const r = racers(), n = EV.left = r.length; if (n < 2) { if (!me.finished) { finishRace(); } return; }
     if (EV.byLap) {
-      const home = r.filter(p => (p.id === myId ? me.laps : others.get(p.id).laps || 0) >= EV.round).length; if (home < n - 1) return;
-      const late = r.filter(p => (p.id === myId ? me.laps : others.get(p.id).laps || 0) < EV.round); EV.round++; evKnock(late.length ? late[late.length - 1].id : r[n - 1].id, n);
+      const home = r.filter(p => (p.id === myId ? me.laps : (others.get(p.id)?.laps || 0)) >= EV.round).length; if (home < n - 1) return;
+      const late = r.filter(p => (p.id === myId ? me.laps : (others.get(p.id)?.laps || 0)) < EV.round); EV.round++; evKnock(late.length ? late[late.length - 1].id : r[n - 1].id, n);
     } else if (EV.t >= EV.next) { EV.next += EV.every; evKnock(r[n - 1].id, n); }
   },
   hud() {
@@ -193,12 +193,13 @@ function evFadeGone(dt) {
       if (!g.mat || g.m !== m) { g.m = m; g.mat = g.mat || new THREE.MeshBasicMaterial({ color: o.color, transparent: true, depthWrite: false }); m.g.traverse(q => { if (q.isSprite) q.visible = false; else if (q.isMesh) { q.castShadow = false; q.material = g.mat; } }); }
       g.mat.opacity = Math.max(0, 0.6*(1 - (g.t - 0.7)/0.9));
     }
-    if (g.t > 1.6) { g.end = true; if (others.get(g.id) === o) others.delete(g.id); if (g.mat) g.mat.dispose(); }
+    if (g.t > 1.6) { g.end = true; if (others.get(g.id) === o) others.delete(g.id); if (g.mat) { g.mat.dispose(); g.mat = null; } }
   }
 }
 // everybody in finishing order, also the cars that are still driving (their time is a guess) or were knocked out
 function evOrder(res) {
-  const you = res.order.find(p => p.id === myId), list = res.order.filter(p => p !== you), t = Math.max(0.1, res.time);
+  const you = res.order.find(p => p.id === myId); if (!you) return res.order;
+  const list = res.order.filter(p => p !== you), t = Math.max(0.1, res.time);
   if (!EV.dnf) list.splice(Math.max(0, Math.min(list.length, res.place - 1)), 0, you); else list.push(you);
   let prev = 0; for (const p of list) {
     if (p === you) { p.show = EV.dnf ? null : res.time; if (!EV.dnf) prev = Math.max(prev, res.time); continue; }
@@ -220,11 +221,11 @@ function medalSvg(n, label) {                                                   
 }
 
 // ---------- the pay-out screen ----------
-document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="cres" role="dialog" aria-label="Race result"><span class="cash"></span><div class="sheet">
+document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="cres" role="dialog" aria-modal="true" aria-label="Race result"><span class="cash"></span><div class="sheet">
 <header><div class="cr-m"></div><div><h2></h2><p class="cr-s"></p></div></header>
 <section class="cr-pay"><ul></ul><div class="cr-total"><span>You earned</span><b>$0</b></div></section>
 <section class="cr-info"><dl class="cr-facts"></dl><table class="res"></table></section>
-<div class="acts"><button class="btn hot" id="crNext">Continue</button><button class="btn" id="crAgain">Try again</button><button class="btn" id="crGarage">Garage</button></div></div></div>`);
+<div class="acts"><button type="button" class="btn hot" id="crNext">Continue</button><button type="button" class="btn" id="crAgain">Try again</button><button type="button" class="btn" id="crGarage">Garage</button></div></div></div>`);
 PANELS.push("cres");
 let crRun = 0, crBusy = false, crOpenAt = 0;
 function careerResults(res) {
@@ -237,7 +238,7 @@ function careerResults(res) {
   else if (ev.type === "jump" && EV.type === EVENT_TYPES.jump) { const nx = !res.won ? ev.goal : res.place === 1 ? 0 : ev.goal*(res.place === 2 ? 1.3 : 1.15); sub = nx ? Math.ceil(nx - res.score).toLocaleString("en-US") + " points from " + (res.won ? MEDAL_NAME[res.place - 1].toLowerCase() : "a medal") : "Best medal. Perfect!"; }
   else if (isDrift && !res.won && ev.drift && ev.drift.goals && ev.drift.goals[0]) { sub = Math.max(1, Math.ceil(ev.drift.goals[0] - (res.score || 0))).toLocaleString("en-US") + " points short of the goal."; }
   else if (EV.outPlace) sub = res.place === 2 ? "So close! 2nd of " + res.of : res.place + ordinal(res.place).toLowerCase() + " of " + res.of + ". Stay off last place!";
-  else if (order.length > 1 && res.won && !driftRiv) { const b = order[1]; sub = b.out ? "Last car driving!" : b.show ? evBig(b.show - res.time) + " s ahead of " + b.name : ""; }
+  else if (order.length > 1 && res.won && !driftRiv) { const b = order[1]; sub = b.out ? "Last car driving!" : b.show ? evBig(Math.max(0.01, b.show - res.time)) + " s ahead of " + b.name : ""; }
   else if (order.length > 1 && i > 0 && !driftRiv) sub = evBig(Math.max(0.1, res.time - order[0].show)) + " s behind " + order[0].name;
   if (res.first) sub = "First win here! " + sub;
   q(".cr-m").innerHTML = medalSvg(place >= 1 && place <= 3 && !EV.dnf ? place : 0, EV.dnf ? "–" : medal || (isDrift && !driftRiv && !res.won) ? "–" : res.place); q("h2").textContent = title; el.classList.toggle("win", res.won); q(".cr-s").textContent = sub;
@@ -251,7 +252,7 @@ function careerResults(res) {
   setWarn(""); evPlate(null); $("evPop").className = ""; $("big").classList.remove("show"); show("cres", true); el.classList.remove("done"); crOpenAt = performance.now();
   // the money: lines drop in one by one, the total and the bank count up. Any click or key skips to the end
   const rows = [...q("ul").children], tot = q(".cr-total b"), cash = q(".cash"), end = Career.s.money, t0 = performance.now(), each = 260, fast = matchMedia("(prefers-reduced-motion:reduce)").matches; let n = 0, shown = 0; crBusy = true;
-  const paint = v => { tot.textContent = money(v); cash.textContent = money(end - res.total + v); };
+  const paint = v => { tot.textContent = money(v); cash.textContent = money(Math.max(0, end - res.total + v)); };
   paint(0);
   setTimeout(() => { if (run === crRun) { for (const b of el.querySelectorAll(".btn")) b.disabled = false; const h = $("crNext"); if (el.classList.contains("show")) h.focus({ preventScroll: true }); } }, 650);
   (function step() {

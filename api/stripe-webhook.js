@@ -16,11 +16,12 @@ function verifySignature(rawBody, sigHeader, secret) {
   return v1s.some(sig => { try { const b = Buffer.from(sig, "hex"); return a.length === b.length && crypto.timingSafeEqual(a, b); } catch { return false; } });
 }
 
+const MAX_RAW_BYTES = 1048576;
 async function readRaw(req) {
-  if (typeof req.body === "string") return req.body;
-  if (Buffer.isBuffer(req.body)) return req.body.toString("utf8");
-  const chunks = [];
-  for await (const c of req) chunks.push(c);
+  if (typeof req.body === "string") { if (Buffer.byteLength(req.body, "utf8") > MAX_RAW_BYTES) throw new Error("PAYLOAD_TOO_LARGE"); return req.body; }
+  if (Buffer.isBuffer(req.body)) { if (req.body.length > MAX_RAW_BYTES) throw new Error("PAYLOAD_TOO_LARGE"); return req.body.toString("utf8"); }
+  const chunks = []; let total = 0;
+  for await (const c of req) { total += c.length; if (total > MAX_RAW_BYTES) throw new Error("PAYLOAD_TOO_LARGE"); chunks.push(c); }
   return Buffer.concat(chunks).toString("utf8");
 }
 
@@ -28,7 +29,8 @@ module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
-  const raw = await readRaw(req);
+  let raw;
+  try { raw = await readRaw(req); } catch (e) { return res.status(e && e.message === "PAYLOAD_TOO_LARGE" ? 413 : 400).json({ error: "Invalid request body." }); }
   if (!verifySignature(raw, req.headers["stripe-signature"], secret)) {
     return res.status(400).json({ error: "Invalid Stripe signature." });
   }

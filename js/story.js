@@ -205,14 +205,14 @@ const Story = (() => {
     const g = GIFTS[id], s = S(); if (!g || s.gifts[id]) return "";
     if (g.car) {
       if (!Career.exists(g.car)) return "";                          // not in the game yet: ask again later
-      s.gifts[id] = 1; const was = Career.s.car, name = carById(g.car).name;
+      s.gifts[id] = 1; const name = carById(g.car).name;
       if (Career.has(g.car)) { const half = SHOP[g.car].price/4; Career.earn(half); return "You already have the " + name + ", so you got " + money(half); }
-      Career.earn(SHOP[g.car].price); Career.buyCar(g.car); if (!g.drive) { Career.s.car = was; Career.save(); } return "New car: " + name;
+      Career.giveCar(g.car); if (g.drive) { Career.s.car = g.car; if (typeof me !== "undefined" && !Career.ev) { me.car = g.car; me.color = Career.mine(g.car).color; me.look = { ...Career.mine(g.car).look }; lsSet("rc_car", g.car); lsSet("rc_color", me.color); if (typeof recolorMine === "function") recolorMine(); } Career.save(); } return "New car: " + name;
     }
-    s.gifts[id] = 1; const car = Career.s.car;
-    if (g.tire) { if (Career.mine().tires.includes(g.tire)) { Career.buyTire(car, g.tire); return ""; } Career.earn(TIRE_TYPES[g.tire].price); Career.buyTire(car, g.tire); return "New: " + TIRE_TYPES[g.tire].name; }
-    const lv = Career.mine().parts[g.part] + 1, p = partById(g.part); if (lv > 3) { Career.earn(250); return "You got " + money(250); }
-    Career.earn(Career.partPrice(car, g.part, lv)); Career.buyPart(car, g.part); return "New part: " + p.lv[lv] + " " + p.name.toLowerCase();
+    s.gifts[id] = 1; const car = Career.s.car, c = Career.mine();
+    if (g.tire) { const had = c.tires.includes(g.tire); if (!had) c.tires.push(g.tire); c.tire = g.tire; Career.setQuick(true, car); return had ? "" : "New: " + TIRE_TYPES[g.tire].name; }
+    const lv = c.parts[g.part] + 1, p = partById(g.part); if (lv > 3) { Career.earn(250); return "You got " + money(250); }
+    c.parts[g.part] = lv; delete c.fit[g.part]; Career.setQuick(true, car); return "New part: " + p.lv[lv] + " " + p.name.toLowerCase();
   }
   let resume = null;                                              // what to go on with when the player comes back from the garage
   function finished(c, i, r) {                                     // "Continue" on the pay-out screen. "Garage" there does the same and then opens the garage: talk when they come back
@@ -228,7 +228,7 @@ const Story = (() => {
   function once(k, c, then) { const s = S(), L = SCENES[k]; if (!L || s.seen[k]) return then(); s.seen[k] = 1; Career.save(); const wet = typeof setWeather === "function", lines = L.filter(l => !l[3] || wet); lines.length ? talk(lines, c, then) : then(); }
 
   // ---------- screens ----------
-  const add = (id, label, html) => { const d = document.createElement("div"); d.id = id; d.className = "overlay panel"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", label); d.innerHTML = html; document.body.appendChild(d); d.addEventListener("keydown", e => { if (e.key !== "Escape" && e.target.closest("button,input")) e.stopPropagation(); }); return d; };
+  const add = (id, label, html) => { const d = document.createElement("div"); d.id = id; d.className = "overlay panel"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", label); d.innerHTML = html; document.body.appendChild(d); d.addEventListener("keydown", e => { if (e.key !== "Escape" && e.target.closest("button,input")) e.stopPropagation(); }); return d; };
   const home = add("career", "Career", `<div class="sheet"></div><span class="cash plate"></span><div class="mycar"></div>`), map = add("story", "Story map", `<div class="sheet"></div>`), say = add("talk", "Story", "");
   PANELS.push("career", "story");
   let view = "", chap = null, sel = 0, room = null;                 // view: "home", "map", "card"
@@ -398,7 +398,7 @@ const Story = (() => {
     f.innerHTML = `<div class="circuit-bg" aria-hidden="true">${trackSvg(trk)}</div>${banner}<div class="map-stage${total === 1 ? " single" : ""}">${roadSvg}<div class="evgrid${total === 1 ? " single" : ""}">${cards}</div></div>`;
     for (const b of f.querySelectorAll(".nd")) b.onclick = () => openCard(chap, +b.dataset.i);
   }
-  addEventListener("resize", () => { if (view === "map") drawField(); });
+  let rsRaf = 0; addEventListener("resize", () => { if (view !== "map" || rsRaf) return; rsRaf = requestAnimationFrame(() => { rsRaf = 0; if (view === "map") drawField(); }); });
 
   // ---------- the race card ----------
   function openCard(c, i) {
@@ -419,7 +419,7 @@ const Story = (() => {
   // your own cars that belong on this track, the best one first. The car you are in is always in the list
   const fitKind = id => ({ dirt: "dirt", drift: "drift" })[SHOP[id].cls] || (homeSprings(id) === "low" ? "street" : "dirt");
   function carPicks(ev) {
-    const k = surf(ev.track).k, rate = id => Career.stats(id).rating, all = Object.keys(SHOP).filter(Career.exists), fit = all.filter(id => Career.has(id) && fitKind(id) === k).sort((a, b) => rate(b) - rate(a)), next = all.filter(id => !Career.has(id) && fitKind(id) === k && SHOP[id].price > 0 && !SHOP[id].crate).sort((a, b) => SHOP[a].price - SHOP[b].price)[0];
+    const k = surf(ev.track).k, rate = id => Career.stats(id).rating, all = Object.keys(SHOP).filter(Career.exists), fit = all.filter(id => Career.has(id) && fitKind(id) === k).sort((a, b) => rate(b) - rate(a)), next = all.filter(id => !Career.has(id) && fitKind(id) === k && SHOP[id].price > 0 && !SHOP[id].crate && !SHOP[id].vip).sort((a, b) => SHOP[a].price - SHOP[b].price)[0];
     return { k, fit, list: fit.includes(ev.car) ? fit : [ev.car, ...fit], next };
   }
   function pickCar(id) {
@@ -468,7 +468,7 @@ const Story = (() => {
     pop.querySelector(".ok").onclick = popShut; pop.querySelector(".wear").onclick = () => { Career.wear(car, "paint", no); Career.wear(car, "kit", no); popShut(); };
   }
   pop.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); popShut(); } else if (e.target.closest("button")) e.stopPropagation(); });
-  function run(c, i) { once(eid(c, i) + ":pre", c, () => { close(); Career.start(build(c, i)); }); }
+  function run(c, i) { if (lines || view !== "card") return; once(eid(c, i) + ":pre", c, () => { close(); Career.start(build(c, i)); }); }
 
   // ---------- talking ----------
   let lines = null, at = 0, after = null, talkBack = null;
@@ -486,11 +486,11 @@ const Story = (() => {
   function endTalk() { if (!lines) return; const f = after; lines = after = null; say.classList.remove("show"); for (const p of [home, map]) p.inert = false; if (talkBack && talkBack.offsetParent) talkBack.focus({ preventScroll: true }); if (f) f(); }
   say.addEventListener("click", step);
   addEventListener("keydown", e => { if (lines && !e.repeat && (e.key === "Enter" || e.key === " ") && !say.contains(document.activeElement)) { e.preventDefault(); step(); } });      // when the button could not take the focus yet
-  addEventListener("keydown", e => { if (e.key !== "Escape" || e.defaultPrevented) return; if (!pop.hidden) popShut(); else if (lines) endTalk(); else if (PANELS.some(p => p !== "career" && p !== "story" && $(p)?.classList.contains("show"))) return; else if (view) { if (document.activeElement && document.activeElement.id === "teamName") document.activeElement.blur(); else back(); } });
+  addEventListener("keydown", e => { if (e.key !== "Escape" || e.defaultPrevented) return; if (!pop.hidden) { e.preventDefault(); e.stopImmediatePropagation(); popShut(); } else if (lines) { e.preventDefault(); e.stopImmediatePropagation(); endTalk(); } else if (PANELS.some(p => p !== "career" && p !== "story" && $(p)?.classList.contains("show"))) return; else if (view) { e.preventDefault(); e.stopImmediatePropagation(); if (document.activeElement && document.activeElement.id === "teamName") document.activeElement.blur(); else back(); } });
 
   // ---------- main menu button ----------
   const btn = $("bCareer");
   if (btn) btn.onclick = () => { if ($("bPublic").disabled || !readName()) return; initAudio(); openHome(); };
-  return { CH, CAST, SCENES, TOUR_GOAL, part, season, tell, handOver, tourOpen, open: openHome, openStory, openCard, talk, portrait, current, chapters, build, tough, lead, pace, gift, eid, played, won, shut() { lines = after = null; say.classList.remove("show"); for (const p of [home, map]) p.inert = false; if (!pop.hidden) popShut(); close(); }, get view() { return view; } };
+  return { CH, CAST, SCENES, TOUR_GOAL, part, season, tell, handOver, tourOpen, open: openHome, openStory, openCard, talk, portrait, current, chapters, build, tough, lead, pace, gift, eid, played, won, shut() { lines = after = null; say.classList.remove("show"); for (const p of [home, map]) p.inert = false; popEnd = null; if (!pop.hidden) popShut(); close(); }, get view() { return view; } };
 })();
 function openCareer() { Story.open(); }

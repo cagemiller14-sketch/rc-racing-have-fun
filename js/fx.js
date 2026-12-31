@@ -128,7 +128,7 @@ void main() {
     const sp = Math.hypot(vx, vy), mine = isMe(x, y), road = onDirt && paved(), thr = mine ? (Crawl.on ? (me.cw ? Math.max(0, me.cw.slip - 0.25)*0.5 : 0) : Math.max(0, me.thr || 0)) : sp > 120 ? 0.55 : 0; if (sp < 25 && thr < 0.4 && !(mine && me.burn > 0)) return;
     const c = specAt(x, y), slide = Math.min(1, Math.abs(lat || 0)/200) + (drifting ? 0.5 : 0), run = sstep(60, 480, sp), launch = thr*sstep(320, 20, sp), big = c.wrR > 1 ? 1.45 : 1;
     const snowy = TRACK.theme === "snow" || WX === "snow", soft = onDirt ? 1 : snowy ? 1 : TRACK.theme === "farm" ? 0.12 : 0.55;
-    if (!mine && !LOW && camera.position.distanceToSquared(tmp.set(x*S, h, y*S)) > 9e4) return;
+    if (!mine && camera.position.distanceToSquared(tmp.set(x*S, h, y*S)) > 9e4) return;
     const sm = onDirt && (road || drifter(c)) ? tyreSmoke(x, y, h, a, vx, vy, c, mine, drifting) : 0; if (road) return;      // a clean road makes no dust
     for (const sd of [-1, 1]) {
       const [rx, ry, fx, fy] = rear(x, y, a, c, sd);

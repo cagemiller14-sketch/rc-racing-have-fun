@@ -423,9 +423,11 @@ function buildSnow() {
     nBush: 70, bushMix: [["bushs", 1, 3.6, 6.2]] });
   natRocks("moss", natRockPts(44, 120, taken, 2, 6, 0.16), 0xe4e8f0, true);
   const men = natGroves({ n: 6, gap: 300, near: 130, size: 300, seed: 21, lo: 0.1, hi: 0.3, corner: 120 }, taken);
-  const m = new THREE.InstancedMesh(natSnowmanGeo(), LOW ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 }), men.length);
-  men.forEach((p, i) => { const t = T[nearest(p.x, p.y).i], s = 0.85 + nrand()*0.3; setInst(m, i, p.x*S, terrainH(p.x, p.y) - 0.1, p.y*S, -Math.atan2(t.y - p.y, t.x - p.x), s); treeCols.push({ x: p.x, y: p.y, r: 14*s }); });
-  m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); natAdd(m);
+  if (men.length) {
+    const m = new THREE.InstancedMesh(natSnowmanGeo(), LOW ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 }), men.length);
+    men.forEach((p, i) => { const t = T[nearest(p.x, p.y).i], s = 0.85 + nrand()*0.3; setInst(m, i, p.x*S, terrainH(p.x, p.y) - 0.1, p.y*S, -Math.atan2(t.y - p.y, t.x - p.x), s); treeCols.push({ x: p.x, y: p.y, r: 14*s }); });
+    m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); natAdd(m);
+  }
   natGrassBuild({ file: "g_dry", cells: [0.3, 0.45, 0, 0.25], n: [160, 700, 1500], size: 1.6, root: 0x9a948a, tint: 0xffe9c8, boost: 1.5,
     dens: (x, y) => 0.75*sstep(0.5, 0.64, fbm(x/120 + 5, y/120, 3)) });
   natEnd();

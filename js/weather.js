@@ -15,7 +15,8 @@ function setWeather(id, storm) {
   renderWeatherPicker();
 }
 function wxTrack(k, id) {                                                            // track and weather in one go, so the world is built only once
-  id = wxClean(id); if (TRACKS[k % TRACKS.length] === TRACK && T.length) { setWeather(id); return; }
+  k = ((k % TRACKS.length) + TRACKS.length) % TRACKS.length;
+  id = wxClean(id); if (TRACKS[k] === TRACK && T.length) { setWeather(id); return; }
   WX = id; STORM = false; setTrack(k); renderWeatherPicker();
 }
 function pickWeather(id) {
@@ -256,6 +257,7 @@ function wxLamps() {
   return glow;
 }
 function wxCones(list) {                                                             // light you can see in the air under the lamps, and the searchlights
+  if (!list.length) return;
   const c = new THREE.CylinderGeometry(1, 1, 1, 20, 1, true), g = new THREE.InstancedBufferGeometry(); g.setIndex(c.index.clone()); g.setAttribute("position", c.attributes.position.clone()); c.dispose();
   const a = new Float32Array(list.length*4), b = new Float32Array(list.length*4); list.forEach((l, i) => { a.set(l.slice(0, 4), i*4); b.set(l.slice(4), i*4); }); g.setAttribute("iA", new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute("iB", new THREE.InstancedBufferAttribute(b, 4)); g.instanceCount = list.length;
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { t: U.time },
@@ -357,7 +359,7 @@ function wxFrame(dt) {
       wxGlow.A.array.set([wxP.x, wxP.y, wxP.z, WX === "night" ? 2.0 : 1.1], i); wxGlow.B.array.set([f, f*0.9, f*0.72, 0], i); }
     if (m === myMesh) { const a = WU.uWxHp.value, l = Math.hypot(wxF.x, wxF.z) || 1; wxP.set(L.p[0], L.p[1], 0).applyMatrix4(L.o.matrixWorld); a.set(wxP.x, wxP.y, wxP.z, WX === "night" ? 6.5 : 0); WU.uWxHd.value.set(wxF.x/l, wxF.z/l, Math.max(-0.2, Math.min(0.3, wxF.y/l)), 0); }
   };
-  if (myMesh) put(myMesh, true); for (const m of carMeshes.values()) put(m, m.g.visible);
+  if (myMesh && myMesh.g.visible) put(myMesh, true); else WU.uWxHp.value.w = 0; for (const m of carMeshes.values()) put(m, m.g.visible);
   if (live) { for (; k < WX_CARS; k++) wxGlow.B.array.fill(0, (wxStatic + k)*4, (wxStatic + k)*4 + 4); wxGlow.A.needsUpdate = wxGlow.B.needsUpdate = true; }
   if (wxAir) { const a = wxAir, u = a.u, h = Math.max(dt, 0.001); wxP.copy(camera.position).sub(a.last).divideScalar(h); if (!a.ok || wxP.length() > 140) wxP.set(0, 0, 0); a.ok = true; a.last.copy(camera.position); a.cv.lerp(wxP, Math.min(1, dt*8));
     u.off.value.addScaledVector(a.v, dt); for (const c of ["x", "y", "z"]) u.off.value[c] %= u.box.value[c]; u.cam.value.copy(camera.position); camera.getWorldDirection(u.fwd.value); u.fwd.value.y *= 0.4; u.rel.value.copy(a.v).addScaledVector(a.cv, WX === "rain" ? -0.55 : -0.8);
@@ -370,7 +372,7 @@ function wxFrame(dt) {
 let wxSnd = null, wxSndT = 0;
 function wxRumble() { if (!AC || !SND || muted) return; for (const [at, v, d] of [[1.1, 0.5, 3.2], [1.9, 0.32, 3.8], [3.0, 0.2, 3.5]]) hiss(150, 55, d, v, 0.5, at, "lowpass", 0.35, SND.world); }
 function wxSound(dt, inGarage) {
-  if (!AC || !SND || (wxSndT += dt) < 0.1) return; const live = !inGarage && state !== "menu"; wxSndT = 0;
+  if (!AC || !SND || (wxSndT += dt) < 0.1) return; const live = !inGarage && state !== "menu" && !(typeof gamePaused !== "undefined" && gamePaused); wxSndT = 0;
   if (!wxSnd) { if (WX === "clear" || inGarage) return;                                          // built the first time it is needed
     const s = wxSnd = {}, loop = (type, f, q, rate, buf) => { const n = AC.createBufferSource(), b = AC.createBiquadFilter(), g = AC.createGain(); n.buffer = buf || SND.pink; n.loop = true; n.playbackRate.value = rate; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; n.connect(b); b.connect(g); g.connect(SND.world); n.start(); return { b, g }; };
     s.hiss = loop("highpass", 2400, 0.4, 1.25); s.body = loop("bandpass", 900, 0.5, 0.9); s.drip = loop("bandpass", 3400, 0.8, 0.8, SND.gritBuf); s.wind = loop("bandpass", 420, 1.4, 0.55);

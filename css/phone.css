@@ -8,8 +8,7 @@ button, a, input, .tb, .trk, .car, .sw, .mode, .ib { touch-action:manipulation; 
 body { --tb:min(112px,21vw,25vh); }
 body.bigbtn { --tb:min(132px,23vw,30vh); }
 .tb {
-  backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
-  background:rgba(16,18,21,.52);
+  background:rgba(16,18,21,.64);
   box-shadow:inset 0 0 0 2px rgba(255,255,255,.52), 0 4px 14px rgba(0,0,0,.35);
 }
 .tb::before { content:""; position:absolute; inset:-14px; }                       /* a thumb that lands a bit beside the button still counts */
@@ -89,8 +88,8 @@ body.bigbtn { --tb:min(132px,23vw,30vh); }
     top:calc(116px + var(--st)); right:calc(8px + var(--sr)); bottom:auto; left:auto;
     flex-direction:row; gap:5px;
   }
-  body.touch #topbtns .ib { width:38px; height:38px; background:rgba(16,18,21,.76); }
-  body.touch #topbtns .ib .ic { width:19px; height:19px; }
+  body.touch #topbtns .ib { width:42px; height:42px; background:rgba(16,18,21,.76); }
+  body.touch #topbtns .ib .ic { width:20px; height:20px; }
 
   /* Compact lap/tower widgets so the road ahead stays wide open */
   body.touch .laps { top:calc(160px + var(--st)); right:calc(8px + var(--sr)); padding:4px 8px; }
@@ -146,6 +145,7 @@ body.has-pad #touch { display:none !important; }
 body:not(.touch) .tkeys, body.touch .keys:not(.tkeys) { display:none; } .tkeys dt { white-space:nowrap; } .tkeys .ic { display:inline-block; width:28px; height:28px; vertical-align:middle; }
 body.ph-panel :is(#touch,#topbtns) { visibility:hidden; }
 body.touch .swatches { grid-template-columns:repeat(5,36px); } body.touch .sw { min-height:34px; } body.touch .swatches .sw { width:36px; } body.touch #bSetupReset { min-height:44px; min-width:44px; }
+body.touch .lb-tab, body.touch .lapb { min-height:44px; } body.touch .lb-fp { min-height:36px; padding:6px 10px; font-size:13px; }
 @media (orientation:portrait) and (max-width:900px) { body.touch:has(#lights.show) .laps { visibility:hidden; } body.touch .swatches { grid-template-columns:repeat(auto-fill,36px); } }
 @media (max-height:500px) and (orientation:landscape) { #cbSay { right:calc(var(--slant) + 124px); top:calc(var(--st) + 6px) !important; height:32px; display:flex; align-items:center; font-size:13px; line-height:1.15; } }
 @media (max-height:500px) and (max-width:900px) and (orientation:landscape) { #menu .dock-btn { padding:6px 8px; } #menu .dock-btn b { font-size:clamp(14px,2.25vw,20px); } }

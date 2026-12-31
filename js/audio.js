@@ -57,11 +57,12 @@ function buildSound(ac) {
   s.crowdG = gain(0, s.world); s.crowdF = filt("bandpass", 950, 0.9, s.crowdG); loop(s.pink, s.crowdF, 0.8);
   return s;
 }
-const ramp = (p, v, k = 0.06) => p.setTargetAtTime(v, AC.currentTime, k);
+const ramp = (p, v, k = 0.06) => { if (Number.isFinite(v)) p.setTargetAtTime(v, AC.currentTime, k); };
 
 // one short note or noise hit
 function tone(f0, f1, dur, vol, type = "sine", at = 0, out) {
-  if (!AC || !SND || muted || document.hidden || AC.state !== "running") return;
+  if (!AC || !SND || muted || document.hidden || AC.state !== "running" || !(dur > 0) || !(vol > 0)) return;
+  f0 = Math.max(20, f0 || 20);
   const t = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0006, t + dur);
   o.connect(g); g.connect(out || SND.fx); o.start(t); o.stop(t + dur + 0.02);
@@ -117,7 +118,7 @@ let audioAcc = 0;
 function audioFrame(dt) {
   audioAcc += dt; if (!AC || !SND || audioAcc < 0.03) return;            // 30 times a second is plenty
   const h = audioAcc, s = SND; audioAcc = 0;
-  const live = state !== "menu", top = Crawl.on ? 105 : PH.maxF*(TIRE.zip || 1), v = Math.hypot(me.vx || 0, me.vy || 0), sp = Math.min(1.15, v/top), gas = live && state !== "countdown" ? Math.max(0, me.thr || 0) : live && key.up ? 0.45 : 0, onG = !me.air && !(me.crash > 0);
+  const live = state !== "menu" && !(typeof gamePaused !== "undefined" && gamePaused), top = Crawl.on ? 105 : PH.maxF*(TIRE.zip || 1), v = Math.hypot(me.vx || 0, me.vy || 0), sp = Math.min(1.15, v/top), gas = live && state !== "countdown" ? Math.max(0, me.thr || 0) : live && key.up ? 0.45 : 0, onG = !me.air && !(me.crash > 0);
   const slip = Math.min(1, Math.abs(me.slipR || 0)/0.5), bst = me.boost || 0;
   // the motor revs up in the air and when the wheels spin, and runs down slowly when you let go
   const want = me.air ? (gas > 0 ? 1.1 : sp*0.75) : Math.max(sp, gas*0.16) + slip*gas*0.12 + bst*0.1;
@@ -159,7 +160,7 @@ function audioFrame(dt) {
 // ---------- sound button, volume, clicks ----------
 function showVolume() {
   const off = muted || volume <= 0;
-  for (const id of ["bSound", "bMute"]) { const b = $(id); b.innerHTML = icon(off ? "mute" : "sound"); b.setAttribute("aria-pressed", String(!off)); }
+  for (const id of ["bSound", "bMute"]) { const b = $(id); b.innerHTML = icon(off ? "mute" : "sound"); b.setAttribute("aria-pressed", String(!off)); b.setAttribute("aria-label", off ? "Unmute sound" : "Mute sound"); }
   $("bSound").title = off ? "Sound is off" : "Sound is on"; const v = $("vol"); v.value = Math.round(volume*100); v.style.setProperty("--v", v.value + "%"); $("volOut").textContent = off ? "Off" : v.value;
 }
 function setMuted(m) { muted = m; if (!m && volume <= 0) { volume = 0.8; lsSet("rc_vol", "0.8"); } lsSet("rc_muted", m ? "1" : "0"); if (!m) initAudio(); applyVolume(); showVolume(); }
@@ -168,6 +169,7 @@ $("vol").oninput = () => { volume = $("vol").value/100; lsSet("rc_vol", String(v
 $("vol").onchange = () => uiSound("click");
 showVolume();
 addEventListener("pointerdown", () => initAudio(), { passive: true });
-document.addEventListener("visibilitychange", () => { applyVolume(); if (AC) { if (document.hidden) setTimeout(() => { if (document.hidden) AC.suspend().catch(() => {}); }, 300); else AC.resume().catch(() => {}); } });
+let hideTimer = 0;
+document.addEventListener("visibilitychange", () => { applyVolume(); clearTimeout(hideTimer); hideTimer = 0; if (AC) { if (document.hidden) hideTimer = setTimeout(() => { hideTimer = 0; if (document.hidden) AC.suspend().catch(() => {}); }, 300); else AC.resume().catch(() => {}); } });
 document.addEventListener("pointerover", e => { if (e.pointerType !== "mouse") return; const b = e.target.closest && e.target.closest("button"); if (b && !b.disabled && !(e.relatedTarget && b.contains(e.relatedTarget))) uiSound("hover"); });
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button"); if (!b) return; initAudio(); uiSound(/^(bBotsBack|bLeave|bLobbyLeave)$/.test(b.id) ? "back" : /^(bot_|bSolo|bGo|bPublic|lbStart|bLobbyStart)/.test(b.id) || b.textContent === "Race again" ? "start" : "click"); }, true);

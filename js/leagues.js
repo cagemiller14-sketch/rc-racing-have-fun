@@ -57,6 +57,7 @@ const Leagues = (() => {
     d.run = { cup: c.id, n: 0, rounds, rivals: names.slice(0, 5).map((name, j) => ({ name, color: cols[j] })), pts: [0, 0, 0, 0, 0, 0], gain: null, over: null }; Career.save();
   }
   function race(car) {
+    if (Career.ev) return;
     const d = data(car), run = d.run; if (!run || run.over || !Career.has(car)) return;
     const c = CUPS.find(q => q.id === run.cup), rd = run.rounds[run.n], rnd2 = seededRandom(car + c.id + run.n), drift = SHOP[car].cls === "drift";
     const peers = Career.sameTierCars ? Career.sameTierCars(car, rd.track) : [], onDirt = !(THEMES[(TRACKS.find(t => t.id === rd.track) || {}).theme] || {}).paved;
@@ -86,8 +87,8 @@ const Leagues = (() => {
   const table = run => run.pts.map((p, i) => ({ i, p, g: run.gain ? run.gain[i] : 0, name: i ? run.rivals[i - 1].name : me.name || lsGet("rc_name") || "You", color: i ? run.rivals[i - 1].color : null })).sort((a, b) => b.p - a.p || b.g - a.g || a.i - b.i);
 
   // ---------- the screen ----------
-  document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="leagues" role="dialog" aria-label="Leagues"><div class="sheet">
-    <header class="lg-top"><button class="btn quiet" id="lgBack">${icon("back")}Back</button><h2></h2><div class="seg" id="lgTabs"><button type="button">Cups</button><button type="button">Trophies</button></div><span class="cash"></span></header><div class="lg-body"></div></div></div>`);
+  document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="leagues" role="dialog" aria-modal="true" aria-label="Leagues"><div class="sheet">
+    <header class="lg-top"><button type="button" class="btn quiet" id="lgBack">${icon("back")}Back</button><h2></h2><div class="seg" id="lgTabs" role="tablist"><button type="button" role="tab">Cups</button><button type="button" role="tab">Trophies</button></div><span class="cash"></span></header><div class="lg-body"></div></div></div>`);
   PANELS.push("leagues");
   const el = $("leagues"), body = el.querySelector(".lg-body"), head = el.querySelector("h2"), tabs = [...$("lgTabs").children];
   let cur = "", view = "cups";
@@ -98,7 +99,7 @@ const Leagues = (() => {
   $("lgBack").onclick = back; tabs[0].onclick = () => screen(cur, "cups"); tabs[1].onclick = () => { view = "shelf"; draw(); };
   const wxTag = wx => wx && wx !== "clear" ? " <em>" + WX_NAME[wx] + "</em>" : "", trk = id => TRACKS.find(t => t.id === id);
   function draw() {
-    el.querySelector(".cash").textContent = money(Career.s.money); tabs[0].className = view !== "shelf" ? "on" : ""; tabs[1].className = view === "shelf" ? "on" : ""; $("lgTabs").hidden = view === "table"; el.dataset.view = view; body.innerHTML = "";
+    el.querySelector(".cash").textContent = money(Career.s.money); tabs[0].className = view !== "shelf" ? "on" : ""; tabs[0].setAttribute("aria-selected", view !== "shelf"); tabs[1].className = view === "shelf" ? "on" : ""; tabs[1].setAttribute("aria-selected", view === "shelf"); $("lgTabs").hidden = view === "table"; el.dataset.view = view; body.innerHTML = "";
     if (view === "shelf") shelf(); else if (view === "table" && data(cur).run) standings(); else { view = "cups"; el.dataset.view = view; $("lgTabs").hidden = false; cupsView(); }
   }
   function cupsView() {
@@ -117,11 +118,11 @@ const Leagues = (() => {
       function ask(card) { const old = CUPS.find(q => q.id === d.run.cup); card.querySelector(".btn").replaceWith(Object.assign(document.createElement("div"), { className: "lg-ask" })); const a = card.querySelector(".lg-ask"); a.innerHTML = "<p>This stops your " + old.name + ".</p>"; a.append(btn("sm", "OK, start", () => { begin(cur, i); screen(cur, "table"); }), btn("sm quiet", "No", () => draw())); a.querySelector(".btn").focus(); }
     });
     body.appendChild(grid);
-    if (!own) { const p = document.createElement("div"); p.className = "lg-buy"; p.innerHTML = "<span>" + esc(carById(cur).name) + (SHOP[cur].crate ? " is only in the <b>" + CRATES[SHOP[cur].crate].name + "</b>. Win it to drive its league.</span>" : " costs <b>" + money(SHOP[cur].price) + "</b>. Buy it in the garage to drive its league.</span>"); if (typeof openGarage === "function") p.appendChild(btn("hot", "Garage", () => { show("leagues", false); openGarage(cur, () => screen(cur, "cups")); })); body.appendChild(p); }
+    if (!own) { const p = document.createElement("div"); p.className = "lg-buy"; p.innerHTML = "<span>" + esc(carById(cur).name) + (SHOP[cur].crate ? " is only in the <b>" + CRATES[SHOP[cur].crate].name + "</b>. Win it to drive its league.</span>" : SHOP[cur].vip ? " is a <b>VIP Shop</b> car (" + esc(SHOP[cur].vip) + "). Unlock it in the Shop to drive its league.</span>" : " costs <b>" + money(SHOP[cur].price) + "</b>. Buy it in the garage to drive its league.</span>"); if (SHOP[cur].vip && typeof Shop !== "undefined") p.appendChild(btn("hot", "VIP Shop", () => { show("leagues", false); Shop.open(cur); })); else if (typeof openGarage === "function") p.appendChild(btn("hot", "Garage", () => { show("leagues", false); openGarage(cur, () => screen(cur, "cups")); })); body.appendChild(p); }
   }
   function standings() {
     const d = data(cur), run = d.run, ci = CUPS.findIndex(q => q.id === run.cup), c = CUPS[ci], rows = table(run), over = run.over; head.textContent = c.name;
-    const left = document.createElement("section"); left.className = "lg-table"; left.innerHTML = `<h3>${over ? "Final points" : run.n ? "Points after race " + run.n + " of " + c.races : "Drivers"}</h3><table class="res">` + rows.map((r, p) => `<tr class="${r.i === 0 ? "me" : ""}" style="--i:${p}"><td class="p">${run.n ? p + 1 : ""}</td><td class="n"><i style="background:${r.color || Career.mine(cur).color}"></i>${esc(r.name)}</td><td class="g">${run.gain ? "+" + r.g : ""}</td><td class="t">${r.p}</td></tr>`).join("") + "</table>";
+    const left = document.createElement("section"); left.className = "lg-table"; left.innerHTML = `<h3>${over ? "Final points" : run.n ? "Points after race " + run.n + " of " + c.races : "Drivers"}</h3><table class="res">` + rows.map((r, p) => `<tr class="${r.i === 0 ? "me" : ""}" style="--i:${p}"><td class="p">${run.n ? p + 1 : ""}</td><td class="n"><i style="background:${r.color || (Career.has(cur) ? Career.mine(cur).color : "#888")}"></i>${esc(r.name)}</td><td class="g">${run.gain ? "+" + r.g : ""}</td><td class="t">${r.p}</td></tr>`).join("") + "</table>";
     const right = document.createElement("section"); right.className = "lg-next";
     if (over) {
       const p = over.place; right.classList.add("over"); right.innerHTML = `<div class="lg-big${p === 1 ? " got" : ""}">${p === 1 ? trophySvg(ci, cur) : medalSvg(p, p)}</div><h2>${p === 1 ? "You won the cup!" : p + ordinal(p).toLowerCase() + " place"}</h2><p>${over.prize ? "Cup prize <b class='lg-money'>+" + money(over.prize) + "</b>" : "Top 3 wins a prize. Try again!"}</p>${p <= 3 && ci < 2 && d.best[c.id] === p ? "<p class='hint'>" + CUPS[ci + 1].name + " is open.</p>" : ""}`;
@@ -165,7 +166,7 @@ const Daily = (() => {
     if (d.why !== "result" || !d.res.won || !/^daily_/.test(d.res.ev.id)) return; const day = d.res.ev.id.slice(6), i = info(day); if (i.done) return;
     Career.s.daily = { last: day, streak: i.next }; for (const k in Career.s.done) if (/^daily_/.test(k) && k !== d.res.ev.id) delete Career.s.done[k]; Career.save();
   });
-  document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="daily" role="dialog" aria-label="Daily challenge"><span class="cash"></span><div class="sheet"><h2>Daily challenge</h2><div class="dy-body"></div><div class="acts"><button class="btn hot" id="dyGo">Start</button><button class="btn quiet" id="dyBack">${icon("back")}Back</button></div></div></div>`);
+  document.body.insertAdjacentHTML("beforeend", `<div class="overlay panel" id="daily" role="dialog" aria-modal="true" aria-label="Daily challenge"><span class="cash"></span><div class="sheet"><h2>Daily challenge</h2><div class="dy-body"></div><div class="acts"><button type="button" class="btn hot" id="dyGo">Start</button><button type="button" class="btn quiet" id="dyBack">${icon("back")}Back</button></div></div></div>`);
   PANELS.push("daily"); const el = $("daily"); let shownDay = "";
   function draw() {
     const i = info(), ev = eventFor(i.today), type = EVENT_TYPES[ev.type], t = TRACKS.find(q => q.id === ev.track); shownDay = i.today; el.querySelector(".cash").textContent = money(Career.s.money);
@@ -175,9 +176,9 @@ const Daily = (() => {
       <p class="hint">${i.done ? "Done for today. A new one comes tomorrow. You can still drive this one for fun." : "Win it for " + money(reward(i.next)) + ". Try as often as you like."}</p>`;
     $("dyGo").textContent = i.done ? "Drive again" : "Start";
   }
-  $("dyGo").onclick = () => { const d = key(); if (shownDay && d !== shownDay) { draw(); return; } const ev = eventFor(shownDay || d); show("daily", false); Career.start(ev); };
+  $("dyGo").onclick = () => { if (Career.ev) return; const d = key(); if (shownDay && d !== shownDay) { draw(); return; } const ev = eventFor(shownDay || d); show("daily", false); Career.start(ev); };
   $("dyBack").onclick = back; function back() { show("daily", false); if (typeof openCareer === "function") openCareer(); }
-  return { open() { draw(); show("daily", true); }, back, info, eventFor, reward, key, dayNo, el };
+  return { open() { draw(); show("daily", true); $("dyGo").focus({ preventScroll: true }); }, back, info, eventFor, reward, key, dayNo, el };
 })();
 function openDaily() { Daily.open(); }
 for (const q of [Leagues, Daily]) q.el.addEventListener("keydown", e => { if (e.key !== "Escape" && e.target.closest("button")) e.stopPropagation(); });

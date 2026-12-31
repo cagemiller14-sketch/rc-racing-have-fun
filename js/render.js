@@ -27,14 +27,14 @@ const Post = Q === 0 ? null : (() => {
   let main = null, mips = [], w = 0, h = 0;
   const v2 = new THREE.Vector2();
   function size() {
-    renderer.getDrawingBufferSize(v2); if (v2.x === w && v2.y === h) return; w = v2.x; h = v2.y;
+    renderer.getDrawingBufferSize(v2); if (v2.x < 1 || v2.y < 1 || (v2.x === w && v2.y === h)) return; w = v2.x; h = v2.y;
     if (main) main.dispose(); mips.forEach(m => m.dispose());
     main = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 }); mips = [];
     for (let i = 0, a = w >> 1, c = h >> 1; i < (Q === 2 ? 6 : 5) && a > 8 && c > 8; i++, a >>= 1, c >>= 1) mips.push(new THREE.WebGLRenderTarget(a, c, { type: THREE.HalfFloatType, depthBuffer: false }));
   }
   function pass(mat, src, dst) { mat.uniforms.t.value = src.texture; mat.uniforms.px.value.set(1/src.width, 1/src.height); quad.material = mat; renderer.setRenderTarget(dst); renderer.render(sc, cam); }
   return function draw(speed, scn = scene, eye = camera) {
-    size(); if (!mips.length) { renderer.setRenderTarget(null); renderer.render(scn, eye); return; }
+    size(); if (!main || !mips.length) { renderer.setRenderTarget(null); renderer.render(scn, eye); return; }
     renderer.setRenderTarget(main); renderer.render(scn, eye);
     const calls = renderer.info.render.calls, tris = renderer.info.render.triangles, sh = renderer.shadowMap.autoUpdate, ac = renderer.autoClear; renderer.shadowMap.autoUpdate = false; renderer.autoClear = false;
     bright.uniforms.ex.value = renderer.toneMappingExposure; pass(bright, main, mips[0]);
@@ -51,9 +51,9 @@ function autoResolution() {
   Auto.slow = d > 21 ? Auto.slow + d : Math.max(0, Auto.slow - d*0.7);
   Auto.fast = d < 17 && Auto.scale < 0.99 ? Auto.fast + d : Math.max(0, Auto.fast - d);
   if (Auto.slow >= 900 && Auto.scale > 0.56) {
-    Auto.scale = Math.max(0.55, Auto.scale*0.86); Auto.slow = Auto.fast = Auto.n = 0; renderer.setPixelRatio(Auto.base*Auto.scale); renderer.setSize(W, H, false);
+    Auto.scale = Math.max(0.55, Auto.scale*0.86); Auto.slow = Auto.fast = Auto.n = 0; renderer.setPixelRatio(Auto.base*Auto.scale); if (W > 0 && H > 0) renderer.setSize(W, H, false);
   } else if (Auto.fast >= 4000 && Auto.scale < 0.99) {
-    Auto.scale = Math.min(1, Auto.scale/0.86); Auto.slow = Auto.fast = Auto.n = 0; renderer.setPixelRatio(Auto.base*Auto.scale); renderer.setSize(W, H, false);
+    Auto.scale = Math.min(1, Auto.scale/0.86); Auto.slow = Auto.fast = Auto.n = 0; renderer.setPixelRatio(Auto.base*Auto.scale); if (W > 0 && H > 0) renderer.setSize(W, H, false);
   }
 }
 // a road car without tires of its own in the model shows the road tires it comes with
@@ -91,7 +91,7 @@ function render(dt) {
   for (const [id, o] of others) {
     let m = carMeshes.get(id);
     if (o.dx == null) { if (m) { m.dispose(); carMeshes.delete(id); } continue; }
-    const lk = o.look ? JSON.stringify(o.look) : "";
+    const lk = o.look ? (o._lookRef === o.look ? o._lk : (o._lookRef = o.look, o._lk = JSON.stringify(o.look))) : "";
     const bg = botGear(o);
     if (!m || m.gearKey !== gearKeyOf(bg) || m.color !== o.color || m.name !== o.name || m.car !== (o.car || "sct") || m.lookKey !== lk || m.plate !== (o.plate || "") || m.rnum !== (o.rnum || "")) { if (m) m.dispose(); m = makeCar(o.color, o.name, o.car, o.look, o.plate, bg, o.rnum || ""); m.lookKey = lk; m.color = o.color; m.name = o.name; m.car = o.car || "sct"; carMeshes.set(id, m); }
     const n = nearest(o.dx, o.dy, o.idx ?? -1); o.idx = n.i;
@@ -214,7 +214,7 @@ const showroom = { yaw: 0, up: 0, zoom: 1, t: 0, idle: 99, drag: false,         
       orbit.yaw -= (e.clientX - p.x)*0.008; orbit.pitch = Math.max(0.05, Math.min(1.25, orbit.pitch + (e.clientY - p.y)*0.006));
     }
     p.x = e.clientX; p.y = e.clientY; orbit.idle = 0;
-    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (state === "menu") { if (pinch0 > 0 && d > 0) showroom.scale(pinch0/d); pinch0 = d; } else if (pinch0 > 0) orbit.zoom = Math.max(0.45, Math.min(2.6, zoom0*pinch0/d)); }
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (state === "menu") { if (pinch0 > 0 && d > 0) showroom.scale(pinch0/d); pinch0 = d; } else if (pinch0 > 0 && d > 0) orbit.zoom = Math.max(0.45, Math.min(2.6, zoom0*pinch0/d)); }
   });
   let lastTap = 0;
   const up = e => { ptrs.delete(e.pointerId); if (!ptrs.size) { orbit.drag = false; if (!wasMulti && !moved && state !== "menu") { const n = performance.now(); if (n - lastTap < 300) resetOrbit(); lastTap = n; } wasMulti = false; } };
@@ -229,6 +229,7 @@ const showroom = { yaw: 0, up: 0, zoom: 1, t: 0, idle: 99, drag: false,         
   mn.addEventListener("pointerdown", e => { if (e.target === mn && !sw) { sw = { id: e.pointerId, x: e.clientX }; showroom.drag = true; showroom.idle = 0; } });
   addEventListener("pointermove", e => { if (sw && e.pointerId === sw.id) { showroom.turn(e.clientX - sw.x, 0); sw.x = e.clientX; } });
   const off = e => { if (sw && e.pointerId === sw.id) { sw = null; showroom.drag = false; } }; addEventListener("pointerup", off); addEventListener("pointercancel", off);
+  addEventListener("blur", () => { ptrs.clear(); orbit.drag = false; sw = null; showroom.drag = false; });
 })();
 const CAM_NAMES = ["CHASE CAM", "DRIVER STAND", "BUMPER CAM"];
 function cycleCam() { if (Watch.on) return Watch.next(); camMode = (camMode + 1) % 3; if (state !== "menu") flash(CAM_NAMES[camMode], 700); }
